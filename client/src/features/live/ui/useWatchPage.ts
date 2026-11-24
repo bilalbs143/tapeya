@@ -52,10 +52,22 @@ export function useWatchPage(streamId: number, valid: boolean) {
     Boolean(stream) && allowRotate
   );
   const [draft, setDraft] = useState('');
+  const [dismissedTakeId, setDismissedTakeId] = useState<number | null>(null);
   const lastSend = useRef(0);
   const { hearts: floatingHearts, spawnBurst, removeHeart, clearHearts } = useFloatingHearts();
 
-  useLiveStreamChannel(valid ? streamId : null, { enabled: valid });
+  useLiveStreamChannel(valid ? streamId : null, {
+    enabled: valid,
+    syncTake: valid && isAuthed,
+  });
+
+  const adsLive = Boolean(isAuthed && stream?.adsAllowed && stream.status === 'live');
+  const activeTake = adsLive ? (stream?.activeTake ?? null) : null;
+  const overlayTake = activeTake?.mode === 'overlay' ? activeTake : null;
+  const breakTake = activeTake?.mode === 'break' ? activeTake : null;
+  // Dismiss / complete is local per take id — a later take with a new id shows again.
+  const showOverlayTake = Boolean(overlayTake && overlayTake.id !== dismissedTakeId);
+  const showBreakTake = Boolean(breakTake && breakTake.id !== dismissedTakeId);
 
   const onHeartEvent = useCallback(
     (payload: HeartEventPayload) => {
@@ -194,6 +206,9 @@ export function useWatchPage(streamId: number, valid: boolean) {
     viewerLabel,
     viewerCount,
     presenceEnabled,
+    overlayTake: showOverlayTake ? overlayTake : null,
+    breakTake: showBreakTake ? breakTake : null,
+    dismissTake: setDismissedTakeId,
     goLiveList,
     goLoginToWatch,
     send,

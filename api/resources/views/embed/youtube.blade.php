@@ -143,6 +143,48 @@
           playerVars.origin = pageOrigin;
         }
 
+        // Live watch mutes the stream under a mid-roll break: `mute=1` on the nested src
+        // (iOS native overlay reload) or a parent postMessage command (Android / web iframe).
+        var hostMuted = false;
+        try {
+          hostMuted = new URL(rawSrc).searchParams.get('mute') === '1';
+        } catch (e) {}
+        if (hostMuted) {
+          playerVars.mute = 1;
+        }
+
+        function applyHostMute() {
+          if (!player) {
+            return;
+          }
+          try {
+            if (hostMuted && typeof player.mute === 'function') {
+              player.mute();
+            } else if (!hostMuted && typeof player.unMute === 'function') {
+              player.unMute();
+            }
+          } catch (e) {}
+        }
+
+        window.addEventListener('message', function (event) {
+          if (event.source !== window.parent) {
+            return;
+          }
+          var data = event.data;
+          if (typeof data === 'string') {
+            try {
+              data = JSON.parse(data);
+            } catch (e) {
+              return;
+            }
+          }
+          if (!data || data.event !== 'command' || (data.func !== 'mute' && data.func !== 'unMute')) {
+            return;
+          }
+          hostMuted = data.func === 'mute';
+          applyHostMute();
+        });
+
         var player = null;
         var playerInitStarted = false;
         var hostReadySent = false;
@@ -341,6 +383,9 @@
             events: {
               onReady: function () {
                 applyRotateLayout();
+                if (hostMuted) {
+                  applyHostMute();
+                }
                 // Tell the native host first so it can unhide, then play.
                 // iOS also re-invokes tapeyaStartPlayback after reveal (authoritative).
                 notifyHostReady();
@@ -361,7 +406,7 @@
                 if (event.data === YT.PlayerState.PLAYING) {
                   clearPlayRetries();
                   // Unmute once after muted autoplay — not on every PLAYING (pause/resume/buffer).
-                  if (allowControls && player && !hostPlayingSent) {
+                  if (allowControls && player && !hostPlayingSent && !hostMuted) {
                     try {
                       if (typeof player.unMute === 'function') {
                         player.unMute();

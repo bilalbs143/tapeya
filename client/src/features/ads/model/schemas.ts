@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const adSurfaceSchema = z.enum(['home_feed', 'reels_feed']);
+export const adSurfaceSchema = z.enum(['home_feed', 'reels_feed', 'live_overlay', 'live_break']);
 export type AdSurface = z.infer<typeof adSurfaceSchema>;
 
 export const adEventTypeSchema = z.enum(['impression', 'view', 'click', 'report', 'skip', 'complete', 'dismiss']);
@@ -63,6 +63,7 @@ export type AdClientEvent = {
   occurred_at: string;
   watched_ms?: number | undefined;
   completion_rate?: number | undefined;
+  take_id?: number | undefined;
   meta?: Record<string, unknown> | undefined;
 };
 

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { baseApi } from '@/shared/api/baseApi';
 import { unwrapData, unwrapList, unwrapMessage } from '@/shared/api/unwrap';
 
+import { type LiveAdTake, liveAdTakeWireSchema, toLiveAdTake } from '../model/liveAdTake';
 import {
   acceptTermsResultWireSchema,
   type CreateBroadcastResult,
@@ -18,6 +19,10 @@ import {
   toLiveStream,
   toOwnerBroadcast,
 } from '../model/schemas';
+
+const activeTakeResultWireSchema = z.object({
+  active_take: liveAdTakeWireSchema.nullable(),
+});
 
 const startBroadcastResultWireSchema = z.object({
   status: z.union([z.string(), z.literal('live')]),
@@ -56,6 +61,15 @@ export const liveApi = baseApi.injectEndpoints({
       serializeQueryArgs: ({ queryArgs }) => `${queryArgs.streamId}:${queryArgs.authed ? 'auth' : 'guest'}`,
       transformResponse: (raw: unknown) => toLiveStream(unwrapData(liveStreamWireSchema)(raw)),
       providesTags: (_r, _e, { streamId }) => [{ type: 'LiveStreams', id: streamId }],
+    }),
+
+    /** Lightweight reconnect sync — auth required. */
+    getLiveActiveTake: builder.query<LiveAdTake | null, number>({
+      query: (streamId) => `/live/streams/${streamId}/active-take`,
+      transformResponse: (raw: unknown) => {
+        const data = unwrapData(activeTakeResultWireSchema)(raw);
+        return toLiveAdTake(data.active_take);
+      },
     }),
 
     getLiveComments: builder.query<LiveComment[], number>({
@@ -174,6 +188,7 @@ export const liveApi = baseApi.injectEndpoints({
 export const {
   useGetLiveStreamsQuery,
   useGetLiveStreamQuery,
+  useLazyGetLiveActiveTakeQuery,
   useGetLiveCommentsQuery,
   useSendLiveCommentMutation,
   useSendLiveHeartMutation,

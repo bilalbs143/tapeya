@@ -48,6 +48,8 @@ function youtubeEmbedParams(showControls: boolean): URLSearchParams {
     playsinline: '1',
     iv_load_policy: '3',
     cc_load_policy: '0',
+    // Lets watch mute the live embed under a break via postMessage (no remount).
+    enablejsapi: '1',
   });
   const origin = youtubeEmbedOrigin();
   if (origin) params.set('origin', origin);

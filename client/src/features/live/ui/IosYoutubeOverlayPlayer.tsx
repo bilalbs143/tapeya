@@ -25,6 +25,8 @@ type IosYoutubeOverlayPlayerProps = {
   interactive?: boolean | undefined;
   /** Full — immersiveFullscreen + embed rotate/cover. */
   landscape?: boolean | undefined;
+  /** Force mute while a live break covers the stream. */
+  muted?: boolean | undefined;
 };
 
 function afterLayout(callback: () => void) {
@@ -39,6 +41,7 @@ export function IosYoutubeOverlayPlayer({
   posterUrl = null,
   interactive = false,
   landscape = false,
+  muted = false,
 }: IosYoutubeOverlayPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const shownRef = useRef(false);
@@ -59,7 +62,7 @@ export function IosYoutubeOverlayPlayer({
       const layout = buildNativeOverlayLayout(element, { isLandscape: landscape, interactive });
       if (!hasValidOverlayFrame(layout)) return;
 
-      const url = withIosNativeEmbedParams(src, { landscape, showControls: interactive });
+      const url = withIosNativeEmbedParams(src, { landscape, showControls: interactive, muted });
       const payload = { ...layout, url, updateFrame: true as const };
 
       if (!shownRef.current || reload) {
@@ -71,7 +74,7 @@ export function IosYoutubeOverlayPlayer({
 
       await updateYoutubeStreamOverlayLayout(payload);
     },
-    [src, landscape, interactive]
+    [src, landscape, interactive, muted]
   );
 
   useEffect(() => {
@@ -117,7 +120,7 @@ export function IosYoutubeOverlayPlayer({
       window.visualViewport?.removeEventListener('resize', onViewportChange);
       void hideYoutubeStreamOverlay();
     };
-  }, [src, sessionKey, landscape, interactive, syncLayout, showRetry]);
+  }, [src, sessionKey, landscape, interactive, muted, syncLayout, showRetry]);
 
   return (
     <div

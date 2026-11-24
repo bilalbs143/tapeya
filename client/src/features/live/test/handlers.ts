@@ -2,6 +2,38 @@ import { http, HttpResponse } from 'msw';
 
 import { env } from '@/shared/config/env';
 
+const sampleOverlayTake = {
+  id: 501,
+  mode: 'overlay',
+  status: 'live',
+  presentation: null,
+  note: null,
+  started_at: new Date().toISOString(),
+  ended_at: null,
+  campaign_id: 12,
+  creative_id: 34,
+  post_id: 90,
+  surface: 'live_overlay',
+  sponsorship: {
+    is_sponsored: true,
+    campaign_id: 12,
+    creative_id: 34,
+    disclosure_label: 'Sponsored',
+    title: 'Match Day Kit',
+    cta: { label: 'Shop Now', url: 'https://example.com/kit', type: 'url' },
+    brand: { name: 'Tapeya Sports', logo_url: null, partner_id: 3 },
+  },
+  creative: {
+    id: 34,
+    post_id: 90,
+    type: 'image',
+    body: 'Match Day Kit',
+    cover_url: 'https://cdn.example/kit.jpg',
+    media: [{ id: 1, kind: 'image', url: 'https://cdn.example/kit.jpg', width: 800, height: 800, sort_order: 0 }],
+    playback: null,
+  },
+};
+
 const sampleStream = {
   id: 101,
   match_id: null,
@@ -11,6 +43,7 @@ const sampleStream = {
   title: 'Sunday Cup — Semi 1',
   description: 'Ground A · Block B',
   thumbnail_url: null,
+  ads_allowed: true,
   broadcaster: {
     id: 7,
     name: 'Ayesha Khan',
@@ -38,7 +71,7 @@ export const liveHandlers = [
   http.get(`${env.VITE_API_URL}/live/streams/:streamId`, ({ params }) => {
     const id = Number(params.streamId);
     return HttpResponse.json({
-      data: { ...sampleStream, id },
+      data: { ...sampleStream, id, active_take: sampleOverlayTake },
       type: 'success',
     });
   }),

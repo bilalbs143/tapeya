@@ -220,9 +220,10 @@ export function ImmersiveLandscapeStage({
       style={landscapeStyle}
     >
       <MediaContainFrame enabled={landscape}>{children}</MediaContainFrame>
-      {landscape ? overlay : null}
+      {/* Always mount overlay chrome so watch ads survive portrait ↔ landscape without remount. */}
+      {overlay}
       {landscape && !iosNativeLandscape ? (
-        <MediaRotateButton onClick={onExit} aria-label={exitLabel} className="absolute top-3 right-4 z-10" />
+        <MediaRotateButton onClick={onExit} aria-label={exitLabel} className="absolute top-3 right-4 z-50" />
       ) : null}
     </div>
   );

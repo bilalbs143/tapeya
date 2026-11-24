@@ -14,4 +14,11 @@ describe('adMetricsSession', () => {
     expect(hasTrackedAdMetric('home_feed', 9, 'view')).toBe(false);
     expect(hasTrackedAdMetric('reels_feed', 9, 'impression')).toBe(false);
   });
+
+  it('scopes live metrics per take id', () => {
+    markAdMetric('live_overlay', 9, 'impression', 501);
+    expect(hasTrackedAdMetric('live_overlay', 9, 'impression', 501)).toBe(true);
+    expect(hasTrackedAdMetric('live_overlay', 9, 'impression', 502)).toBe(false);
+    expect(hasTrackedAdMetric('live_break', 9, 'impression', 501)).toBe(false);
+  });
 });

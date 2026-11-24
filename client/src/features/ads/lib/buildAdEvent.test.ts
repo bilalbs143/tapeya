@@ -28,4 +28,14 @@ describe('buildAdEvent', () => {
     expect(event.campaign_id).toBe(1);
     expect(event.surface).toBe('home_feed');
   });
+
+  it('includes take_id for live overlay surfaces', () => {
+    const event = buildAdEvent(sponsorship, 'live_overlay', 'impression', {
+      takeId: 501,
+      meta: { mode: 'overlay' },
+    });
+    expect(event.surface).toBe('live_overlay');
+    expect(event.take_id).toBe(501);
+    expect(event.meta).toEqual({ mode: 'overlay' });
+  });
 });

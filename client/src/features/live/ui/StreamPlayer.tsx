@@ -25,6 +25,8 @@ type StreamPlayerProps = {
   title?: string | undefined;
   /** Immersive Full — native YouTube immersive + embed rotate/cover on iOS. */
   landscape?: boolean | undefined;
+  /** Mute live A/V while a mid-roll break covers the player (keeps buffering). */
+  suppressed?: boolean | undefined;
 };
 
 const PLAYBACK_ERROR_SLATE = {
@@ -41,6 +43,7 @@ export function StreamPlayer({
   className,
   title = 'Live Stream',
   landscape = false,
+  suppressed = false,
 }: StreamPlayerProps) {
   const box = cn(
     'stream-player-shell',
@@ -72,7 +75,9 @@ export function StreamPlayer({
   }
 
   if (playback.mode === 'hls' && playback.url) {
-    return <HlsPlayer key={playback.url} url={playback.url} posterUrl={posterUrl} className={box} />;
+    return (
+      <HlsPlayer key={playback.url} url={playback.url} posterUrl={posterUrl} className={box} suppressed={suppressed} />
+    );
   }
 
   if (playback.mode === 'iframe') {
@@ -83,7 +88,14 @@ export function StreamPlayer({
     return (
       <div className={cn(box, 'overflow-hidden')}>
         {isYoutubeIframePlayback(playback) ? (
-          <YoutubeProxyPlayer key={src} src={src} title={title} posterUrl={posterUrl} landscape={landscape} />
+          <YoutubeProxyPlayer
+            key={src}
+            src={src}
+            title={title}
+            posterUrl={posterUrl}
+            landscape={landscape}
+            muted={suppressed}
+          />
         ) : (
           <GenericIframePlayer key={src} src={src} title={title} posterUrl={posterUrl} />
         )}
@@ -148,7 +160,17 @@ function canPlayNativeHls(video: HTMLVideoElement): boolean {
   return Boolean(video.canPlayType('application/vnd.apple.mpegurl') || video.canPlayType('application/x-mpegURL'));
 }
 
-function HlsPlayer({ url, posterUrl, className }: { url: string; posterUrl: string | null; className: string }) {
+function HlsPlayer({
+  url,
+  posterUrl,
+  className,
+  suppressed,
+}: {
+  url: string;
+  posterUrl: string | null;
+  className: string;
+  suppressed: boolean;
+}) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const [failed, setFailed] = useState(false);
@@ -203,6 +225,18 @@ function HlsPlayer({ url, posterUrl, className }: { url: string; posterUrl: stri
     };
   }, [destroyPlayer, failed, session, url]);
 
+  // Mute under a break; restore the viewer's own choice afterwards (live starts muted for autoplay).
+  const mutedBeforeBreak = useRef(true);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !suppressed) return undefined;
+    mutedBeforeBreak.current = video.muted;
+    video.muted = true;
+    return () => {
+      video.muted = mutedBeforeBreak.current;
+    };
+  }, [suppressed, session]);
+
   return (
     <div className={cn(className, 'overflow-hidden')}>
       <video
@@ -211,7 +245,7 @@ function HlsPlayer({ url, posterUrl, className }: { url: string; posterUrl: stri
         playsInline
         autoPlay
         muted
-        controls
+        controls={!suppressed}
         onCanPlay={markReady}
         onPlaying={markReady}
         onError={() => setFailed(true)}

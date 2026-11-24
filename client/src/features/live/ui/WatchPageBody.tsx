@@ -9,6 +9,8 @@ import { isYoutubeIframePlayback } from '../lib/playback';
 import type { LiveStream } from '../model/schemas';
 import { ChatDock } from './ChatDock';
 import { FloatingHeartsOverlay } from './FloatingHeartsOverlay';
+import { LiveBreakAd } from './LiveBreakAd';
+import { LiveOverlayAd } from './LiveOverlayAd';
 import { StreamActionRow } from './StreamActionRow';
 import { StreamHostRow } from './StreamHostRow';
 import { StreamPlayer } from './StreamPlayer';
@@ -42,6 +44,9 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
     statusLabel,
     viewerLabel,
     viewerCount,
+    overlayTake,
+    breakTake,
+    dismissTake,
     goLiveList,
     goLoginToWatch,
     send,
@@ -52,7 +57,7 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
   const iosNativeLandscape = isIosNativeYoutubeLandscape(landscape && isYoutubeIframePlayback(stream.playback));
 
   const statusOverlay = (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center bg-gradient-to-b from-black/55 to-transparent px-3 pt-2.5 pb-8">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center bg-linear-to-b from-black/55 to-transparent px-3 pt-2.5 pb-8">
       {stream.status === 'live' ? (
         <LiveBadge
           variant="media"
@@ -85,7 +90,15 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
             deviceLandscape={deviceLandscape}
             iosNativeLandscape={iosNativeLandscape}
             onExit={exitLandscape}
-            overlay={landscape ? statusOverlay : null}
+            overlay={
+              <>
+                {statusOverlay}
+                {!breakTake && overlayTake ? (
+                  <LiveOverlayAd key={overlayTake.id} take={overlayTake} onDismiss={dismissTake} />
+                ) : null}
+                {breakTake ? <LiveBreakAd key={breakTake.id} take={breakTake} onFinished={dismissTake} /> : null}
+              </>
+            }
           >
             <StreamPlayer
               status={String(stream.status)}
@@ -94,10 +107,10 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
               fill
               title={stream.title}
               landscape={landscape}
+              suppressed={Boolean(breakTake)}
             />
           </ImmersiveLandscapeStage>
-          {!landscape ? statusOverlay : null}
-          {!landscape ? <FloatingHeartsOverlay hearts={floatingHearts} onHeartEnd={removeHeart} /> : null}
+          {!landscape && !breakTake ? <FloatingHeartsOverlay hearts={floatingHearts} onHeartEnd={removeHeart} /> : null}
           {!landscape && !isAuthed && stream.status === 'live' && !stream.playback ? (
             <div className="absolute inset-0 z-10 grid place-items-center bg-black/55 px-6 text-center">
               <div>

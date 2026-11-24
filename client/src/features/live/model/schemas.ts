@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import { type LiveAdTake, liveAdTakeWireSchema, toLiveAdTake } from './liveAdTake';
+
+export type { LiveAdTake, LiveAdTakeMode } from './liveAdTake';
+export { liveAdTakeWireSchema, toLiveAdTake } from './liveAdTake';
+
 export const liveStreamStatusSchema = z.enum(['idle', 'starting', 'live', 'ended', 'error']);
 export type LiveStreamStatus = z.infer<typeof liveStreamStatusSchema>;
 
@@ -38,6 +43,9 @@ export const liveStreamWireSchema = z
     description: z.string().nullable().optional(),
     streaming_url: z.string().nullable().optional(),
     thumbnail_url: z.string().nullable().optional(),
+    ads_allowed: z.boolean().optional(),
+    /** Present on stream show / take events; omitted on hub list rows. */
+    active_take: liveAdTakeWireSchema.nullable().optional(),
     broadcaster: broadcasterWireSchema.nullable().optional(),
     stream: z
       .object({
@@ -91,6 +99,13 @@ export type LiveStream = {
   description: string;
   streamingUrl: string | null;
   thumbnailUrl: string | null;
+  adsAllowed: boolean;
+  /** True when the wire included `ads_allowed` (so status patches can preserve it). */
+  adsAllowedKnown: boolean;
+  /** On-air take from bootstrap / Reverb; null when none. */
+  activeTake: LiveAdTake | null;
+  /** True when the wire included `active_take` (so status patches can preserve it). */
+  activeTakeKnown: boolean;
   broadcaster: LiveBroadcaster | null;
   host: LiveHost;
   status: LiveStreamStatus | string;
@@ -173,6 +188,10 @@ export function toLiveStream(wire: LiveStreamWire): LiveStream {
   const title = wire.title?.trim() || 'Live Stream';
   const description = wire.description?.trim() || '';
   const status = wire.stream?.status ?? 'idle';
+  const activeTakeKnown = Object.prototype.hasOwnProperty.call(wire, 'active_take');
+  const activeTake = activeTakeKnown ? toLiveAdTake(wire.active_take ?? null) : null;
+  const adsAllowedKnown = Object.prototype.hasOwnProperty.call(wire, 'ads_allowed');
+  const adsAllowed = adsAllowedKnown ? Boolean(wire.ads_allowed) : true;
 
   return {
     id: wire.id,
@@ -184,6 +203,10 @@ export function toLiveStream(wire: LiveStreamWire): LiveStream {
     description,
     streamingUrl: wire.streaming_url?.trim() || null,
     thumbnailUrl: wire.thumbnail_url?.trim() || null,
+    adsAllowed,
+    adsAllowedKnown,
+    activeTake,
+    activeTakeKnown,
     broadcaster,
     host,
     status,
@@ -194,6 +217,18 @@ export function toLiveStream(wire: LiveStreamWire): LiveStream {
     endedAt: wire.stream?.ended_at ?? null,
     subtitle: cardSubtitle(title, description, broadcaster, String(status)),
     hostLabel: host.name,
+  };
+}
+
+/** Merge a status/hub patch into an existing watch cache row without dropping take / ads flags. */
+export function mergeLiveStreamPatch(previous: LiveStream | undefined, next: LiveStream): LiveStream {
+  if (!previous) return next;
+  return {
+    ...next,
+    activeTake: next.activeTakeKnown ? next.activeTake : previous.activeTake,
+    activeTakeKnown: next.activeTakeKnown || previous.activeTakeKnown,
+    adsAllowed: next.adsAllowedKnown ? next.adsAllowed : previous.adsAllowed,
+    adsAllowedKnown: next.adsAllowedKnown || previous.adsAllowedKnown,
   };
 }
 

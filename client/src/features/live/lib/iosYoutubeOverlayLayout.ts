@@ -51,10 +51,14 @@ export function hasValidOverlayFrame(layout: NativeOverlayLayout): boolean {
   return (layout.width ?? 0) > 0 && (layout.height ?? 0) > 0;
 }
 
-/** Embed rotate/cover for Full; optional controls for VOD. */
+/** Embed rotate/cover for Full; optional controls for VOD; mute under live mid-rolls. */
 export function withIosNativeEmbedParams(
   proxyUrl: string,
-  { landscape = false, showControls = false }: { landscape?: boolean; showControls?: boolean } = {}
+  {
+    landscape = false,
+    showControls = false,
+    muted = false,
+  }: { landscape?: boolean; showControls?: boolean; muted?: boolean | undefined } = {}
 ): string {
   try {
     const url = new URL(proxyUrl);
@@ -68,6 +72,19 @@ export function withIosNativeEmbedParams(
       url.searchParams.delete('_yt');
     }
     if (showControls) url.searchParams.set('controls', '1');
+
+    const nested = url.searchParams.get('src');
+    if (nested) {
+      try {
+        const yt = new URL(nested);
+        if (muted) yt.searchParams.set('mute', '1');
+        else yt.searchParams.delete('mute');
+        url.searchParams.set('src', yt.toString());
+      } catch {
+        /* keep nested as-is */
+      }
+    }
+
     return url.toString();
   } catch {
     return proxyUrl;

@@ -21,6 +21,7 @@ export function buildAdEvent(
   extras?: {
     watchedMs?: number | undefined;
     completionRate?: number | undefined;
+    takeId?: number | undefined;
     meta?: Record<string, unknown> | undefined;
   }
 ): AdClientEvent {
@@ -34,6 +35,7 @@ export function buildAdEvent(
     occurred_at: new Date().toISOString(),
     ...(extras?.watchedMs != null ? { watched_ms: Math.max(0, Math.round(extras.watchedMs)) } : {}),
     ...(extras?.completionRate != null ? { completion_rate: Math.min(1, Math.max(0, extras.completionRate)) } : {}),
+    ...(extras?.takeId != null ? { take_id: extras.takeId } : {}),
     ...(extras?.meta ? { meta: extras.meta } : {}),
   };
 }
