@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, OrderCardSkeleton, Skeleton } from '@/shared/ui/states';
 import { StatusBadge } from '@/shared/ui/StatusBadge';
 
@@ -39,7 +38,7 @@ function OrderCard({ order }: { order: VendorOrder }) {
       className="border-border-subtle bg-surface hover:border-border focus-visible:outline-brand flex flex-col gap-2.5 rounded-card border p-3.5 focus-visible:outline-2"
     >
       <div className="flex items-center gap-2">
-        <span className="font-mono min-w-0 flex-1 truncate text-xs font-bold tracking-[.06em] text-ink">
+        <span className="font-mono min-w-0 flex-1 truncate text-2xs font-bold tracking-wider text-ink">
           {order.vendorOrderNumber}
         </span>
         <StatusBadge
@@ -62,18 +61,18 @@ function OrderCard({ order }: { order: VendorOrder }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-2xs font-semibold text-body">{title}</span>
-          <span className="text-dim mt-0.5 block truncate text-3xs">{meta}</span>
+          <span className="text-dim mt-0.5 block truncate text-2xs">{meta}</span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="font-mono block text-sm font-extrabold text-ink tabular-nums">
+          <span className="font-mono block text-body-sm font-bold text-ink tabular-nums">
             {formatPkr(order.vendorEarnings)}
           </span>
-          <span className="text-dim font-mono block text-4xs tracking-[.08em] uppercase">Your Earnings</span>
+          <span className="type-overline text-dim block">Your Earnings</span>
         </span>
       </div>
 
       {tracking ? (
-        <p className="text-dim font-mono border-border-subtle border-t pt-2.5 text-3xs tracking-[.06em]">{tracking}</p>
+        <p className="text-dim font-mono border-border-subtle border-t pt-2.5 text-3xs tracking-wider">{tracking}</p>
       ) : null}
     </Link>
   );
@@ -82,7 +81,7 @@ function OrderCard({ order }: { order: VendorOrder }) {
 function OrderSection({ label, orders }: { label: string; orders: VendorOrder[] }) {
   return (
     <section className="flex flex-col gap-2.5">
-      <h2 className="font-mono text-2xs font-bold tracking-eyebrow text-muted uppercase">{label}</h2>
+      <h2 className="type-overline text-muted">{label}</h2>
       <ul className="flex flex-col gap-2.5">
         {orders.map((o) => (
           <li key={o.id}>
@@ -122,11 +121,7 @@ export function SellerOrdersBody({ flow }: SellerOrdersBodyProps) {
             inset
             title="No Orders Yet"
             description="Orders from your store will show up here the moment a buyer checks out."
-            action={
-              <Button asChild variant="secondary">
-                <Link to={shopPaths.sellerProducts()}>Check Your Listings</Link>
-              </Button>
-            }
+            primaryAction={{ label: 'Check Your Listings', to: shopPaths.sellerProducts() }}
           />
         ) : null}
 

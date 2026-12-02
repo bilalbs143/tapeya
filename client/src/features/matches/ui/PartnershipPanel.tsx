@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { cn } from '@/shared/lib/cn';
+import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { DenseTable, type DenseTableColumn, DenseTableHeader, DenseTableRow } from '@/shared/ui/DenseTable';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
@@ -62,7 +63,7 @@ function BatterRow({ batter, tone }: { batter: PartnershipBatter | null; tone: '
         className={cn('h-1.5 w-1.5 shrink-0 rounded-full', tone === 'brand' ? 'bg-brand' : 'bg-brand-cyan')}
         aria-hidden
       />
-      <span className="min-w-0 flex-1 truncate text-xs font-bold text-ink">
+      <span className="min-w-0 flex-1 truncate text-2xs font-bold text-ink">
         {batter.name}
         {batter.onStrike ? <span className="text-positive-2"> *</span> : null}
       </span>
@@ -81,14 +82,12 @@ function CurrentStand({ stand }: { stand: PartnershipStand }) {
     <section aria-label={`At the crease, ${standLabel(stand).toLowerCase()}`}>
       <div className="mb-2.5 flex items-center gap-2">
         <span className="bg-brand h-1.5 w-1.5 shrink-0 rounded-full" aria-hidden />
-        <span className="font-mono text-brand-text text-4xs font-bold tracking-eyebrow uppercase">
-          At the crease · {standLabel(stand)}
-        </span>
+        <span className="type-overline text-brand-text">At the crease · {standLabel(stand)}</span>
       </div>
 
       <div className="border-border-subtle bg-surface rounded-card border px-3.5 py-3.5">
-        <div className="font-mono text-display leading-none font-extrabold text-ink tabular-nums">{stand.runs}</div>
-        <p className="font-mono text-dim mt-1.5 text-4xs font-semibold tracking-eyebrow uppercase">
+        <div className="font-mono text-display leading-none font-bold text-ink tabular-nums">{stand.runs}</div>
+        <p className="type-overline text-dim mt-1.5">
           Runs · {stand.balls} balls · RR {rr}
         </p>
 
@@ -147,39 +146,30 @@ export function PartnershipPanel({ innings, loading, error, onRetry }: Partnersh
   return (
     <div className="flex flex-col gap-3.5 py-3">
       {innings.length > 1 ? (
-        <div className="flex gap-2 overflow-x-auto">
+        <ChipRow>
           {chipOrder.map((i) => {
             const x = innings[i];
             if (!x) return null;
             const on = i === safeIndex;
             const label = `${x.sideShort || x.sideName?.split(' ')[0] || 'Side'} · ${x.ordinal}`;
             return (
-              <button
-                key={x.id}
-                type="button"
-                onClick={() => setInnIndex(i)}
-                aria-pressed={on}
-                className={cn(
-                  'focus-visible:outline-brand flex min-h-8 shrink-0 items-center rounded-icon px-3 text-3xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2',
-                  on ? 'bg-brand text-white' : 'border-border-subtle bg-surface text-muted hover:text-ink border'
-                )}
-              >
+              <Chip key={x.id} size="sm" selected={on} onClick={() => setInnIndex(i)}>
                 {label}
-              </button>
+              </Chip>
             );
           })}
-        </div>
+        </ChipRow>
       ) : null}
 
       {!inn.stands.length ? (
-        <p className="text-muted py-8 text-center text-xs">No partnership yet.</p>
+        <EmptyState size="sm" title="No Partnership Yet" description="Stands show here once the batters face a ball." />
       ) : (
         <>
           {current ? <CurrentStand stand={current} /> : null}
 
           {completed.length ? (
             <section className="flex flex-col gap-2" aria-label="Completed Partnerships">
-              <p className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">Completed</p>
+              <p className="type-overline text-dim">Completed</p>
               <DenseTable columns={PARTNERSHIP_COLUMNS} density="compact">
                 <DenseTableHeader />
                 {completed.map((s) => (
@@ -187,11 +177,7 @@ export function PartnershipPanel({ innings, loading, error, onRetry }: Partnersh
                     key={s.id}
                     cells={{
                       stand: {
-                        node: (
-                          <span className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">
-                            {standLabel(s)}
-                          </span>
-                        ),
+                        node: <span className="type-overline text-dim">{standLabel(s)}</span>,
                       },
                       batters: { node: <StandBatters stand={s} /> },
                       runs: s.runs,

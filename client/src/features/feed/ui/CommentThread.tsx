@@ -94,7 +94,7 @@ function CommentRow({
     setOpen(true);
   }
 
-  const bodyClass = cn('text-body leading-snug', nested ? 'text-3xs' : 'text-2xs');
+  const bodyClass = cn('text-body leading-snug', nested ? 'text-2xs' : 'text-body-sm');
 
   const body = (
     <p className={cn(bodyClass, 'mt-1')}>
@@ -121,7 +121,7 @@ function CommentRow({
           comment.liked ? 'text-like font-bold' : 'text-muted font-semibold'
         )}
       >
-        <HeartIcon size="xs" filled={comment.liked} className="h-3.5 w-3.5" strokeWidth={2} />
+        <HeartIcon size="2xs" filled={comment.liked} />
         {comment.likes || ''}
       </button>
       <button type="button" onClick={() => onReply(comment)} className="text-muted text-3xs leading-none font-bold">
@@ -151,8 +151,8 @@ function CommentRow({
           to={profileHref}
           avatarSize="sm"
           className={cn(nested && 'gap-2')}
-          nameClassName={cn('leading-none', nested ? 'text-3xs' : 'text-2xs')}
-          beside={age ? <span className="text-dim text-4xs leading-none font-medium">{age}</span> : null}
+          nameClassName="text-2xs leading-none"
+          beside={age ? <span className="type-meta text-dim leading-none">{age}</span> : null}
         >
           {body}
           {actions}

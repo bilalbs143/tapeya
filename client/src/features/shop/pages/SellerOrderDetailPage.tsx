@@ -1,7 +1,6 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, FormFieldsSkeleton, ListRowSkeleton, Skeleton } from '@/shared/ui/states';
 
 import { useGetVendorOrderQuery, useGetVendorStoreQuery } from '../api/vendorShopApi';
@@ -39,11 +38,7 @@ export default function SellerOrderDetailPage() {
         <EmptyState
           size="lg"
           title="Order Not Found"
-          action={
-            <Button asChild variant="secondary">
-              <Link to={shopPaths.sellerOrders()}>All Orders</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'All Orders', to: shopPaths.sellerOrders() }}
         />
       ) : orderQuery.isLoading ? (
         <div className="flex flex-col gap-4 px-4 pt-4" aria-busy="true" aria-label="Loading Order">

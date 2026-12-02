@@ -4,7 +4,7 @@ import { QuickMatchIcon } from './QuickMatchIcon';
 /** Drawer nav glyphs — shared stroke/size pairing via `DrawerIcon`. */
 export const NAV_ICONS = {
   home: (
-    <DrawerIcon strokeWidth={2.1}>
+    <DrawerIcon>
       <path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />
     </DrawerIcon>
   ),
@@ -14,7 +14,7 @@ export const NAV_ICONS = {
       <path d="M8 9v6M12 9v6M16 9v6" />
     </DrawerIcon>
   ),
-  quick: <QuickMatchIcon size="md" className="h-[19px] w-[19px]" strokeWidth={1.9} />,
+  quick: <QuickMatchIcon size="md" />,
   matches: (
     <DrawerIcon>
       <rect x="4" y="4" width="16" height="16" rx="3" />
@@ -69,7 +69,7 @@ export const NAV_ICONS = {
     </DrawerIcon>
   ),
   live: (
-    <DrawerIcon strokeWidth={2.1} className="h-[15px] w-[15px]">
+    <DrawerIcon size="xs">
       <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
       <path d="M8.15 7.7a5.5 5.5 0 0 0 0 8.6M15.85 7.7a5.5 5.5 0 0 1 0 8.6" />
       <path d="M5.2 4.9a9.5 9.5 0 0 0 0 14.2M18.8 4.9a9.5 9.5 0 0 1 0 14.2" />

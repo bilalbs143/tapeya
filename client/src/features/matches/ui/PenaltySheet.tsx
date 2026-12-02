@@ -9,9 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { enumOptions } from '@/shared/model/enums';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
@@ -96,20 +96,9 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
                   {teamOptions.map((opt) => {
                     const selected = team === opt.value;
                     return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => setTeam(opt.value)}
-                        className={cn(
-                          'min-h-11 rounded-panel border text-sm font-bold',
-                          selected
-                            ? 'border-brand bg-brand/12 text-brand-text'
-                            : 'border-border-subtle bg-surface text-ink'
-                        )}
-                      >
+                      <Chip size="lg" selected={selected} key={opt.value} onClick={() => setTeam(opt.value)}>
                         {opt.label}
-                      </button>
+                      </Chip>
                     );
                   })}
                 </div>
@@ -120,18 +109,15 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
                   {PENALTY_RUN_PRESETS.map((value) => {
                     const selected = runs === value;
                     return (
-                      <button
+                      <Chip
+                        size="lg"
+                        selected={selected}
+                        className="font-mono min-w-14"
                         key={value}
-                        type="button"
-                        aria-pressed={selected}
                         onClick={() => setRuns(value)}
-                        className={cn(
-                          'font-mono min-h-11 min-w-14 rounded-panel border text-sm font-extrabold',
-                          selected ? 'border-brand bg-brand text-white' : 'border-border-subtle bg-surface text-ink'
-                        )}
                       >
                         +{value}
-                      </button>
+                      </Chip>
                     );
                   })}
                 </div>
@@ -143,20 +129,15 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
                     {reasonOptions.map((opt) => {
                       const selected = reason === opt.value;
                       return (
-                        <button
+                        <Chip
+                          size="lg"
+                          selected={selected}
+                          className="text-left"
                           key={opt.value}
-                          type="button"
-                          aria-pressed={selected}
                           onClick={() => setReason(selected ? null : opt.value)}
-                          className={cn(
-                            'min-h-10 rounded-field border px-3 text-left text-2xs font-bold',
-                            selected
-                              ? 'border-brand bg-brand/12 text-brand-text'
-                              : 'border-border-subtle bg-surface text-ink'
-                          )}
                         >
                           {opt.label}
-                        </button>
+                        </Chip>
                       );
                     })}
                   </div>

@@ -9,14 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { enumOptions } from '@/shared/model/enums';
 import { Button } from '@/shared/ui/Button';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { Textarea } from '@/shared/ui/Input';
+import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
-import { Switch } from '@/shared/ui/Switch';
+import { SwitchRow } from '@/shared/ui/Switch';
 
 export type MatchStateAction = 'revise_target' | 'end_innings';
 
@@ -121,15 +121,15 @@ export function MatchStateSheet({
             <DialogBody>
               <div className="border-border-subtle flex gap-3 rounded-field border px-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-mono text-dim text-4xs font-semibold tracking-eyebrow uppercase">Current Target</p>
-                  <p className="font-mono mt-0.5 text-title leading-normal font-extrabold text-ink">
+                  <p className="type-overline text-dim">Current Target</p>
+                  <p className="font-mono mt-0.5 text-title leading-normal font-bold text-ink">
                     {currentTarget ?? '—'}
                   </p>
                 </div>
                 <div className="bg-border-subtle w-px shrink-0 self-stretch" />
                 <div className="min-w-0 flex-1">
-                  <p className="font-mono text-dim text-4xs font-semibold tracking-eyebrow uppercase">Score Now</p>
-                  <p className="font-mono mt-0.5 text-title leading-normal font-extrabold text-ink">{scoreLine}</p>
+                  <p className="type-overline text-dim">Score Now</p>
+                  <p className="font-mono mt-0.5 text-title leading-normal font-bold text-ink">{scoreLine}</p>
                 </div>
               </div>
 
@@ -145,14 +145,14 @@ export function MatchStateSheet({
                       inputMode="numeric"
                       value={target}
                       onChange={(e) => setTarget(e.target.value.replace(/\D/g, '').slice(0, 3))}
-                      className="font-mono min-w-0 flex-1 bg-transparent text-display-sm font-extrabold text-ink outline-none"
+                      className="font-mono min-w-0 flex-1 bg-transparent text-display-sm font-bold text-ink outline-none"
                     />
                     <div className="flex gap-1.5">
                       <button
                         type="button"
                         onClick={() => bump(-1)}
                         aria-label="Lower Target"
-                        className="border-border-subtle bg-surface text-muted focus-visible:outline-brand grid h-11 w-11 place-items-center rounded-icon border font-mono text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className="border-border-subtle bg-surface text-muted focus-visible:outline-brand grid h-11 w-11 place-items-center rounded-icon border font-mono text-title-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
                       >
                         −
                       </button>
@@ -160,7 +160,7 @@ export function MatchStateSheet({
                         type="button"
                         onClick={() => bump(1)}
                         aria-label="Raise Target"
-                        className="border-border-subtle bg-surface text-muted focus-visible:outline-brand grid h-11 w-11 place-items-center rounded-icon border font-mono text-base font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className="border-border-subtle bg-surface text-muted focus-visible:outline-brand grid h-11 w-11 place-items-center rounded-icon border font-mono text-title-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2"
                       >
                         +
                       </button>
@@ -170,20 +170,19 @@ export function MatchStateSheet({
               </Field>
 
               <Field label="Then" required>
-                <div className="flex flex-col gap-1.5">
-                  <ThenOption
-                    selected={then === 'continue'}
-                    title="Continue Innings"
-                    hint="Back to the pad, new target live"
-                    onClick={() => setThen('continue')}
-                  />
-                  <ThenOption
-                    selected={then === 'end_innings'}
-                    title="End Innings"
-                    hint="Settle the result against the new target"
-                    onClick={() => setThen('end_innings')}
-                  />
-                </div>
+                <RadioGroup
+                  value={then}
+                  onValueChange={(v) => setThen(v === 'end_innings' ? 'end_innings' : 'continue')}
+                  aria-label="Then"
+                  className="gap-1.5"
+                >
+                  <RadioItem value="continue" description="Back to the pad, new target live">
+                    Continue Innings
+                  </RadioItem>
+                  <RadioItem value="end_innings" description="Settle the result against the new target">
+                    End Innings
+                  </RadioItem>
+                </RadioGroup>
               </Field>
             </DialogBody>
           </Form>
@@ -212,45 +211,25 @@ export function MatchStateSheet({
                 <Skeleton className="h-24 w-full rounded-field" />
               ) : (
                 <Field label="Reason" required>
-                  <div className="flex flex-col gap-1.5">
+                  <RadioGroup value={reason} onValueChange={setReason} aria-label="Reason" className="gap-1.5">
                     {endReasons.map((item) => (
-                      <button
-                        key={item.value}
-                        type="button"
-                        onClick={() => setReason(item.value)}
-                        className={cn(
-                          'focus-visible:outline-brand flex min-h-11 items-center gap-2.5 rounded-icon border px-3 text-left text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
-                          reason === item.value
-                            ? 'border-brand bg-surface text-ink'
-                            : 'border-border-subtle bg-surface text-body'
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px]',
-                            reason === item.value ? 'border-brand border-[4.5px]' : 'border-dim'
-                          )}
-                        />
+                      <RadioItem key={item.value} value={item.value}>
                         {item.label}
-                      </button>
+                      </RadioItem>
                     ))}
-                  </div>
+                  </RadioGroup>
                 </Field>
               )}
 
               {showPoints ? (
-                <label
-                  htmlFor={pointsEachId}
-                  className="border-border-subtle bg-surface flex min-h-13 cursor-pointer items-center gap-3 rounded-field border px-3.5"
-                >
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-xs font-bold text-ink">Award 1 point each</span>
-                    <span className="text-dim mt-0.5 block text-3xs">
-                      For rain / time no-results the league needs points for
-                    </span>
-                  </span>
-                  <Switch id={pointsEachId} checked={pointsEach} onCheckedChange={setPointsEach} />
-                </label>
+                <SwitchRow
+                  boxed
+                  id={pointsEachId}
+                  label="Award 1 point each"
+                  description={<>For rain or time no-results, when the league needs a points split</>}
+                  checked={pointsEach}
+                  onCheckedChange={setPointsEach}
+                />
               ) : null}
 
               <Textarea
@@ -258,7 +237,7 @@ export function MatchStateSheet({
                 value={comments}
                 onChange={(e) => setComments(e.target.value)}
                 placeholder="Play stopped 19:04, ground unfit…"
-                className="min-h-15.5 text-2xs"
+                className="min-h-15.5"
               />
             </DialogBody>
           </Form>
@@ -274,40 +253,5 @@ export function MatchStateSheet({
         </>
       )}
     </BaseDialog>
-  );
-}
-
-function ThenOption({
-  selected,
-  title,
-  hint,
-  onClick,
-}: {
-  selected: boolean;
-  title: string;
-  hint: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={cn(
-        'focus-visible:outline-brand flex min-h-11.5 items-center gap-2.5 rounded-field border px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2',
-        selected ? 'border-brand bg-surface' : 'border-border-subtle bg-surface'
-      )}
-    >
-      <span
-        className={cn(
-          'grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px]',
-          selected ? 'border-brand border-[4.5px]' : 'border-dim'
-        )}
-      />
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold text-ink">{title}</span>
-        <span className="text-dim block text-4xs">{hint}</span>
-      </span>
-    </button>
   );
 }

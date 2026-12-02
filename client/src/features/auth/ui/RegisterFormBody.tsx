@@ -60,7 +60,7 @@ export function RegisterFormBody({ flow }: RegisterFormBodyProps) {
         <AuthSwitch prompt="Already have an account?" to={authRoutes.login()} label="Login" state={{ returnTo }} />
       }
       action={
-        <Button type="submit" form="register-form" size="lg" className="w-full" loading={busy}>
+        <Button type="submit" form="register-form" size="lg" block loading={busy}>
           Continue
         </Button>
       }

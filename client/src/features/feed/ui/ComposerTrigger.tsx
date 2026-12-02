@@ -32,7 +32,7 @@ export function ComposerTrigger({ user, className }: ComposerTriggerProps) {
         <button
           type="button"
           onClick={() => navigate(feedRoutes.create())}
-          className="text-dim min-w-0 flex-1 truncate text-left text-2xs tab:text-body-sm"
+          className="text-dim min-w-0 flex-1 truncate text-left text-body-sm"
         >
           <span className="tab:hidden">Share your cricket moment…</span>
           <span className="hidden tab:inline">Post a result, a reel, or find a match this Sunday…</span>
@@ -44,7 +44,7 @@ export function ComposerTrigger({ user, className }: ComposerTriggerProps) {
           onClick={() => navigate(`${feedRoutes.create()}?media=photo`)}
           className="text-muted hover:text-ink shrink-0 transition-colors tab:hidden"
         >
-          <PhotoIcon className="h-[17px] w-[17px]" strokeWidth={1.9} />
+          <PhotoIcon size="sm" />
         </button>
 
         <Link
@@ -52,7 +52,7 @@ export function ComposerTrigger({ user, className }: ComposerTriggerProps) {
           aria-label="Upload a Reel"
           className="text-muted hover:text-ink shrink-0 transition-colors tab:hidden"
         >
-          <VideoIcon className="h-[17px] w-[17px]" strokeWidth={1.9} />
+          <VideoIcon size="sm" />
         </Link>
 
         <Link

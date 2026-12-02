@@ -1,8 +1,6 @@
 import type { RefObject } from 'react';
-import { Link } from 'react-router-dom';
 
 import { APP_PATHS } from '@/shared/config/paths';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { isInPlayerWindow, isNextPlayerSlide } from '../lib/reelPlayerWindow';
@@ -68,13 +66,7 @@ export function ReelsPageBody({
         <EmptyState
           title={copy.title}
           description={copy.description}
-          action={
-            feedTab === 'explore' ? (
-              <Button asChild variant="secondary">
-                <Link to={APP_PATHS.createReel}>Upload a Reel</Link>
-              </Button>
-            ) : null
-          }
+          primaryAction={feedTab === 'explore' ? { label: 'Upload a Reel', to: APP_PATHS.createReel } : undefined}
         />
         <ReelsPageChrome desk={desk} feedTab={feedTab} onSelectTab={onSelectTab} />
       </div>

@@ -9,11 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { enumOptions } from '@/shared/model/enums';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
+import { ChevronRightIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 
@@ -128,38 +129,32 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
             >
               <div className="grid grid-cols-4 gap-2">
                 {RUNS.map((r) => (
-                  <button
+                  <Chip
+                    size="lg"
+                    selected={runs === r && !customSelected}
+                    className="font-mono"
                     key={r}
-                    type="button"
                     onClick={() => setRuns(r)}
-                    className={cn(
-                      'font-mono focus-visible:outline-brand grid min-h-11 place-items-center rounded-icon border text-body-lg font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2',
-                      runs === r && !customSelected
-                        ? 'border-brand bg-brand text-white'
-                        : 'border-border-subtle bg-surface text-muted'
-                    )}
                   >
                     {r}
-                  </button>
+                  </Chip>
                 ))}
-                <button
-                  type="button"
+                <Chip
+                  size="lg"
+                  selected={customSelected}
+                  className="font-mono"
                   onClick={() => {
                     setCustomValue(String(customSelected ? runs : 5));
                     setCustomOpen(true);
                   }}
-                  className={cn(
-                    'font-mono focus-visible:outline-brand grid min-h-11 place-items-center rounded-icon border text-body-lg font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2',
-                    customSelected ? 'border-brand bg-brand text-white' : 'border-border-subtle bg-surface text-muted'
-                  )}
                 >
                   {customSelected ? runs : '+'}
-                </button>
+                </Chip>
                 <button
                   type="button"
                   disabled
                   title="Delete This Ball and Re-Score the Wicket"
-                  className="border-danger/45 text-danger font-mono grid min-h-11 place-items-center rounded-icon border text-3xs font-extrabold tracking-eyebrow uppercase opacity-70"
+                  className="type-overline border-danger/45 text-danger grid min-h-11 place-items-center rounded-icon border opacity-70"
                 >
                   Wkt
                 </button>
@@ -172,17 +167,15 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
                   {extras.map(([value, label]) => {
                     const on = extra === value;
                     return (
-                      <button
+                      <Chip
+                        size="lg"
+                        selected={on}
+                        className="font-mono uppercase"
                         key={label}
-                        type="button"
                         onClick={() => setExtra(value)}
-                        className={cn(
-                          'font-mono focus-visible:outline-brand flex min-h-11 items-center rounded-icon border px-3 text-3xs font-bold uppercase focus-visible:outline-2 focus-visible:outline-offset-2',
-                          on ? 'border-brand bg-brand/12 text-ink' : 'border-border-subtle bg-surface text-dim'
-                        )}
                       >
                         {label}
-                      </button>
+                      </Chip>
                     );
                   })}
                 </div>
@@ -197,22 +190,17 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
               ) : pickingZone ? (
                 <div className="grid grid-cols-2 gap-1.5">
                   {zones.map((z) => (
-                    <button
+                    <Chip
+                      size="lg"
+                      selected={zone === z.value}
                       key={z.value}
-                      type="button"
                       onClick={() => {
                         setZone(z.value);
                         setPickingZone(false);
                       }}
-                      className={cn(
-                        'focus-visible:outline-brand flex min-h-11 items-center justify-center rounded-icon border text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
-                        zone === z.value
-                          ? 'border-brand bg-brand/12 text-brand-text'
-                          : 'border-border-subtle bg-surface text-ink'
-                      )}
                     >
                       {z.label}
-                    </button>
+                    </Chip>
                   ))}
                   <button
                     type="button"
@@ -229,10 +217,10 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
                 <button
                   type="button"
                   onClick={() => setPickingZone(true)}
-                  className="border-border-subtle bg-surface text-body focus-visible:outline-brand flex min-h-11 w-full items-center rounded-icon border px-3.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="border-border-subtle bg-surface text-body focus-visible:outline-brand flex min-h-11 w-full items-center rounded-icon border px-3.5 text-2xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   <span className="capitalize">{zoneLabel}</span>
-                  <span className="text-dim ml-auto text-sm font-semibold">›</span>
+                  <ChevronRightIcon size="xs" className="text-dim shrink-0" aria-hidden />
                 </button>
               )}
             </Field>

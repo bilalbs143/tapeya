@@ -8,8 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
 
 import { EXTRA_RUN_OPTIONS } from '../lib/extraRunOptions';
 import type { UiBall } from '../lib/storeBallPayload';
@@ -47,18 +47,15 @@ export function WideBallSheet({ open, onOpenChange, onConfirm }: WideBallSheetPr
           {EXTRA_RUN_OPTIONS.map((runs) => {
             const selected = extraRuns === runs;
             return (
-              <button
+              <Chip
+                size="lg"
+                selected={selected}
+                className="font-mono min-w-14"
                 key={runs}
-                type="button"
-                aria-pressed={selected}
                 onClick={() => setExtraRuns(runs)}
-                className={cn(
-                  'font-mono min-h-11 min-w-14 rounded-panel border px-3 text-sm font-extrabold',
-                  selected ? 'border-brand bg-brand text-white' : 'border-border-subtle bg-surface text-ink'
-                )}
               >
                 WB+{runs}
-              </button>
+              </Chip>
             );
           })}
         </div>

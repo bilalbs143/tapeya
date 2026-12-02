@@ -51,7 +51,7 @@ export function ReelActions({
             type="button"
             onClick={onFollow}
             aria-label={`Follow ${identity.name}`}
-            className="bg-brand absolute -bottom-1.5 left-1/2 grid h-4 w-4 -translate-x-1/2 place-items-center rounded-full text-4xs font-extrabold text-white ring-2 ring-black"
+            className="bg-brand absolute -bottom-1.5 left-1/2 grid h-4 w-4 -translate-x-1/2 place-items-center rounded-full text-4xs font-bold text-white ring-2 ring-black"
           >
             +
           </button>
@@ -65,22 +65,17 @@ export function ReelActions({
         aria-label={reel.liked ? 'Unlike' : 'Like'}
         aria-pressed={reel.liked}
       >
-        <HeartIcon
-          size="xl"
-          filled={reel.liked}
-          strokeWidth={1.8}
-          className={reel.liked ? 'text-like' : 'text-white'}
-        />
+        <HeartIcon size="xl" filled={reel.liked} className={reel.liked ? 'text-like' : 'text-white'} />
         <span className="font-mono text-4xs font-bold text-white">{reel.likes}</span>
       </button>
 
       <button type="button" onClick={onComments} className="flex flex-col items-center gap-0.5" aria-label="Comments">
-        <CommentIcon size="xl" strokeWidth={1.8} className="text-white" />
+        <CommentIcon size="xl" className="text-white" />
         <span className="font-mono text-4xs font-bold text-white">{reel.comments}</span>
       </button>
 
       <button type="button" aria-label="Share" className="text-white" onClick={onShare}>
-        <ShareIcon size="xl" strokeWidth={1.8} />
+        <ShareIcon size="xl" />
       </button>
 
       <button
@@ -90,12 +85,12 @@ export function ReelActions({
         className="text-white"
         onClick={onSave}
       >
-        <BookmarkIcon size="xl" filled={reel.saved} strokeWidth={1.8} />
+        <BookmarkIcon size="xl" filled={reel.saved} />
       </button>
 
       {!isOwn && !reel.isSponsored ? (
         <button type="button" aria-label="Report Reel" className="text-danger-text" onClick={onReport}>
-          <FlagIcon size="xl" strokeWidth={1.8} />
+          <FlagIcon size="xl" />
         </button>
       ) : null}
     </div>

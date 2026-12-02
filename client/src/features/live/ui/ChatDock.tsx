@@ -128,7 +128,7 @@ export function ChatDock({
         )}
       >
         {comments.length === 0 ? (
-          <p className={cn('text-3xs', overlay ? 'text-white/55' : 'text-dim')}>
+          <p className={cn('text-2xs', overlay ? 'text-white/55' : 'text-dim')}>
             {canChat ? 'Say hello — be the first in chat.' : 'Chat is off for this stream.'}
           </p>
         ) : (
@@ -187,7 +187,7 @@ export function ChatDock({
               onClick={onHeart}
               className="h-[38px] w-[38px]"
             >
-              <HeartIcon className="text-like h-4 w-4" strokeWidth={2} filled />
+              <HeartIcon size="xs" className="text-like" filled />
             </IconButton>
           ) : null}
           <button
@@ -197,7 +197,7 @@ export function ChatDock({
             aria-label="Send"
             className={cn(COMMENT_COMPOSE_ACTION, overlay && 'bg-black/45 text-white')}
           >
-            <SendIcon className="h-[15px] w-[15px]" strokeWidth={2} />
+            <SendIcon size="xs" />
           </button>
         </div>
       ) : null}

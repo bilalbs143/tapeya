@@ -72,7 +72,7 @@ export function QuickMatchFormBody({ flow, header }: QuickMatchFormBodyProps) {
             <div className="flex gap-2">
               <Button
                 variant="secondary"
-                className="shrink-0 px-4 font-bold"
+                className="shrink-0 px-4"
                 disabled={!gate.canSave}
                 loading={isLoading}
                 onClick={() => void start('save')}
@@ -81,7 +81,7 @@ export function QuickMatchFormBody({ flow, header }: QuickMatchFormBodyProps) {
               </Button>
               <Button
                 variant="primary"
-                className="flex-1 font-bold"
+                className="flex-1"
                 disabled={!gate.canToss}
                 loading={isLoading}
                 onClick={() => void start('toss')}

@@ -40,7 +40,6 @@ export function ShopVendorBody({ flow }: ShopVendorBodyProps) {
         onValueChange={setQuery}
         placeholder="Search products, brands, stores"
         label="Search This Store"
-        size="md"
         className="w-full"
         inputClassName="h-11 rounded-panel"
       />

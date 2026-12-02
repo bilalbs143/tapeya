@@ -129,11 +129,7 @@ export default function GoLiveOnAirPage() {
           title={status === 403 ? 'Not Your Broadcast' : "Couldn't Load This Broadcast"}
           description={status === 403 ? 'This stream belongs to someone else.' : 'Check your connection and try again.'}
           onRetry={() => void broadcastQuery.refetch()}
-          action={
-            <Button asChild variant="secondary">
-              <Link to={liveRoutes.goLive()}>Back to Go Live</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'Back to Go Live', to: liveRoutes.goLive() }}
         />
         <GoLiveWebGate />
       </div>

@@ -85,7 +85,7 @@ export function SideNav({ className, user }: SideNavProps) {
       <div className="border-border-subtle shrink-0 border-t px-2.5 pt-2.5">
         <div className="border-border-subtle bg-surface rounded-panel border p-3">
           <p className="text-2xs font-bold text-ink">Get the App</p>
-          <p className="text-muted mt-1 text-3xs leading-relaxed text-pretty">
+          <p className="text-muted mt-1 text-2xs leading-relaxed text-pretty">
             Scoring, live streams and reels work best on your phone.
           </p>
           <div className="mt-2 flex gap-1.5">
@@ -98,7 +98,7 @@ export function SideNav({ className, user }: SideNavProps) {
           </div>
         </div>
 
-        <p className="text-dim font-mono mt-2.5 px-1 pb-1 text-4xs font-bold tracking-eyebrow uppercase">Appearance</p>
+        <p className="type-overline text-dim mt-2.5 px-1 pb-1">Appearance</p>
         <ThemeToggle variant="segment" className="mb-1" />
 
         <button
@@ -120,7 +120,7 @@ export function SideNav({ className, user }: SideNavProps) {
             <Avatar src={user.avatarUrl ?? undefined} name={user.name} size="sm" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-2xs font-bold text-ink">{user.name}</span>
-              {user.handle ? <span className="text-dim font-mono block truncate text-4xs">@{user.handle}</span> : null}
+              {user.handle ? <span className="text-dim block truncate text-2xs">@{user.handle}</span> : null}
             </span>
           </Link>
         ) : null}

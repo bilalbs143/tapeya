@@ -39,7 +39,7 @@ export function ReelGrid({ reels, className, loadMoreRef, canLoadMore, loadingMo
       {canLoadMore || loadingMore ? (
         <div ref={loadMoreRef} className="flex h-10 items-center justify-center" aria-hidden={!loadingMore}>
           {loadingMore ? (
-            <span role="status" className="text-dim font-mono text-4xs font-semibold tracking-[.06em] uppercase">
+            <span role="status" className="type-overline text-dim">
               Loading More…
             </span>
           ) : null}

@@ -27,14 +27,12 @@ function ScorecardMatchRow({ match }: { match: ScorecardHubMatch }) {
           {match.status === 'live' ? (
             <LiveBadge />
           ) : (
-            <span className="text-dim font-mono text-3xs font-bold tracking-eyebrow uppercase">
-              {match.statusLabel}
-            </span>
+            <span className="type-overline text-dim">{match.statusLabel}</span>
           )}
         </span>
         <span className="text-dim truncate font-mono text-3xs font-medium">{match.tournamentName}</span>
       </span>
-      <span className="text-body-sm font-extrabold text-ink">{match.title}</span>
+      <span className="text-body-sm font-bold text-ink">{match.title}</span>
       <span className="text-muted text-2xs font-medium">{match.meta}</span>
     </Link>
   );

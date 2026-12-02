@@ -16,7 +16,7 @@ export function ScoringDeskTabBar({ onOpenMore }: ScoringDeskTabBarProps) {
       <button
         type="button"
         onClick={onOpenMore}
-        className="text-dim hover:text-ink focus-visible:outline-brand -mx-1 -my-2 shrink-0 rounded-chip px-2 py-2 text-xs font-bold focus-visible:outline-2 focus-visible:outline-offset-1"
+        className="text-dim hover:text-ink focus-visible:outline-brand -mx-1 -my-2 shrink-0 rounded-chip px-2 py-2 text-2xs font-bold focus-visible:outline-2 focus-visible:outline-offset-1"
       >
         More
       </button>

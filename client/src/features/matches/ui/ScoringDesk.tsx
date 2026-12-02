@@ -198,7 +198,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
               onClick={() => sheets.setActionMenuOpen(true)}
               className="focus-visible:outline-ink text-body hover:text-ink -mr-2.5"
             >
-              <MoreIcon size="lg" className="h-5 w-5" strokeWidth={2.6} />
+              <MoreIcon size="md" />
             </IconButton>
           ) : null
         }

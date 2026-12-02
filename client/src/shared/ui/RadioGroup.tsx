@@ -17,20 +17,21 @@ export function RadioItem({ className, children, description, ...props }: RadioI
   return (
     <label
       className={cn(
-        'bg-surface border-border flex cursor-pointer items-start gap-3 rounded-field border p-3',
-        'has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand/10',
+        'bg-surface border-border flex min-h-11 cursor-pointer items-center gap-3 rounded-field border px-3 py-2.5',
+        'has-[[data-state=checked]]:border-brand has-[[data-state=checked]]:bg-brand/12',
+        'has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-40',
         className
       )}
     >
       <RadioPrimitive.Item
-        className="border-border data-[state=checked]:border-brand focus-visible:outline-brand mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.5px] focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="border-border data-[state=checked]:border-brand focus-visible:outline-brand grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-[1.5px] focus-visible:outline-2 focus-visible:outline-offset-2"
         {...props}
       >
         <RadioPrimitive.Indicator className="bg-brand h-2.5 w-2.5 rounded-full" />
       </RadioPrimitive.Item>
-      <span className="flex flex-col gap-0.5">
-        <span className="text-sm leading-tight font-semibold text-ink">{children}</span>
-        {description ? <span className="text-muted text-2xs leading-relaxed">{description}</span> : null}
+      <span className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-body-sm leading-tight font-semibold text-ink">{children}</span>
+        {description ? <span className="type-meta text-muted">{description}</span> : null}
       </span>
     </label>
   );

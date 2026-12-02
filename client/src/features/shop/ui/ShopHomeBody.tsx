@@ -1,6 +1,4 @@
-import { Link } from 'react-router-dom';
-
-import { PageDock, ScreenBar } from '@/shared/layout';
+import { PageDock, ScreenBar, SectionMore } from '@/shared/layout';
 import { HScroll } from '@/shared/ui/HScroll';
 import { SearchBar } from '@/shared/ui/SearchBar';
 import { EmptyState, ErrorState, SKELETON, Skeleton } from '@/shared/ui/states';
@@ -63,7 +61,6 @@ export function ShopHomeBody({ flow }: ShopHomeBodyProps) {
               onValueChange={setQuery}
               placeholder="Search products, brands, stores"
               label="Search the Shop"
-              size="md"
               className="w-full"
               inputClassName="h-11 rounded-panel"
             />
@@ -104,7 +101,7 @@ export function ShopHomeBody({ flow }: ShopHomeBodyProps) {
     >
       <div className="flex flex-col gap-5 px-4 pt-3.5 pb-6">
         {searching ? (
-          <>
+          <section>
             <ShopSectionHeader title={searchHeading} />
             {searchLoading ? (
               <div className="grid grid-cols-2 gap-3 tab:grid-cols-3" aria-busy="true" aria-label="Loading Products">
@@ -122,11 +119,11 @@ export function ShopHomeBody({ flow }: ShopHomeBodyProps) {
             ) : (
               <ProductGrid products={searchResults} query={debounced} />
             )}
-          </>
+          </section>
         ) : railsLoading ? (
           <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading Shop">
             {HOME_RAIL_SKELETONS.map((rail) => (
-              <section key={rail.title} className="flex flex-col gap-3" aria-label={rail.label}>
+              <section key={rail.title} aria-label={rail.label}>
                 <ShopSectionHeader title={rail.title} action={<Skeleton className="h-3 w-14" />} />
                 <ProductRailSkeleton />
               </section>
@@ -149,28 +146,17 @@ export function ShopHomeBody({ flow }: ShopHomeBodyProps) {
         ) : (
           <>
             {popular.length ? (
-              <section className="flex flex-col gap-3">
-                <ShopSectionHeader
-                  title="Most Popular"
-                  action={
-                    <Link to={shopPaths.filter('popular')} className="text-brand-text text-2xs font-bold">
-                      View More
-                    </Link>
-                  }
-                />
+              <section>
+                <ShopSectionHeader title="Most Popular" action={<SectionMore to={shopPaths.filter('popular')} />} />
                 <ProductRail products={popular} />
               </section>
             ) : null}
 
             {offers.length ? (
-              <section className="flex flex-col gap-3">
+              <section>
                 <ShopSectionHeader
                   title="Special Offer"
-                  action={
-                    <Link to={shopPaths.filter('special-offer')} className="text-brand-text text-2xs font-bold">
-                      View More
-                    </Link>
-                  }
+                  action={<SectionMore to={shopPaths.filter('special-offer')} />}
                 />
                 <ProductRail products={offers} />
               </section>

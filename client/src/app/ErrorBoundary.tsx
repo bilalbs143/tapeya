@@ -26,8 +26,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.hasError) {
       return (
         <div className="bg-page flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
-          <h1 className="text-ink text-lg font-semibold">Something Went Wrong</h1>
-          <p className="text-muted max-w-sm text-sm">
+          <h1 className="type-page-title text-ink">Something Went Wrong</h1>
+          <p className="text-muted max-w-sm text-body-sm">
             Reload the app to continue. If it keeps happening, try logging in again.
           </p>
           <Button onClick={() => window.location.assign('/')}>Reload</Button>

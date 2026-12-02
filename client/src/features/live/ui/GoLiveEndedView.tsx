@@ -22,8 +22,8 @@ export function GoLiveEndedView({ durationSec, peakViewers = 0, reason }: GoLive
   return (
     <div className="bg-page flex min-h-dvh flex-col">
       <div className={cn('flex min-h-0 flex-1 flex-col justify-center gap-3.5 px-5 py-8', !native && 'tab:hidden')}>
-        <h1 className="text-title-sm leading-normal font-extrabold text-ink">Broadcast Ended</h1>
-        <p className="text-muted text-3xs leading-relaxed">
+        <h1 className="text-title leading-snug font-bold tracking-tight text-ink">Broadcast Ended</h1>
+        <p className="text-muted text-2xs leading-relaxed">
           {reason === 'backgrounded'
             ? 'You left the app, so your broadcast stopped. Viewers can no longer watch.'
             : reason === 'max_duration'
@@ -32,29 +32,21 @@ export function GoLiveEndedView({ durationSec, peakViewers = 0, reason }: GoLive
         </p>
         <div className="border-border-subtle bg-surface rounded-panel grid grid-cols-2 gap-3 border p-3">
           <div>
-            <span className="text-dim font-mono text-4xs font-bold tracking-eyebrow uppercase">Duration</span>
+            <span className="type-overline text-dim">Duration</span>
             <p className="font-mono text-title-sm mt-1 font-semibold tabular-nums text-ink">
               {formatBroadcastElapsed(durationSec)}
             </p>
           </div>
           <div>
-            <span className="text-dim font-mono text-4xs font-bold tracking-eyebrow uppercase">Peak Viewers</span>
+            <span className="type-overline text-dim">Peak Viewers</span>
             <p className="font-mono text-title-sm mt-1 font-semibold tabular-nums text-ink">{peakViewers}</p>
           </div>
         </div>
         <div className="flex flex-col gap-2">
-          <Button
-            variant="primary"
-            className="h-11 w-full"
-            onClick={() => navigate(liveRoutes.list(), { replace: true })}
-          >
+          <Button variant="primary" block onClick={() => navigate(liveRoutes.list(), { replace: true })}>
             Done
           </Button>
-          <Button
-            variant="secondary"
-            className="h-11 w-full"
-            onClick={() => navigate(liveRoutes.goLive(), { replace: true })}
-          >
+          <Button variant="secondary" block onClick={() => navigate(liveRoutes.goLive(), { replace: true })}>
             Start New Broadcast
           </Button>
         </div>

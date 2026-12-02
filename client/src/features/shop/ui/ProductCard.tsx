@@ -30,12 +30,12 @@ export function ProductCard({ product, className, showFeatured = true }: Product
         {showFeaturedBadge || off ? (
           <span className="absolute top-2 left-2 z-10 flex flex-col items-start gap-1">
             {showFeaturedBadge ? (
-              <span className="bg-brand font-mono rounded-chip px-1.5 py-1 text-4xs font-bold tracking-[.1em] text-white uppercase">
+              <span className="bg-brand inline-flex h-5 items-center rounded-full px-2 text-4xs font-bold text-white">
                 Featured
               </span>
             ) : null}
             {off ? (
-              <span className="bg-danger font-mono rounded-chip px-1.5 py-1 text-4xs font-bold tracking-[.1em] text-white">
+              <span className="bg-danger type-stat inline-flex h-5 items-center rounded-full px-2 text-4xs text-white">
                 −{off}%
               </span>
             ) : null}
@@ -44,20 +44,18 @@ export function ProductCard({ product, className, showFeatured = true }: Product
 
         {product.outOfStock ? (
           <span className="bg-veil-scrim absolute inset-0 z-10 grid place-items-center">
-            <span className="font-mono text-3xs font-bold tracking-eyebrow text-white uppercase">Out of Stock</span>
+            <span className="type-overline text-white">Out of Stock</span>
           </span>
         ) : null}
       </MediaFrame>
 
       <span className="flex flex-1 flex-col gap-1.5 p-3">
-        <span className="line-clamp-2 text-body-sm leading-snug font-bold text-ink">{product.name}</span>
-        <span className="text-dim truncate text-3xs">Sold by {product.vendor?.storeName ?? 'Store'}</span>
-        <span className="mt-auto flex items-baseline gap-1.5 pt-1">
-          <span className="font-mono text-sm leading-normal font-extrabold text-ink tabular-nums">
-            {product.priceLabel}
-          </span>
+        <span className="line-clamp-2 text-body-sm leading-snug font-semibold text-ink">{product.name}</span>
+        <span className="type-meta text-muted truncate">Sold by {product.vendor?.storeName ?? 'Store'}</span>
+        <span className="mt-auto flex flex-wrap items-baseline gap-x-1.5 pt-1">
+          <span className="type-stat text-body-lg whitespace-nowrap text-ink">{product.priceLabel}</span>
           {product.compareAtLabel ? (
-            <span className="text-dim font-mono text-3xs leading-normal line-through tabular-nums">
+            <span className="type-stat text-dim text-2xs font-medium whitespace-nowrap line-through">
               {product.compareAtLabel}
             </span>
           ) : null}

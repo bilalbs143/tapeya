@@ -4,7 +4,6 @@ import { ProfileStats } from '@/features/stats';
 import { userHandle } from '@/entities/user';
 
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { cn } from '@/shared/lib/cn';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/DropdownMenu';
 import { MoreIcon } from '@/shared/ui/icons';
 import {
@@ -105,27 +104,13 @@ export function PublicProfileBody({ flow }: PublicProfileBodyProps) {
             onFollowing={goFollowing}
           />
 
-          <div className="border-border-subtle border-b px-4">
-            <TabsList
-              variant="underline"
-              className="h-auto w-full justify-start gap-1.5 rounded-none border-0 bg-transparent p-0"
-            >
-              {PUBLIC_PROFILE_TABS.map(({ value, label }) => (
-                <TabsTrigger
-                  key={value}
-                  value={value}
-                  className={cn(
-                    'min-h-[38px] rounded-none border-b-0 px-2.5 text-2xs leading-normal font-semibold shadow-none',
-                    'data-[state=active]:border-transparent data-[state=active]:bg-transparent data-[state=active]:font-bold data-[state=active]:text-ink',
-                    'data-[state=active]:shadow-[inset_0_-2px_0_var(--color-brand)]',
-                    'data-[state=inactive]:text-muted'
-                  )}
-                >
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
+          <TabsList>
+            {PUBLIC_PROFILE_TABS.map(({ value, label }) => (
+              <TabsTrigger key={value} value={value}>
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
 
           <TabsContent value="reels" className="mt-0">
             {reelsLoading ? (

@@ -18,10 +18,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
+import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { Form } from '@/shared/ui/Form';
 import { Input } from '@/shared/ui/Input';
+import { ListRow } from '@/shared/ui/ListRow';
+import { SearchBar } from '@/shared/ui/SearchBar';
+import { EmptyState } from '@/shared/ui/states';
+import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/Tabs';
 
 import { playerError, type QuickMatchPlayer } from '../lib/quickMatchPayload';
 
@@ -58,6 +62,7 @@ export function AddQuickMatchPlayerSheet({
   const mine = useLookupMyUsersQuery(undefined, { skip: !open || mode !== 'find' || query.length >= 2 });
   const found = useLookupUsersQuery(query, { skip: !open || mode !== 'find' || query.length < 2 });
   const rows = (query.length >= 2 ? found.data : mine.data) ?? [];
+  const visibleRows = rows.filter((user) => !taken.has(user.id));
   const loading = query.length >= 2 ? found.isFetching : mine.isFetching;
 
   const phone = toE164(dial, national);
@@ -127,63 +132,54 @@ export function AddQuickMatchPlayerSheet({
       </DialogHeader>
 
       <DialogBody className="max-h-[80dvh] overflow-y-auto">
-        <div className="bg-page-deep flex gap-1 rounded-panel p-1">
-          {(
-            [
-              ['find', 'Find'],
-              ['new', 'New Player'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => {
-                setMode(id);
-                setError(null);
-              }}
-              className={cn(
-                'min-h-9 flex-1 rounded-field text-2xs font-bold',
-                mode === id ? 'bg-surface text-ink' : 'text-dim'
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Tabs
+          value={mode}
+          onValueChange={(v) => {
+            setMode(v === 'new' ? 'new' : 'find');
+            setError(null);
+          }}
+        >
+          <TabsList variant="segmented">
+            <TabsTrigger value="find">Find</TabsTrigger>
+            <TabsTrigger value="new">New Player</TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {mode === 'find' ? (
           <>
-            <Input
-              aria-label="Search Players"
-              placeholder="Name or Nickname"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
+            <SearchBar label="Search Players" placeholder="Name or Nickname" value={search} onValueChange={setSearch} />
             <div className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
               {loading ? <p className="text-dim text-2xs">Looking Up Players…</p> : null}
-              {!loading && rows.length === 0 ? (
-                <p className="text-dim text-2xs">
-                  {query.length >= 2 ? 'No matches.' : 'Players you have added before show up here.'}
-                </p>
+              {!loading && visibleRows.length === 0 ? (
+                <EmptyState
+                  size="sm"
+                  framed
+                  title={query.length >= 2 ? 'No Players Found' : 'No Recent Players'}
+                  description={
+                    query.length >= 2 ? 'Try another name or nickname.' : 'Players you have added before show up here.'
+                  }
+                />
               ) : null}
-              {rows
-                .filter((user) => !taken.has(user.id))
-                .map((user) => {
-                  const label = user.name?.trim() || user.nickname?.trim() || 'Player';
-                  return (
-                    <button
-                      key={user.id}
-                      type="button"
-                      onClick={() => addExisting(user.id, label)}
-                      className="border-border-subtle hover:border-brand/40 min-h-11 rounded-field border px-3 text-left text-sm font-bold text-ink"
-                    >
-                      {label}
-                      {user.nickname ? (
-                        <span className="text-dim ml-2 text-2xs font-medium">@{user.nickname}</span>
-                      ) : null}
-                    </button>
-                  );
-                })}
+              {visibleRows.length ? (
+                <div className="border-border-subtle divide-border-subtle bg-surface divide-y overflow-hidden rounded-card border">
+                  {visibleRows.map((user) => {
+                    const label = user.name?.trim() || user.nickname?.trim() || 'Player';
+                    return (
+                      <ListRow
+                        key={user.id}
+                        onClick={() => addExisting(user.id, label)}
+                        leading={<Avatar name={label} size="sm" />}
+                        title={label}
+                        subtitle={
+                          [user.nickname ? `@${user.nickname}` : null, user.playingRole].filter(Boolean).join(' · ') ||
+                          undefined
+                        }
+                        trailing={<span className="text-brand-text px-2 text-body-sm font-semibold">Add</span>}
+                      />
+                    );
+                  })}
+                </div>
+              ) : null}
             </div>
           </>
         ) : (
@@ -222,8 +218,8 @@ export function AddQuickMatchPlayerSheet({
                 className="border-border-subtle rounded-panel border bg-transparent px-3 py-2.5 text-2xs leading-snug"
                 role="status"
               >
-                <span className="text-muted font-mono text-4xs font-bold tracking-eyebrow uppercase">On Tapeya</span>
-                <span className="mt-1 block text-sm font-bold text-ink">{matchedLabel}</span>
+                <span className="type-overline text-muted">On Tapeya</span>
+                <span className="mt-1 block text-body-sm font-bold text-ink">{matchedLabel}</span>
                 {matchedUser.nickname ? (
                   <span className="text-dim font-mono mt-0.5 block text-3xs">@{matchedUser.nickname}</span>
                 ) : null}

@@ -35,7 +35,7 @@ export function LiveOverlayAd({ take, onDismiss, className }: LiveOverlayAdProps
     visual = <img src={imageUrl} alt="" className="h-14 w-14 shrink-0 rounded-panel object-cover" draggable={false} />;
   } else if (brandName) {
     visual = (
-      <span className="bg-brand/20 text-brand-text grid h-14 w-14 shrink-0 place-items-center rounded-panel font-mono text-3xs font-bold tracking-eyebrow uppercase">
+      <span className="type-overline bg-brand/20 text-brand-text grid h-14 w-14 shrink-0 place-items-center rounded-panel">
         {brandName.slice(0, 2)}
       </span>
     );
@@ -97,7 +97,7 @@ export function LiveOverlayAd({ take, onDismiss, className }: LiveOverlayAdProps
               type="button"
               onClick={handleCta}
               className={cn(
-                'mt-0.5 inline-flex w-fit max-w-full items-center gap-1 truncate rounded-field px-2.5 py-1 text-3xs font-bold text-white transition-colors active:scale-[0.98]',
+                'mt-0.5 inline-flex w-fit max-w-full items-center gap-1 truncate rounded-field px-2.5 py-1 text-2xs font-bold text-white transition-colors active:scale-[0.98]',
                 cta.type === 'whatsapp' ? 'bg-positive/90 hover:bg-positive' : 'bg-brand hover:bg-brand-hover'
               )}
             >

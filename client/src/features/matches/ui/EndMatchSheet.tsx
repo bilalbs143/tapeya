@@ -9,14 +9,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { enumOptions } from '@/shared/model/enums';
 import { Button } from '@/shared/ui/Button';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { Textarea } from '@/shared/ui/Input';
+import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
-import { Switch } from '@/shared/ui/Switch';
+import { SwitchRow } from '@/shared/ui/Switch';
 
 type EndMatchSheetProps = {
   open: boolean;
@@ -83,49 +83,31 @@ export function EndMatchSheet({ open, onOpenChange, oversDisplay, saving = false
             <Skeleton className="h-24 w-full rounded-field" />
           ) : (
             <Field label="Reason" required>
-              <div className="flex flex-col gap-1.5">
+              <RadioGroup value={reason} onValueChange={setReason} aria-label="Reason" className="gap-1.5">
                 {reasons.map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    onClick={() => setReason(item.value)}
-                    className={cn(
-                      'focus-visible:outline-brand flex min-h-11 items-center gap-2.5 rounded-icon border px-3 text-left text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2',
-                      reason === item.value
-                        ? 'border-brand bg-surface text-ink'
-                        : 'border-border-subtle bg-surface text-body'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px]',
-                        reason === item.value ? 'border-brand border-[4.5px]' : 'border-dim'
-                      )}
-                    />
+                  <RadioItem key={item.value} value={item.value}>
                     {item.label}
-                  </button>
+                  </RadioItem>
                 ))}
-              </div>
+              </RadioGroup>
             </Field>
           )}
 
-          <label
-            htmlFor={pointsEachId}
-            className="border-border-subtle bg-surface flex min-h-13 cursor-pointer items-center gap-3 rounded-field border px-3.5"
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs font-bold text-ink">Award 1 point each</span>
-              <span className="text-dim mt-0.5 block text-3xs">When the league needs a points split</span>
-            </span>
-            <Switch id={pointsEachId} checked={pointsEach} onCheckedChange={setPointsEach} />
-          </label>
+          <SwitchRow
+            boxed
+            id={pointsEachId}
+            label="Award 1 point each"
+            description={<>When the league needs a points split</>}
+            checked={pointsEach}
+            onCheckedChange={setPointsEach}
+          />
 
           <Textarea
             label="Comments"
             value={comments}
             onChange={(e) => setComments(e.target.value)}
             placeholder="Ground unfit, both captains agreed…"
-            className="min-h-15.5 text-2xs"
+            className="min-h-15.5"
           />
         </DialogBody>
       </Form>

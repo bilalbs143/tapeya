@@ -21,7 +21,7 @@ export function CartPageFooter({ flow }: CartPageBodyProps) {
   const { checkoutLabel, goCheckout } = flow;
   return (
     <StickyActionBar>
-      <Button className="w-full font-bold" onClick={goCheckout}>
+      <Button block onClick={goCheckout}>
         {checkoutLabel}
       </Button>
     </StickyActionBar>
@@ -65,7 +65,7 @@ export function CartPageBody({ flow }: CartPageBodyProps) {
                     </Link>
 
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                      <Link to={detailTo} className="line-clamp-2 text-xs leading-snug font-bold text-ink">
+                      <Link to={detailTo} className="line-clamp-2 text-2xs leading-snug font-bold text-ink">
                         {name}
                       </Link>
                       <span className="font-mono text-2xs font-semibold text-muted tabular-nums">
@@ -77,7 +77,7 @@ export function CartPageBody({ flow }: CartPageBodyProps) {
                         <Select value={String(l.quantity)} onValueChange={(v) => void setQty(l.id, Number(v))}>
                           <SelectTrigger
                             aria-label={`Quantity for ${name}`}
-                            className="bg-surface-raised h-8 min-w-14 rounded-icon px-2.5 text-xs font-semibold"
+                            className="bg-surface-raised h-8 min-w-14 rounded-icon px-2.5 text-2xs font-semibold"
                           >
                             <SelectValue />
                           </SelectTrigger>
@@ -108,7 +108,7 @@ export function CartPageBody({ flow }: CartPageBodyProps) {
       })}
 
       <section className="border-border-subtle bg-surface rounded-card border p-4">
-        <h2 className="font-mono mb-3 text-2xs font-bold tracking-eyebrow text-ink uppercase">Order Summary</h2>
+        <h2 className="type-overline mb-3 text-ink">Order Summary</h2>
         <MoneyRows
           rows={[
             ['Subtotal', formatPkr(totals.subtotal)],

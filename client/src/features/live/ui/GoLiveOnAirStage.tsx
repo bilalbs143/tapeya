@@ -127,7 +127,7 @@ export function GoLiveOnAirStage({
       >
         {!native ? <div aria-hidden className="absolute inset-0 bg-white/10" /> : null}
         {!native ? (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center font-mono text-4xs font-semibold tracking-eyebrow text-white/25 uppercase">
+          <div className="type-overline pointer-events-none absolute inset-0 grid place-items-center text-white/25">
             Preview · start when ready
           </div>
         ) : null}
@@ -146,7 +146,7 @@ export function GoLiveOnAirStage({
         <header className="relative z-10 flex flex-col gap-2 px-3.5 pt-[max(10px,env(safe-area-inset-top))]">
           <div className="flex items-start gap-2">
             <IconButton label={leaveLabel} variant="media" round size="md" onClick={() => void onLeave()}>
-              <ChevronLeftIcon size="md" strokeWidth={2.2} />
+              <ChevronLeftIcon size="md" />
             </IconButton>
 
             <div className="flex min-w-0 flex-1 flex-col items-center gap-1.5 pt-0.5">
@@ -158,7 +158,7 @@ export function GoLiveOnAirStage({
                     aria-label={viewerLabel ? `Live · ${viewerLabel} watching` : 'Live'}
                   />
                 ) : (
-                  <span className="font-mono inline-flex rounded-chip bg-black/55 px-2.5 py-1 text-4xs font-bold tracking-eyebrow text-white uppercase backdrop-blur-sm">
+                  <span className="type-overline inline-flex rounded-chip bg-black/55 px-2.5 py-1 text-white backdrop-blur-sm">
                     {statusLabel ?? 'Ready'}
                   </span>
                 )}
@@ -169,12 +169,12 @@ export function GoLiveOnAirStage({
                 ) : null}
                 {networkQuality && isLivePhase ? (
                   <span className="font-mono inline-flex items-center gap-1 rounded-chip bg-black/55 px-2.5 py-1 text-4xs font-semibold text-white uppercase backdrop-blur-sm">
-                    {networkQuality === 'poor' ? <WifiOffIcon className="h-3 w-3" /> : null}
+                    {networkQuality === 'poor' ? <WifiOffIcon size="3xs" /> : null}
                     {BROADCAST_NETWORK_LABEL[networkQuality]}
                   </span>
                 ) : null}
               </div>
-              <p className="font-mono inline-flex max-w-full items-center gap-1.5 truncate rounded-chip bg-black/55 px-2.5 py-1 text-4xs font-semibold tracking-eyebrow text-white/90 uppercase backdrop-blur-sm">
+              <p className="type-overline inline-flex max-w-full items-center gap-1.5 truncate rounded-chip bg-black/55 px-2.5 py-1 text-white/90 backdrop-blur-sm">
                 <span className="bg-brand h-1.5 w-1.5 shrink-0 rounded-full" aria-hidden />
                 <span className="truncate">
                   {orientation === 'landscape' ? 'Landscape' : 'Portrait'}
@@ -186,7 +186,7 @@ export function GoLiveOnAirStage({
             <div className="flex w-10 shrink-0 justify-end">
               {isLivePhase ? (
                 <IconButton label="Share Stream" variant="media" round size="md" onClick={() => void onShare()}>
-                  <ShareIcon size="sm" strokeWidth={2} />
+                  <ShareIcon size="sm" />
                 </IconButton>
               ) : (
                 <span className="h-10 w-10" aria-hidden />
@@ -196,7 +196,7 @@ export function GoLiveOnAirStage({
 
           {needsLandscapeRotate ? (
             <div className="pointer-events-none flex justify-center" role="status" aria-live="polite">
-              <p className="rounded-chip bg-black/80 px-3 py-2 text-center text-3xs font-semibold tracking-wide text-white backdrop-blur-sm">
+              <p className="rounded-chip bg-black/80 px-3 py-2 text-center text-2xs font-semibold text-white backdrop-blur-sm">
                 Rotate your phone sideways for landscape
               </p>
             </div>
@@ -205,11 +205,11 @@ export function GoLiveOnAirStage({
 
         <div className="relative z-10 mt-auto flex flex-col gap-3 px-3.5 pb-[max(16px,env(safe-area-inset-bottom))]">
           {!native && broadcast.rtmpUrl ? (
-            <div className="rounded-panel bg-black/55 px-3 py-2.5 text-3xs leading-relaxed text-white/85 backdrop-blur-sm">
-              <p className="font-mono font-bold tracking-eyebrow uppercase">RTMP (OBS)</p>
-              <p className="mt-1 break-all font-mono text-4xs">{broadcast.rtmpUrl}</p>
+            <div className="rounded-panel bg-black/55 px-3 py-2.5 text-2xs leading-relaxed text-white/85 backdrop-blur-sm">
+              <p className="type-overline">RTMP (OBS)</p>
+              <p className="mt-1 break-all font-mono text-3xs">{broadcast.rtmpUrl}</p>
               {broadcast.streamKey ? (
-                <p className="mt-1 break-all font-mono text-4xs">Key · {broadcast.streamKey}</p>
+                <p className="mt-1 break-all font-mono text-3xs">Key · {broadcast.streamKey}</p>
               ) : null}
             </div>
           ) : null}
@@ -255,7 +255,7 @@ export function GoLiveOnAirStage({
                     aria-pressed={commentsVisible}
                     onClick={onToggleComments}
                   >
-                    <CommentIcon size="md" strokeWidth={1.75} off={!commentsVisible} />
+                    <CommentIcon size="md" off={!commentsVisible} />
                   </IconButton>
                 ) : null}
                 <IconButton
@@ -283,7 +283,7 @@ export function GoLiveOnAirStage({
           ) : null}
 
           {!native && (phase === 'previewing' || phase === 'connecting') ? (
-            <p className="text-center text-3xs text-white/70">
+            <p className="text-center text-2xs text-white/70">
               Open Tapeya on your phone to go live, or use the RTMP details above in OBS.
             </p>
           ) : null}

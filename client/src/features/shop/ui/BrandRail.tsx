@@ -24,16 +24,16 @@ export function BrandRail({ brands = [], className, bleed = true }: BrandRailPro
           <Link
             key={b.id}
             to={to}
-            className="border-border-subtle bg-surface hover:border-border focus-visible:outline-brand flex shrink-0 items-center gap-2 rounded-chip border py-1.5 pr-3 pl-1.5 focus-visible:outline-2"
+            className="border-border-subtle bg-surface hover:border-border focus-visible:outline-brand flex h-11 shrink-0 items-center gap-2 rounded-field border pr-3.5 pl-1.5 transition-colors duration-120 focus-visible:outline-2"
           >
             {b.logoUrl ? (
-              <img src={b.logoUrl} alt="" className="h-7 w-7 shrink-0 rounded-icon object-cover" />
+              <img src={b.logoUrl} alt="" className="h-8 w-8 shrink-0 rounded-nest object-cover" />
             ) : (
-              <span className="bg-surface-raised text-muted grid h-7 w-7 shrink-0 place-items-center rounded-icon text-3xs font-bold">
+              <span className="bg-surface-raised text-muted grid h-8 w-8 shrink-0 place-items-center rounded-nest text-2xs font-bold">
                 {b.name.slice(0, 1)}
               </span>
             )}
-            <span className="text-2xs leading-normal font-bold whitespace-nowrap text-body">{b.name}</span>
+            <span className="text-body-sm font-semibold whitespace-nowrap text-ink">{b.name}</span>
           </Link>
         );
       })}

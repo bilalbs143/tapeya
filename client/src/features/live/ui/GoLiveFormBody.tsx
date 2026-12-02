@@ -10,9 +10,12 @@ import {
 } from '@/shared/dialogs/BaseDialog';
 import { PageDock } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
+import { addTileClass } from '@/shared/ui/addTile';
 import { Button } from '@/shared/ui/Button';
+import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
+import { AspectPortraitIcon, PlusIcon } from '@/shared/ui/icons';
 import { Input, Textarea } from '@/shared/ui/Input';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 
@@ -38,23 +41,17 @@ function OrientationTile({
   shape: 'portrait' | 'landscape';
 }) {
   return (
-    <button
-      type="button"
+    <ChoiceCard
+      selected={active}
       onClick={onClick}
-      className={cn(
-        'flex min-h-16 flex-1 flex-col items-center justify-center gap-1.5 rounded-field border',
-        active ? 'border-brand border-[1.5px] bg-brand/10' : 'border-border bg-surface'
-      )}
+      className="flex min-h-16 flex-1 flex-col items-center justify-center gap-1.5"
     >
-      <span
-        className={cn(
-          'rounded-sm border-[1.5px]',
-          shape === 'portrait' ? 'h-[22px] w-[15px]' : 'h-[15px] w-6',
-          active ? 'border-brand-text' : 'border-dim'
-        )}
+      <AspectPortraitIcon
+        size="lg"
+        className={cn(shape === 'landscape' && 'rotate-90', active ? 'text-brand-text' : 'text-dim')}
       />
-      <span className={cn('text-3xs', active ? 'font-bold text-ink' : 'text-muted font-semibold')}>{label}</span>
-    </button>
+      <span className="text-2xs font-semibold">{label}</span>
+    </ChoiceCard>
   );
 }
 
@@ -91,13 +88,13 @@ export function GoLiveFormBody({ flow, header }: GoLiveFormBodyProps) {
                 type="submit"
                 form="go-live-form"
                 variant="positive"
-                className="w-full"
+                block
                 disabled={!canSubmit}
                 loading={createState.isLoading}
               >
                 Go Live
               </Button>
-              <p className="text-dim text-center text-3xs leading-relaxed">
+              <p className="text-dim text-center text-2xs leading-relaxed">
                 Your stream will appear on the Live hub within about a minute.
               </p>
             </div>
@@ -128,9 +125,9 @@ export function GoLiveFormBody({ flow, header }: GoLiveFormBodyProps) {
 
           <Field label="Orientation" required hint="Locked once you are live — viewers can't be re-framed mid-stream.">
             {() => (
-              <div className="flex gap-2.5">
+              <ChoiceCardGroup label="Stream orientation" className="flex gap-2.5">
                 {enumsLoading || orientationOptions.length === 0 ? (
-                  <p className="text-dim text-3xs">Loading Orientation Options…</p>
+                  <p className="text-dim text-2xs">Loading Orientation Options…</p>
                 ) : (
                   orientationOptions.map((opt) => (
                     <OrientationTile
@@ -142,23 +139,18 @@ export function GoLiveFormBody({ flow, header }: GoLiveFormBodyProps) {
                     />
                   ))
                 )}
-              </div>
+              </ChoiceCardGroup>
             )}
           </Field>
 
           <Field label="Stream Thumbnail" hint="JPG, PNG or WebP, max 5 MB.">
             {({ id }) => (
               <>
-                <button
-                  type="button"
-                  id={id}
-                  onClick={() => fileRef.current?.click()}
-                  className="border-border text-muted flex h-12 w-full items-center justify-center gap-2 rounded-field border border-dashed text-xs font-semibold"
-                >
+                <button type="button" id={id} onClick={() => fileRef.current?.click()} className={addTileClass}>
                   {thumbPreview ? (
                     <img src={thumbPreview} alt="" className="h-8 w-14 rounded object-cover" />
                   ) : (
-                    <span aria-hidden>+</span>
+                    <PlusIcon size="xs" />
                   )}
                   {thumbPreview ? 'Replace Thumbnail' : 'Add Thumbnail'}
                 </button>

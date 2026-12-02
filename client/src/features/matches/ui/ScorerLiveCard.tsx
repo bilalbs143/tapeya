@@ -33,29 +33,27 @@ export function ScorerLiveCard({ match, onResume }: ScorerLiveCardProps) {
   return (
     <div className="border-positive/45 bg-surface rounded-card border p-3.5">
       <div className="mb-2.5 flex items-center gap-2.5">
-        <span className="bg-positive/14 text-positive font-mono rounded-chip px-1.5 py-0.5 text-4xs leading-normal font-bold tracking-eyebrow uppercase">
-          {pill}
-        </span>
-        {place ? <span className="font-mono text-dim truncate text-4xs font-medium uppercase">{place}</span> : null}
+        <span className="type-overline bg-positive/14 text-positive rounded-chip px-1.5 py-0.5">{pill}</span>
+        {place ? <span className="type-meta text-dim truncate">{place}</span> : null}
       </div>
 
       <div className={cn(chase ? 'mb-1' : 'mb-3')}>
-        <p className="text-body-lg leading-normal font-extrabold text-ink">
+        <p className="text-body-lg leading-normal font-bold text-ink">
           {batting?.short ?? 'HOME'} <span className="font-mono">{battingScore || '—'}</span>
         </p>
-        <p className="text-muted mt-0.5 text-xs leading-normal font-semibold">
+        <p className="text-muted mt-0.5 text-2xs leading-normal font-semibold">
           {fielding?.short ?? 'AWAY'}{' '}
           {fieldingScore ? (
             <span className="font-mono">{fieldingScore}</span>
           ) : (
-            <span className="font-mono text-dim text-4xs font-semibold tracking-[.04em] uppercase">yet to bat</span>
+            <span className="type-overline text-dim">yet to bat</span>
           )}
         </p>
       </div>
 
       {chase ? <p className="text-positive mb-3 text-2xs leading-normal font-semibold">{chase}</p> : null}
 
-      <Button variant="positive" className="h-11 w-full rounded-panel text-body-sm font-extrabold" onClick={onResume}>
+      <Button variant="positive" block onClick={onResume}>
         Resume Scoring
       </Button>
     </div>

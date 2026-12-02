@@ -1,11 +1,7 @@
-import { Link } from 'react-router-dom';
-
 import { PostCard } from '@/features/feed';
 
 import { APP_PATHS } from '@/shared/config/paths';
 import { PageDock } from '@/shared/layout';
-import { cn } from '@/shared/lib/cn';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, PostSkeleton, ReelGridSkeleton, SKELETON } from '@/shared/ui/states';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/Tabs';
 
@@ -66,27 +62,13 @@ export function YouPageBody({ flow }: YouPageBodyProps) {
               onFollowers={goFollowers}
               onFollowing={goFollowing}
             />
-            <div className="border-border-subtle border-b px-4">
-              <TabsList
-                variant="underline"
-                className="h-auto w-full justify-start gap-1.5 rounded-none border-0 bg-transparent p-0"
-              >
-                {YOU_PROFILE_TABS.map(({ value, label }) => (
-                  <TabsTrigger
-                    key={value}
-                    value={value}
-                    className={cn(
-                      'min-h-[38px] rounded-none border-b-0 px-2.5 text-2xs leading-normal font-semibold shadow-none',
-                      'data-[state=active]:border-transparent data-[state=active]:bg-transparent data-[state=active]:font-bold data-[state=active]:text-ink',
-                      'data-[state=active]:shadow-[inset_0_-2px_0_var(--color-brand)]',
-                      'data-[state=inactive]:text-muted'
-                    )}
-                  >
-                    {label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
+            <TabsList>
+              {YOU_PROFILE_TABS.map(({ value, label }) => (
+                <TabsTrigger key={value} value={value}>
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
           </>
         }
       >
@@ -110,7 +92,7 @@ export function YouPageBody({ flow }: YouPageBodyProps) {
               className="px-4 py-10"
               title="No Reels Yet"
               description="Your first one takes about a minute."
-              action={<Button onClick={goCreateReel}>Upload a Reel</Button>}
+              primaryAction={{ label: 'Upload a Reel', onClick: goCreateReel }}
             />
           )}
         </TabsContent>
@@ -140,11 +122,7 @@ export function YouPageBody({ flow }: YouPageBodyProps) {
               className="px-4 py-10"
               title="No Posts Yet"
               description="Share a cricket moment from Create."
-              action={
-                <Button asChild>
-                  <Link to={APP_PATHS.create}>Create a Post</Link>
-                </Button>
-              }
+              primaryAction={{ label: 'Create a Post', to: APP_PATHS.create }}
             />
           )}
         </TabsContent>

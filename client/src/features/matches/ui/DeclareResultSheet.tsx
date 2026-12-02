@@ -8,11 +8,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
+import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { Textarea } from '@/shared/ui/Input';
+import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
 
 type DeclareResultSheetProps = {
   open: boolean;
@@ -78,44 +79,47 @@ export function DeclareResultSheet({
       >
         <DialogBody>
           <Field label="How You Want to Proceed" required>
-            <div className="flex gap-2">
+            <ChoiceCardGroup label="How you want to proceed" className="flex gap-2">
               <ChoiceCard
                 selected={type === 'award'}
-                title="Award"
-                hint="Pick a winner"
+                className="flex flex-1 flex-col items-center justify-center text-center"
                 onClick={() => {
                   setType('award');
                   setWinnerId(null);
                 }}
-              />
+              >
+                <span className="text-body-sm font-bold text-ink">Award</span>
+                <span className="type-meta text-muted mt-0.5">Pick a winner</span>
+              </ChoiceCard>
               <ChoiceCard
                 selected={type === 'draw'}
-                title="Draw"
-                hint="No winner"
+                className="flex flex-1 flex-col items-center justify-center text-center"
                 onClick={() => {
                   setType('draw');
                   setWinnerId(null);
                 }}
-              />
-            </div>
+              >
+                <span className="text-body-sm font-bold text-ink">Draw</span>
+                <span className="type-meta text-muted mt-0.5">No winner</span>
+              </ChoiceCard>
+            </ChoiceCardGroup>
           </Field>
 
           {type === 'award' ? (
             <Field label="Winner" required>
-              <div className="flex flex-col gap-1.5">
-                <ThenRow
-                  selected={winnerId === home.id}
-                  title={`${home.short} win`}
-                  hint={home.name}
-                  onClick={() => setWinnerId(home.id)}
-                />
-                <ThenRow
-                  selected={winnerId === away.id}
-                  title={`${away.short} win`}
-                  hint={away.name}
-                  onClick={() => setWinnerId(away.id)}
-                />
-              </div>
+              <RadioGroup
+                value={winnerId == null ? '' : String(winnerId)}
+                onValueChange={(v) => setWinnerId(Number(v))}
+                aria-label="Winner"
+                className="gap-1.5"
+              >
+                <RadioItem value={String(home.id)} description={home.name}>
+                  {`${home.short} win`}
+                </RadioItem>
+                <RadioItem value={String(away.id)} description={away.name}>
+                  {`${away.short} win`}
+                </RadioItem>
+              </RadioGroup>
             </Field>
           ) : null}
 
@@ -131,7 +135,7 @@ export function DeclareResultSheet({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Walkover — away side unable to field…"
-              className="min-h-15.5 text-2xs"
+              className="min-h-15.5"
             />
           ) : null}
         </DialogBody>
@@ -150,67 +154,5 @@ export function DeclareResultSheet({
         </Button>
       </DialogFooter>
     </BaseDialog>
-  );
-}
-
-function ChoiceCard({
-  selected,
-  title,
-  hint,
-  onClick,
-}: {
-  selected: boolean;
-  title: string;
-  hint: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={cn(
-        'focus-visible:outline-brand flex min-h-16 flex-1 flex-col items-center justify-center rounded-field border px-3 text-center focus-visible:outline-2 focus-visible:outline-offset-2',
-        selected ? 'border-brand bg-brand/10' : 'border-border-subtle bg-surface'
-      )}
-    >
-      <span className="text-xs font-extrabold text-ink uppercase">{title}</span>
-      <span className="text-dim mt-0.5 text-3xs">{hint}</span>
-    </button>
-  );
-}
-
-function ThenRow({
-  selected,
-  title,
-  hint,
-  onClick,
-}: {
-  selected: boolean;
-  title: string;
-  hint: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={cn(
-        'focus-visible:outline-brand flex min-h-11.5 items-center gap-2.5 rounded-field border px-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2',
-        selected ? 'border-brand bg-surface' : 'border-border-subtle bg-surface'
-      )}
-    >
-      <span
-        className={cn(
-          'grid h-4 w-4 shrink-0 place-items-center rounded-full border-[1.5px]',
-          selected ? 'border-brand border-[4.5px]' : 'border-dim'
-        )}
-      />
-      <span className="min-w-0 flex-1">
-        <span className="block text-xs font-bold text-ink">{title}</span>
-        <span className="text-dim block truncate text-4xs">{hint}</span>
-      </span>
-    </button>
   );
 }

@@ -1,5 +1,4 @@
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
 import { PlusIcon } from '@/shared/ui/icons';
 import { EmptyState, ErrorState, ListRowSkeleton } from '@/shared/ui/states';
@@ -42,7 +41,7 @@ export function SellerCategoriesBody({ flow }: SellerCategoriesBodyProps) {
           action={
             canEdit ? (
               <IconButton label="Add Category" onClick={openCreate}>
-                <PlusIcon className="h-4 w-4" strokeWidth={2.4} />
+                <PlusIcon size="xs" />
               </IconButton>
             ) : undefined
           }
@@ -76,13 +75,7 @@ export function SellerCategoriesBody({ flow }: SellerCategoriesBodyProps) {
             inset
             title="No Categories Yet"
             description="Categories are what buyers filter by on Shop."
-            action={
-              canEdit ? (
-                <Button type="button" onClick={openCreate}>
-                  Add Category
-                </Button>
-              ) : undefined
-            }
+            primaryAction={canEdit ? { label: 'Add Category', onClick: openCreate } : undefined}
           />
         ) : null}
 
@@ -107,8 +100,8 @@ export function SellerCategoriesBody({ flow }: SellerCategoriesBodyProps) {
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-bold text-ink">{category.name}</span>
-                      <span className="text-dim mt-0.5 block truncate text-3xs">
+                      <span className="block truncate text-body-sm font-bold text-ink">{category.name}</span>
+                      <span className="type-meta text-dim mt-0.5 block truncate">
                         {sellerCategoryRowMeta(parentName, category.slug)}
                       </span>
                     </span>

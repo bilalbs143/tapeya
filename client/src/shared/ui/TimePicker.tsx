@@ -95,7 +95,7 @@ export function TimePicker({
   const columnClass =
     'flex max-h-[180px] min-w-[52px] flex-col overflow-y-auto py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden';
   const itemClass =
-    'flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-icon text-sm transition-colors hover:bg-surface-raised focus:bg-surface-raised focus:outline-none';
+    'flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-icon text-body-sm transition-colors hover:bg-surface-raised focus:bg-surface-raised focus:outline-none';
 
   return (
     <Field id={id} label={label} hint={hint} error={error} required={required}>
@@ -111,7 +111,7 @@ export function TimePicker({
               aria-describedby={describedBy}
               data-invalid={invalid || undefined}
               className={cn(
-                'bg-surface flex h-11 w-full min-w-0 items-center gap-2 rounded-field border px-3 text-sm font-medium',
+                'bg-surface flex h-12 w-full min-w-0 items-center gap-2 rounded-field border px-3.5 text-body-lg font-medium',
                 'focus:outline-2 focus:outline-offset-0',
                 error ? 'border-danger focus:outline-danger' : 'border-border focus:outline-brand',
                 'disabled:pointer-events-none disabled:opacity-40',
@@ -121,7 +121,7 @@ export function TimePicker({
               <span className={cn('min-w-0 flex-1 truncate text-left', display ? 'text-ink' : 'text-dim')}>
                 {display || placeholder}
               </span>
-              <ClockIcon size="sm" className="text-muted h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+              <ClockIcon size="sm" className="text-muted shrink-0" />
             </button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-0" onOpenAutoFocus={(event) => event.preventDefault()}>
@@ -180,7 +180,7 @@ export function TimePicker({
               <button
                 type="button"
                 onClick={confirm}
-                className="bg-brand hover:bg-brand-hover focus:outline-brand h-10 w-full rounded-field text-sm font-bold text-white focus:outline-2"
+                className="bg-brand hover:bg-brand-hover focus:outline-brand h-10 w-full rounded-field text-body-sm font-bold text-white focus:outline-2"
               >
                 Done
               </button>

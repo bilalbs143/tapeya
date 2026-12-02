@@ -23,10 +23,10 @@ function HighlightGrid({ clips }: { clips: Highlight[] }) {
         <Link key={c.id} to={highlightRoutes.detail(c.id)} className="group flex flex-col gap-2">
           <HighlightThumb src={c.thumbnailUrl} className="aspect-video w-full rounded-field" />
           <span className="flex flex-col">
-            <span className="group-hover:text-brand-text line-clamp-2 text-xs leading-snug font-bold text-ink">
+            <span className="group-hover:text-brand-text line-clamp-2 text-2xs leading-snug font-bold text-ink">
               {c.title}
             </span>
-            <span className="text-dim mt-0.5 text-3xs leading-normal">{formatHighlightDate(c.createdAt)}</span>
+            <span className="text-dim mt-0.5 text-2xs leading-normal">{formatHighlightDate(c.createdAt)}</span>
           </span>
         </Link>
       ))}
@@ -42,8 +42,8 @@ function SearchRow({ clip }: { clip: Highlight }) {
     >
       <HighlightThumb src={clip.thumbnailUrl} className="h-[46px] w-[78px] shrink-0 rounded-icon" />
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-1 text-xs font-bold text-ink">{clip.title}</span>
-        <span className="text-dim mt-0.5 block text-3xs leading-normal">{formatHighlightDate(clip.createdAt)}</span>
+        <span className="line-clamp-1 text-2xs font-bold text-ink">{clip.title}</span>
+        <span className="text-dim mt-0.5 block text-2xs leading-normal">{formatHighlightDate(clip.createdAt)}</span>
       </span>
     </Link>
   );
@@ -66,7 +66,6 @@ export function HighlightsPageBody({ flow }: HighlightsPageBodyProps) {
               onValueChange={setQ}
               placeholder="Search Highlights…"
               label="Search Highlights"
-              size="md"
               className="w-full"
               inputClassName="h-[46px] rounded-panel"
             />

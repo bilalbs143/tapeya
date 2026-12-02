@@ -4,15 +4,21 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/shared/lib/cn';
 
-/** Icon-only button — required `label` for a11y; sizes are hit targets (prefer `md`+ on phone). */
+/**
+ * Icon-only button — docs/APP_UI_KIT.md §4.3. Required `label` for a11y.
+ * Sizes: sm 36 (top bar, ScreenBar actions, in-row — keep 8px between neighbours) · md 44 (default) · lg 48.
+ */
 const iconButtonVariants = cva(
-  ['grid shrink-0 place-items-center', 'disabled:pointer-events-none disabled:opacity-40'],
+  [
+    'grid shrink-0 place-items-center transition-[transform,background-color,color] duration-120 ease-standard',
+    'disabled:pointer-events-none disabled:opacity-40',
+  ],
   {
     variants: {
       size: {
-        sm: 'h-8 w-8',
-        md: 'h-10 w-10',
-        lg: 'h-11 w-11',
+        sm: 'h-9 w-9',
+        md: 'h-11 w-11',
+        lg: 'h-12 w-12',
       },
       variant: {
         ghost:

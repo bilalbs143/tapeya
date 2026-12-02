@@ -135,8 +135,8 @@ export function EntertainmentEpisodeDetail({ episode, routeSerialId }: Entertain
                 className="absolute inset-0 z-10 grid place-items-center bg-black/25 disabled:cursor-default"
               >
                 {hasVideo ? (
-                  <span className="flex h-[54px] items-center gap-2.5 rounded-full bg-black/55 px-5 text-xs font-bold text-white backdrop-blur-[10px]">
-                    <PlayFillIcon size="sm" className="h-4 w-4" />
+                  <span className="flex h-[54px] items-center gap-2.5 rounded-full bg-black/55 px-5 text-2xs font-bold text-white backdrop-blur-[10px]">
+                    <PlayFillIcon size="xs" />
                     Play Video
                   </span>
                 ) : null}
@@ -153,7 +153,7 @@ export function EntertainmentEpisodeDetail({ episode, routeSerialId }: Entertain
         {!landscape ? (
           <>
             <div className="border-border-subtle shrink-0 border-b px-4 py-3">
-              <h1 className="line-clamp-2 text-body-sm leading-snug font-extrabold text-ink">{episode.title}</h1>
+              <h1 className="line-clamp-2 text-title-sm leading-snug font-bold text-ink">{episode.title}</h1>
 
               <MediaActionRow className="mt-3" actions={episodeActions} />
 
@@ -174,7 +174,7 @@ export function EntertainmentEpisodeDetail({ episode, routeSerialId }: Entertain
             </div>
 
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <h2 className="font-mono text-muted flex shrink-0 items-center px-4 pt-3 pb-2 text-4xs font-bold tracking-eyebrow uppercase">
+              <h2 className="type-overline text-muted flex shrink-0 items-center px-4 pt-3 pb-2">
                 Comments{commentsTotal > 0 ? ` · ${commentsTotal}` : ''}
               </h2>
 

@@ -23,14 +23,7 @@ export function NavGroupList({ pathname, groups, liveOn = false, onNavigate, com
   return groups.map((group, gi) => (
     <div key={group.label}>
       {gi > 0 ? <div className={cn('bg-border mx-[18px] h-px', compact ? 'mt-1.5' : 'mt-2')} /> : null}
-      <p
-        className={cn(
-          'text-dim font-mono px-4 text-4xs font-bold tracking-eyebrow uppercase',
-          compact ? 'pt-2 pb-0.5' : 'pt-2.5 pb-1'
-        )}
-      >
-        {group.label}
-      </p>
+      <p className={cn('type-overline text-dim px-4', compact ? 'pt-2 pb-0.5' : 'pt-2.5 pb-1')}>{group.label}</p>
       <ul className={cn('flex flex-col', compact ? 'gap-0' : 'gap-0.5')}>
         {group.items.map((item) => {
           const active = isActivePath(pathname, item.to, navTargets);
@@ -134,19 +127,13 @@ export function NavInterestBanner({
           <img src={campaign.logoUrl} alt="" className="h-full w-full object-contain" />
         </span>
       ) : (
-        <Avatar
-          crest
-          name={title}
-          size="sm"
-          className="border-border h-9 w-9 border text-3xs font-extrabold"
-          aria-hidden
-        />
+        <Avatar crest name={title} size="sm" className="border-border h-9 w-9 border text-3xs font-bold" aria-hidden />
       )}
       <span className="min-w-0 flex-1 overflow-hidden">
-        <span className="text-muted font-mono block text-4xs font-bold tracking-eyebrow uppercase">Interest</span>
-        <span className="block truncate text-body-sm leading-snug font-extrabold text-ink">{title}</span>
+        <span className="type-overline text-muted block">Interest</span>
+        <span className="block truncate text-body-sm leading-snug font-bold text-ink">{title}</span>
       </span>
-      <ChevronRightIcon className="text-dim h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
+      <ChevronRightIcon size="2xs" className="text-dim shrink-0" />
     </Link>
   );
 }

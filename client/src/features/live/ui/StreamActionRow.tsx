@@ -17,7 +17,7 @@ export function StreamActionRow({ onShare, onHeart, onRotate, className }: Strea
       label: 'Share',
       ariaLabel: 'Share',
       onClick: onShare,
-      icon: <ShareIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />,
+      icon: <ShareIcon size="2xs" className="shrink-0" />,
     },
   ];
 
@@ -27,7 +27,7 @@ export function StreamActionRow({ onShare, onHeart, onRotate, className }: Strea
       label: 'Full',
       ariaLabel: 'Rotate to Landscape',
       onClick: onRotate,
-      icon: <RotateIcon className="h-3.5 w-3.5 shrink-0" />,
+      icon: <RotateIcon size="2xs" className="shrink-0" />,
       className: 'tab:hidden',
     });
   }
@@ -37,7 +37,7 @@ export function StreamActionRow({ onShare, onHeart, onRotate, className }: Strea
     label: 'Heart',
     ariaLabel: 'Send Heart',
     onClick: onHeart,
-    icon: <HeartIcon className="text-like h-3.5 w-3.5 shrink-0" strokeWidth={2} filled />,
+    icon: <HeartIcon size="2xs" className="text-like shrink-0" filled />,
   });
 
   return <MediaActionRow className={className} actions={actions} />;

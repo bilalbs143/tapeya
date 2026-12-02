@@ -11,13 +11,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
 import { Field, FieldMessage } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { CheckIcon } from '@/shared/ui/icons';
 import { Textarea } from '@/shared/ui/Input';
-import { Radio, RadioGroup } from '@/shared/ui/RadioGroup';
+import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
 
 import { type ReportReason, useReportPostMutation } from '../api/feedApi';
 
@@ -107,7 +106,7 @@ export function ReportSheet({ open, onOpenChange, subject = 'post', postId = nul
               className="bg-brand/15 text-brand-text mb-1 grid h-14 w-14 place-items-center rounded-full"
               aria-hidden
             >
-              <CheckIcon className="h-7 w-7" strokeWidth={2.5} />
+              <CheckIcon size="xl" />
             </span>
             <DialogTitle>Thanks for Reporting</DialogTitle>
             <DialogDescription>
@@ -135,18 +134,12 @@ export function ReportSheet({ open, onOpenChange, subject = 'post', postId = nul
                     value={reason}
                     onValueChange={(v) => setReason(v as ReportReason)}
                     aria-label="Report Reason"
-                    className="gap-0"
+                    className="gap-1.5"
                   >
                     {REASONS.map((opt) => (
-                      <label
-                        key={opt.value}
-                        className={cn(
-                          'border-border-subtle flex cursor-pointer items-center gap-3 border-b py-3 last:border-b-0'
-                        )}
-                      >
-                        <Radio value={opt.value} />
-                        <span className="text-ink text-sm font-semibold">{opt.label}</span>
-                      </label>
+                      <RadioItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </RadioItem>
                     ))}
                   </RadioGroup>
                 )}

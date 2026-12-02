@@ -23,14 +23,7 @@ export function InterestFormActions({
   if (!actions.showSubmit) return null;
 
   return (
-    <Button
-      type="submit"
-      form={formId}
-      variant="positive"
-      className="w-full font-bold"
-      loading={submitting}
-      disabled={actions.submitDisabled}
-    >
+    <Button type="submit" form={formId} size="lg" block loading={submitting} disabled={actions.submitDisabled}>
       {submitting ? 'Submitting…' : actions.submitLabel}
     </Button>
   );

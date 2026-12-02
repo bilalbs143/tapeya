@@ -1,8 +1,5 @@
-import { Link } from 'react-router-dom';
-
 import { APP_PATHS } from '@/shared/config/paths';
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { CreateMatchTiles } from './CreateMatchTiles';
@@ -73,11 +70,7 @@ export function MatchesListBody({ flow }: MatchesListBodyProps) {
             inset
             title="No Matches Yet"
             description="Start a tournament fixture or a quick match — both land here."
-            action={
-              <Button variant="positive" asChild>
-                <Link to={APP_PATHS.quickMatch}>Quick Match</Link>
-              </Button>
-            }
+            primaryAction={{ label: 'Quick Match', to: APP_PATHS.quickMatch }}
           />
         ) : null}
 

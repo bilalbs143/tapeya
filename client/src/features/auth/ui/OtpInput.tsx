@@ -146,7 +146,7 @@ export function OtpDebugBanner({
   return (
     <div
       className={cn(
-        'border-border bg-page-deep flex items-center gap-2.5 rounded-xl border border-dashed px-3.5 py-3',
+        'border-border bg-page-deep flex items-center gap-2.5 rounded-panel border border-dashed px-3.5 py-3',
         className
       )}
     >

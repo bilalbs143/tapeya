@@ -1,8 +1,7 @@
 import { useEffect, useMemo } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { useGetTournamentQuery, useGetTournamentTeamsQuery } from '../api/tournamentsApi';
@@ -98,11 +97,7 @@ export default function SquadEditorPage() {
           size="lg"
           title="No Team to Edit"
           description="Attach a team to this tournament first — the squad belongs to the team, not the tournament."
-          action={
-            <Button asChild>
-              <Link to={tournamentRoutes.detail(tournamentId)}>Add Teams</Link>
-            </Button>
-          }
+          primaryAction={{ label: 'Add Teams', to: tournamentRoutes.detail(tournamentId) }}
         />
       ) : null}
     </DockScreen>

@@ -27,8 +27,8 @@ type WicketSummaryBodyProps = {
 function MiniStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex-1 rounded-icon px-2 py-2.5 text-center">
-      <p className="font-mono text-dim mb-1 text-4xs leading-normal font-bold tracking-eyebrow uppercase">{label}</p>
-      <p className="font-mono text-body-sm font-extrabold text-ink">{value}</p>
+      <p className="type-overline text-dim mb-1">{label}</p>
+      <p className="font-mono text-body-sm font-bold text-ink">{value}</p>
     </div>
   );
 }
@@ -43,13 +43,12 @@ export function WicketSummaryBody({ open, model, flow, undoing, onUndo, onProcee
       onOpenChange={() => {}}
       dismissible={false}
       showClose={false}
-      contentClassName="gap-0 overflow-hidden p-0"
+      shellClassName="overflow-hidden"
+      contentClassName="gap-0 p-0"
     >
       <div className="bg-danger px-5 pt-4 pb-4">
-        <p className="mb-1.5 font-mono text-4xs leading-normal font-extrabold tracking-eyebrow text-white/75 uppercase">
-          {model.chipLabel}
-        </p>
-        <p className="text-display-sm leading-none font-extrabold tracking-tight text-white">
+        <p className="type-overline mb-1.5 text-white/75">{model.chipLabel}</p>
+        <p className="text-display-sm leading-none font-bold tracking-tight text-white">
           {model.battingShort} {scoreHero}
         </p>
         {oversLine ? (
@@ -71,11 +70,11 @@ export function WicketSummaryBody({ open, model, flow, undoing, onUndo, onProcee
         <div className="border-border-subtle flex items-center gap-3 rounded-panel border p-3.5">
           <Avatar name={model.batter.name} size="lg" className="h-11 w-11 shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm leading-normal font-extrabold text-ink">{model.batter.name}</p>
-            <p className="text-dim mt-0.5 truncate text-3xs leading-normal font-medium">{model.howLine}</p>
+            <p className="truncate text-body-sm leading-normal font-bold text-ink">{model.batter.name}</p>
+            <p className="text-dim mt-0.5 truncate text-2xs leading-normal font-medium">{model.howLine}</p>
           </div>
           <div className="shrink-0 text-right">
-            <p className="font-mono text-title leading-none font-extrabold text-ink">{model.batter.runs}</p>
+            <p className="font-mono text-title leading-none font-bold text-ink">{model.batter.runs}</p>
             <p className="font-mono text-dim mt-0.5 text-3xs leading-normal font-semibold uppercase">
               {model.batter.balls} balls
             </p>
@@ -97,7 +96,7 @@ export function WicketSummaryBody({ open, model, flow, undoing, onUndo, onProcee
           loading={undoing}
           onClick={onUndo}
         >
-          <UndoIcon size="xs" className="h-3.5 w-3.5" strokeWidth={2} />
+          <UndoIcon size="2xs" />
           Undo
         </Button>
         <Button variant="positive" disabled={undoing} onClick={onProceed}>

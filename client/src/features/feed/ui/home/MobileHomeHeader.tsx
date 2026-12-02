@@ -5,6 +5,7 @@ import type { HomeHeroSlide, HomeLiveMatch, HomeStream } from '@/features/feed/m
 import { liveRoutes } from '@/features/live';
 
 import { APP_PATHS } from '@/shared/config/paths';
+import { SectionHeading, SectionMore } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { BallChip } from '@/shared/ui/BallChip';
 import { HScroll } from '@/shared/ui/HScroll';
@@ -37,36 +38,27 @@ export function MobileHomeHeader({
         </div>
       ) : null}
 
-      <div className="pt-1.5 pb-4">
-        <p className="text-navy-text font-mono px-3.5 pb-2.5 text-4xs font-bold tracking-eyebrow uppercase">Explore</p>
-        <div className="grid grid-cols-5 gap-1 px-3.5">
-          {HOME_EXPLORE_TILES.map((item) => (
-            <Link key={item.label} to={item.href} className="flex min-w-0 flex-col items-center text-center">
-              <span className="border-border-subtle bg-surface grid aspect-square w-full max-w-14 place-items-center rounded-card border">
-                <item.icon className="text-body h-5 w-5" />
-              </span>
-              <span className="text-ink mt-1.5 w-full truncate text-4xs leading-none font-semibold whitespace-nowrap">
-                {item.label}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
+      {/* Quick links: label-wide items, 16px apart — spread out when they fit, scroll (next one peeking) when not. */}
+      <nav aria-label="Quick Links" className="no-scrollbar flex justify-between gap-4 overflow-x-auto px-4 pt-4 pb-5">
+        {HOME_EXPLORE_TILES.map((item) => (
+          <Link key={item.label} to={item.href} aria-label={item.name} className="flex shrink-0 flex-col items-center">
+            <span className="border-border-subtle grid size-13 place-items-center rounded-card border">
+              <item.icon size="md" className="text-body" />
+            </span>
+            <span className="text-ink mt-2 text-3xs leading-tight font-semibold whitespace-nowrap">{item.label}</span>
+          </Link>
+        ))}
+      </nav>
 
       {matches.length ? (
         <div className="pb-4">
-          <div className="flex items-center justify-between px-4 pb-2.5">
-            <p className="font-mono flex items-center gap-1.5 text-4xs font-bold tracking-eyebrow text-ink uppercase">
-              <span className="relative grid h-2.5 w-2.5 place-items-center">
-                <span className="bg-danger absolute inset-0 rounded-full opacity-75" />
-                <span className="bg-danger-text relative h-1.5 w-1.5 rounded-full" />
-              </span>
-              Live Score · {liveCount}
-            </p>
-            <Link to={APP_PATHS.matches} className="text-brand-text text-2xs font-semibold">
-              View More <span className="text-body-sm font-bold">›</span>
-            </Link>
-          </div>
+          <SectionHeading className="px-4" action={<SectionMore to={APP_PATHS.matches} />}>
+            <span className="relative mr-2 inline-grid h-2.5 w-2.5 place-items-center align-middle" aria-hidden>
+              <span className="bg-danger absolute inset-0 rounded-full opacity-75" />
+              <span className="bg-danger-text relative h-1.5 w-1.5 rounded-full" />
+            </span>
+            Live Score · {liveCount}
+          </SectionHeading>
           <HScroll bleed={false} className="gap-2.5">
             {matches.map((m) => (
               <LiveScoreCard key={m.id} match={m} />
@@ -77,15 +69,10 @@ export function MobileHomeHeader({
 
       {streaming.length ? (
         <div className="pb-4">
-          <div className="flex items-center justify-between px-4 pb-2.5">
-            <p className="font-mono flex items-center gap-1.5 text-4xs font-bold tracking-eyebrow text-ink uppercase">
-              <span className="bg-danger-text h-1.5 w-1.5 rounded-full" />
-              Live Now
-            </p>
-            <Link to={APP_PATHS.live} className="text-brand-text text-2xs font-semibold">
-              View More <span className="text-body-sm font-bold">›</span>
-            </Link>
-          </div>
+          <SectionHeading className="px-4" action={<SectionMore to={APP_PATHS.live} />}>
+            <span className="bg-danger-text mr-2 inline-block h-1.5 w-1.5 rounded-full align-middle" aria-hidden />
+            Live Now
+          </SectionHeading>
           <HScroll bleed={false} className="gap-2.5">
             {streaming.map((s) => (
               <LiveNowCard key={s.id} stream={s} />
@@ -109,7 +96,7 @@ function LiveScoreCard({ match }: { match: HomeLiveMatch }) {
       className="border-border-subtle bg-surface w-64 shrink-0 rounded-card border px-3.5 py-3.5"
     >
       <div className="mb-2.5 flex items-center justify-between">
-        <span className="text-navy-text font-mono text-4xs font-semibold tracking-[.1em] uppercase">
+        <span className="type-overline text-navy-text">
           {match.label || `${match.format ?? 'Live'} · ${match.venue ?? ''}`}
         </span>
         <LiveBadge />
@@ -128,7 +115,7 @@ function LiveScoreCard({ match }: { match: HomeLiveMatch }) {
       {match.chase ? (
         <>
           <div className="mb-1.5 flex items-baseline justify-between">
-            <span className="text-dim font-mono text-4xs font-bold tracking-[.12em] uppercase">Chase</span>
+            <span className="type-overline text-dim">Chase</span>
             <span className="text-positive-2 text-2xs font-semibold">
               {chaseNeed} off {match.chase.ballsLeft}{' '}
               {match.chase.rrr ? <span className="text-muted font-normal">· rrr {match.chase.rrr}</span> : null}
@@ -149,7 +136,7 @@ function LiveScoreCard({ match }: { match: HomeLiveMatch }) {
 
       {match.over.length ? (
         <div className="mt-2.5 flex items-center gap-1.5">
-          <span className="text-dim font-mono text-4xs font-bold tracking-[.1em] uppercase">OV {match.overNum}</span>
+          <span className="type-overline text-dim">OV {match.overNum}</span>
           <span className="flex gap-1">
             {match.over.slice(0, 6).map((b, i) => (
               <BallChip key={`${match.id}-${i}`} value={b} className="h-5 w-5 text-4xs leading-normal" />
@@ -184,7 +171,7 @@ function ScoreLine({
       <span
         className={cn(
           'font-mono shrink-0',
-          active ? 'text-base font-bold text-ink' : 'text-sm leading-normal font-bold text-muted'
+          active ? 'text-body-lg font-bold text-ink' : 'text-body-sm font-bold text-muted'
         )}
       >
         {yetToBat ? (
@@ -193,7 +180,7 @@ function ScoreLine({
           <>
             {score}{' '}
             {overs ? (
-              <span className={cn('text-4xs font-normal', active ? 'text-muted' : 'text-dim')}>{overs}</span>
+              <span className={cn('text-3xs font-normal', active ? 'text-muted' : 'text-dim')}>{overs}</span>
             ) : null}
           </>
         )}

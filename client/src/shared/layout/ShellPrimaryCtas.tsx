@@ -40,7 +40,7 @@ export function ShellPrimaryCtas({ canBroadcast, onNavigate, className }: ShellP
         onClick={onNavigate}
         className="text-brand-text border-brand/55 hover:bg-brand/10 inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-field border text-2xs font-bold"
       >
-        <ScoreboardIcon className="text-brand-text h-[15px] w-[15px]" />
+        <ScoreboardIcon size="xs" className="text-brand-text" />
         Score
       </Link>
     </div>

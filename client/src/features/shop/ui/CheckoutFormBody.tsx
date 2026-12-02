@@ -20,7 +20,7 @@ export function CheckoutFormFooter({ flow }: CheckoutFormBodyProps) {
   const { placeLabel, placing } = flow;
   return (
     <StickyActionBar>
-      <Button type="submit" form="shop-checkout" className="w-full font-bold" loading={placing}>
+      <Button type="submit" form="shop-checkout" block loading={placing}>
         {placeLabel}
       </Button>
     </StickyActionBar>
@@ -54,7 +54,7 @@ export function CheckoutFormBody({ flow }: CheckoutFormBodyProps) {
           value={me?.name ?? ''}
           readOnly
           hint="From your profile"
-          className="bg-surface-raised h-12 rounded-field opacity-90"
+
           autoComplete="name"
         />
 
@@ -64,7 +64,7 @@ export function CheckoutFormBody({ flow }: CheckoutFormBodyProps) {
           value={me?.phone ?? ''}
           readOnly
           hint="From your profile"
-          className="bg-surface-raised h-12 rounded-field opacity-90"
+
           autoComplete="tel"
         />
 
@@ -74,7 +74,7 @@ export function CheckoutFormBody({ flow }: CheckoutFormBodyProps) {
           value={me?.email ?? ''}
           readOnly
           hint="From your profile"
-          className="bg-surface-raised h-12 rounded-field opacity-90"
+
           autoComplete="email"
         />
 
@@ -88,7 +88,7 @@ export function CheckoutFormBody({ flow }: CheckoutFormBodyProps) {
           }}
           placeholder="Street Address"
           error={errors.address}
-          className="min-h-20 rounded-field p-3 text-body-sm leading-normal"
+          className="min-h-20"
         />
 
         <CountryCityFields
@@ -113,12 +113,11 @@ export function CheckoutFormBody({ flow }: CheckoutFormBodyProps) {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Order Notes"
-          className="h-12 rounded-field"
         />
       </FormSection>
 
       <section className="border-border-subtle bg-surface rounded-card border p-4">
-        <h2 className="font-mono mb-3 text-2xs font-bold tracking-eyebrow text-ink uppercase">Order Summary</h2>
+        <h2 className="type-overline mb-3 text-ink">Order Summary</h2>
         <MoneyRows
           rows={[
             ['Subtotal', formatPkr(totals.subtotal)],

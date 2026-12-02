@@ -35,7 +35,7 @@ function FloatingAvatarBubble({ heart, onEnd }: { heart: FloatingHeart; onEnd: (
           )}
         </span>
         <span className="bg-like absolute -right-0.5 -bottom-0.5 grid h-3.5 w-3.5 place-items-center rounded-full text-white ring-[1.5px] ring-white">
-          <HeartIcon size="xs" filled className="h-2 w-2" />
+          <HeartIcon size="4xs" filled />
         </span>
       </span>
     </span>

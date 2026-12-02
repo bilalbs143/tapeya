@@ -12,6 +12,20 @@
       "port": 5180
     },
     {
+      "name": "api-dev",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["artisan", "serve", "--host=127.0.0.1", "--port=8000"],
+      "cwd": "api",
+      "port": 8000
+    },
+    {
+      "name": "reverb-dev",
+      "runtimeExecutable": "php",
+      "runtimeArgs": ["artisan", "reverb:start", "--host=127.0.0.1", "--port=8080"],
+      "cwd": "api",
+      "port": 8080
+    },
+    {
       "name": "app-dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": [

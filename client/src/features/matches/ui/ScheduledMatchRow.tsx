@@ -1,5 +1,6 @@
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
+import { ChevronRightIcon } from '@/shared/ui/icons';
 
 import { useGetMatchResultQuery } from '../api/matchesApi';
 import { dateParts, shortDate, timeOf } from '../lib/format';
@@ -27,20 +28,16 @@ export function ScheduledMatchRow({ match, onScore }: ScheduledMatchRowProps) {
   return (
     <div className="border-brand/45 bg-surface flex items-center gap-3 rounded-card border px-3.5 py-3.5">
       <div className="w-10 shrink-0 text-center" aria-hidden>
-        <span className="font-mono block text-body-sm leading-none font-extrabold text-ink">{day}</span>
-        <span className="font-mono text-dim mt-0.5 block text-4xs font-semibold tracking-wide uppercase">{mon}</span>
+        <span className="font-mono block text-body-sm leading-none font-bold text-ink">{day}</span>
+        <span className="type-overline text-dim mt-0.5 block">{mon}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-body-sm font-bold tracking-tight text-ink">
           {home} <span className="text-dim">vs</span> {away}
         </p>
-        <p className="font-mono text-dim mt-1 truncate text-4xs font-medium tracking-wide uppercase">{meta}</p>
+        <p className="type-meta text-dim mt-1 truncate">{meta}</p>
       </div>
-      <Button
-        size="sm"
-        className="h-9 shrink-0 rounded-icon px-3.5 text-xs leading-normal font-extrabold"
-        onClick={onScore}
-      >
+      <Button size="sm" className="shrink-0 px-3.5 leading-normal" onClick={onScore}>
         Start Scoring
       </Button>
     </div>
@@ -76,13 +73,9 @@ export function DoneMatchRow({ match, onOpen, className }: DoneMatchRowProps) {
     >
       <div className="min-w-0 flex-1">
         <p className="text-muted text-body-sm leading-snug font-bold">{line}</p>
-        {foot ? (
-          <p className="font-mono text-dim mt-1 text-4xs leading-normal font-medium tracking-wide uppercase">{foot}</p>
-        ) : null}
+        {foot ? <p className="type-meta text-dim mt-1">{foot}</p> : null}
       </div>
-      <span className="text-dim text-body-lg leading-normal font-semibold" aria-hidden>
-        ›
-      </span>
+      <ChevronRightIcon size="xs" className="text-dim shrink-0" aria-hidden />
     </button>
   );
 }

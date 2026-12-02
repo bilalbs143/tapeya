@@ -82,7 +82,7 @@ export function OtpForm({ flow }: OtpFormProps) {
           type="submit"
           form="otp-form"
           size="lg"
-          className="w-full"
+          block
           loading={busy}
           disabled={code.length !== OTP_LENGTH || autoSigningIn}
         >
@@ -125,7 +125,7 @@ export function OtpForm({ flow }: OtpFormProps) {
         {showTestBanner ? (
           <div
             role="status"
-            className="border-border bg-page-deep flex items-center gap-2.5 rounded-xl border px-3.5 py-3"
+            className="border-border bg-page-deep flex items-center gap-2.5 rounded-panel border px-3.5 py-3"
           >
             <span className="text-muted flex-1 text-3xs">Use This OTP Below</span>
             <span className="font-mono text-body-lg font-bold tracking-[.22em] text-body">{latestOtp}</span>

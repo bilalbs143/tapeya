@@ -63,15 +63,13 @@ function CircleIcon({ className, children, dot = false, ...props }: CircleIconPr
     <button
       type="button"
       className={cn(
-        'bg-surface-raised text-body focus-visible:outline-brand relative grid h-8 w-8 shrink-0 place-items-center rounded-full focus-visible:outline-2',
+        'bg-surface-raised text-body focus-visible:outline-brand relative grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-120 hover:text-ink focus-visible:outline-2',
         className
       )}
       {...props}
     >
       {children}
-      {dot ? (
-        <span className="bg-brand-hover absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full shadow-[0_0_0_2px_var(--c-surface)]" />
-      ) : null}
+      {dot ? <span className="bg-brand-hover absolute top-2 right-2 h-2 w-2 rounded-full shadow-ring" /> : null}
     </button>
   );
 }
@@ -109,33 +107,33 @@ export function TopBar({ liveCount = 0, unread, action, className }: TopBarProps
         <BrandMark className="h-9" />
       </Link>
 
-      <div className="relative z-10 flex shrink-0 items-center gap-1.5">
+      <div className="relative z-10 flex shrink-0 items-center gap-2">
         {liveCount > 0 ? <LiveBadge label={`${liveCount} LIVE`} /> : null}
         {action}
 
-        <ThemeToggle className="bg-surface-raised text-body hover:text-ink h-8 w-8 rounded-full" />
+        <ThemeToggle className="bg-surface-raised text-body hover:text-ink h-9 w-9 rounded-full" />
 
         <Link
           to={APP_PATHS.discover}
           aria-label="Search Player"
-          className="bg-surface-raised text-body focus-visible:outline-brand relative grid h-8 w-8 shrink-0 place-items-center rounded-full focus-visible:outline-2"
+          className="bg-surface-raised text-body focus-visible:outline-brand relative grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-120 hover:text-ink focus-visible:outline-2"
         >
-          <SearchIcon size="xs" strokeWidth={1.9} className="h-3.5 w-3.5" />
+          <SearchIcon size="sm" />
         </Link>
 
         <Link
           to={APP_PATHS.notifications}
           aria-label="Notifications"
-          className="bg-surface-raised text-body focus-visible:outline-brand relative grid h-8 w-8 shrink-0 place-items-center rounded-full focus-visible:outline-2"
+          className="bg-surface-raised text-body focus-visible:outline-brand relative grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors duration-120 hover:text-ink focus-visible:outline-2"
         >
-          <BellIcon size="xs" strokeWidth={1.9} className="h-3.5 w-3.5" />
+          <BellIcon size="sm" />
           {showUnread ? (
-            <span className="bg-brand-hover absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full shadow-[0_0_0_2px_var(--c-surface)]" />
+            <span className="bg-brand-hover absolute top-2 right-2 h-2 w-2 rounded-full shadow-ring" />
           ) : null}
         </Link>
 
         <CircleIcon type="button" onClick={openDrawer} aria-label="Open Menu">
-          <MenuIcon size="xs" strokeWidth={2.2} className="h-3.5 w-3.5 opacity-75" />
+          <MenuIcon size="sm" />
         </CircleIcon>
       </div>
     </header>
@@ -176,40 +174,40 @@ export function DesktopTopBar({
       <div className="relative z-10 flex shrink-0 items-center gap-2.5">
         <Link
           to={APP_PATHS.quickMatch}
-          className="bg-positive hover:bg-positive-2 inline-flex min-h-9 items-center gap-2 rounded-field px-3.5 text-2xs font-bold text-white"
+          className="bg-positive hover:bg-positive-2 inline-flex h-9 items-center gap-1.5 rounded-button px-3.5 text-body-sm font-bold text-white transition-colors"
         >
-          <PlusIcon size="xs" strokeWidth={2.2} className="h-3.5 w-3.5" />
+          <PlusIcon size="xs" />
           Score a Match
         </Link>
 
         <Link
           to={APP_PATHS.discover}
           aria-label="Search Player"
-          className="relative grid h-9 w-9 place-items-center rounded-field bg-white/12 text-white hover:bg-white/18"
+          className="relative grid h-9 w-9 place-items-center rounded-button bg-white/12 transition-colors text-white hover:bg-white/18"
         >
-          <SearchIcon size="sm" strokeWidth={1.9} className="h-4 w-4" />
+          <SearchIcon size="sm" />
         </Link>
 
         <Link
           to={APP_PATHS.notifications}
           aria-label="Notifications"
-          className="relative grid h-9 w-9 place-items-center rounded-field bg-white/12 text-white hover:bg-white/18"
+          className="relative grid h-9 w-9 place-items-center rounded-button bg-white/12 transition-colors text-white hover:bg-white/18"
         >
-          <BellIcon size="sm" strokeWidth={1.9} className="h-4 w-4" />
+          <BellIcon size="sm" />
           {showUnread ? (
-            <span className="bg-brand-hover absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full shadow-[0_0_0_2px_var(--c-brand-deep)]" />
+            <span className="bg-brand-hover absolute top-2 right-2 h-2 w-2 rounded-full shadow-[0_0_0_2px_var(--c-brand-deep)]" />
           ) : null}
         </Link>
 
         <Link
           to={APP_PATHS.shopCart}
           aria-label="Cart"
-          className="relative grid h-9 w-9 place-items-center rounded-field bg-white/12 text-white hover:bg-white/18"
+          className="relative grid h-9 w-9 place-items-center rounded-button bg-white/12 transition-colors text-white hover:bg-white/18"
         >
-          <CartIcon size="xs" strokeWidth={1.9} className="h-3.5 w-3.5 opacity-85" />
+          <CartIcon size="sm" />
         </Link>
 
-        <ThemeToggle className="h-9 w-9 rounded-field bg-white/12 text-white hover:bg-white/18 hover:text-white" />
+        <ThemeToggle className="h-9 w-9 rounded-button bg-white/12 text-white hover:bg-white/18 hover:text-white" />
 
         {user ? (
           <DropdownMenu>
@@ -218,9 +216,9 @@ export function DesktopTopBar({
                 src={user.avatarUrl ?? undefined}
                 name={user.name}
                 size="sm"
-                className="bg-white/18 text-xs text-white"
+                className="bg-white/18 text-2xs text-white"
               />
-              <ChevronDownIcon size="xs" strokeWidth={2.2} className="h-3 w-3 text-white/75" />
+              <ChevronDownIcon size="xs" className="text-white/75" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-[220px]">
               <DropdownMenuItem asChild>

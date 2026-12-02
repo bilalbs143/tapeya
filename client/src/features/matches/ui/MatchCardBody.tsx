@@ -166,15 +166,13 @@ function ScheduledHero({
 }) {
   return (
     <div className="border-border-subtle bg-surface rounded-card border px-3.5 py-3.5">
-      <p className="font-mono text-dim text-4xs leading-normal font-bold tracking-[.13em] uppercase">
-        {[venue].filter(Boolean).join(' · ') || 'TBC'}
-      </p>
+      <p className="type-overline text-dim">{[venue].filter(Boolean).join(' · ') || 'TBC'}</p>
       <div className="mt-3 flex items-center gap-3">
-        <p className="min-w-0 flex-1 truncate text-body-lg leading-normal font-extrabold text-ink">{home}</p>
-        <span className="text-dim text-xs font-bold">vs</span>
-        <p className="min-w-0 flex-1 truncate text-right text-body-lg leading-normal font-extrabold text-ink">{away}</p>
+        <p className="min-w-0 flex-1 truncate text-body-lg leading-normal font-bold text-ink">{home}</p>
+        <span className="text-dim text-2xs font-bold">vs</span>
+        <p className="min-w-0 flex-1 truncate text-right text-body-lg leading-normal font-bold text-ink">{away}</p>
       </div>
-      <p className="text-muted mt-2.5 text-3xs leading-snug">
+      <p className="text-muted mt-2.5 text-2xs leading-snug">
         {status === 'no_toss'
           ? 'Toss not saved yet. Live scoring appears here when it starts.'
           : 'Toss at the ground. Live scoring appears here when it starts.'}
@@ -212,8 +210,8 @@ function FixturePanel({
             i < rows.length - 1 ? 'border-border-subtle border-b' : ''
           }`}
         >
-          <span className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">{label}</span>
-          <span className="truncate text-right text-xs font-bold text-ink">{value}</span>
+          <span className="type-overline text-dim">{label}</span>
+          <span className="truncate text-right text-2xs font-bold text-ink">{value}</span>
         </li>
       ))}
     </ul>

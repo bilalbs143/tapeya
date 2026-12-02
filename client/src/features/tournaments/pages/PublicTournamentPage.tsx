@@ -1,7 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
 import { ShareIcon } from '@/shared/ui/icons';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
@@ -41,11 +40,7 @@ export default function PublicTournamentPage() {
           size="lg"
           title="Tournament Not Found"
           description="That link doesn’t look right."
-          action={
-            <Button variant="secondary" size="sm" onClick={() => navigate(-1)}>
-              Go Back
-            </Button>
-          }
+          secondaryAction={{ label: 'Go Back', onClick: () => navigate(-1) }}
         />
       ) : isLoading ? (
         <>
@@ -90,7 +85,7 @@ function PublicTournamentLoaded({ tournament }: { tournament: Tournament }) {
                 className="h-8 w-8 rounded-icon"
                 onClick={() => void handleShare()}
               >
-                <ShareIcon className="text-muted h-3.5 w-3.5" strokeWidth={1.9} />
+                <ShareIcon size="2xs" className="text-muted" />
               </IconButton>
             }
           />

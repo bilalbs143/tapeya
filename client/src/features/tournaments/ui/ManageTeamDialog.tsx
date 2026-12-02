@@ -11,15 +11,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { DEFAULT_COUNTRY } from '@/shared/model/location';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
 import { CountryCityFields } from '@/shared/ui/CountryCityFields';
 import { Field, FieldMessage } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
-import { CloseIcon } from '@/shared/ui/icons';
+import { CloseIcon, PlusIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
+import { SearchBar } from '@/shared/ui/SearchBar';
 import { Skeleton } from '@/shared/ui/states';
 import { toast } from '@/shared/ui/toast';
 
@@ -234,9 +236,7 @@ export function ManageTeamDialog({
     >
       <DialogHeader>
         <DialogTitle>Add Team to Tournament</DialogTitle>
-        <DialogDescription className="font-mono text-dim text-3xs font-medium tracking-eyebrow uppercase">
-          {picked ? 'Existing Team Picked' : tournament.name}
-        </DialogDescription>
+        <DialogDescription>{picked ? 'Existing Team Picked' : tournament.name}</DialogDescription>
       </DialogHeader>
 
       <Form id="manage-team-form" density="compact" onSubmit={(e) => void submit(e)}>
@@ -247,51 +247,54 @@ export function ManageTeamDialog({
 
           {!picked && !forceCreate ? (
             <div className="flex flex-col gap-1.5">
-              <Input
+              <Field
                 label="Team Name"
                 required
-                placeholder="Search by Name or Code"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
                 hint={noResults ? undefined : "Search teams you've run before — logo and city come with them."}
                 error={noResults ? 'No team found. Add new team below.' : undefined}
-              />
+              >
+                {({ id, describedBy }) => (
+                  <SearchBar
+                    id={id}
+                    aria-describedby={describedBy}
+                    label="Team Name"
+                    placeholder="Search by Name or Code"
+                    value={query}
+                    onValueChange={setQuery}
+                  />
+                )}
+              </Field>
               {search.isFetching && searching ? <Skeleton className="h-12 w-full rounded-field" /> : null}
               {results.length ? (
-                <ul className="border-border bg-surface divide-border-subtle divide-y overflow-hidden rounded-field border">
-                  {results.map((t) => (
-                    <li key={t.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setPicked(t);
-                          setForceCreate(false);
-                        }}
-                        className="hover:bg-surface-raised flex w-full items-center gap-2.5 p-2.5 text-left"
-                      >
-                        <Avatar crest src={t.logo ?? undefined} name={teamCrest(t)} size="sm" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-bold text-ink">
-                            <Highlight text={t.name} query={query} />
+                <ListGroup>
+                  <ul className="divide-border-subtle divide-y">
+                    {results.map((t) => (
+                      <li key={t.id}>
+                        <ListRow
+                          onClick={() => {
+                            setPicked(t);
+                            setForceCreate(false);
+                          }}
+                          leading={<Avatar crest src={t.logo ?? undefined} name={teamCrest(t)} size="sm" />}
+                          title={<Highlight text={t.name} query={query} />}
+                          subtitle={[t.code, t.city].filter(Boolean).join(' · ') || 'Team'}
+                        />
+                      </li>
+                    ))}
+                    <li>
+                      <ListRow
+                        onClick={startCreateFromSearch}
+                        leading={
+                          <span className="bg-brand/12 text-brand-text grid h-8 w-8 place-items-center rounded-icon">
+                            <PlusIcon size="xs" />
                           </span>
-                          <span className="text-dim block font-mono text-3xs">
-                            {[t.code, t.city].filter(Boolean).join(' · ') || 'Team'}
-                          </span>
-                        </span>
-                      </button>
+                        }
+                        title="Add New Team"
+                        subtitle="Not the team you mean?"
+                      />
                     </li>
-                  ))}
-                  <li>
-                    <button
-                      type="button"
-                      onClick={startCreateFromSearch}
-                      className="hover:bg-surface-raised flex w-full items-center gap-2 px-3 py-2.5 text-left"
-                    >
-                      <span className="text-muted flex-1 text-3xs leading-normal">Not the team you mean?</span>
-                      <span className="text-brand-text text-2xs font-bold">Add New Team</span>
-                    </button>
-                  </li>
-                </ul>
+                  </ul>
+                </ListGroup>
               ) : null}
             </div>
           ) : null}
@@ -303,8 +306,8 @@ export function ManageTeamDialog({
                   <div className="border-border-subtle bg-surface flex min-h-11 items-center gap-2.5 rounded-field border px-3">
                     <Avatar crest src={picked.logo ?? undefined} name={teamCrest(picked)} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-2xs leading-normal font-bold text-ink">{picked.name}</span>
-                      <span className="text-dim block font-mono text-4xs leading-normal">
+                      <span className="block truncate text-body-sm font-bold text-ink">{picked.name}</span>
+                      <span className="type-meta text-dim block truncate">
                         {[picked.code, picked.city].filter(Boolean).join(' · ')}
                       </span>
                     </span>
@@ -317,7 +320,7 @@ export function ManageTeamDialog({
                       }}
                       className="bg-surface-raised text-muted hover:text-ink grid h-6 w-6 place-items-center rounded-full"
                     >
-                      <CloseIcon className="h-3 w-3" strokeWidth={2.4} />
+                      <CloseIcon size="3xs" />
                     </button>
                   </div>
                 )}
@@ -333,7 +336,7 @@ export function ManageTeamDialog({
               {noResults || forceCreate ? (
                 <div className="flex items-center gap-2.5">
                   <span className="bg-border-subtle h-px flex-1" />
-                  <span className="text-dim font-mono text-4xs font-bold tracking-eyebrow">OR CREATE NEW</span>
+                  <span className="type-overline text-dim">OR CREATE NEW</span>
                   <span className="bg-border-subtle h-px flex-1" />
                 </div>
               ) : null}
@@ -405,7 +408,7 @@ export function ManageTeamDialog({
                             setLogoFile(null);
                             setLogoError(null);
                           }}
-                          className="text-dim self-start text-3xs font-semibold"
+                          className="text-dim self-start text-2xs font-semibold"
                         >
                           Remove
                         </button>
@@ -430,11 +433,11 @@ export function ManageTeamDialog({
 
       <DialogFooter>
         <DialogClose asChild>
-          <Button variant="secondary" size="md" className="shrink-0 px-4 font-bold" disabled={busy}>
+          <Button variant="secondary" size="md" className="shrink-0 px-4" disabled={busy}>
             Cancel
           </Button>
         </DialogClose>
-        <Button type="submit" form="manage-team-form" size="md" className="font-bold" disabled={!valid || busy}>
+        <Button type="submit" form="manage-team-form" size="md" disabled={!valid || busy}>
           {busy ? busyLabel : saveLabel}
         </Button>
       </DialogFooter>
@@ -464,17 +467,9 @@ function GroupPicker({
           {Array.from({ length: groupCount }, (_, i) => i + 1).map((g) => {
             const on = groupIndex === g;
             return (
-              <button
-                key={g}
-                type="button"
-                onClick={() => onChange(g)}
-                className={cn(
-                  'flex min-h-10 flex-1 items-center justify-center rounded-field border px-3 text-xs font-bold',
-                  on ? 'border-brand bg-brand/12 text-ink' : 'border-border bg-surface text-muted hover:text-ink'
-                )}
-              >
+              <Chip key={g} size="lg" selected={on} onClick={() => onChange(g)} className="flex-1">
                 Group {g}
-              </button>
+              </Chip>
             );
           })}
         </div>

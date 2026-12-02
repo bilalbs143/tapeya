@@ -51,15 +51,11 @@ function ReactionPill({
       aria-label={ariaLabel}
       aria-pressed={on}
       className={cn(
-        'border-border-subtle bg-surface inline-flex h-[34px] items-center gap-1.5 rounded-full border px-3 text-2xs font-semibold disabled:opacity-60',
+        'border-border-subtle bg-surface inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-2xs font-semibold tabular-nums transition-colors disabled:opacity-60',
         on && tone === 'positive' ? 'text-positive-2' : on ? 'text-ink' : 'text-body'
       )}
     >
-      <ThumbIcon
-        className={cn('h-[13px] w-[13px]', on && tone === 'positive' ? 'text-positive-2' : 'text-current')}
-        strokeWidth={2}
-        filled={on}
-      />
+      <ThumbIcon size="xs" className={on && tone === 'positive' ? 'text-positive-2' : 'text-current'} filled={on} />
       {label}
     </button>
   );
@@ -86,27 +82,32 @@ export function PublicTournamentHeader({ tournament, flow }: PublicTournamentFlo
         {tournament.coverImage ? (
           <img src={tournament.coverImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
         ) : (
-          <span className="text-dim font-mono absolute inset-0 grid place-items-center text-4xs font-semibold tracking-eyebrow uppercase">
-            Hero Cover
+          <span aria-hidden className="type-stat text-dim/60 absolute inset-0 grid place-items-center text-display">
+            {tournament.name
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 3)
+              .map((w) => w[0]?.toUpperCase())
+              .join('')}
           </span>
         )}
         <div className="from-page pointer-events-none absolute inset-x-0 bottom-0 h-[90px] bg-linear-to-t to-transparent" />
       </div>
 
       <div className="flex flex-col gap-2.5 px-4 pt-3.5 pb-3">
-        {counts ? <p className="text-dim font-mono text-3xs font-medium">{counts}</p> : null}
+        {counts ? <p className="type-meta text-dim">{counts}</p> : null}
         {tournament.champion ? (
           <p className="text-positive-2 text-2xs font-bold">Champions · {tournament.champion}</p>
         ) : null}
 
         {interestSlug ? (
-          <Button asChild variant="primary" className="h-12 w-full rounded-field text-body-sm font-bold">
+          <Button asChild variant="primary" size="lg" block>
             <Link to={interestRoutes.form(interestSlug)}>I&apos;m Interested</Link>
           </Button>
         ) : null}
 
         {tournament.canManage ? (
-          <Button asChild variant="secondary" size="sm" className="w-full font-semibold">
+          <Button asChild variant="secondary" size="sm" block>
             <Link to={tournamentRoutes.detail(tournament.id)}>Open Workspace</Link>
           </Button>
         ) : null}
@@ -133,30 +134,21 @@ export function PublicTournamentHeader({ tournament, flow }: PublicTournamentFlo
             type="button"
             onClick={() => void handleShare()}
             disabled={reacting}
-            className="border-border-subtle bg-surface text-body ml-auto inline-flex h-[34px] items-center gap-1.5 rounded-full border px-3 text-2xs font-semibold disabled:opacity-60"
+            className="border-border-subtle bg-surface text-body ml-auto inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-2xs font-semibold tabular-nums transition-colors disabled:opacity-60"
           >
-            <ShareIcon className="h-[13px] w-[13px]" strokeWidth={2} />
+            <ShareIcon size="xs" />
             Share{shares > 0 ? ` · ${shares}` : ''}
           </button>
         </div>
       </div>
 
-      <div className="border-border-subtle border-b px-4">
-        <TabsList
-          variant="underline"
-          className="no-scrollbar w-full justify-start gap-0 overflow-x-auto rounded-none border-0 bg-transparent p-0"
-        >
-          {PUBLIC_TOURNAMENT_TABS.map(({ value, label }) => (
-            <TabsTrigger
-              key={value}
-              value={value}
-              className="data-[state=active]:shadow-[inset_0_-2px_0_var(--color-brand)] text-dim data-[state=active]:text-ink shrink-0 rounded-none border-b-0 px-3 pb-2.5 text-2xs font-semibold data-[state=active]:border-transparent data-[state=active]:bg-transparent data-[state=active]:font-bold"
-            >
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </div>
+      <TabsList>
+        {PUBLIC_TOURNAMENT_TABS.map(({ value, label }) => (
+          <TabsTrigger key={value} value={value}>
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
     </>
   );
 }

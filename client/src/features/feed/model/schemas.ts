@@ -80,7 +80,8 @@ export const postWireSchema = z.object({
   repost_of: z.unknown().nullable().optional(),
   counts: countsWireSchema,
   viewer: viewerWireSchema,
-  creator: creatorWireSchema.optional(),
+  /** Missing user (deleted account) serializes as JSON `null` via Laravel `whenLoaded`. */
+  creator: creatorWireSchema.nullable().optional(),
   hashtags: z.array(z.string()).optional(),
   distribution: postDistributionSchema.optional(),
   sponsorship: sponsorshipWireSchema,
@@ -336,7 +337,7 @@ export const reelBandItemWireSchema = z.object({
   id: z.number(),
   cover_url: z.string().nullable().optional(),
   playback: z.object({ poster_url: z.string().nullable().optional() }).nullable().optional(),
-  creator: creatorWireSchema.optional(),
+  creator: creatorWireSchema.nullable().optional(),
   counts: z.object({ views: z.number().optional() }).passthrough().optional(),
 });
 

@@ -40,7 +40,7 @@ export function SellerStoreFormFooter() {
   if (!canEdit) return null;
   return (
     <StickyActionBar>
-      <Button type="submit" form="seller-store" className="w-full font-bold" loading={saving}>
+      <Button type="submit" form="seller-store" block loading={saving}>
         Save Store
       </Button>
     </StickyActionBar>
@@ -87,7 +87,7 @@ export function SellerStoreFormBody() {
       <p className="text-muted text-2xs leading-relaxed">{intro}</p>
 
       <FormSection title="Store Profile">
-        {slugLine ? <p className="text-dim font-mono text-3xs tracking-[.06em]">{slugLine}</p> : null}
+        {slugLine ? <p className="text-dim font-mono text-3xs tracking-wider">{slugLine}</p> : null}
 
         <Input
           label="Store Name"
@@ -100,7 +100,6 @@ export function SellerStoreFormBody() {
           required
           disabled={!canEdit}
           placeholder="Sialkot Sports Co."
-          className="h-12 rounded-field"
         />
 
         <Textarea
@@ -109,7 +108,7 @@ export function SellerStoreFormBody() {
           onChange={(e) => setDescription(e.target.value)}
           disabled={!canEdit}
           placeholder="Tell buyers what you sell"
-          className="min-h-20 rounded-field p-3 text-body-sm"
+          className="min-h-20"
         />
 
         <PhoneField
@@ -132,7 +131,6 @@ export function SellerStoreFormBody() {
           onChange={(e) => setEmail(e.target.value)}
           disabled={!canEdit}
           placeholder="store@example.com"
-          className="h-12 rounded-field"
         />
 
         <Input
@@ -141,7 +139,6 @@ export function SellerStoreFormBody() {
           onChange={(e) => setAddress(e.target.value)}
           disabled={!canEdit}
           placeholder="Street Address"
-          className="h-12 rounded-field"
         />
 
         <CountryCityFields
@@ -161,7 +158,6 @@ export function SellerStoreFormBody() {
           value={shipping}
           onChange={(e) => setShipping(e.target.value)}
           disabled={!canEdit}
-          className="h-12 rounded-field"
         />
       </FormSection>
     </Form>

@@ -1,10 +1,16 @@
-import { ICON_SIZE_PX, iconA11yProps, type StrokeIconProps } from './Icon.types';
+import { ICON_SIZE_PX, iconA11yProps, iconStroke, type StrokeIconProps } from './Icon.types';
 
 type HeartIconProps = StrokeIconProps & {
   filled?: boolean | undefined;
 };
 
-export function HeartIcon({ size = 'md', className, strokeWidth = 1.9, filled = false, ...props }: HeartIconProps) {
+export function HeartIcon({
+  size = 'md',
+  className,
+  strokeWidth: strokeWidthProp,
+  filled = false,
+  ...props
+}: HeartIconProps) {
   const px = ICON_SIZE_PX[size];
   return (
     <svg
@@ -13,7 +19,7 @@ export function HeartIcon({ size = 'md', className, strokeWidth = 1.9, filled = 
       viewBox="0 0 24 24"
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth={strokeWidthProp ?? iconStroke(size, 1.9)}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}

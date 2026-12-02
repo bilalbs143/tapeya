@@ -53,7 +53,7 @@ export function HomeDashboard({
       {otherLive.length ? (
         <section className="border-border-subtle bg-surface mx-4 mt-3 overflow-hidden rounded-card border">
           <div className="flex items-center gap-2 px-4 py-3">
-            <span className="font-mono text-danger-text flex items-center gap-1.5 text-4xs font-bold tracking-eyebrow uppercase">
+            <span className="type-overline text-danger-text flex items-center gap-1.5">
               <span className="bg-danger-text h-1.5 w-1.5 rounded-full" />
               Also Live · {liveLabel} Matches
             </span>
@@ -77,7 +77,7 @@ export function HomeDashboard({
       {streaming.length ? (
         <section className="border-border-subtle bg-surface mx-4 mt-3 overflow-hidden rounded-card border">
           <div className="flex items-center gap-2 px-4 py-3">
-            <span className="font-mono text-dim flex items-center gap-1.5 text-4xs font-bold tracking-eyebrow uppercase">
+            <span className="type-overline text-dim flex items-center gap-1.5">
               <span className="bg-danger-text h-1.5 w-1.5 rounded-full" />
               Streaming Now
             </span>
@@ -105,7 +105,7 @@ export function HomeDashboard({
                   )}
                   <LiveBadge variant="media" viewers={s.viewers} className="absolute top-2 left-2" />
                   {s.score ? (
-                    <span className="font-mono absolute right-2.5 bottom-2.5 rounded-md bg-black/55 px-1.5 py-0.5 text-4xs font-bold text-white backdrop-blur-[8px]">
+                    <span className="font-mono absolute right-2.5 bottom-2.5 rounded-chip bg-black/55 px-1.5 py-0.5 text-4xs font-bold text-white backdrop-blur-[8px]">
                       {s.score}
                     </span>
                   ) : null}
@@ -157,19 +157,17 @@ function LiveHero({ match, viewers }: { match: HomeLiveMatch; viewers?: string |
       <div className="relative flex flex-col justify-end p-6 pb-5">
         <div className="flex flex-wrap items-center gap-2.5">
           <LiveBadge variant="media" viewers={viewers} />
-          <span className="font-mono text-4xs font-bold tracking-[.12em] text-white/70 uppercase">
-            {match.label || match.tournamentShort || match.format}
-          </span>
+          <span className="type-overline text-white/70">{match.label || match.tournamentShort || match.format}</span>
         </div>
 
-        <h2 className="mt-3 text-title leading-snug font-extrabold tracking-tight text-pretty text-white">
+        <h2 className="mt-3 text-title leading-snug font-bold tracking-tight text-pretty text-white">
           {match.home.name} vs
           <br />
           {match.away.name}
         </h2>
 
         {line ? (
-          <p className="font-mono text-display-sm mt-3 leading-normal font-extrabold tracking-tight text-white tabular-nums">
+          <p className="font-mono text-display-sm mt-3 leading-normal font-bold tracking-tight text-white tabular-nums">
             {line}
           </p>
         ) : null}
@@ -177,14 +175,10 @@ function LiveHero({ match, viewers }: { match: HomeLiveMatch; viewers?: string |
         {foot ? <p className="text-positive-light mt-1.5 text-body-sm font-semibold">{foot}</p> : null}
 
         <div className="mt-4 flex flex-wrap gap-2.5">
-          <Button asChild className="h-10 rounded-field px-4 text-body-sm font-bold">
+          <Button asChild className="px-4">
             <Link to={href}>Watch Live</Link>
           </Button>
-          <Button
-            variant="secondary"
-            asChild
-            className="h-10 rounded-field border-white/20 bg-white/12 px-4 text-body-sm font-semibold text-white hover:bg-white/18"
-          >
+          <Button variant="secondary" asChild className="border-white/20 bg-white/12 px-4 text-white hover:bg-white/18">
             <Link to={href}>Scorecard</Link>
           </Button>
         </div>
@@ -198,9 +192,7 @@ function LiveMatchTile({ match }: { match: HomeLiveMatch }) {
 
   return (
     <Link to={APP_PATHS.matches} className="bg-surface hover:bg-surface-raised block px-4 py-3.5">
-      <p className="font-mono text-dim text-4xs font-semibold tracking-[.04em] uppercase">
-        {match.label || match.tournamentShort || match.format}
-      </p>
+      <p className="type-overline text-dim">{match.label || match.tournamentShort || match.format}</p>
       <div className="mt-2 flex items-center justify-between gap-2">
         <span className="text-body min-w-0 truncate text-body-sm font-bold">{match.home.name}</span>
         <span className="font-mono text-body shrink-0 text-body-sm font-bold tabular-nums">

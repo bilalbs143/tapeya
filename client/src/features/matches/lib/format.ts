@@ -33,8 +33,5 @@ export function shortDate(raw: string | null | undefined): string | null {
 }
 
 export function sectionLabelClass(section: 'live' | 'toss' | 'scheduled' | 'done'): string {
-  return cn(
-    'font-mono text-4xs font-bold tracking-eyebrow uppercase',
-    section === 'live' ? 'text-positive' : 'text-dim'
-  );
+  return cn('type-overline', section === 'live' ? 'text-positive' : 'text-dim');
 }

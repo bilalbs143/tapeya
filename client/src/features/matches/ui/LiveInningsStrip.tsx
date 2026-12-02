@@ -61,10 +61,10 @@ export function LiveInningsStrip({
           key={cell.key}
           className="border-border-subtle bg-surface flex min-h-13.5 min-w-0 flex-1 flex-col justify-center rounded-field border px-2.5 py-2"
         >
-          <p className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">{cell.label}</p>
+          <p className="type-overline text-dim">{cell.label}</p>
           <p
             className={cn(
-              'font-mono mt-1 truncate text-body-lg leading-none font-extrabold tabular-nums',
+              'font-mono mt-1 truncate text-body-lg leading-none font-bold tabular-nums',
               cell.tone === 'positive' ? 'text-positive-2' : 'text-ink'
             )}
           >

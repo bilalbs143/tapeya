@@ -22,13 +22,9 @@ export function TossPendingCard({ match, onSaveToss }: TossPendingCardProps) {
         <p className="truncate text-body-sm font-bold tracking-tight text-ink">
           {home} <span className="text-dim">vs</span> {away}
         </p>
-        <p className="font-mono text-dim mt-1 truncate text-4xs font-medium tracking-wide uppercase">{meta}</p>
+        <p className="type-meta text-dim mt-1 truncate">{meta}</p>
       </div>
-      <Button
-        size="sm"
-        className="h-9 shrink-0 rounded-icon px-3.5 text-xs leading-normal font-extrabold"
-        onClick={onSaveToss}
-      >
+      <Button size="sm" className="shrink-0 px-3.5 leading-normal" onClick={onSaveToss}>
         Save Toss
       </Button>
     </div>

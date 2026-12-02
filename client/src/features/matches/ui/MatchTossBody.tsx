@@ -1,5 +1,6 @@
-import { cn } from '@/shared/lib/cn';
+import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
+import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
 
 import type { ScoringSide } from '../model/scoringFixture';
 import type { useMatchToss } from './useMatchToss';
@@ -12,35 +13,27 @@ type MatchTossBodyProps = {
 
 function TeamOption({ team, selected, onClick }: { team: ScoringSide; selected: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button"
+    <ChoiceCard
+      selected={selected}
       onClick={onClick}
-      className={cn(
-        'relative flex flex-1 flex-col items-center rounded-card border px-3 py-4 text-center',
-        selected ? 'border-brand bg-brand/12' : 'border-border-subtle bg-surface'
-      )}
+      className="flex min-w-0 flex-1 flex-col items-center px-3 py-4 text-center"
     >
-      <span className="border-border bg-surface text-brand-text font-mono mb-2 grid h-12 w-12 place-items-center rounded-panel border text-sm font-extrabold">
-        {team.short.slice(0, 2)}
-      </span>
-      <span className="truncate text-sm font-extrabold text-ink">{team.short}</span>
-      <span className="text-dim mt-0.5 truncate text-4xs">{team.name}</span>
-    </button>
+      <Avatar crest name={team.short || team.name} size="lg" className="mb-2" />
+      <span className="max-w-full truncate text-body-sm font-bold text-ink">{team.short}</span>
+      <span className="type-meta text-muted mt-0.5 max-w-full truncate">{team.name}</span>
+    </ChoiceCard>
   );
 }
 
 function Decision({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button"
+    <ChoiceCard
+      selected={selected}
       onClick={onClick}
-      className={cn(
-        'flex min-h-14 flex-1 items-center justify-center rounded-panel border text-body-lg font-extrabold',
-        selected ? 'border-brand bg-brand text-white' : 'border-border-subtle bg-surface text-body'
-      )}
+      className="flex flex-1 items-center justify-center text-body-lg font-bold"
     >
       {label}
-    </button>
+    </ChoiceCard>
   );
 }
 
@@ -69,19 +62,17 @@ export function MatchTossBody({ flow }: MatchTossBodyProps) {
       <button type="button" aria-label="Dismiss" className="absolute inset-0" onClick={dismiss} />
       <div className="border-border-subtle bg-surface relative z-10 max-h-[92%] overflow-y-auto rounded-t-sheet border-t px-4 pt-2 pb-5 tab:mx-auto tab:mb-8 tab:w-full tab:max-w-[420px] tab:rounded-card tab:border">
         <span aria-hidden className="bg-border mx-auto mt-1 mb-4 block h-1 w-9 rounded-full" />
-        <h1 className="text-title font-extrabold tracking-tight text-ink">Toss</h1>
-        <p className="font-mono text-dim mt-1 truncate text-3xs font-medium tracking-eyebrow uppercase">{subtitle}</p>
+        <h1 className="text-title font-bold tracking-tight text-ink">Toss</h1>
+        <p className="type-meta text-dim mt-1 truncate">{subtitle}</p>
 
-        <p className="font-mono text-dim mt-5 mb-2.5 text-4xs font-bold tracking-eyebrow uppercase">
-          Who won the toss?
-        </p>
-        <div className="mb-5 flex gap-2.5">
+        <p className="type-overline text-dim mt-5 mb-2.5">Who won the toss?</p>
+        <ChoiceCardGroup label="Who won the toss?" className="mb-5 flex gap-2.5">
           <TeamOption team={home} selected={winner === 'home'} onClick={() => setWinner('home')} />
           <TeamOption team={away} selected={winner === 'away'} onClick={() => setWinner('away')} />
-        </div>
+        </ChoiceCardGroup>
 
-        <p className="font-mono text-dim mb-2.5 text-4xs font-bold tracking-eyebrow uppercase">And Decided To</p>
-        <div className="mb-4 flex gap-2.5">
+        <p className="type-overline text-dim mb-2.5">And Decided To</p>
+        <ChoiceCardGroup label="Decided to" className="mb-4 flex gap-2.5">
           {decisions.map((option) => (
             <Decision
               key={option.value}
@@ -90,10 +81,10 @@ export function MatchTossBody({ flow }: MatchTossBodyProps) {
               onClick={() => setDecision(option.value)}
             />
           ))}
-        </div>
+        </ChoiceCardGroup>
 
         {ready && summary ? (
-          <p className="border-border-subtle bg-surface mb-4 rounded-panel border px-3.5 py-3.5 text-xs font-semibold text-ink">
+          <p className="border-border-subtle bg-surface mb-4 rounded-panel border px-3.5 py-3.5 text-2xs font-semibold text-ink">
             {summary}
           </p>
         ) : (
@@ -102,13 +93,7 @@ export function MatchTossBody({ flow }: MatchTossBodyProps) {
           </p>
         )}
 
-        <Button
-          variant="positive"
-          className="min-h-14 w-full font-extrabold"
-          disabled={!ready}
-          loading={saving}
-          onClick={() => void save()}
-        >
+        <Button variant="positive" size="lg" block disabled={!ready} loading={saving} onClick={() => void save()}>
           Start Scoring
         </Button>
       </div>

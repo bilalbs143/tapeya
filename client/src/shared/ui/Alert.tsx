@@ -47,7 +47,7 @@ export function Alert({ tone = 'info', title, description, action, onDismiss, cl
         {icon ?? <ToneIcon tone={tone} />}
       </span>
       <div className="min-w-0 flex-1">
-        {title ? <p className={cn('text-body-sm font-extrabold', t.title)}>{title}</p> : null}
+        {title ? <p className={cn('text-body-sm font-bold', t.title)}>{title}</p> : null}
         {description ? <p className="text-muted mt-0.5 text-2xs leading-relaxed">{description}</p> : null}
         {action ? <div className="mt-2">{action}</div> : null}
       </div>
@@ -58,7 +58,7 @@ export function Alert({ tone = 'info', title, description, action, onDismiss, cl
           onClick={onDismiss}
           className="text-dim hover:text-ink mt-0.5 grid h-7 w-7 shrink-0 place-items-center"
         >
-          <CloseIcon className="h-3.5 w-3.5" strokeWidth={2.2} />
+          <CloseIcon size="2xs" />
         </button>
       ) : null}
     </div>
@@ -79,12 +79,12 @@ export function OfflineBanner({ title = "You're offline — scores paused", onRe
         className
       )}
     >
-      <span className="min-w-0 flex-1 text-[12.5px] font-bold">{title}</span>
+      <span className="min-w-0 flex-1 text-body-sm font-bold">{title}</span>
       {onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="shrink-0 text-xs leading-normal font-extrabold underline-offset-2 hover:underline"
+          className="shrink-0 text-2xs leading-normal font-bold underline-offset-2 hover:underline"
         >
           Retry
         </button>
@@ -94,9 +94,9 @@ export function OfflineBanner({ title = "You're offline — scores paused", onRe
 }
 
 function ToneIcon({ tone }: { tone: AlertTone }) {
-  if (tone === 'success') return <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />;
+  if (tone === 'success') return <CheckIcon size="2xs" />;
   if (tone === 'danger' || tone === 'warning') {
-    return <WarningIcon className="h-3.5 w-3.5" strokeWidth={2.4} />;
+    return <WarningIcon size="2xs" />;
   }
-  return <InfoIcon className="h-3.5 w-3.5" strokeWidth={2.2} />;
+  return <InfoIcon size="2xs" />;
 }

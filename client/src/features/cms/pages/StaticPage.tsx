@@ -67,7 +67,7 @@ export default function StaticPage() {
             profile="cms"
             html={data.content}
             emptyFallback="<p>No content yet.</p>"
-            className="text-muted text-sm leading-relaxed [&_a]:text-brand-text [&_a]:font-semibold [&_a]:underline [&_blockquote]:border-border-subtle [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_h1]:mb-4 [&_h1]:text-title-sm [&_h1]:font-extrabold [&_h1]:text-ink [&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:text-body-lg [&_h2]:font-bold [&_h2]:text-ink [&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:text-body [&_h3]:font-semibold [&_h3]:text-ink [&_li]:my-1 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6"
+            className="text-muted text-body-sm leading-relaxed [&_a]:text-brand-text [&_a]:font-semibold [&_a]:underline [&_blockquote]:border-border-subtle [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_h1]:mb-4 [&_h1]:text-title-sm [&_h1]:font-bold [&_h1]:text-ink [&_h2]:mt-8 [&_h2]:mb-3 [&_h2]:text-body-lg [&_h2]:font-bold [&_h2]:text-ink [&_h3]:mt-6 [&_h3]:mb-2 [&_h3]:text-body [&_h3]:font-semibold [&_h3]:text-ink [&_li]:my-1 [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-4 [&_ul]:my-4 [&_ul]:list-disc [&_ul]:pl-6"
           />
         </div>
       ) : null}

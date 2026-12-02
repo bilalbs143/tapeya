@@ -97,8 +97,15 @@ export function statusLine(roster: DeclareSquadPlayer[], playersPerSide: number)
   const captainSet = roster.some((p) => p.captain);
   const keeperSet = roster.some((p) => p.keeper);
   const complete = count === playersPerSide && captainSet && keeperSet;
+  const missing = [!captainSet && 'C', !keeperSet && 'WK'].filter(Boolean).join(', ');
   const text = complete
-    ? `${count} OF ${playersPerSide} · C SET · WK SET`
-    : `${count} OF ${playersPerSide} · ${[!captainSet && 'C MISSING', !keeperSet && 'WK MISSING'].filter(Boolean).join(' · ') || 'INCOMPLETE'}`;
+    ? `${count}/${playersPerSide} · Ready`
+    : `${count}/${playersPerSide} · ${
+        missing
+          ? `${missing} needed`
+          : count < playersPerSide
+            ? `${playersPerSide - count} more`
+            : `${count - playersPerSide} too many`
+      }`;
   return { count, captainSet, keeperSet, complete, text };
 }

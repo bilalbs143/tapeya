@@ -13,7 +13,7 @@ export function FanShareButton({ onClick }: { onClick: () => void }) {
       onClick={onClick}
       className="h-8 w-8 rounded-icon"
     >
-      <ShareIcon className="text-muted h-3.5 w-3.5" strokeWidth={1.9} />
+      <ShareIcon size="2xs" className="text-muted" />
     </IconButton>
   );
 }

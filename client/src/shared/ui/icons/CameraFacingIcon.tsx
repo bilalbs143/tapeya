@@ -1,4 +1,4 @@
-import { ICON_SIZE_PX, iconA11yProps, type StrokeIconProps } from './Icon.types';
+import { ICON_SIZE_PX, iconA11yProps, iconStroke, type StrokeIconProps } from './Icon.types';
 
 export type CameraFacing = 'front' | 'back';
 
@@ -11,11 +11,12 @@ export type CameraFacingIconProps = StrokeIconProps & {
 export function CameraFacingIcon({
   size = 'md',
   className,
-  strokeWidth = 1.75,
+  strokeWidth: strokeWidthProp,
   facing = 'front',
   ...props
 }: CameraFacingIconProps) {
   const px = ICON_SIZE_PX[size];
+  const strokeWidth = strokeWidthProp ?? iconStroke(size, 1.75);
   const a11y = iconA11yProps(props);
 
   if (facing === 'back') {

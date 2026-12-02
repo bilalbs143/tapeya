@@ -76,9 +76,7 @@ export function ZonePickerSheet({ pending, strikerName, onCommit }: ZonePickerSh
     >
       <DialogHeader>
         <DialogTitle>Where Did It Go?</DialogTitle>
-        <DialogDescription className="font-mono text-3xs leading-normal font-medium uppercase">
-          {meta}
-        </DialogDescription>
+        <DialogDescription>{meta}</DialogDescription>
       </DialogHeader>
 
       <DialogBody className="items-center">
@@ -110,7 +108,7 @@ export function ZonePickerSheet({ pending, strikerName, onCommit }: ZonePickerSh
                   aria-pressed={picked === zone.value}
                   aria-label={zone.label}
                   className={cn(
-                    'absolute grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-center text-4xs leading-none font-extrabold uppercase whitespace-pre-line',
+                    'absolute grid h-10 w-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-center text-4xs leading-none font-bold uppercase whitespace-pre-line',
                     picked === zone.value
                       ? 'border-brand bg-brand text-white'
                       : 'border-border-subtle bg-surface text-ink hover:border-brand hover:bg-brand/12'

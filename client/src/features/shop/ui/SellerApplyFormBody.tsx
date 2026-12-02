@@ -20,7 +20,7 @@ export function SellerApplyFormFooter({ flow }: SellerApplyFormProps) {
   const { isLoading } = flow;
   return (
     <StickyActionBar>
-      <Button type="submit" form="seller-apply" className="w-full font-bold" loading={isLoading}>
+      <Button type="submit" form="seller-apply" block loading={isLoading}>
         Submit Application
       </Button>
     </StickyActionBar>
@@ -69,7 +69,6 @@ export function SellerApplyFormBody({ flow }: SellerApplyFormProps) {
           error={errors.storeName}
           required
           placeholder="Sialkot Sports Co."
-          className="h-12 rounded-field"
         />
 
         <Textarea
@@ -77,7 +76,7 @@ export function SellerApplyFormBody({ flow }: SellerApplyFormProps) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Tell buyers what you sell"
-          className="min-h-20 rounded-field p-3 text-body-sm"
+          className="min-h-20"
         />
 
         <PhoneField
@@ -98,7 +97,6 @@ export function SellerApplyFormBody({ flow }: SellerApplyFormProps) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="store@example.com"
-          className="h-12 rounded-field"
         />
 
         <Input
@@ -106,7 +104,6 @@ export function SellerApplyFormBody({ flow }: SellerApplyFormProps) {
           value={address}
           onChange={(e) => setAddress(e.target.value)}
           placeholder="Street Address"
-          className="h-12 rounded-field"
         />
 
         <CountryCityFields
@@ -124,7 +121,6 @@ export function SellerApplyFormBody({ flow }: SellerApplyFormProps) {
           min={0}
           value={shipping}
           onChange={(e) => setShipping(e.target.value)}
-          className="h-12 rounded-field"
         />
       </FormSection>
     </Form>

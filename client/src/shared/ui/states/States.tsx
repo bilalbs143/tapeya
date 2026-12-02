@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
@@ -12,14 +13,61 @@ const EMPTY_SIZES = {
   lg: 'min-h-[320px] justify-center px-4 py-8',
 } as const;
 
+/** A state's button: a route (`to`) or a handler (`onClick`). Size, colour and layout belong to the state. */
+export type StateAction = {
+  label: string;
+  to?: string | undefined;
+  onClick?: (() => void) | undefined;
+};
+
+type StateButton = StateAction & { variant: 'primary' | 'secondary'; icon?: ReactNode };
+
+/**
+ * Buttons for empty / error states — one rule everywhere (docs/APP_UI_KIT.md §6): md size; one button sits
+ * at its natural width (min 160px); two or more stack at one shared width (max 280px), main action first.
+ */
+function StateActions({ buttons }: { buttons: StateButton[] }) {
+  if (!buttons.length) return null;
+  const stacked = buttons.length > 1;
+  return (
+    <div className={cn('mt-5 flex flex-col items-center gap-2', stacked && 'w-full max-w-70 items-stretch')}>
+      {buttons.map(({ label, to, onClick, variant, icon }) => {
+        const className = stacked ? undefined : 'min-w-40';
+        const content = (
+          <>
+            {icon}
+            {label}
+          </>
+        );
+        return to ? (
+          <Button key={label} asChild variant={variant} className={className}>
+            <Link to={to} onClick={onClick}>
+              {content}
+            </Link>
+          </Button>
+        ) : (
+          <Button key={label} variant={variant} className={className} onClick={onClick}>
+            {content}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
 type EmptyStateProps = {
   icon?: ReactNode;
   title: string;
   description?: string | undefined;
-  action?: ReactNode;
+  /** The user's next step (create, browse, upload) — filled brand button. */
+  primaryAction?: StateAction | undefined;
+  /** A way out (back, view another list) — outline button; on its own when there is no next step. */
+  secondaryAction?: StateAction | undefined;
   size?: keyof typeof EMPTY_SIZES | undefined;
   /** Drop horizontal pad when nested in a `px-4` body stack (keeps `size="lg"` min-height / vertical air). */
   inset?: boolean | undefined;
+  /** Dashed hairline box — for an empty slot that sits among cards (squad, search miss). */
+  framed?: boolean | undefined;
   className?: string | undefined;
 };
 
@@ -27,9 +75,11 @@ export function EmptyState({
   icon,
   title,
   description,
-  action,
+  primaryAction,
+  secondaryAction,
   size = 'md',
   inset = false,
+  framed = false,
   className,
 }: EmptyStateProps) {
   return (
@@ -38,15 +88,21 @@ export function EmptyState({
         'flex flex-col items-center text-center',
         EMPTY_SIZES[size] ?? EMPTY_SIZES.md,
         inset && 'px-0',
+        framed && 'border-border-subtle rounded-card border border-dashed',
         className
       )}
     >
       {icon ? (
-        <span className="bg-surface-raised text-muted mb-3 grid h-10 w-10 place-items-center rounded-icon">{icon}</span>
+        <span className="bg-surface-raised text-muted mb-3 grid h-11 w-11 place-items-center rounded-icon">{icon}</span>
       ) : null}
-      <p className="text-ink text-sm font-bold">{title}</p>
-      {description ? <p className="text-muted mt-1 max-w-[38ch] text-2xs leading-relaxed">{description}</p> : null}
-      {action ? <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div> : null}
+      <p className="text-ink text-body-lg font-bold">{title}</p>
+      {description ? <p className="text-muted mt-1 max-w-[38ch] text-body-sm">{description}</p> : null}
+      <StateActions
+        buttons={[
+          ...(primaryAction ? [{ ...primaryAction, variant: 'primary' as const }] : []),
+          ...(secondaryAction ? [{ ...secondaryAction, variant: 'secondary' as const }] : []),
+        ]}
+      />
     </div>
   );
 }
@@ -61,8 +117,8 @@ type ErrorStateProps = {
    * Inside a parent that already has `px-4`, omit `page` and use `className="my-8"` for vertical air.
    */
   page?: boolean | undefined;
-  /** Extra centered CTA(s) under retry/dismiss (e.g. Browse / Go Back). */
-  action?: ReactNode | undefined;
+  /** A way out under Try Again (e.g. Back to Shop). Error buttons are all outline — an error is never the loudest thing on screen. */
+  secondaryAction?: StateAction | undefined;
   className?: string | undefined;
 };
 
@@ -72,32 +128,25 @@ export function ErrorState({
   onRetry,
   onDismiss,
   page = false,
-  action,
+  secondaryAction,
   className,
 }: ErrorStateProps) {
   const card = (
     <div className={cn('bg-surface flex flex-col items-center rounded-card px-6 py-8 text-center', !page && className)}>
-      <span className="bg-danger/14 mb-3 grid h-10 w-10 place-items-center rounded-icon">
-        <InfoIcon className="text-danger-soft h-4 w-4" strokeWidth={2.2} />
+      <span className="bg-danger/14 mb-3 grid h-11 w-11 place-items-center rounded-icon">
+        <InfoIcon size="md" className="text-danger-soft" />
       </span>
-      <p className="text-ink text-sm font-bold">{title}</p>
-      {description ? <p className="text-muted mt-1 text-2xs leading-relaxed">{description}</p> : null}
-      {onRetry || onDismiss || action ? (
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {onDismiss ? (
-            <Button variant="secondary" size="sm" onClick={onDismiss}>
-              Dismiss
-            </Button>
-          ) : null}
-          {onRetry ? (
-            <Button variant="secondary" size="sm" onClick={onRetry}>
-              <RefreshIcon className="h-3.5 w-3.5" strokeWidth={2} />
-              Try Again
-            </Button>
-          ) : null}
-          {action}
-        </div>
-      ) : null}
+      <p className="text-ink text-body-lg font-bold">{title}</p>
+      {description ? <p className="text-muted mt-1 text-body-sm">{description}</p> : null}
+      <StateActions
+        buttons={[
+          ...(onRetry
+            ? [{ label: 'Try Again', onClick: onRetry, variant: 'secondary' as const, icon: <RefreshIcon size="xs" /> }]
+            : []),
+          ...(secondaryAction ? [{ ...secondaryAction, variant: 'secondary' as const }] : []),
+          ...(onDismiss ? [{ label: 'Dismiss', onClick: onDismiss, variant: 'secondary' as const }] : []),
+        ]}
+      />
     </div>
   );
 
@@ -370,8 +419,8 @@ export function LoadingState({ label = 'Loading', description, className }: Load
     >
       <Spinner size="lg" />
       <div>
-        <p className="text-ink text-sm font-bold">{label}</p>
-        {description ? <p className="text-muted mt-1 text-2xs leading-relaxed">{description}</p> : null}
+        <p className="text-ink text-body-sm font-bold">{label}</p>
+        {description ? <p className="text-muted mt-1 text-body-sm">{description}</p> : null}
       </div>
     </div>
   );

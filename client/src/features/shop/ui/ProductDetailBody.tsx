@@ -22,7 +22,7 @@ export function ProductDetailFooter({ flow }: ProductDetailBodyProps) {
   const { oos, addLabel, adding, add } = flow;
   return (
     <StickyActionBar>
-      <Button className="w-full font-bold" disabled={oos || adding} loading={adding} onClick={() => void add()}>
+      <Button block disabled={oos || adding} loading={adding} onClick={() => void add()}>
         {addLabel}
       </Button>
     </StickyActionBar>
@@ -49,12 +49,10 @@ export function ProductDetailBody({ flow }: ProductDetailBodyProps) {
         {product.isFeatured || product.discountPercent ? (
           <div className="absolute top-3 left-3 z-10 flex flex-col items-start gap-1.5">
             {product.isFeatured ? (
-              <span className="bg-brand font-mono rounded-chip px-2 py-1 text-4xs leading-normal font-bold tracking-[.1em] text-white uppercase">
-                Featured
-              </span>
+              <span className="type-overline bg-brand rounded-chip px-2 py-1 text-white">Featured</span>
             ) : null}
             {product.discountPercent ? (
-              <span className="bg-danger font-mono rounded-chip px-2 py-1 text-4xs leading-normal font-bold tracking-[.1em] text-white">
+              <span className="bg-danger font-mono rounded-chip px-2 py-1 text-4xs leading-normal font-bold tracking-eyebrow text-white">
                 −{product.discountPercent}%
               </span>
             ) : null}
@@ -82,7 +80,7 @@ export function ProductDetailBody({ flow }: ProductDetailBodyProps) {
       ) : null}
 
       <div className="flex flex-col px-4 pt-4">
-        <h1 className="text-title-sm leading-snug font-extrabold text-ink">{product.name}</h1>
+        <h1 className="text-title-sm leading-snug font-bold text-ink">{product.name}</h1>
         {product.brandName && product.brandSlug ? (
           <Link
             to={shopPaths.brand(product.brandSlug)}
@@ -95,7 +93,7 @@ export function ProductDetailBody({ flow }: ProductDetailBodyProps) {
         ) : null}
 
         <div className="mt-2.5 flex items-baseline gap-2.5">
-          <span className="font-mono text-display-sm leading-normal font-extrabold text-ink tabular-nums">
+          <span className="font-mono text-display-sm leading-normal font-bold text-ink tabular-nums">
             {product.priceLabel}
           </span>
           {product.compareAtLabel ? (
@@ -111,13 +109,13 @@ export function ProductDetailBody({ flow }: ProductDetailBodyProps) {
           <SafeHtml
             profile="product"
             html={product.description}
-            className="text-body mt-3 text-2xs leading-relaxed [&_a]:text-brand-text [&_a]:underline [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-xs [&_h3]:font-bold [&_h3]:text-ink [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-4 [&_p+p]:mt-2 [&_strong]:font-bold [&_strong]:text-ink [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-4"
+            className="text-body mt-3 text-2xs leading-relaxed [&_a]:text-brand-text [&_a]:underline [&_h3]:mt-3 [&_h3]:mb-1.5 [&_h3]:text-2xs [&_h3]:font-bold [&_h3]:text-ink [&_li]:my-0.5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-4 [&_p+p]:mt-2 [&_strong]:font-bold [&_strong]:text-ink [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-4"
           />
         ) : null}
 
         {!oos ? (
           <div className="mt-4 flex flex-col gap-2">
-            <span className="font-mono text-3xs font-bold tracking-[.12em] text-muted uppercase">Qty</span>
+            <span className="type-overline text-muted">Qty</span>
             <QuantityStepper value={qty} max={maxQty} onChange={setQty} />
           </div>
         ) : null}

@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 
 import { APP_PATHS } from '@/shared/config/paths';
 import { cn } from '@/shared/lib/cn';
+import { addTileClass } from '@/shared/ui/addTile';
 import { Alert } from '@/shared/ui/Alert';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
@@ -29,7 +30,7 @@ export function TournamentWorkspaceFooter({ flow, tournament }: TournamentWorksp
   if (empty) {
     return (
       <StickyActionBar>
-        <Button className="w-full font-bold" onClick={() => openAttach(hasGroups ? 1 : undefined)}>
+        <Button block onClick={() => openAttach(hasGroups ? 1 : undefined)}>
           Add First Team
         </Button>
       </StickyActionBar>
@@ -90,9 +91,9 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
       {empty ? (
         <div className="flex flex-col items-center justify-center px-4 py-8 text-center">
           <div className="border-border-subtle bg-surface-raised mb-5 grid h-20 w-20 place-items-center rounded-panel border">
-            <UsersIcon className="text-brand-text h-8 w-8" />
+            <UsersIcon size="2xl" className="text-brand-text" />
           </div>
-          <h2 className="text-title-sm leading-normal font-extrabold tracking-tight text-ink">
+          <h2 className="text-title-sm leading-normal font-bold tracking-tight text-ink">
             Add your {teamCap ?? ''} teams
           </h2>
           <p className="text-muted mt-2 max-w-[34ch] text-body-sm leading-relaxed text-pretty">
@@ -107,9 +108,7 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
               tone="info"
               title={
                 <>
-                  <span className="text-brand-text font-mono mb-1 block text-4xs font-bold tracking-eyebrow uppercase">
-                    Next best action
-                  </span>
+                  <span className="type-overline text-brand-text mb-1 block">Next best action</span>
                   Roster is full — schedule match day
                 </>
               }
@@ -148,7 +147,7 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
           ) : null}
 
           {atCap ? (
-            <p className="text-dim text-xs leading-relaxed">
+            <p className="text-dim text-2xs leading-relaxed">
               All {teamCap} slots filled — remove a team to add a different one.
             </p>
           ) : null}
@@ -160,11 +159,9 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
             return (
               <section key={String(g)} className="flex flex-col gap-2">
                 <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="font-mono text-4xs font-bold tracking-eyebrow text-muted uppercase">
-                    {g === null ? 'Teams' : groupName(g)}
-                  </h2>
+                  <h2 className="type-overline text-muted">{g === null ? 'Teams' : groupName(g)}</h2>
                   {teamCap != null ? (
-                    <span className={cn('font-mono text-4xs font-bold', full ? 'text-positive-2' : 'text-dim')}>
+                    <span className={cn('font-mono text-3xs font-bold', full ? 'text-positive-2' : 'text-dim')}>
                       {rows.length} / {cap}
                       {full ? ' full' : ''}
                     </span>
@@ -184,12 +181,8 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
                   </div>
                 ) : null}
                 {!full && canAdd ? (
-                  <button
-                    type="button"
-                    onClick={() => openAttach(g ?? undefined)}
-                    className="border-border-subtle text-muted hover:text-ink flex min-h-12 items-center justify-center gap-2 rounded-card border border-dashed text-xs font-semibold"
-                  >
-                    <PlusIcon className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  <button type="button" onClick={() => openAttach(g ?? undefined)} className={addTileClass}>
+                    <PlusIcon size="xs" />
                     {g === null ? 'Add Team' : `Add Team to ${groupName(g)}`}
                   </button>
                 ) : null}
@@ -197,7 +190,7 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
             );
           })}
 
-          <Button variant="secondary" asChild className="font-semibold">
+          <Button variant="secondary" asChild>
             <Link to={tournamentRoutes.public(tournament.id)}>Public Page</Link>
           </Button>
         </div>
@@ -232,7 +225,7 @@ function StageCard({ label, value, tone }: { label: string; value: string; tone:
     >
       <div
         className={cn(
-          'font-mono text-4xs font-bold tracking-eyebrow uppercase',
+          'type-meta font-bold whitespace-nowrap',
           tone === 'active' || tone === 'progress'
             ? 'text-brand-text'
             : tone === 'done'
@@ -244,7 +237,7 @@ function StageCard({ label, value, tone }: { label: string; value: string; tone:
       </div>
       <div
         className={cn(
-          'font-mono mt-1 text-body-sm leading-normal font-extrabold',
+          'font-mono mt-1 text-body-sm leading-normal font-bold',
           tone === 'locked' ? 'text-dim' : 'text-ink'
         )}
       >
@@ -281,15 +274,15 @@ function TeamRow({
 
   return (
     <div className="flex items-center gap-2.5 p-2.5">
-      <Avatar crest src={team.logo ?? undefined} name={teamCrest(team)} size="md" className="text-2xs font-extrabold" />
+      <Avatar crest src={team.logo ?? undefined} name={teamCrest(team)} size="md" className="text-2xs font-bold" />
       <Link to={tournamentRoutes.squad(tournamentId, team.id)} className="min-w-0 flex-1 text-left">
-        <p className="truncate text-xs font-bold text-ink">{team.name}</p>
-        <p className="text-dim mt-0.5 truncate font-mono text-3xs font-medium uppercase">{metaParts.join(' · ')}</p>
+        <p className="truncate text-body-sm font-bold text-ink">{team.name}</p>
+        <p className="type-meta text-dim mt-0.5 truncate">{metaParts.join(' · ')}</p>
       </Link>
       <Link
         to={tournamentRoutes.squad(tournamentId, team.id)}
         className={cn(
-          'shrink-0 rounded-full px-2.5 py-1 font-mono text-3xs font-bold tracking-[.04em] uppercase',
+          'inline-flex h-6 shrink-0 items-center rounded-full px-2 text-2xs font-semibold tabular-nums',
           tone
         )}
       >
@@ -299,9 +292,9 @@ function TeamRow({
         type="button"
         aria-label={`Remove ${team.name}`}
         onClick={onRemove}
-        className="text-dim hover:text-danger-soft grid h-8 w-8 shrink-0 place-items-center"
+        className="text-dim hover:text-danger-soft -mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-icon transition-colors"
       >
-        <CloseIcon className="h-4 w-4" strokeWidth={2} />
+        <CloseIcon size="xs" />
       </button>
     </div>
   );

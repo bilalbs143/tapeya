@@ -95,7 +95,7 @@ export function DatePicker({
               aria-describedby={describedBy}
               data-invalid={invalid || undefined}
               className={cn(
-                'bg-surface flex h-11 w-full min-w-0 items-center gap-2 rounded-field border px-3 text-sm font-medium',
+                'bg-surface flex h-12 w-full min-w-0 items-center gap-2 rounded-field border px-3.5 text-body-lg font-medium',
                 'focus:outline-2 focus:outline-offset-0',
                 error ? 'border-danger focus:outline-danger' : 'border-border focus:outline-brand',
                 'disabled:pointer-events-none disabled:opacity-40',
@@ -105,7 +105,7 @@ export function DatePicker({
               <span className={cn('min-w-0 flex-1 truncate text-left', display ? 'text-ink' : 'text-dim')}>
                 {display || placeholder}
               </span>
-              <CalendarIcon size="sm" className="text-muted h-3.5 w-3.5 shrink-0" strokeWidth={1.9} />
+              <CalendarIcon size="sm" className="text-muted shrink-0" />
             </button>
           </PopoverTrigger>
           <PopoverContent className="w-auto p-3" onOpenAutoFocus={(event) => event.preventDefault()}>
@@ -136,7 +136,7 @@ const dayPickerClassNames: NonNullable<ComponentProps<typeof DayPicker>['classNa
   month: cn(rdp.month, 'flex flex-col gap-3'),
   month_caption: cn(rdp.month_caption, 'flex items-center justify-center gap-2 px-9'),
   // rdp puts an invisible <select> on caption_label — do not sr-only it.
-  caption_label: cn(rdp.caption_label, 'inline-flex items-center gap-1 text-xs font-semibold text-ink'),
+  caption_label: cn(rdp.caption_label, 'inline-flex items-center gap-1 text-2xs font-semibold text-ink'),
   dropdowns: cn(rdp.dropdowns, 'flex items-center gap-2'),
   dropdown_root: cn(
     rdp.dropdown_root,
@@ -155,14 +155,14 @@ const dayPickerClassNames: NonNullable<ComponentProps<typeof DayPicker>['classNa
   ),
   chevron: cn(rdp.chevron, 'fill-current'),
   weekdays: cn(rdp.weekdays, 'flex'),
-  weekday: cn(rdp.weekday, 'text-dim w-9 text-center font-mono text-4xs font-bold tracking-eyebrow uppercase'),
+  weekday: cn(rdp.weekday, 'type-overline text-dim w-9 text-center'),
   week: cn(rdp.week, 'mt-1 flex'),
-  day: cn(rdp.day, 'relative h-9 w-9 p-0 text-center text-sm'),
+  day: cn(rdp.day, 'relative h-9 w-9 p-0 text-center text-body-sm'),
   day_button: cn(
     rdp.day_button,
     'focus:outline-brand grid h-9 w-9 place-items-center rounded-icon text-ink focus:outline-2 disabled:pointer-events-none disabled:opacity-30'
   ),
-  today: cn(rdp.today, 'font-extrabold text-brand-text'),
+  today: cn(rdp.today, 'font-bold text-brand-text'),
   outside: cn(rdp.outside, 'text-dim'),
   disabled: cn(rdp.disabled, 'opacity-30'),
   hidden: cn(rdp.hidden, 'invisible'),

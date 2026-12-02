@@ -12,11 +12,14 @@ import {
 import { cn } from '@/shared/lib/cn';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
+import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { InfoIcon } from '@/shared/ui/icons';
-import { ErrorState, Skeleton } from '@/shared/ui/states';
-import { Switch } from '@/shared/ui/Switch';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
+import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
+import { SwitchRow } from '@/shared/ui/Switch';
 
 import { dismissalNeedsFielder } from '../lib/storeBallPayload';
 
@@ -179,7 +182,7 @@ export function WicketSheet({
         <>
           <DialogHeader>
             <DialogTitle>How Was He Out?</DialogTitle>
-            <DialogDescription className="font-mono text-3xs font-medium uppercase">{subtitleHow}</DialogDescription>
+            <DialogDescription>{subtitleHow}</DialogDescription>
           </DialogHeader>
 
           <DialogBody>
@@ -207,25 +210,24 @@ export function WicketSheet({
                   const blocked = freeHit && !item.valid_on_free_hit;
                   const on = dismissal === item.value;
                   return (
-                    <button
+                    <Chip
+                      size="lg"
+                      selected={on}
+                      wrap
+                      className="px-2"
                       key={item.value}
-                      type="button"
                       disabled={blocked || isLoading}
                       onClick={() => pickHow(item.value)}
-                      className={cn(
-                        'focus-visible:outline-brand flex min-h-13 items-center justify-center rounded-field border px-1.5 text-center text-2xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-30',
-                        on ? 'border-brand bg-brand/14 text-brand-text' : 'border-border-subtle bg-surface text-body'
-                      )}
                     >
                       {formatDismissalLabel(item.label)}
-                    </button>
+                    </Chip>
                   );
                 })}
               </div>
             )}
 
             <div className="text-dim flex gap-2 text-2xs leading-relaxed">
-              <InfoIcon size="xs" className="text-dim mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+              <InfoIcon size="2xs" className="text-dim mt-0.5 shrink-0" />
               <span>
                 On a free hit or an illegal ball the grid dims everything the laws don&apos;t allow — the scorer
                 can&apos;t record an impossible dismissal.
@@ -243,13 +245,13 @@ export function WicketSheet({
         <>
           <DialogHeader>
             <DialogTitle>{dismissal ? labelFor(dismissal) : 'Wicket'}</DialogTitle>
-            <DialogDescription className="font-mono text-3xs font-medium uppercase">{detailMeta}</DialogDescription>
+            <DialogDescription>{detailMeta}</DialogDescription>
           </DialogHeader>
 
           <Form density="compact" onSubmit={(e) => e.preventDefault()}>
             <DialogBody>
               <Field label="Who Is Out" required>
-                <div className="flex gap-2">
+                <ChoiceCardGroup label="Who is out" className="flex gap-2">
                   {(
                     [
                       ['striker', striker, 'Striker'],
@@ -259,103 +261,81 @@ export function WicketSheet({
                     if (!batter) return null;
                     const lockedOut = dismissal != null && !allowsEitherEnd(dismissal) && key !== 'striker';
                     const lockedMankad = dismissal === 'mankad' && key !== 'nonStriker';
-                    const disabled = lockedOut || lockedMankad;
                     const on = whoIsOut === key;
                     return (
-                      <button
+                      <ChoiceCard
                         key={key}
-                        type="button"
-                        disabled={disabled}
+                        tone="danger"
+                        selected={on}
+                        disabled={lockedOut || lockedMankad}
                         onClick={() => setWhoIsOut(key)}
-                        className={cn(
-                          'focus-visible:outline-brand min-h-14 flex-1 rounded-field border px-2.5 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-40',
-                          on ? 'border-danger bg-danger/14' : 'border-border-subtle bg-surface'
-                        )}
+                        className="min-w-0 flex-1 px-2.5 py-2"
                       >
                         <span
                           className={cn(
-                            'font-mono mb-0.5 flex items-center gap-1.5 text-4xs font-bold tracking-eyebrow uppercase',
-                            on ? 'text-danger' : 'text-dim'
+                            'type-overline mb-0.5 flex items-center gap-1.5',
+                            on ? 'text-danger-text' : 'text-dim'
                           )}
                         >
                           {on ? <span className="bg-danger inline-block h-1.5 w-1.5 rounded-full" /> : null}
                           {label}
                         </span>
-                        <span className={cn('block truncate text-xs font-bold', on ? 'text-ink' : 'text-muted')}>
+                        <span className="block truncate text-body-sm font-bold text-ink">
                           {batter.name}{' '}
-                          <span className="font-mono text-3xs font-semibold">
+                          <span className="type-stat text-muted text-3xs">
                             {batter.runs ?? 0}({batter.balls ?? 0})
                           </span>
                         </span>
-                      </button>
+                      </ChoiceCard>
                     );
                   })}
-                </div>
+                </ChoiceCardGroup>
               </Field>
 
               {needsFielder ? (
                 <Field label={fielderHeading(dismissal)} required>
-                  <div className="border-border-subtle bg-surface max-h-55 overflow-y-auto rounded-panel border">
-                    {fielders.length === 0 ? (
-                      <p className="text-muted px-3 py-3 text-2xs">
-                        No bowling XI loaded — the catch or run out cannot be filed yet.
-                      </p>
-                    ) : (
-                      fielders.map((p) => {
-                        const on = fielderId === p.id;
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => setFielderId(p.id)}
-                            className={cn(
-                              'border-border-subtle focus-visible:outline-brand flex min-h-13.5 w-full items-center gap-2.5 border-b px-3 last:border-b-0 focus-visible:outline-2 focus-visible:-outline-offset-2',
-                              on && 'bg-brand/10'
-                            )}
-                          >
-                            <Avatar name={p.name} size="sm" />
-                            <span className="min-w-0 flex-1 text-left">
-                              <span className="block truncate text-xs font-bold text-ink">{p.name}</span>
-                              <span className="font-mono text-dim block text-4xs uppercase">{p.role || 'Fielder'}</span>
-                            </span>
-                          </button>
-                        );
-                      })
-                    )}
-                  </div>
+                  {fielders.length === 0 ? (
+                    <EmptyState
+                      size="sm"
+                      framed
+                      title="No Bowling XI Loaded"
+                      description="The catch or run out cannot be filed yet."
+                    />
+                  ) : (
+                    <ListGroup className="max-h-55 overflow-y-auto">
+                      {fielders.map((p) => (
+                        <ListRow
+                          key={p.id}
+                          selected={fielderId === p.id}
+                          onClick={() => setFielderId(p.id)}
+                          leading={<Avatar name={p.name} size="sm" />}
+                          title={p.name}
+                          subtitle={p.role || 'Fielder'}
+                        />
+                      ))}
+                    </ListGroup>
+                  )}
                 </Field>
               ) : null}
 
               <Field label="Runs Completed">
                 <div className="grid grid-cols-4 gap-2">
                   {[0, 1, 2, 3].map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      onClick={() => setRuns(n)}
-                      className={cn(
-                        'font-mono focus-visible:outline-brand grid min-h-11 place-items-center rounded-icon border text-sm font-extrabold focus-visible:outline-2 focus-visible:outline-offset-2',
-                        runs === n ? 'border-brand bg-brand text-white' : 'border-border-subtle bg-surface text-ink'
-                      )}
-                    >
+                    <Chip size="lg" selected={runs === n} className="font-mono" key={n} onClick={() => setRuns(n)}>
                       {n}
-                    </button>
+                    </Chip>
                   ))}
                 </div>
               </Field>
 
-              <label
-                htmlFor={countBallId}
-                className="border-border-subtle bg-surface flex min-h-13 cursor-pointer items-center gap-3 rounded-field border px-3.5"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold text-ink">Count This Ball</span>
-                  <span className="text-dim mt-0.5 block text-3xs">
-                    Off for a dismissal that didn&apos;t come off a legal delivery
-                  </span>
-                </span>
-                <Switch id={countBallId} checked={countBall} onCheckedChange={setCountBall} />
-              </label>
+              <SwitchRow
+                boxed
+                id={countBallId}
+                label="Count This Ball"
+                description={<>Off for a dismissal that didn&apos;t come off a legal delivery</>}
+                checked={countBall}
+                onCheckedChange={setCountBall}
+              />
             </DialogBody>
           </Form>
 

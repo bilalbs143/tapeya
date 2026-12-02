@@ -1,7 +1,4 @@
-import { Link } from 'react-router-dom';
-
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { shopPaths } from '../lib/shopPaths';
@@ -28,11 +25,7 @@ export default function OrdersPage() {
           size="lg"
           title="No Orders Yet"
           description="Anything you buy on Tapeya shows up here, with tracking once the seller dispatches it."
-          action={
-            <Button asChild>
-              <Link to={shopPaths.home()}>Browse Shop</Link>
-            </Button>
-          }
+          primaryAction={{ label: 'Browse Shop', to: shopPaths.home() }}
         />
       ) : (
         <OrdersPageBody flow={flow} />

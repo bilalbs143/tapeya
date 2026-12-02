@@ -1,7 +1,6 @@
-import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { shopPaths } from '../lib/shopPaths';
@@ -48,11 +47,7 @@ export default function ProductDetailPage() {
           title="This Product Is Gone"
           description="It was delisted or the link is wrong."
           onRetry={() => void refetch()}
-          action={
-            <Button asChild variant="secondary">
-              <Link to={shopPaths.home()}>Back to Shop</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'Back to Shop', to: shopPaths.home() }}
         />
       ) : (
         <ProductDetailBody flow={flow} />

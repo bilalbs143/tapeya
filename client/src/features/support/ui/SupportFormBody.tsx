@@ -3,6 +3,7 @@ import { PhoneField } from '@/features/auth';
 import type { UserSummary } from '@/entities/user';
 
 import { PageDock, ScreenBar } from '@/shared/layout';
+import { addTileClass } from '@/shared/ui/addTile';
 import { Button } from '@/shared/ui/Button';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
@@ -46,7 +47,7 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
       header={<ScreenBar title="Contact Us" subtitle="Help and Feedback" onBack={goHome} />}
       footer={
         <StickyActionBar>
-          <Button type="submit" form="support-form" variant="positive" className="w-full font-bold" loading={isLoading}>
+          <Button type="submit" form="support-form" size="lg" block loading={isLoading}>
             {isLoading ? 'Sending…' : 'Send Message'}
           </Button>
         </StickyActionBar>
@@ -62,7 +63,7 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
         {supportPhone && waHref ? (
           <>
             <section className="flex flex-col gap-2">
-              <span className="font-mono text-3xs font-bold tracking-eyebrow text-muted uppercase">WhatsApp</span>
+              <span className="type-overline text-muted">WhatsApp</span>
               <a
                 href={waHref}
                 target="_blank"
@@ -70,20 +71,20 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
                 className="border-positive/35 bg-positive/10 hover:border-positive/55 focus-visible:outline-brand flex items-center gap-3 rounded-card border p-3.5 focus-visible:outline-2"
               >
                 <span className="bg-positive/18 text-positive-2 grid h-10 w-10 shrink-0 place-items-center rounded-panel">
-                  <WhatsAppIcon size="sm" className="h-[19px] w-[19px]" />
+                  <WhatsAppIcon size="sm" />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-ink">Tap to Open Chat</span>
+                  <span className="block text-body-sm font-bold text-ink">Tap to Open Chat</span>
                   <span className="font-mono text-dim block text-3xs">{supportPhone}</span>
                 </span>
-                <ChevronRightIcon className="text-positive-2 h-3.5 w-3.5 shrink-0" />
+                <ChevronRightIcon size="2xs" className="text-positive-2 shrink-0" />
               </a>
-              <p className="text-dim px-1 text-3xs">Opens WhatsApp on your phone or web.</p>
+              <p className="text-dim px-1 text-2xs">Opens WhatsApp on your phone or web.</p>
             </section>
 
             <div className="flex items-center gap-3 py-0.5">
               <span className="bg-border-subtle h-px flex-1" />
-              <span className="font-mono text-3xs font-bold tracking-eyebrow text-dim uppercase">Or Use the Form</span>
+              <span className="type-overline text-dim">Or Use the Form</span>
               <span className="bg-border-subtle h-px flex-1" />
             </div>
           </>
@@ -97,7 +98,6 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
           error={errors.name}
           placeholder="Your Full Name"
           autoComplete="name"
-          className="h-12 rounded-panel"
         />
 
         <PhoneField
@@ -117,7 +117,6 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
           onChange={(e) => clearMessageError(e.target.value)}
           error={errors.message}
           placeholder="Write Your Message Here..."
-          className="rounded-panel p-3 text-body-sm"
         />
 
         <Field label="Attachment" error={errors.file} hint="JPG, PNG, GIF, WebP or PDF. Up to 5 MB.">
@@ -126,11 +125,11 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
               {file ? (
                 <div className="border-border-subtle bg-surface flex items-center gap-2.5 rounded-panel border p-2.5">
                   <span className="bg-surface-raised text-brand-text grid h-9 w-9 shrink-0 place-items-center rounded-panel">
-                    <DocumentIcon size="sm" className="h-4 w-4" />
+                    <DocumentIcon size="xs" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-bold text-ink">{file.name}</span>
-                    <span className="font-mono text-dim block text-3xs">{formatFileSize(file.size)}</span>
+                    <span className="block truncate text-body-sm font-bold text-ink">{file.name}</span>
+                    <span className="type-meta text-dim block tabular-nums">{formatFileSize(file.size)}</span>
                   </span>
                   <button
                     type="button"
@@ -141,13 +140,8 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
                   </button>
                 </div>
               ) : (
-                <button
-                  type="button"
-                  id={id}
-                  onClick={() => fileInput.current?.click()}
-                  className="border-border text-muted hover:text-ink hover:border-border-subtle focus-visible:outline-brand flex h-12 w-full items-center justify-center gap-2 rounded-panel border border-dashed bg-surface text-xs font-semibold focus-visible:outline-2"
-                >
-                  <PlusIcon className="h-4 w-4" strokeWidth={2} />
+                <button type="button" id={id} onClick={() => fileInput.current?.click()} className={addTileClass}>
+                  <PlusIcon size="xs" />
                   Add a file
                 </button>
               )}

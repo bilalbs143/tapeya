@@ -17,7 +17,7 @@ export default function QuickMatchPage() {
           subtitle="Step 1 of 2 · Setup"
           onBack={() => flow.navigate(matchRoutes.list())}
           action={
-            <button type="button" onClick={flow.reset} className="text-brand-text px-1 text-xs font-semibold">
+            <button type="button" onClick={flow.reset} className="text-brand-text px-1 text-2xs font-semibold">
               Reset
             </button>
           }

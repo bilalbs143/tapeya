@@ -2,10 +2,9 @@ import { Link } from 'react-router-dom';
 
 import { PageDock, ScreenBar } from '@/shared/layout';
 import { Badge } from '@/shared/ui/Badge';
-import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
 import { PlusIcon } from '@/shared/ui/icons';
-import { Input } from '@/shared/ui/Input';
+import { SearchBar } from '@/shared/ui/SearchBar';
 import { EmptyState, ErrorState, ListRowSkeleton } from '@/shared/ui/states';
 
 import { sellerProductThumbInitials } from '../lib/sellerProducts';
@@ -45,7 +44,7 @@ export function SellerProductsBody({ flow }: SellerProductsBodyProps) {
             canEdit ? (
               <IconButton label="Add Product" asChild>
                 <Link to={shopPaths.sellerProductNew()}>
-                  <PlusIcon className="h-4 w-4" strokeWidth={2.4} />
+                  <PlusIcon size="xs" />
                 </Link>
               </IconButton>
             ) : undefined
@@ -57,11 +56,11 @@ export function SellerProductsBody({ flow }: SellerProductsBodyProps) {
         <p className="text-muted text-2xs leading-relaxed">{intro}</p>
 
         {products.length > 0 ? (
-          <Input
+          <SearchBar
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onValueChange={setQuery}
             placeholder="Search Your Products"
-            className="h-11 rounded-field"
+            label="Search Your Products"
           />
         ) : null}
 
@@ -89,13 +88,7 @@ export function SellerProductsBody({ flow }: SellerProductsBodyProps) {
             inset
             title="No Products Yet"
             description="A product needs a name, price, photo and stock — about two minutes."
-            action={
-              canEdit ? (
-                <Button asChild>
-                  <Link to={shopPaths.sellerProductNew()}>Create Product</Link>
-                </Button>
-              ) : undefined
-            }
+            primaryAction={canEdit ? { label: 'Create Product', to: shopPaths.sellerProductNew() } : undefined}
           />
         ) : null}
 
@@ -121,8 +114,8 @@ export function SellerProductsBody({ flow }: SellerProductsBodyProps) {
                     )}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 block text-xs font-bold text-ink">{p.name}</span>
-                    <span className="font-mono text-brand-text mt-1 block text-xs font-bold tabular-nums">
+                    <span className="line-clamp-2 block text-body-sm font-bold text-ink">{p.name}</span>
+                    <span className="type-stat text-brand-text mt-1 block text-body-sm tabular-nums">
                       {p.priceLabel}
                     </span>
                   </span>

@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 
 import { cn } from '@/shared/lib/cn';
+import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
-import { ChevronRightIcon } from '@/shared/ui/icons';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 import { ErrorState } from '@/shared/ui/states';
 import { StatusBadge } from '@/shared/ui/StatusBadge';
 import { toast } from '@/shared/ui/toast';
@@ -64,15 +65,11 @@ export function SellerHubBody({ flow, store }: SellerHubBodyProps) {
 
       <section className={cn('border-border-subtle bg-surface rounded-card border p-4', locked && 'opacity-50')}>
         <div className="flex items-start gap-3">
-          <span className="bg-brand/16 text-brand-text grid h-11 w-11 shrink-0 place-items-center rounded-panel text-sm font-extrabold">
-            {store.storeName.slice(0, 2).toUpperCase()}
-          </span>
+          <Avatar crest name={store.storeName} size="lg" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm leading-normal font-extrabold text-ink">{store.storeName}</p>
+            <p className="truncate text-body-sm leading-normal font-bold text-ink">{store.storeName}</p>
             {store.slug ? (
-              <p className="text-dim font-mono mt-0.5 truncate text-4xs tracking-[.06em]">
-                tapeya.com/shop/{store.slug}
-              </p>
+              <p className="text-dim font-mono mt-0.5 truncate text-3xs tracking-wider">tapeya.com/shop/{store.slug}</p>
             ) : null}
             <div className="mt-2">
               <StatusBadge kind="vendor" status={store.status} />
@@ -84,13 +81,13 @@ export function SellerHubBody({ flow, store }: SellerHubBodyProps) {
           <div className="mt-3 flex gap-2">
             <Button
               variant="secondary"
-              className="h-10 flex-1 rounded-panel text-2xs font-bold"
+              className="flex-1"
               onClick={() => void copyStoreLink(store)}
               disabled={!store.slug}
             >
               {copied ? 'Copied' : 'Copy Store Link'}
             </Button>
-            <Button asChild variant="secondary" className="h-10 flex-1 rounded-panel text-2xs font-bold">
+            <Button asChild variant="secondary" className="flex-1">
               <Link to={store.slug ? shopPaths.vendor(store.slug) : shopPaths.home()}>View as Buyer</Link>
             </Button>
           </div>
@@ -103,10 +100,10 @@ export function SellerHubBody({ flow, store }: SellerHubBodyProps) {
         <div className={cn('grid grid-cols-2 gap-2.5', locked && 'opacity-50')}>
           {metricItems.map((m) => (
             <div key={m.label} className="border-border-subtle bg-surface rounded-card border p-3.5">
-              <p className="font-mono text-4xs font-bold tracking-[.12em] text-muted uppercase">{m.label}</p>
+              <p className="type-overline text-muted">{m.label}</p>
               <p
                 className={cn(
-                  'font-mono mt-1.5 text-title leading-normal font-extrabold tabular-nums',
+                  'font-mono mt-1.5 text-title leading-normal font-bold tabular-nums',
                   m.tone === 'positive' ? 'text-positive-2' : m.tone === 'danger' ? 'text-danger-soft' : 'text-ink'
                 )}
               >
@@ -117,40 +114,32 @@ export function SellerHubBody({ flow, store }: SellerHubBodyProps) {
         </div>
       )}
 
-      <nav
-        className={cn(
-          'border-border-subtle bg-surface divide-border-subtle flex flex-col divide-y overflow-hidden rounded-card border',
-          locked && 'opacity-50'
-        )}
-        aria-label="Seller Tools"
-      >
-        {navItems.map((item) => (
-          <Link
-            key={item.to}
-            to={item.comingSoon ? shopPaths.seller() : item.to}
-            onClick={
-              item.comingSoon
-                ? (e) => {
-                    e.preventDefault();
-                    toast({ title: 'Seller Tools Are Coming Soon', tone: 'info' });
-                  }
-                : undefined
-            }
-            className="hover:bg-surface-raised flex items-center gap-3 p-3.5"
-          >
-            <span className="min-w-0 flex-1">
-              <span className="block text-body-sm font-bold text-ink">{item.label}</span>
-              <span className="text-dim mt-0.5 block truncate text-3xs leading-normal">{item.note}</span>
-            </span>
-            {item.count != null ? (
-              <span className="font-mono shrink-0 text-xs font-bold text-muted tabular-nums">{item.count}</span>
-            ) : null}
-            <ChevronRightIcon className="text-dim h-3.5 w-3.5 shrink-0" strokeWidth={2.4} />
-          </Link>
-        ))}
+      <nav aria-label="Seller Tools">
+        <ListGroup className={cn(locked && 'opacity-50')}>
+          {navItems.map((item) => (
+            <ListRow
+              key={item.to}
+              to={item.comingSoon ? shopPaths.seller() : item.to}
+              onClick={
+                item.comingSoon
+                  ? (e) => {
+                      e.preventDefault();
+                      toast({ title: 'Seller Tools Are Coming Soon', tone: 'info' });
+                    }
+                  : undefined
+              }
+              title={item.label}
+              subtitle={item.note}
+              trailing={
+                item.count != null ? <span className="type-stat text-muted text-2xs">{item.count}</span> : undefined
+              }
+              chevron
+            />
+          ))}
+        </ListGroup>
       </nav>
 
-      <p className="text-dim text-center text-3xs leading-relaxed">
+      <p className="text-dim text-center text-2xs leading-relaxed">
         Seller hub tools are live — store, products, orders, brands, and categories.
       </p>
     </div>

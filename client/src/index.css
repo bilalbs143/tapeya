@@ -249,12 +249,13 @@
 
   --container-dialog: 400px;
 
-  /* Primitives — change these to soften/sharpen the whole product. */
-  --radius-xs: 4px;
-  --radius-sm: 8px;
+  /* Radius primitives — docs/APP_UI_KIT.md §3.1. Three tiers: control 10 ·
+     card 14 · sheet 20 (+ tag 6, inner panel 12, pill). */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px; /* sheets — Tapeya keeps 20, not a softer 24 */
+  --radius-lg: 14px;
+  --radius-xl: 20px;
   --radius-full: 9999px;
 
   /* Semantic aliases */
@@ -262,7 +263,7 @@
   --radius-chip: var(--radius-xs);
   --radius-button: var(--radius-sm);
   --radius-field: var(--radius-sm);
-  --radius-icon: var(--radius-md);
+  --radius-icon: var(--radius-sm);
   --radius-panel: var(--radius-md);
   --radius-card: var(--radius-lg);
   --radius-sheet: var(--radius-xl);
@@ -270,31 +271,41 @@
   /* Edge-hugging thumbs in p-0.5 shells only. Role tokens win when pad ≥ parent radius. */
   --radius-nest: calc(var(--radius-field) - 2px);
 
-  --text-4xs: 9px;
-  --text-4xs--line-height: normal;
-  --text-3xs: 10.5px;
-  --text-3xs--line-height: normal;
-  --text-2xs: 11.5px;
-  --text-2xs--line-height: normal;
-  --text-body-sm: 13px;
-  --text-body-sm--line-height: 1.5;
+  /* Type scale — docs/APP_UI_KIT.md §2.1. Tuned for Montserrat, which reads ~1px larger than system
+     fonts: headings step down to title-sm 16; body-sm stays a whole-pixel 14 for crisp rendering. Floor is 10px (micro only). */
+  --text-4xs: 10px;
+  --text-4xs--line-height: 1.2;
+  --text-3xs: 11px;
+  --text-3xs--line-height: 1.3;
+  --text-2xs: 12px;
+  --text-2xs--line-height: 1.4;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 1.45;
   --text-body-lg: 15px;
-  --text-body-lg--line-height: 1.55;
-  --text-title-sm: 17px;
+  --text-body-lg--line-height: 1.5;
+  --text-title-sm: 16px;
   --text-title-sm--line-height: 1.3;
-  --text-title: 19px;
+  --text-title: 20px;
   --text-title--line-height: 1.25;
-  --text-display-sm: 22px;
+  --text-display-sm: 24px;
   --text-display-sm--line-height: 1.2;
   --text-display: 28px;
   --text-display--line-height: 1.15;
   --text-score: 34px;
   --text-score--line-height: 1;
 
-  --tracking-eyebrow: 0.14em;
+  --tracking-eyebrow: 0.12em;
+  --tracking-title: -0.015em;
 
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);
+  /* 2px surface-coloured ring — unread dots, avatar badges. */
+  --shadow-ring: 0 0 0 2px var(--c-surface);
+
+  /* Easing — docs/APP_UI_KIT.md §3.3. Durations use Tailwind's numeric
+     duration-120 / duration-180 / duration-240. */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 
   /* Motion — 180ms for state, 240ms for a sheet. Radix drives these off
      data-[state]; nothing here is decorative. */
@@ -498,6 +509,19 @@
   }
 }
 
+/* Tailwind v4 defaults border/divide colour to currentColor, so a bare `border`
+   or `divide-y` draws in the text colour (black rules). Default to the subtle
+   hairline; any `border-*` / `divide-*` colour class still wins. */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--c-border-subtle, currentColor);
+  }
+}
+
 html,
 body {
   background-color: var(--c-page);
@@ -552,6 +576,65 @@ body {
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Text roles — docs/APP_UI_KIT.md §2.3. Size + weight + tracking only, never
+   colour, so `type-section text-ink` composes. Don't stack a text-* size or
+   font-* weight on top of these.
+--------------------------------------------------------------------------- */
+@utility type-page-title {
+  font-family: var(--font-sans);
+  font-size: var(--text-title-sm);
+  line-height: var(--text-title-sm--line-height);
+  font-weight: 700;
+  letter-spacing: var(--tracking-title);
+  text-transform: none;
+  @media (width >= 900px) {
+    font-size: var(--text-title);
+    line-height: var(--text-title--line-height);
+  }
+}
+
+@utility type-section {
+  font-family: var(--font-sans);
+  font-size: var(--text-title-sm);
+  line-height: var(--text-title-sm--line-height);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+@utility type-card-title {
+  font-size: var(--text-body-lg);
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+@utility type-body {
+  font-size: var(--text-body-lg);
+  line-height: var(--text-body-lg--line-height);
+  font-weight: 500;
+}
+
+@utility type-meta {
+  font-size: var(--text-2xs);
+  line-height: var(--text-2xs--line-height);
+  font-weight: 500;
+}
+
+@utility type-overline {
+  font-family: var(--font-mono);
+  font-size: var(--text-3xs);
+  line-height: var(--text-3xs--line-height);
+  font-weight: 700;
+  letter-spacing: var(--tracking-eyebrow);
+  text-transform: uppercase;
+}
+
+@utility type-stat {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 @utility bg-post-pitch {

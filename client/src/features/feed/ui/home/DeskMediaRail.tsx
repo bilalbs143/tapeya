@@ -4,7 +4,7 @@ import { entertainmentPaths, useGetDramaSerialsQuery } from '@/features/entertai
 import { useGetHomeHighlightsQuery } from '@/features/feed/api/homeApi';
 
 import { APP_PATHS } from '@/shared/config/paths';
-import { SectionLabel } from '@/shared/layout';
+import { SectionHeading, SectionMore } from '@/shared/layout';
 import { Card } from '@/shared/ui/Card';
 
 import { MediaPosterChip } from './MediaPosterChip';
@@ -24,16 +24,8 @@ export function DeskMediaRail() {
     <>
       {highlightItems.length ? (
         <Card className="rounded-card p-3.5">
-          <SectionLabel
-            action={
-              <Link to={APP_PATHS.highlights} className="text-brand-text text-3xs font-bold">
-                View More ›
-              </Link>
-            }
-          >
-            Match highlights
-          </SectionLabel>
-          <div className="mt-1 flex gap-3">
+          <SectionHeading action={<SectionMore to={APP_PATHS.highlights} />}>Match Highlights</SectionHeading>
+          <div className="flex gap-3">
             {highlightItems.map((h) => (
               <Link key={h.id} to={`${APP_PATHS.highlights}/${h.id}`} className="min-w-0 flex-1">
                 <span className="bg-page relative block aspect-video overflow-hidden rounded-panel">
@@ -49,16 +41,8 @@ export function DeskMediaRail() {
 
       {serialItems.length ? (
         <Card className="rounded-card p-3.5">
-          <SectionLabel
-            action={
-              <Link to={entertainmentPaths.list()} className="text-brand-text text-3xs font-bold">
-                View More ›
-              </Link>
-            }
-          >
-            Entertainment
-          </SectionLabel>
-          <div className="mt-1 flex gap-3">
+          <SectionHeading action={<SectionMore to={entertainmentPaths.list()} />}>Entertainment</SectionHeading>
+          <div className="flex gap-3">
             {serialItems.map((serial) => (
               <Link
                 key={serial.id}

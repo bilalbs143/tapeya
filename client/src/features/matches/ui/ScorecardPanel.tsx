@@ -28,24 +28,24 @@ export function InningsScorecardFace({ inn }: { inn: ScorecardFace }) {
     <div className="flex flex-col gap-4">
       <div className="border-border-subtle bg-surface flex items-end gap-2.5 rounded-card border px-3.5 py-3">
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-display-sm leading-none font-extrabold text-ink">
+          <p className="font-mono text-display-sm leading-none font-bold text-ink">
             {inn.runs}
-            <span className="text-muted text-base leading-none">/{inn.wickets}</span>
+            <span className="text-muted text-title-sm leading-none">/{inn.wickets}</span>
           </p>
-          <p className="font-mono text-dim mt-1 text-4xs font-semibold tracking-eyebrow uppercase">
+          <p className="type-overline text-dim mt-1">
             {inn.overs} OV{inn.need ? ` · ${inn.need}` : ''}
           </p>
         </div>
         <div className="flex gap-3.5">
           {inn.crr != null ? (
             <div>
-              <p className="font-mono text-dim text-4xs font-semibold tracking-eyebrow uppercase">CRR</p>
-              <p className="font-mono text-body text-body-sm font-extrabold tabular-nums">{inn.crr}</p>
+              <p className="type-overline text-dim">CRR</p>
+              <p className="font-mono text-body text-body-sm font-bold tabular-nums">{inn.crr}</p>
             </div>
           ) : null}
           <div>
-            <p className="font-mono text-dim text-4xs font-semibold tracking-eyebrow uppercase">Extras</p>
-            <p className="font-mono text-body text-body-sm font-extrabold tabular-nums">{inn.extras}</p>
+            <p className="type-overline text-dim">Extras</p>
+            <p className="font-mono text-body text-body-sm font-bold tabular-nums">{inn.extras}</p>
           </div>
         </div>
       </div>
@@ -55,7 +55,7 @@ export function InningsScorecardFace({ inn }: { inn: ScorecardFace }) {
         <DenseTable columns={BATTING_COLUMNS}>
           <DenseTableHeader />
           {batters.length === 0 ? (
-            <p className="text-muted px-3 py-4 text-center text-xs">No batters yet.</p>
+            <p className="text-muted px-3 py-4 text-center text-2xs">No batters yet.</p>
           ) : (
             batters.map((b) => {
               const notOut = !b.out;
@@ -88,10 +88,8 @@ export function InningsScorecardFace({ inn }: { inn: ScorecardFace }) {
             })
           )}
           <DenseTableFooter>
-            <span className="font-mono text-muted text-4xs font-bold tracking-eyebrow uppercase">
-              Extras{inn.extrasDetail ? ` (${inn.extrasDetail})` : ''}
-            </span>
-            <span className="font-mono text-xs font-bold text-ink tabular-nums">{inn.extras}</span>
+            <span className="type-overline text-muted">Extras{inn.extrasDetail ? ` (${inn.extrasDetail})` : ''}</span>
+            <span className="font-mono text-2xs font-bold text-ink tabular-nums">{inn.extras}</span>
           </DenseTableFooter>
         </DenseTable>
       </section>
@@ -101,7 +99,7 @@ export function InningsScorecardFace({ inn }: { inn: ScorecardFace }) {
         <DenseTable columns={BOWLING_COLUMNS}>
           <DenseTableHeader />
           {inn.bowl.length === 0 ? (
-            <p className="text-muted px-3 py-4 text-center text-xs">No bowling yet.</p>
+            <p className="text-muted px-3 py-4 text-center text-2xs">No bowling yet.</p>
           ) : (
             inn.bowl.map((b) => (
               <DenseTableRow
@@ -135,7 +133,7 @@ export function InningsScorecardFace({ inn }: { inn: ScorecardFace }) {
       {inn.fallOfWickets ? (
         <section className="flex flex-col gap-1">
           <SectionLabel as="h2">Fall of Wickets</SectionLabel>
-          <p className="font-mono text-muted text-3xs leading-relaxed font-medium">{inn.fallOfWickets}</p>
+          <p className="font-mono text-muted text-2xs leading-relaxed font-medium">{inn.fallOfWickets}</p>
         </section>
       ) : null}
     </div>

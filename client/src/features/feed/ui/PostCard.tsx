@@ -115,8 +115,8 @@ export function PostCard({
       className={cn('border-border-subtle bg-surface overflow-hidden rounded-card border', className)}
     >
       {kind === 'repost' && post.reposter ? (
-        <p className="text-dim flex items-center gap-1.5 px-3.5 pt-3 text-3xs font-semibold">
-          <RepostIcon size="xs" strokeWidth={2} className="h-[13px] w-[13px]" aria-hidden />
+        <p className="type-meta text-dim flex items-center gap-1.5 px-3.5 pt-3">
+          <RepostIcon size="xs" aria-hidden />
           <span>
             <Link to={authorProfileHref} className="text-body hover:text-brand-text font-bold">
               {post.reposter.name}
@@ -133,7 +133,7 @@ export function PostCard({
           to={profileHref}
           avatarSize="md"
           meta={
-            <p className="text-dim text-4xs font-medium">
+            <p className="type-meta text-dim">
               {disclosureLabel ? (
                 <>
                   <SponsoredLabel label={disclosureLabel} />
@@ -190,7 +190,7 @@ export function PostCard({
 
       {/* Quote caption on the wrapper (photos/video/repost). Plain text posts use the block below. */}
       {body && kind !== 'text' ? (
-        <p className="text-body px-3.5 pb-2.5 text-2xs leading-relaxed whitespace-pre-wrap">{body}</p>
+        <p className="text-body px-3.5 pb-2.5 text-body-sm leading-relaxed whitespace-pre-wrap">{body}</p>
       ) : null}
 
       {/* Plain text = body only (no box). Styled background_id keeps the centered backdrop. */}
@@ -202,7 +202,7 @@ export function PostCard({
             </TextPostBackground>
           </Link>
         ) : (
-          <Link to={href} className="text-body block max-w-[42ch] px-3.5 pb-2.5 text-sm leading-relaxed">
+          <Link to={href} className="text-body block max-w-[42ch] px-3.5 pb-2.5 text-body-sm leading-relaxed">
             <span className="text-pretty whitespace-pre-wrap">{body}</span>
           </Link>
         )
@@ -221,10 +221,10 @@ export function PostCard({
             className="w-full max-h-[min(72vh,720px)]"
           >
             <span className="pointer-events-none absolute inset-0 m-auto grid h-[52px] w-[52px] place-items-center rounded-full border-[1.5px] border-white/60 bg-black/50">
-              <PlayFillIcon size="md" className="h-5 w-5 fill-white" />
+              <PlayFillIcon size="md" className="fill-white" />
             </span>
             {counts.views > 0 ? (
-              <span className="font-mono pointer-events-none absolute bottom-3 left-3 flex min-h-[22px] items-center rounded-chip bg-black/55 px-2 text-4xs font-bold text-white">
+              <span className="pointer-events-none absolute bottom-3 left-3 flex h-6 items-center rounded-full bg-black/55 px-2.5 text-2xs font-semibold text-white tabular-nums">
                 {formatEngagement(counts.views)} views
               </span>
             ) : null}
@@ -246,7 +246,7 @@ export function PostCard({
       ) : null}
 
       <footer className="border-border-subtle flex items-center justify-between border-t px-2 py-1">
-        <div className="flex items-center gap-0.5" role="group" aria-label="Post Actions">
+        <div className="flex items-center gap-1" role="group" aria-label="Post Actions">
           <ActionIcon
             active={liked}
             activeClass="text-like"
@@ -254,7 +254,7 @@ export function PostCard({
             label={liked ? 'Unlike' : 'Like'}
             count={counts.likes}
           >
-            <HeartIcon size="sm" strokeWidth={1.9} filled={liked} className="h-[18px] w-[18px]" />
+            <HeartIcon size="sm" filled={liked} />
           </ActionIcon>
           <ActionIcon
             onClick={onComment}
@@ -262,17 +262,17 @@ export function PostCard({
             href={onComment ? undefined : commentsHref}
             count={counts.comments}
           >
-            <CommentIcon size="sm" strokeWidth={1.9} className="h-[18px] w-[18px]" />
+            <CommentIcon size="sm" />
           </ActionIcon>
           <ActionIcon onClick={() => void share()} label="Share" count={counts.shares}>
-            <ShareIcon size="sm" strokeWidth={1.9} className="h-[18px] w-[18px]" />
+            <ShareIcon size="sm" />
           </ActionIcon>
         </div>
 
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-1">
           {!isSponsored ? (
             <ActionIcon onClick={onRepost} label="Repost" disabled={repostBusy}>
-              <RepostIcon size="sm" strokeWidth={1.9} className="h-[18px] w-[18px]" />
+              <RepostIcon size="sm" />
             </ActionIcon>
           ) : null}
           <ActionIcon
@@ -281,7 +281,7 @@ export function PostCard({
             onClick={onSave}
             label={saved ? 'Unsave Post' : 'Save Post'}
           >
-            <BookmarkIcon size="sm" strokeWidth={1.9} filled={saved} className="h-[18px] w-[18px]" />
+            <BookmarkIcon size="sm" filled={saved} />
           </ActionIcon>
         </div>
       </footer>
@@ -325,8 +325,8 @@ function ActionIcon({
 }) {
   const showCount = typeof count === 'number';
   const classes = cn(
-    'text-muted hover:bg-surface-raised hover:text-ink inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-icon transition-colors',
-    showCount ? 'min-w-9 px-1.5' : 'w-9',
+    'text-muted hover:bg-surface-raised hover:text-ink inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-icon transition-colors duration-120',
+    showCount ? 'min-w-10 px-2' : 'w-10',
     active && activeClass,
     disabled && 'pointer-events-none opacity-50'
   );
@@ -335,7 +335,7 @@ function ActionIcon({
     <>
       {children}
       {showCount ? (
-        <span className="text-dim min-w-3 text-3xs font-semibold tabular-nums">{formatEngagement(count)}</span>
+        <span className="text-muted min-w-3 text-2xs font-semibold tabular-nums">{formatEngagement(count)}</span>
       ) : null}
     </>
   );
@@ -387,7 +387,7 @@ function PhotoGrid({ photos = [], href }: { photos?: PostPhoto[]; href: string }
             decoding="async"
           />
           {i === shown.length - 1 && extra > 0 ? (
-            <span className="absolute inset-0 grid place-items-center bg-black/55 text-xl font-bold text-white">
+            <span className="absolute inset-0 grid place-items-center bg-black/55 text-title font-bold text-white">
               +{extra}
             </span>
           ) : null}

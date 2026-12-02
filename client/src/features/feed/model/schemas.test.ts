@@ -1,8 +1,40 @@
 import { describe, expect, it } from 'vitest';
 
-import { formatDurationMs, formatRelativeAge, type PostWire, toDomain } from '../model/schemas';
+import { unwrapCursorPage } from '@/shared/api/unwrap';
+
+import { formatDurationMs, formatRelativeAge, type PostWire, postWireSchema, toDomain } from '../model/schemas';
 
 describe('toDomain', () => {
+  it('accepts a deleted-creator JSON null without blanking the feed page', () => {
+    const wire: PostWire = {
+      id: 4732,
+      type: 'video',
+      body: '#FMC',
+      counts: { likes: 7, comments: 0, shares: 0, reposts: 0 },
+      viewer: { liked: false, saved: false },
+      creator: null,
+      published_at: '2026-12-02T16:55:52+00:00',
+    };
+
+    expect(postWireSchema.parse(wire).creator).toBeNull();
+    expect(toDomain(wire).author).toMatchObject({ id: 0, name: 'Unknown' });
+
+    const page = unwrapCursorPage(
+      postWireSchema,
+      toDomain
+    )({
+      type: 'SUCCESS',
+      data: {
+        items: [wire],
+        next_cursor: null,
+        prev_cursor: null,
+        has_more: false,
+        per_page: 1,
+      },
+    });
+    expect(page.items).toHaveLength(1);
+  });
+
   it('maps image wire type to photos kind and flattens media urls', () => {
     const wire: PostWire = {
       id: 9,

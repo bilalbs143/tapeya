@@ -1,8 +1,10 @@
 import { useState } from 'react';
 
 import { cn } from '@/shared/lib/cn';
+import { Button } from '@/shared/ui/Button';
 import { CloseIcon, PencilIcon, PlusIcon, ProgressRingIcon, SearchIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
+import { EmptyState } from '@/shared/ui/states';
 
 import { quickMatchInitials } from '../lib/quickMatchForm';
 import type { QuickMatchPlayer } from '../lib/quickMatchPayload';
@@ -28,11 +30,11 @@ export function QuickMatchVersusCard({
         <span className="bg-border absolute top-4 bottom-4 left-1/2 w-px -translate-x-1/2" aria-hidden />
         <SideCrest name={homeName} fallback="A" count={homeCount} target={players} />
         <SideCrest name={awayName} fallback="B" count={awayCount} target={players} />
-        <span className="border-surface bg-brand font-mono absolute top-1/2 left-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 text-4xs font-extrabold tracking-eyebrow text-white">
+        <span className="border-surface bg-brand font-mono absolute top-1/2 left-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-4 text-4xs font-bold tracking-eyebrow text-white">
           VS
         </span>
       </div>
-      <p className="border-border-subtle bg-surface-raised font-mono text-muted border-t px-3 py-2.5 text-center text-4xs font-semibold tracking-eyebrow uppercase">
+      <p className="type-overline border-border-subtle bg-surface-raised text-muted border-t px-3 py-2.5 text-center">
         {overs} overs · {players} a side
       </p>
     </section>
@@ -57,12 +59,12 @@ function SideCrest({
   return (
     <div className="flex flex-1 flex-col items-center gap-2 px-2 py-4 text-center">
       <RosterRing ratio={ratio} ready={ready} label={quickMatchInitials(name, fallback)} />
-      <p className="max-w-full truncate text-sm font-extrabold tracking-tight text-ink uppercase">
+      <p className="max-w-full truncate text-body-sm font-bold tracking-tight text-ink uppercase">
         {name.trim() || `Side ${fallback}`}
       </p>
       <span
         className={cn(
-          'font-mono inline-flex rounded-full px-2 py-1 text-4xs font-bold tracking-eyebrow uppercase',
+          'type-overline inline-flex rounded-full px-2 py-1',
           ready ? 'bg-positive/16 text-positive' : 'bg-surface-raised text-muted'
         )}
       >
@@ -80,7 +82,7 @@ function RosterRing({ ratio, ready, label }: { ratio: number; ready: boolean; la
         className="absolute inset-0"
         progressClassName={ready || ratio >= 1 ? 'stroke-positive' : 'stroke-brand'}
       />
-      <span className="bg-surface-raised font-mono grid size-9 place-items-center rounded-full text-4xs font-extrabold text-ink">
+      <span className="bg-surface-raised font-mono grid size-9 place-items-center rounded-full text-4xs font-bold text-ink">
         {label}
       </span>
     </span>
@@ -130,7 +132,7 @@ export function QuickMatchRoster({
             />
           </div>
         ) : (
-          <span className="border-border-subtle flex h-11 min-w-0 flex-1 items-center truncate rounded-field border px-3 text-sm font-extrabold text-ink">
+          <span className="border-border-subtle flex h-11 min-w-0 flex-1 items-center truncate rounded-field border px-3 text-body-sm font-bold text-ink">
             {name.trim()}
           </span>
         )}
@@ -140,13 +142,13 @@ export function QuickMatchRoster({
           onClick={() => setEditing(true)}
           className="bg-surface-raised text-brand-text grid h-11 w-11 shrink-0 place-items-center rounded-field"
         >
-          <PencilIcon size="xs" className="size-3.5" strokeWidth={1.9} />
+          <PencilIcon size="2xs" />
         </button>
       </div>
 
       <div className="px-3.5 pb-3">
         <div className="mb-1.5 flex items-baseline justify-between">
-          <span className="font-mono text-muted text-4xs font-bold tracking-eyebrow uppercase">Roster</span>
+          <span className="type-overline text-muted">Roster</span>
           <span className={cn('font-mono text-2xs font-bold', ready ? 'text-positive' : 'text-muted')}>
             {players.length} / {target}
             {ready ? ' · ready' : ''}
@@ -175,7 +177,7 @@ export function QuickMatchRoster({
               className="bg-surface-raised flex min-h-11 items-center gap-2.5 rounded-field px-3"
             >
               <span className="font-mono text-muted w-5 text-2xs font-bold">{index + 1}</span>
-              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">{player.name}</span>
+              <span className="min-w-0 flex-1 truncate text-body-sm font-semibold text-ink">{player.name}</span>
               <button
                 type="button"
                 onClick={() => onRemove(index)}
@@ -187,27 +189,25 @@ export function QuickMatchRoster({
             </li>
           ))}
         </ul>
-      ) : null}
+      ) : (
+        <EmptyState
+          size="sm"
+          framed
+          className="mx-3.5"
+          title="No Players Yet"
+          description="Find players on Tapeya or add a walk-up."
+        />
+      )}
 
       <div className="flex gap-2 p-3.5">
-        <button
-          type="button"
-          disabled={full}
-          onClick={onFind}
-          className="border-brand/55 text-brand-text flex min-h-11 flex-1 items-center justify-center gap-2 rounded-field border text-2xs font-bold disabled:opacity-40"
-        >
+        <Button variant="secondary" className="flex-1" disabled={full} onClick={onFind}>
           <SearchIcon size="sm" />
           Find on Tapeya
-        </button>
-        <button
-          type="button"
-          disabled={full}
-          onClick={onWalkUp}
-          className="border-brand/55 text-brand-text flex min-h-11 flex-1 items-center justify-center gap-2 rounded-field border text-2xs font-bold disabled:opacity-40"
-        >
+        </Button>
+        <Button variant="secondary" className="flex-1" disabled={full} onClick={onWalkUp}>
           <PlusIcon size="sm" />
           Walk-up
-        </button>
+        </Button>
       </div>
     </section>
   );

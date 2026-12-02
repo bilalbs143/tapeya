@@ -1,7 +1,4 @@
-import { Link } from 'react-router-dom';
-
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { shopPaths } from '../lib/shopPaths';
@@ -56,11 +53,7 @@ export default function SellerHubPage() {
           size="lg"
           title="Sell on Tapeya"
           description="Apply to open a store. Once approved you can list gear, fulfil orders, and track earnings here."
-          action={
-            <Button asChild size="lg">
-              <Link to={shopPaths.sellerApply()}>Become a Seller</Link>
-            </Button>
-          }
+          primaryAction={{ label: 'Become a Seller', to: shopPaths.sellerApply() }}
         />
       ) : storeError || !store ? (
         <ErrorState
@@ -68,11 +61,7 @@ export default function SellerHubPage() {
           title="Couldn't Load Seller Hub"
           description="You may not have a store yet, or the connection dropped."
           onRetry={() => void refetchStore()}
-          action={
-            <Button asChild variant="secondary">
-              <Link to={shopPaths.sellerApply()}>Become a Seller</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'Become a Seller', to: shopPaths.sellerApply() }}
         />
       ) : (
         <SellerHubBody flow={flow} store={store} />

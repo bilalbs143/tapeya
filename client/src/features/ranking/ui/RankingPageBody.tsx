@@ -1,5 +1,4 @@
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { cn } from '@/shared/lib/cn';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/Tabs';
 
 import { RANKING_HUB_EMPTY, RANKING_HUB_TABS } from '../lib/rankingPage';
@@ -20,21 +19,9 @@ export function RankingPageBody({ flow }: RankingPageBodyProps) {
   return (
     <PageDock header={<ScreenBar title="Top Players" subtitle="Open Tournament Leaders" onBack={goBack} />}>
       <Tabs value={tab} onValueChange={setTab} className="flex flex-col px-4 pt-4 pb-8">
-        <TabsList
-          variant="underline"
-          className="mb-4 h-auto w-full justify-start gap-1.5 rounded-none border-0 bg-transparent p-0"
-        >
+        <TabsList className="-mx-4 mb-4">
           {RANKING_HUB_TABS.map(({ value, label }) => (
-            <TabsTrigger
-              key={value}
-              value={value}
-              className={cn(
-                'min-h-[38px] rounded-none border-b-0 px-2.5 text-2xs leading-normal font-semibold shadow-none',
-                'data-[state=active]:border-transparent data-[state=active]:bg-transparent data-[state=active]:font-bold data-[state=active]:text-ink',
-                'data-[state=active]:shadow-[inset_0_-2px_0_var(--color-brand)]',
-                'data-[state=inactive]:text-muted'
-              )}
-            >
+            <TabsTrigger key={value} value={value}>
               {label}
             </TabsTrigger>
           ))}

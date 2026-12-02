@@ -1,7 +1,6 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { CommentRowSkeleton, EmptyState, ErrorState, SKELETON, Skeleton } from '@/shared/ui/states';
 
 import { useGetDramaEpisodeQuery } from '../api/entertainmentApi';
@@ -39,11 +38,7 @@ export default function EntertainmentEpisodePage() {
           size="lg"
           title="Episode Not Found"
           description="That link looks wrong."
-          action={
-            <Button asChild variant="secondary">
-              <Link to={entertainmentPaths.list()}>Back to Entertainment</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'Back to Entertainment', to: entertainmentPaths.list() }}
         />
       ) : isLoading ? (
         <>

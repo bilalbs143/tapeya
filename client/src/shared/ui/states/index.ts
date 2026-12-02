@@ -15,6 +15,7 @@ export {
   ProfileHeaderSkeleton,
   ReelGridSkeleton,
   Skeleton,
+  type StateAction,
   StreamCardSkeleton,
   UserRowSkeleton,
 } from './States';

@@ -31,14 +31,10 @@ export function OrderDetailBody({ flow }: OrderDetailBodyProps) {
       <section className="border-border-subtle bg-surface rounded-card border p-4">
         <div className="flex items-start gap-2.5">
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-sm leading-normal font-extrabold tracking-[.06em] text-ink">
+            <p className="font-mono text-body-sm leading-normal font-bold tracking-wider text-ink">
               {order.orderNumber}
             </p>
-            {order.placedLabel ? (
-              <p className="text-dim font-mono mt-1.5 text-4xs tracking-[.06em] uppercase">
-                Placed {order.placedLabel}
-              </p>
-            ) : null}
+            {order.placedLabel ? <p className="type-overline text-dim mt-1.5">Placed {order.placedLabel}</p> : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             <StatusBadge kind="order" status={order.status} />
@@ -51,7 +47,7 @@ export function OrderDetailBody({ flow }: OrderDetailBodyProps) {
         </div>
 
         <div className="border-border-subtle mt-3.5 border-t pt-3">
-          <p className="font-mono text-4xs font-bold tracking-[.12em] text-muted uppercase">Delivering To</p>
+          <p className="type-overline text-muted">Delivering To</p>
           <p className="mt-1.5 text-2xs leading-relaxed text-body">{order.deliveryLabel}</p>
         </div>
       </section>
@@ -59,9 +55,7 @@ export function OrderDetailBody({ flow }: OrderDetailBodyProps) {
       {!order.canCancel && order.status !== 'cancelled' ? <SellerContactCard vendor={vendor} /> : null}
 
       <section className="border-border-subtle bg-surface overflow-hidden rounded-card border">
-        <h2 className="border-border-subtle font-mono border-b px-4 py-3 text-2xs font-bold tracking-eyebrow text-ink uppercase">
-          {itemsHeading}
-        </h2>
+        <h2 className="type-overline border-border-subtle border-b px-4 py-3 text-ink">{itemsHeading}</h2>
         <ul className="divide-border-subtle flex flex-col divide-y">
           {order.items.map((it) => (
             <li key={it.id} className="flex gap-3 p-3.5">
@@ -69,13 +63,13 @@ export function OrderDetailBody({ flow }: OrderDetailBodyProps) {
                 {it.imageUrl ? <img src={it.imageUrl} alt="" className="h-full w-full object-contain" /> : null}
               </span>
               <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="line-clamp-2 text-xs leading-snug font-bold text-ink">{it.name}</span>
-                {it.storeName ? <span className="text-dim text-3xs">{it.storeName}</span> : null}
+                <span className="line-clamp-2 text-2xs leading-snug font-bold text-ink">{it.name}</span>
+                {it.storeName ? <span className="text-dim text-2xs">{it.storeName}</span> : null}
                 <span className="font-mono text-2xs font-semibold text-muted tabular-nums">
                   {formatPkr(it.unitPrice)} × {it.quantity}
                 </span>
               </span>
-              <span className="font-mono shrink-0 text-xs font-bold text-ink tabular-nums">
+              <span className="font-mono shrink-0 text-2xs font-bold text-ink tabular-nums">
                 {formatPkr(it.totalPrice)}
               </span>
             </li>
@@ -84,14 +78,15 @@ export function OrderDetailBody({ flow }: OrderDetailBodyProps) {
       </section>
 
       <section className="border-border-subtle bg-surface rounded-card border p-4">
-        <h2 className="font-mono mb-3 text-2xs font-bold tracking-eyebrow text-ink uppercase">Totals</h2>
+        <h2 className="type-overline mb-3 text-ink">Totals</h2>
         <MoneyRows rows={moneyRows} total={formatPkr(order.total)} />
       </section>
 
       {order.canCancel ? (
         <Button
           variant="secondary"
-          className="text-danger-soft border-danger/40 bg-surface-raised min-h-11 w-full rounded-panel text-body-sm font-bold"
+          className="text-danger-soft border-danger/40 bg-surface-raised"
+          block
           loading={cancelling}
           onClick={() => void onCancel()}
         >

@@ -2,7 +2,7 @@ import type { FeedTab } from '../model/schemas';
 import { feedRoutes } from '../routes';
 
 export const FEED_TABS: { value: FeedTab; label: string }[] = [
-  { value: 'explore', label: 'Explore' },
+  { value: 'explore', label: 'For You' },
   { value: 'following', label: 'Following' },
   { value: 'mine', label: 'Mine' },
   { value: 'saved', label: 'Saved' },

@@ -2,11 +2,11 @@ import { useMemo } from 'react';
 
 import { useGetTeamSquadQuery } from '@/features/matches';
 
-import { cn } from '@/shared/lib/cn';
+import { Avatar } from '@/shared/ui/Avatar';
+import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { useGetTournamentTeamsQuery } from '../api/tournamentsApi';
-import { playerInitials } from '../model/squadSchemas';
 import { teamCrest, type TournamentTeam } from '../model/teamSchemas';
 
 type TournamentTeamsPanelProps = {
@@ -46,12 +46,12 @@ export function TournamentTeamsPanel({ tournamentId, onOpenSquad }: TournamentTe
           onClick={() => onOpenSquad(team.id)}
           className="border-border-subtle bg-surface flex w-full items-center gap-2.5 rounded-panel border px-3 py-2.5 text-left"
         >
-          <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-panel bg-[linear-gradient(150deg,var(--color-positive),var(--color-brand-deep))] text-4xs font-extrabold text-white">
+          <span className="grid h-[34px] w-[34px] shrink-0 place-items-center rounded-panel bg-[linear-gradient(150deg,var(--color-positive),var(--color-brand-deep))] text-4xs font-bold text-white">
             {teamCrest(team)}
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-xs font-bold text-ink">{team.name}</span>
-            <span className="text-dim font-mono block text-4xs font-medium">
+            <span className="block text-body-sm font-bold text-ink">{team.name}</span>
+            <span className="type-meta text-dim block">
               {team.groupIndex != null ? `Group ${team.groupIndex}` : 'Team'}
             </span>
           </span>
@@ -106,48 +106,27 @@ export function TournamentSquadsPanel({ tournamentId, teamParam, onSelect }: Tou
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1">
+      <ChipRow>
         {teams.map((team) => (
-          <button
-            key={team.id}
-            type="button"
-            onClick={() => onSelect(team.id)}
-            className={cn(
-              'shrink-0 rounded-full border px-3 py-1.5 text-2xs font-bold',
-              selected?.id === team.id
-                ? 'border-brand bg-brand/16 text-brand-text'
-                : 'border-border-subtle bg-surface text-muted'
-            )}
-          >
+          <Chip key={team.id} size="sm" selected={selected?.id === team.id} onClick={() => onSelect(team.id)}>
             {team.code?.trim() || team.name}
-          </button>
+          </Chip>
         ))}
-      </div>
+      </ChipRow>
 
       {squadLoading ? (
-        <div className="flex flex-col gap-1.5">
-          {[0, 1, 2].map((i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-panel" />
-          ))}
-        </div>
+        <Skeleton className="h-42 w-full rounded-card" />
       ) : squadError ? (
         <ErrorState title="Could Not Load Squad" onRetry={() => void refetchSquad()} />
       ) : squad.length ? (
-        <ul className="flex flex-col gap-1.5">
+        <ul className="border-border-subtle divide-border-subtle bg-surface divide-y overflow-hidden rounded-card border">
           {squad.map((p) => (
-            <li
-              key={p.id}
-              className="border-border-subtle bg-surface flex items-center gap-2.5 rounded-panel border px-3 py-2.5"
-            >
-              <span className="bg-surface-raised text-body grid h-8 w-8 shrink-0 place-items-center rounded-full text-4xs font-extrabold">
-                {playerInitials(p.name)}
+            <li key={p.id} className="flex min-h-14 items-center gap-3 px-3.5 py-2">
+              <Avatar name={p.name} size="sm" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-body-sm font-bold text-ink">{p.name}</span>
+                {p.role ? <span className="type-meta text-dim block truncate">{p.role}</span> : null}
               </span>
-              <span className="min-w-0 flex-1 truncate text-xs font-bold text-ink">{p.name}</span>
-              {p.role ? (
-                <span className="border-border-subtle bg-surface-raised text-dim font-mono shrink-0 rounded-md border px-1.5 py-0.5 text-4xs font-bold tracking-eyebrow">
-                  {p.role}
-                </span>
-              ) : null}
             </li>
           ))}
         </ul>

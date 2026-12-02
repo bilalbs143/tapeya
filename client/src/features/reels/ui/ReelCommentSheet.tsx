@@ -146,14 +146,14 @@ export function ReelCommentSheet({ reelId, open, onOpenChange, commentsCount = 0
       contentClassName={cn('flex h-[56dvh] max-h-[560px] flex-col p-0')}
     >
       <div className="border-border-subtle relative flex min-h-[46px] items-center border-b px-4">
-        <DialogTitle className="flex-1 text-sm font-extrabold">Comments ({total.toLocaleString()})</DialogTitle>
+        <DialogTitle className="flex-1">Comments ({total.toLocaleString()})</DialogTitle>
         <button
           type="button"
           aria-label="Close"
           onClick={() => close(false)}
           className="text-muted hover:text-ink grid h-8 w-8 place-items-center"
         >
-          <CloseIcon size="sm" strokeWidth={2.2} className="h-4 w-4" />
+          <CloseIcon size="xs" />
         </button>
       </div>
 
@@ -176,9 +176,7 @@ export function ReelCommentSheet({ reelId, open, onOpenChange, commentsCount = 0
           />
         ) : (
           <>
-            <h2 className="text-dim font-mono flex min-h-[30px] items-center text-4xs font-bold tracking-eyebrow uppercase">
-              Top Comments
-            </h2>
+            <h2 className="type-overline text-dim flex min-h-[30px] items-center">Top Comments</h2>
             <CommentThread
               comments={comments}
               viewerUserId={userId}

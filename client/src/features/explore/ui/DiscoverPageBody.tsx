@@ -1,5 +1,4 @@
 import { PageDock, ScreenBar, SectionLabel } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { SearchBar } from '@/shared/ui/SearchBar';
 import { EmptyState, ErrorState, SKELETON, UserRowSkeleton } from '@/shared/ui/states';
 
@@ -47,7 +46,6 @@ export function DiscoverPageBody({ flow }: DiscoverPageBodyProps) {
               onValueChange={setQuery}
               placeholder="Search Player"
               label="Search Player"
-              size="md"
               className="w-full"
               count={searching && !isLoading && !isError ? searchHeading : undefined}
             />
@@ -78,11 +76,7 @@ export function DiscoverPageBody({ flow }: DiscoverPageBodyProps) {
             size="lg"
             title="No Suggestions Right Now"
             description="Follow people from Explore posts — they will show up here next time."
-            action={
-              <Button size="sm" onClick={goHome}>
-                Back to Explore
-              </Button>
-            }
+            secondaryAction={{ label: 'Back to Explore', onClick: goHome }}
           />
         )
       ) : null}

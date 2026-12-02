@@ -22,7 +22,7 @@ type MediaRotateButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 export function MediaRotateButton({ className, children, type = 'button', ...props }: MediaRotateButtonProps) {
   return (
     <button type={type} className={cn(MEDIA_ROTATE_BTN_CLASS, className)} {...props}>
-      {children ?? <RotateIcon size="sm" className="h-3 w-3 opacity-90" />}
+      {children ?? <RotateIcon size="3xs" className="opacity-90" />}
     </button>
   );
 }

@@ -49,7 +49,7 @@ function MediaDoor({
       <span className={cn('grid h-[34px] w-[34px] shrink-0 place-items-center rounded-icon', iconClass)}>{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="text-ink block text-2xs font-bold">{title}</span>
-        <span className="text-muted mt-px block text-3xs">{note}</span>
+        <span className="text-muted mt-px block text-2xs">{note}</span>
       </span>
       <ChevronRightIcon size="xs" className="text-dim shrink-0" />
     </button>
@@ -93,7 +93,7 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
         header={header}
         footer={
           <StickyActionBar edge>
-            <Button type="submit" form="create-post-form" className="w-full" disabled={!canPost} loading={isLoading}>
+            <Button type="submit" form="create-post-form" block disabled={!canPost} loading={isLoading}>
               Post
             </Button>
           </StickyActionBar>
@@ -115,7 +115,7 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
               }}
               to={userProfilePath({ id: me.id, nickname: me.nickname })}
               avatarSize="md"
-              meta={me.nickname?.trim() ? <p className="text-muted truncate text-3xs">@{me.nickname.trim()}</p> : null}
+              meta={me.nickname?.trim() ? <p className="text-muted truncate text-2xs">@{me.nickname.trim()}</p> : null}
             />
           ) : null}
 
@@ -157,7 +157,7 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
                 placeholder="Share your cricket moment…"
                 rows={3}
                 aria-label="Post Caption"
-                className="text-body min-h-[99px] text-2xs leading-snug"
+                className="min-h-24"
               />
               <div className="flex items-center">
                 <HashtagChipField
@@ -192,7 +192,7 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
           />
 
           {withBg ? (
-            <p className="border-border-subtle bg-page-deep text-muted rounded-panel border p-2.5 text-3xs leading-snug">
+            <p className="border-border-subtle bg-page-deep text-muted rounded-panel border p-2.5 text-2xs leading-snug">
               Add photo and Add reel disappear while a background is on — a background post is text only, so offering
               media would be a dead end.
             </p>
@@ -200,14 +200,14 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
             <div className="flex flex-col gap-1.5">
               <FieldLabel>Add to Your Post</FieldLabel>
               <MediaDoor
-                icon={<PhotoIcon className="h-4 w-4" strokeWidth={1.9} />}
+                icon={<PhotoIcon size="xs" />}
                 iconClass="bg-positive/14 text-positive"
                 title="Add Photo"
                 note={photos.length ? '1 photo selected' : 'One photo'}
                 onClick={() => fileRef.current?.click()}
               />
               <MediaDoor
-                icon={<VideoIcon className="h-4 w-4" strokeWidth={1.8} />}
+                icon={<VideoIcon size="xs" />}
                 iconClass="bg-brand/14 text-brand-text"
                 title="Add Reel"
                 note="Video goes to the reel uploader"
@@ -227,7 +227,7 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
               <button
                 type="button"
                 aria-label="Remove Photo"
-                className="bg-veil-scrim absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full text-sm font-bold text-white"
+                className="bg-veil-scrim absolute top-2 right-2 grid h-8 w-8 place-items-center rounded-full text-body-sm font-bold text-white"
                 onClick={() => removePhoto(0)}
               >
                 ×
@@ -237,12 +237,10 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
 
           {showBackgrounds ? (
             <div className="flex flex-col gap-1.5">
-              <FieldLabel>
-                Background{' '}
-                <span className="font-normal tracking-normal normal-case">
-                  — plain is text only; styled max {COMPOSE_BACKGROUND_MAX_CHARS} chars
-                </span>
-              </FieldLabel>
+              <FieldLabel>Background</FieldLabel>
+              <p className="type-meta text-dim -mt-1">
+                Plain is text only; styled posts max {COMPOSE_BACKGROUND_MAX_CHARS} characters.
+              </p>
               <div className="grid grid-cols-8 gap-1.5">
                 {SELECTABLE_COMPOSE_TEXT_BACKGROUNDS.map((opt) => {
                   const on = background === opt.id;

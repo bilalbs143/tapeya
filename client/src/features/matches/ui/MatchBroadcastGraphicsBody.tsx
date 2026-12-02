@@ -1,9 +1,11 @@
 import { SectionLabel } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
-import { FormFieldsSkeleton, Skeleton } from '@/shared/ui/states';
+import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
+import { FieldLabel } from '@/shared/ui/Field';
+import { ErrorState, FormFieldsSkeleton, Skeleton } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
-import { Switch } from '@/shared/ui/Switch';
+import { SwitchRow } from '@/shared/ui/Switch';
 
 import {
   displayOverlayUrl,
@@ -28,7 +30,7 @@ export function MatchBroadcastGraphicsFooter({ flow }: MatchBroadcastGraphicsBod
   return (
     <StickyActionBar edge>
       <Button
-        className="w-full"
+        block
         disabled={upsertState.isLoading || draftThemeId == null || !configValid || (!isDirty && sessionReady)}
         onClick={() => void handleSave()}
       >
@@ -44,6 +46,7 @@ export function MatchBroadcastGraphicsBody({ flow }: MatchBroadcastGraphicsBodyP
     themes,
     sessionReady,
     sessionFailed,
+    retrySession,
     readOnly,
     draftThemeId,
     draftConfig,
@@ -86,42 +89,34 @@ export function MatchBroadcastGraphicsBody({ flow }: MatchBroadcastGraphicsBodyP
   return (
     <div className="px-4 pt-3.5 pb-4">
       <SectionLabel>Theme</SectionLabel>
-      <div className="mb-4 flex flex-wrap gap-2">
+      <ChoiceCardGroup label="Theme" className="mb-4 flex flex-wrap gap-2">
         {themes.map((theme) => {
           const on = theme.id === draftThemeId;
           const accent = themeAccentColor(theme);
           return (
-            <button
+            <ChoiceCard
               key={theme.id}
-              type="button"
+              selected={on}
               disabled={readOnly}
               onClick={() => selectTheme(theme)}
-              className={cn(
-                'flex min-w-0 flex-1 flex-col rounded-field border p-2.5 text-left disabled:opacity-50',
-                on ? 'border-brand bg-surface' : 'border-border-subtle bg-surface'
-              )}
+              className="flex min-w-0 flex-1 flex-col p-2.5"
             >
               <span className="bg-page-deep mb-1.5 flex h-11 items-end overflow-hidden rounded-panel p-1.5">
                 <span className="h-3.5 flex-1 rounded-chip" style={{ background: accent }} />
               </span>
-              <span className={cn('text-3xs leading-normal font-bold', on ? 'text-ink' : 'text-muted')}>
-                {theme.name}
-              </span>
-            </button>
+              <span className="text-2xs leading-normal font-bold">{theme.name}</span>
+            </ChoiceCard>
           );
         })}
-      </div>
+      </ChoiceCardGroup>
 
       <div className="border-border-subtle bg-surface-raised mb-5 rounded-field border p-2.5">
-        <p className="font-mono text-dim mb-2 text-4xs font-bold tracking-eyebrow uppercase">Lower third preview</p>
+        <p className="type-overline text-dim mb-2">Lower third preview</p>
         <div data-surface="navy" className="bg-brand-deep flex items-center gap-2.5 rounded-panel px-2.5 py-2.5">
-          <span
-            className="font-mono rounded-chip px-1.5 py-0.5 text-3xs font-extrabold tracking-eyebrow text-white uppercase"
-            style={{ background: previewBar }}
-          >
+          <span className="type-overline rounded-chip px-1.5 py-0.5 text-white" style={{ background: previewBar }}>
             {homeShort}
           </span>
-          <span className="font-mono text-body-lg leading-normal font-extrabold text-ink">0/0</span>
+          <span className="font-mono text-body-lg leading-normal font-bold text-ink">0/0</span>
           <span className="font-mono text-muted text-3xs font-semibold">0.0</span>
           <span className="font-mono text-muted ml-auto text-3xs font-semibold uppercase">{awayShort}</span>
         </div>
@@ -136,22 +131,15 @@ export function MatchBroadcastGraphicsBody({ flow }: MatchBroadcastGraphicsBodyP
               const fieldId = `broadcast-${prop.key}`;
               if (prop.type === 'boolean') {
                 return (
-                  <label
+                  <SwitchRow
                     key={prop.key}
-                    className={cn(
-                      'border-border-subtle bg-surface flex items-center gap-3 rounded-card border px-3.5 py-3',
-                      readOnly && 'opacity-60'
-                    )}
-                  >
-                    <span className="min-w-0 flex-1 text-body-sm font-bold text-ink">{label}</span>
-                    <Switch
-                      id={fieldId}
-                      checked={Boolean(draftConfig[prop.key])}
-                      disabled={readOnly || upsertState.isLoading}
-                      onCheckedChange={(v) => patchConfig(prop.key, v)}
-                      aria-label={label}
-                    />
-                  </label>
+                    boxed
+                    id={fieldId}
+                    label={label}
+                    checked={Boolean(draftConfig[prop.key])}
+                    disabled={readOnly || upsertState.isLoading}
+                    onCheckedChange={(v) => patchConfig(prop.key, v)}
+                  />
                 );
               }
               const colorValue =
@@ -160,15 +148,14 @@ export function MatchBroadcastGraphicsBody({ flow }: MatchBroadcastGraphicsBodyP
                   : GRAPHIC_COLOR_FALLBACK;
               return (
                 <div key={prop.key} className="flex flex-col gap-1.5">
-                  <span className="text-2xs font-bold text-ink">{label}</span>
+                  <FieldLabel htmlFor={fieldId}>{label}</FieldLabel>
                   <input
                     id={fieldId}
                     type="color"
                     value={colorValue}
                     disabled={readOnly || upsertState.isLoading}
                     onChange={(e) => patchConfig(prop.key, e.target.value)}
-                    className="border-border-subtle bg-surface h-11 w-full cursor-pointer rounded-field border p-1 disabled:cursor-not-allowed disabled:opacity-60"
-                    aria-label={label}
+                    className="border-border bg-surface focus-visible:outline-brand h-12 w-full cursor-pointer rounded-field border p-1.5 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60"
                   />
                 </div>
               );
@@ -178,9 +165,12 @@ export function MatchBroadcastGraphicsBody({ flow }: MatchBroadcastGraphicsBodyP
       ) : null}
 
       {sessionFailed ? (
-        <p className="text-danger-soft mb-4 text-2xs" role="alert">
-          Could not load the overlay session. Try again in a moment.
-        </p>
+        <ErrorState
+          title="Couldn't Load the Overlay"
+          description="The overlay session didn't load. Try again in a moment."
+          onRetry={retrySession}
+          className="mb-4"
+        />
       ) : null}
 
       <SectionLabel>Overlay URL</SectionLabel>
@@ -190,25 +180,31 @@ export function MatchBroadcastGraphicsBody({ flow }: MatchBroadcastGraphicsBodyP
             <p className="font-mono text-body truncate text-2xs font-semibold">{displayOverlayUrl(overlayUrl)}</p>
           </div>
           {expiresLabel ? (
-            <p className={cn('text-dim mb-2 text-3xs', expiringSoon && 'text-brand-text font-semibold')}>
+            <p className={cn('text-dim mb-2 text-2xs', expiringSoon && 'text-brand-text font-semibold')}>
               {expiringSoon ? 'Expires soon — ' : 'Expires '}
               {expiresLabel}
             </p>
           ) : null}
           <div className="flex gap-2">
-            <Button className="h-12 flex-[1.4]" disabled={!overlayUrl || readOnly} onClick={() => void handleCopy()}>
+            <Button
+              className="flex-[1.4]"
+              size="lg"
+              disabled={!overlayUrl || readOnly}
+              onClick={() => void handleCopy()}
+            >
               Copy URL
             </Button>
             <Button
               variant="secondary"
-              className="h-12 flex-1"
+              className="flex-1"
+              size="lg"
               disabled={readOnly || refreshState.isLoading || !overlayUrl}
               onClick={() => void handleRegenerate()}
             >
               Regenerate
             </Button>
           </div>
-          <p className="text-dim mt-2 text-3xs leading-relaxed">
+          <p className="text-dim mt-2 text-2xs leading-relaxed">
             Signed link. Anyone with it can display the overlay but not score.
           </p>
         </>
@@ -217,7 +213,7 @@ export function MatchBroadcastGraphicsBody({ flow }: MatchBroadcastGraphicsBodyP
       )}
 
       {readOnly ? (
-        <p className="text-dim mt-4 text-3xs leading-relaxed">
+        <p className="text-dim mt-4 text-2xs leading-relaxed">
           View-only — you can see graphics setup but can&apos;t change it.
         </p>
       ) : null}

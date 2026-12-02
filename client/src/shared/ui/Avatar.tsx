@@ -10,9 +10,9 @@ const avatarVariants = cva('relative flex shrink-0 items-center justify-center o
     size: {
       xs: 'h-6 w-6 text-4xs',
       sm: 'h-8 w-8 text-3xs',
-      md: 'h-9 w-9 text-xs',
-      lg: 'h-12 w-12 text-sm',
-      xl: 'h-20 w-20 text-xl',
+      md: 'h-9 w-9 text-2xs',
+      lg: 'h-12 w-12 text-body-sm',
+      xl: 'h-20 w-20 text-title',
     },
     crest: {
       true: 'rounded-icon',

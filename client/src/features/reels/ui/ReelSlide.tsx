@@ -230,13 +230,13 @@ export function ReelSlide({
           type="button"
           onClick={unmuteFromGesture}
           className={cn(
-            'absolute left-1/2 z-40 flex min-h-8 -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-3xs font-semibold text-white backdrop-blur-md transition-transform active:scale-95',
+            'absolute left-1/2 z-40 flex min-h-8 -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-2xs font-semibold text-white backdrop-blur-md transition-transform active:scale-95',
             tipBottom
           )}
-          aria-label="Tap for sound"
+          aria-label="Tap for Sound"
         >
           <SpeakerIcon muted size="xs" className="shrink-0" />
-          Tap for sound
+          Tap for Sound
         </button>
       ) : null}
 
@@ -251,7 +251,7 @@ export function ReelSlide({
       >
         <div className="pointer-events-auto min-w-0 pr-[74px] pl-4">
           <ReelCaption key={reel.id} reel={reel} />
-          <p className="mt-2 font-mono text-4xs font-bold tracking-wide text-white/55 uppercase">
+          <p className="type-overline mt-2 text-white/55">
             {formatDurationMs(reel.durationMs)} · {reel.views.toLocaleString()} views
           </p>
         </div>

@@ -13,6 +13,7 @@ export { usePageDockActive, useShellKeyboardPadEnabled } from './pageDockStore';
 export { isPullToRefreshPath } from './pullToRefresh';
 export { PullToRefreshIndicator } from './PullToRefreshIndicator';
 export { ScreenBar } from './ScreenBar';
+export { SectionHeading, SectionMore } from './SectionHeading';
 export { SectionLabel } from './SectionLabel';
 export { ShellProvider } from './ShellContext';
 export { ShellRailProvider } from './ShellRail';

@@ -37,18 +37,14 @@ export function FanPublicScoreCard({ band, className }: FanPublicScoreCardProps)
           {band.live ? (
             <>
               <span className="bg-positive shadow-positive-dot h-1.5 w-1.5 rounded-full" aria-hidden />
-              <span className="font-mono text-positive text-4xs font-bold tracking-[.13em] uppercase">Live</span>
-              <span className="font-mono text-dim ml-auto text-4xs font-semibold tracking-[.06em] uppercase">
-                Updated just now
-              </span>
+              <span className="type-overline text-positive">Live</span>
+              <span className="type-overline text-dim ml-auto">Updated just now</span>
             </>
           ) : (
             <>
-              <span className="font-mono text-dim text-4xs font-bold tracking-[.13em] uppercase">
-                {band.result ? 'Result' : band.inningsLabel}
-              </span>
+              <span className="type-overline text-dim">{band.result ? 'Result' : band.inningsLabel}</span>
               {band.meta ? (
-                <span className="font-mono text-dim ml-auto truncate text-4xs font-semibold uppercase">
+                <span className="font-mono text-dim ml-auto truncate text-3xs font-semibold uppercase">
                   {band.meta}
                 </span>
               ) : null}
@@ -58,21 +54,19 @@ export function FanPublicScoreCard({ band, className }: FanPublicScoreCardProps)
 
         <div className="mb-2.5 flex items-end gap-2.5">
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-display leading-none font-extrabold text-ink tabular-nums">
+            <p className="font-mono text-display leading-none font-bold text-ink tabular-nums">
               {band.runs}
               <span className="text-muted text-title-sm">/{band.wickets}</span>
             </p>
-            {metaLine ? (
-              <p className="font-mono text-dim mt-1 text-4xs font-semibold tracking-[.06em] uppercase">{metaLine}</p>
-            ) : null}
+            {metaLine ? <p className="type-meta text-dim mt-1">{metaLine}</p> : null}
           </div>
 
           {band.result && !band.live ? (
-            <p className="text-positive max-w-[45%] text-right text-xs font-bold">{band.result}</p>
+            <p className="text-positive max-w-[45%] text-right text-2xs font-bold">{band.result}</p>
           ) : chase != null ? (
             <div className="shrink-0 text-right">
-              <p className="text-positive text-body-sm font-extrabold tracking-tight">Need {chase.need}</p>
-              <p className="font-mono text-dim mt-0.5 text-4xs font-semibold uppercase tabular-nums">
+              <p className="text-positive text-body-sm font-bold tracking-tight">Need {chase.need}</p>
+              <p className="font-mono text-dim mt-0.5 text-3xs font-semibold uppercase tabular-nums">
                 {chase.ballsLeft != null ? `From ${chase.ballsLeft}` : null}
                 {chase.ballsLeft != null && chase.rrr ? ' · ' : null}
                 {chase.rrr ? `RRR ${chase.rrr}` : null}
@@ -82,14 +76,14 @@ export function FanPublicScoreCard({ band, className }: FanPublicScoreCardProps)
         </div>
 
         <div className="border-border-subtle flex items-center gap-2 border-t pt-2.5">
-          <span className="font-mono text-dim shrink-0 text-4xs font-bold tracking-[.1em] uppercase">This Over</span>
+          <span className="type-overline text-dim shrink-0">This Over</span>
           <div className="flex min-w-0 flex-wrap gap-1">
             {tokens.map((token, i) => (
               <BallChip
                 key={`pub-over-${i}`}
                 value={token}
                 className={cn(
-                  'h-5.5 w-5.5 min-w-0 !rounded-chip px-0 text-4xs font-extrabold',
+                  'h-5.5 w-5.5 min-w-0 !rounded-chip px-0 text-4xs font-bold',
                   String(token) === '4' && 'bg-brand/20 text-brand-text border-0'
                 )}
               />

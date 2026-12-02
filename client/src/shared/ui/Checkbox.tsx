@@ -27,7 +27,7 @@ export function Checkbox({ className, indeterminate = false, checked, ...props }
         {indeterminate ? (
           <span className="h-0.5 w-2.5 rounded-full bg-white" />
         ) : (
-          <CheckIcon className="h-3 w-3 text-white" strokeWidth={3.5} />
+          <CheckIcon size="3xs" className="text-white" />
         )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
@@ -45,7 +45,7 @@ export function CheckboxRow({ label, description, className, ...props }: Checkbo
     <label className={cn('flex cursor-pointer items-start gap-3 py-2', className)}>
       <Checkbox className="mt-0.5" {...props} />
       <span className="flex flex-col gap-0.5">
-        <span className="text-sm leading-tight font-semibold text-ink">{label}</span>
+        <span className="text-body-sm leading-tight font-semibold text-ink">{label}</span>
         {description ? <span className="text-muted text-2xs leading-relaxed">{description}</span> : null}
       </span>
     </label>

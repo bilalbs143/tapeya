@@ -39,7 +39,7 @@ export type ComposeBackgroundDef = {
   pattern?: PostBackgroundId | undefined;
 };
 
-const STYLED_TEXT = 'text-center text-[22px] leading-[1.4] font-bold max-w-[30ch] text-balance';
+const STYLED_TEXT = 'text-center text-display-sm leading-snug font-bold max-w-[30ch] text-balance';
 
 /** Catalog — plain + every persisted id (including retired). */
 export const COMPOSE_TEXT_BACKGROUNDS: readonly ComposeBackgroundDef[] = [

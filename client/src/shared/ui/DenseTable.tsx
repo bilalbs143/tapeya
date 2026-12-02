@@ -123,7 +123,7 @@ export function DenseTableHeader({
     <div
       role="row"
       className={cn(
-        'bg-page-deep font-mono text-dim sticky top-0 z-20 grid items-center gap-2 px-3 text-4xs font-bold tracking-eyebrow uppercase',
+        'type-overline bg-page-deep text-dim sticky top-0 z-20 grid items-center gap-2 px-3',
         d.head,
         className
       )}
@@ -160,12 +160,12 @@ export function DenseTableHeader({
               >
                 <span className="truncate">{col.label}</span>
                 <ChevronDownIcon
+                  size="4xs"
                   className={cn(
-                    'mx-0.5 h-2.5 w-2.5 shrink-0 transition-transform',
+                    'mx-0.5  shrink-0 transition-transform',
                     active ? 'text-brand-text' : 'text-dim/40',
                     active && sortDir === 'asc' && 'rotate-180'
                   )}
-                  strokeWidth={3}
                   aria-hidden
                 />
               </button>

@@ -26,7 +26,7 @@ export function FanLivePanel({ batters, bowler, commentary = [] }: FanLivePanelP
   return (
     <div className="flex flex-col">
       <div className="border-border-subtle bg-surface mb-3.5 overflow-hidden rounded-panel border">
-        <div className="bg-page-deep font-mono text-dim flex min-h-8 items-center px-3 text-4xs font-bold tracking-eyebrow uppercase">
+        <div className="type-overline bg-page-deep text-dim flex min-h-8 items-center px-3">
           <span className="min-w-0 flex-1">Batting</span>
           <span className="w-8 text-right">R</span>
           <span className="w-7 text-right">B</span>
@@ -46,7 +46,7 @@ export function FanLivePanel({ batters, bowler, commentary = [] }: FanLivePanelP
               {b.name}
               {b.onStrike ? <span className="text-positive ml-1">*</span> : null}
             </span>
-            <span className="font-mono w-8 text-right text-xs font-extrabold text-ink tabular-nums">{b.runs}</span>
+            <span className="font-mono w-8 text-right text-2xs font-bold text-ink tabular-nums">{b.runs}</span>
             <span className="font-mono text-muted w-7 text-right text-3xs font-semibold tabular-nums">{b.balls}</span>
             <span className="font-mono text-muted w-10 text-right text-3xs font-semibold tabular-nums">{b.sr}</span>
           </div>
@@ -54,7 +54,7 @@ export function FanLivePanel({ batters, bowler, commentary = [] }: FanLivePanelP
       </div>
 
       <div className="border-border-subtle bg-surface mb-4 overflow-hidden rounded-panel border">
-        <div className="bg-page-deep font-mono text-dim flex min-h-8 items-center px-3 text-4xs font-bold tracking-eyebrow uppercase">
+        <div className="type-overline bg-page-deep text-dim flex min-h-8 items-center px-3">
           <span className="min-w-0 flex-1">Bowling</span>
           <span className="w-8 text-right">O</span>
           <span className="w-7 text-right">R</span>
@@ -68,7 +68,7 @@ export function FanLivePanel({ batters, bowler, commentary = [] }: FanLivePanelP
           <span className="font-mono text-body w-7 text-right text-3xs font-semibold tabular-nums">
             {bowler?.runs ?? '—'}
           </span>
-          <span className="font-mono w-6 text-right text-xs font-extrabold text-ink tabular-nums">
+          <span className="font-mono w-6 text-right text-2xs font-bold text-ink tabular-nums">
             {bowler?.wickets ?? '—'}
           </span>
         </div>

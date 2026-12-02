@@ -66,7 +66,7 @@ export default function ReelsPage() {
                 disabled={active <= 0}
                 onClick={() => skip(-1)}
               >
-                <ChevronDownIcon className="h-5 w-5 rotate-180" />
+                <ChevronDownIcon size="md" className="rotate-180" />
               </IconButton>
               <IconButton
                 label="Next Reel"
@@ -76,7 +76,7 @@ export default function ReelsPage() {
                 disabled={active >= ordered.length - 1}
                 onClick={() => skip(1)}
               >
-                <ChevronDownIcon className="h-5 w-5" />
+                <ChevronDownIcon size="md" />
               </IconButton>
             </div>
           </div>

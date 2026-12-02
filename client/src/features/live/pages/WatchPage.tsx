@@ -1,7 +1,6 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { liveRoutes } from '../routes';
@@ -28,11 +27,7 @@ export default function WatchPage() {
           size="lg"
           title="Stream Not Found"
           description="It may have ended and been taken down."
-          action={
-            <Button asChild variant="secondary">
-              <Link to={liveRoutes.list()}>Back to Live</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'Back to Live', to: liveRoutes.list() }}
         />
       ) : streamQuery.isLoading ? (
         <>
@@ -47,11 +42,7 @@ export default function WatchPage() {
           page
           title="Couldn't Load This Stream"
           onRetry={() => void streamQuery.refetch()}
-          action={
-            <Button asChild variant="secondary">
-              <Link to={liveRoutes.list()}>Back to Live</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'Back to Live', to: liveRoutes.list() }}
         />
       )}
     </DockScreen>

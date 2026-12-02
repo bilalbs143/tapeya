@@ -94,9 +94,9 @@ export function BaseDialog({
           {showX ? (
             <DialogPrimitive.Close
               aria-label="Close"
-              className="text-muted hover:text-ink focus-visible:outline-brand absolute top-4 right-4 z-10 grid h-7 w-7 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="text-muted hover:text-ink focus-visible:outline-brand absolute top-3 right-3 z-10 grid h-10 w-10 place-items-center rounded-icon transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <CloseIcon size="sm" strokeWidth={2.2} className="h-4 w-4" />
+              <CloseIcon size="xs" />
             </DialogPrimitive.Close>
           ) : null}
           <KeyboardInsetPad />
@@ -111,11 +111,11 @@ export function DialogHeader({ className, ...props }: React.ComponentProps<'div'
 }
 
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn('text-base leading-tight font-extrabold', className)} {...props} />;
+  return <DialogPrimitive.Title className={cn('type-page-title text-ink', className)} {...props} />;
 }
 
 export function DialogDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {
-  return <DialogPrimitive.Description className={cn('text-muted text-sm leading-relaxed', className)} {...props} />;
+  return <DialogPrimitive.Description className={cn('text-muted text-body-sm', className)} {...props} />;
 }
 
 export function DialogBody({ className, ...props }: React.ComponentProps<'div'>) {

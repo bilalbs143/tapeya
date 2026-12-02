@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 
 import { BaseDialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 
 export type OverflowAction = 'overthrow_wide' | 'overthrow_nb' | 'wicket_wide' | 'wicket_nb' | 'penalty' | 'retire';
 
@@ -35,9 +36,7 @@ export function OverflowSheet({
     <BaseDialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
         <DialogTitle>More Ball Outcomes</DialogTitle>
-        <DialogDescription className="font-mono text-3xs leading-normal font-medium uppercase">
-          {meta}
-        </DialogDescription>
+        <DialogDescription>{meta}</DialogDescription>
       </DialogHeader>
 
       <DialogBody className="max-h-[70vh] overflow-y-auto">
@@ -56,18 +55,28 @@ export function OverflowSheet({
         </Section>
 
         <Section label="Off the Ball">
-          <div className="flex flex-col gap-2">
+          <ListGroup>
             <ListRow
+              leading={
+                <span className="bg-page-deep type-stat text-body grid h-8 w-8 place-items-center rounded-icon text-2xs">
+                  +5
+                </span>
+              }
               title="Penalty Runs"
-              hint="Awarded to either side, no ball bowled"
-              badge="+5"
+              subtitle="Either side, no ball bowled"
+              chevron
               onClick={() => pick('penalty')}
             />
-            <ListRow title="Retired Hurt" hint="Striker leaves, pick a replacement" onClick={() => pick('retire')} />
-          </div>
+            <ListRow
+              title="Retired Hurt"
+              subtitle="Striker leaves, pick a replacement"
+              chevron
+              onClick={() => pick('retire')}
+            />
+          </ListGroup>
         </Section>
 
-        <p className="text-dim text-[11px] leading-relaxed">
+        <p className="text-dim text-2xs leading-relaxed">
           Rare events belong behind one tap, not in the way of every ball.
         </p>
       </DialogBody>
@@ -78,7 +87,7 @@ export function OverflowSheet({
 function Section({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div>
-      <p className="font-mono text-dim mb-2.5 text-4xs leading-normal font-bold tracking-eyebrow uppercase">{label}</p>
+      <p className="type-overline text-dim mb-2.5">{label}</p>
       {children}
     </div>
   );
@@ -90,46 +99,11 @@ function GridRow({ label, onClick, tone = 'ink' }: { label: string; onClick: () 
       type="button"
       onClick={onClick}
       className={cn(
-        'flex min-h-13 items-center justify-center rounded-field border px-2 text-center text-xs leading-normal font-bold',
+        'flex min-h-13 items-center justify-center rounded-field border px-2 text-center text-2xs leading-normal font-bold',
         tone === 'danger' ? 'border-danger/45 bg-surface text-danger-soft' : 'border-border-subtle bg-surface text-ink'
       )}
     >
       {label}
-    </button>
-  );
-}
-
-function ListRow({
-  title,
-  hint,
-  badge,
-  onClick,
-}: {
-  title: string;
-  hint?: string | undefined;
-  badge?: string | undefined;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="border-border-subtle bg-surface flex min-h-13 items-center gap-3 rounded-field border px-3.5 py-3 text-left"
-    >
-      {badge ? (
-        <span className="bg-page-deep font-mono text-body grid h-8 w-8 shrink-0 place-items-center rounded-icon text-2xs leading-normal font-extrabold">
-          {badge}
-        </span>
-      ) : null}
-      <div className="min-w-0 flex-1">
-        <p className="text-body-sm font-bold text-ink">{title}</p>
-        {hint ? <p className="text-muted mt-0.5 text-2xs leading-snug">{hint}</p> : null}
-      </div>
-      {!badge ? (
-        <span className="text-dim shrink-0 text-lg font-light" aria-hidden>
-          ›
-        </span>
-      ) : null}
     </button>
   );
 }

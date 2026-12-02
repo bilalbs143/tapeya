@@ -57,7 +57,7 @@ export function ReelCaption({ reel, className }: ReelCaptionProps) {
           isOfficial: identity.isOfficial,
         }}
         to={profileHref}
-        nameClassName="text-body-sm font-extrabold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]"
+        nameClassName="text-body-sm font-bold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]"
         meta={
           disclosureLabel || showHandle ? (
             <p className="mt-0.5 truncate text-2xs font-medium text-white/75 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
@@ -77,7 +77,7 @@ export function ReelCaption({ reel, className }: ReelCaptionProps) {
       {match ? (
         <Link
           to={`${APP_PATHS.matchCard}/${match.id}`}
-          className="mt-1.5 inline-flex max-w-full items-center truncate rounded-chip border border-white/20 bg-black/55 px-2.5 py-1 font-mono text-3xs font-bold tracking-eyebrow text-white uppercase"
+          className="type-overline mt-1.5 inline-flex max-w-full items-center truncate rounded-chip border border-white/20 bg-black/55 px-2.5 py-1 text-white"
         >
           {matchChipLabel(match)}
         </Link>

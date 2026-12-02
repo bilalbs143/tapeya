@@ -11,8 +11,10 @@ import {
 import { cn } from '@/shared/lib/cn';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
+import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
 import { CheckIcon, InfoIcon } from '@/shared/ui/icons';
 import { SearchBar } from '@/shared/ui/SearchBar';
+import { EmptyState } from '@/shared/ui/states';
 
 import type { CreasePlayer, XiPlayer } from '../model/scoringSession';
 
@@ -147,29 +149,27 @@ export function CreaseSetupSheet({
     >
       <DialogHeader className="border-border-subtle shrink-0 border-b pb-3.5">
         <DialogTitle>{title}</DialogTitle>
-        <DialogDescription className="font-mono text-dim text-3xs font-medium uppercase">{subtitle}</DialogDescription>
+        <DialogDescription>{subtitle}</DialogDescription>
 
         {needs === 'batter' ? (
           <div className="mt-2 flex gap-2.5">
             <div
               className={cn(
-                'flex min-h-14.5 flex-1 flex-col justify-center rounded-panel border border-dashed px-2.5 py-2',
-                striker ? 'border-brand bg-brand/10' : 'border-brand bg-surface'
+                'flex min-h-16 min-w-0 flex-1 flex-col justify-center rounded-field border p-2.5',
+                striker ? 'border-brand bg-brand/12' : 'border-brand bg-surface border-dashed'
               )}
             >
-              <p className="font-mono text-brand-text mb-0.5 text-4xs font-bold tracking-eyebrow uppercase">
-                New Batter · On Strike
+              <p className="type-overline text-brand-text truncate">
+                New · {stays && staysOnStrike ? 'Non-Striker' : 'On Strike'}
               </p>
-              <p className={cn('truncate text-xs font-semibold', striker ? 'text-ink font-bold' : 'text-dim')}>
+              <p className={cn('truncate text-body-sm font-bold', striker ? 'text-ink' : 'text-dim')}>
                 {striker?.name || 'Tap a Name Below'}
               </p>
             </div>
             {stays ? (
-              <div className="border-border-subtle bg-surface flex min-h-14.5 flex-1 flex-col justify-center rounded-panel border px-2.5 py-2">
-                <p className="font-mono text-dim mb-0.5 text-4xs font-bold tracking-eyebrow uppercase">
-                  Stays · {staysOnStrike ? 'On Strike' : 'Non-Striker'}
-                </p>
-                <p className="truncate text-xs font-bold text-ink">
+              <div className="border-border bg-surface flex min-h-16 min-w-0 flex-1 flex-col justify-center rounded-field border p-2.5">
+                <p className="type-overline text-dim truncate">{staysOnStrike ? 'On Strike' : 'Non-Striker'}</p>
+                <p className="truncate text-body-sm font-bold text-ink">
                   {stays.name}{' '}
                   <span className="font-mono text-dim text-3xs font-semibold">
                     {stays.runs}({stays.balls})
@@ -181,7 +181,7 @@ export function CreaseSetupSheet({
         ) : null}
 
         {needs === 'openers' ? (
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <ChoiceCardGroup label="Opening slot" className="mt-2 grid grid-cols-2 gap-2">
             <SlotButton
               label="On Strike"
               name={striker?.name ?? null}
@@ -194,14 +194,14 @@ export function CreaseSetupSheet({
               active={slot === 'nonStriker'}
               onClick={() => setSlot('nonStriker')}
             />
-          </div>
+          </ChoiceCardGroup>
         ) : null}
 
         {needs === 'bowler' && bowler ? (
-          <div className="border-brand bg-brand/10 mt-2 flex min-h-14.5 items-center gap-2.5 rounded-panel border px-3">
+          <div className="border-brand bg-brand/12 mt-2 flex min-h-14.5 items-center gap-2.5 rounded-panel border px-3">
             <Avatar name={bowler.name} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="font-mono text-brand-text text-4xs font-bold tracking-eyebrow uppercase">Bowling</p>
+              <p className="type-overline text-brand-text">Bowling</p>
               <p className="truncate text-body-sm font-bold text-ink">{bowler.name}</p>
               <p className="font-mono text-dim text-3xs font-medium uppercase">0 of {maxBowlerOvers} overs</p>
             </div>
@@ -210,17 +210,11 @@ export function CreaseSetupSheet({
       </DialogHeader>
 
       <DialogBody className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden px-0 pb-0 pt-2">
-        <div className="px-4.5">
-          <SearchBar
-            value={query}
-            onValueChange={setQuery}
-            placeholder="Search the Squad"
-            label="Search the Squad"
-            size="sm"
-          />
+        <div className="px-5">
+          <SearchBar value={query} onValueChange={setQuery} placeholder="Search the Squad" label="Search the Squad" />
         </div>
 
-        <div className="font-mono text-dim flex items-center justify-between px-4.5 pt-3 text-4xs font-bold tracking-eyebrow uppercase">
+        <div className="type-overline text-dim flex items-center justify-between px-5 pt-3">
           <span>
             {needs === 'bowler' ? 'Fielding Squad' : needs === 'batter' ? 'Yet to Bat' : 'Batting Order · Squad'}
           </span>
@@ -230,13 +224,13 @@ export function CreaseSetupSheet({
         </div>
 
         {emptyXi ? (
-          <p className="text-body px-4.5 py-6 text-sm" role="alert">
+          <p className="text-body px-5 py-6 text-body-sm" role="alert">
             Playing XI is empty. Save the toss on a quick match, or declare the XI, before scoring.
           </p>
         ) : filtered.length === 0 ? (
-          <p className="text-muted px-4.5 py-6 text-center text-xs">No one in the squad matches that.</p>
+          <EmptyState size="sm" title="No Match" description="No one in the squad matches that search." />
         ) : (
-          <ul className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2">
+          <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
             {filtered.map((p) => {
               const takenAs =
                 strikerId === p.id
@@ -251,24 +245,25 @@ export function CreaseSetupSheet({
                   <button
                     type="button"
                     onClick={() => pick(p)}
-                    className="focus-visible:outline-brand flex min-h-15 w-full items-center gap-2.5 rounded-field px-2 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+                    className={cn(
+                      'focus-visible:outline-brand hover:bg-surface-raised flex min-h-14 w-full items-center gap-3 rounded-field px-2 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2',
+                      takenAs && 'bg-brand/12 hover:bg-brand/12'
+                    )}
                   >
                     <Avatar name={p.name} size="sm" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate font-bold text-ink">{p.name}</span>
-                      <span className="text-dim font-mono block text-4xs uppercase">
+                      <span className="block truncate text-body-sm font-bold text-ink">{p.name}</span>
+                      <span className="type-meta text-dim block">
                         {needs === 'bowler' ? `0 of ${maxBowlerOvers} overs` : 'In XI'}
                       </span>
                     </span>
                     {takenAs ? (
-                      <span className="bg-brand inline-flex shrink-0 items-center gap-1 rounded-icon px-2.5 py-1.5 text-2xs font-bold text-white">
-                        <CheckIcon size="xs" className="h-2.5 w-2.5" strokeWidth={3.5} />
+                      <span className="text-brand-text inline-flex shrink-0 items-center gap-1 px-2 text-body-sm font-semibold">
+                        <CheckIcon size="xs" />
                         {takenAs}
                       </span>
                     ) : (
-                      <span className="bg-brand inline-flex h-8.5 shrink-0 items-center rounded-icon px-3 text-2xs font-bold text-white">
-                        Pick
-                      </span>
+                      <span className="text-brand-text shrink-0 px-2 text-body-sm font-semibold">Pick</span>
                     )}
                   </button>
                 </li>
@@ -278,8 +273,8 @@ export function CreaseSetupSheet({
         )}
 
         {needs === 'batter' ? (
-          <div className="text-muted mx-4.5 mb-1 flex gap-2 rounded-field px-3 py-3 text-2xs leading-relaxed">
-            <InfoIcon size="xs" className="text-dim mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+          <div className="text-muted mx-5 mb-1 flex gap-2 rounded-field px-3 py-3 text-2xs leading-relaxed">
+            <InfoIcon size="2xs" className="text-dim mt-0.5 shrink-0" />
             <span>
               If the wicket fell on the last ball of the over, Select Bowler follows this sheet automatically — two
               prompts, never two dead ends.
@@ -288,7 +283,7 @@ export function CreaseSetupSheet({
         ) : null}
 
         {needs === 'bowler' ? (
-          <p className="text-dim mx-4.5 mb-1 text-2xs leading-relaxed">
+          <p className="text-dim mx-5 mb-1 text-2xs leading-relaxed">
             Pick from the fielding XI. Back-to-back overs and spell limits follow when the scorebook tracks them.
           </p>
         ) : null}
@@ -323,32 +318,20 @@ function SlotButton({
   const onStrikeSlot = /strike/i.test(label);
 
   return (
-    <button
-      type="button"
+    <ChoiceCard
+      selected={active}
       onClick={onClick}
-      className={cn(
-        'focus-visible:outline-brand min-h-16 rounded-panel border p-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2',
-        active
-          ? 'border-brand bg-brand/10'
-          : name
-            ? 'border-border-subtle bg-surface'
-            : 'border-border-subtle border-dashed bg-surface'
-      )}
+      className={cn('min-h-16 p-2.5', !active && !name && 'border-dashed')}
     >
-      <span
-        className={cn(
-          'font-mono flex items-center gap-1 text-4xs font-bold tracking-eyebrow uppercase',
-          active ? 'text-brand-text' : 'text-dim'
-        )}
-      >
+      <span className={cn('type-overline flex items-center gap-1', active ? 'text-brand-text' : 'text-dim')}>
         {active || (onStrikeSlot && name) ? (
           <span className={cn('h-1.5 w-1.5 rounded-full', onStrikeSlot ? 'bg-danger' : 'bg-brand')} />
         ) : null}
         {label}
       </span>
-      <span className={cn('mt-0.5 block truncate text-xs font-bold', name ? 'text-ink' : 'text-dim')}>
+      <span className={cn('mt-0.5 block truncate text-body-sm font-bold', name ? 'text-ink' : 'text-dim')}>
         {name || 'Tap a Name Below'}
       </span>
-    </button>
+    </ChoiceCard>
   );
 }

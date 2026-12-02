@@ -25,20 +25,20 @@ function UpcomingCard({ tournament: t }: { tournament: Tournament }) {
       to={tournamentRoutes.public(t.id)}
       className="border-border-subtle bg-surface overflow-hidden rounded-card border hover:border-border"
     >
-      <span className="border-border-subtle text-dim flex h-[118px] items-center justify-center overflow-hidden border-b bg-[repeating-linear-gradient(135deg,var(--c-surface-raised),var(--c-surface-raised)_8px,var(--c-page)_8px,var(--c-page)_16px)] font-mono text-4xs font-semibold tracking-eyebrow uppercase">
+      <span className="type-overline border-border-subtle text-dim flex h-[118px] items-center justify-center overflow-hidden border-b bg-[repeating-linear-gradient(135deg,var(--c-surface-raised),var(--c-surface-raised)_8px,var(--c-page)_8px,var(--c-page)_16px)]">
         {t.coverImage ? <img src={t.coverImage} alt="" className="h-full w-full object-cover" /> : 'Cover Image'}
       </span>
       <span className="flex flex-col gap-1 px-3.5 py-3">
-        <span className="text-sm leading-normal font-extrabold text-ink">{t.name}</span>
+        <span className="text-body-sm leading-normal font-bold text-ink">{t.name}</span>
         <span className="font-mono text-body text-3xs leading-normal font-medium">{dates}</span>
         {place ? (
           <span className="text-dim mt-0.5 inline-flex items-center gap-1.5 text-2xs">
-            <PinIcon size="xs" className="h-3 w-3 shrink-0" strokeWidth={1.9} />
+            <PinIcon size="3xs" className="shrink-0" />
             {place}
           </span>
         ) : null}
         {fixturesLine ? (
-          <span className="text-brand-text mt-0.5 text-3xs leading-normal font-semibold">{fixturesLine}</span>
+          <span className="text-brand-text mt-0.5 text-2xs leading-normal font-semibold">{fixturesLine}</span>
         ) : null}
       </span>
     </Link>

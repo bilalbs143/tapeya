@@ -2,12 +2,15 @@ import { teamCrest, type Tournament, type TournamentTeam } from '@/features/tour
 
 import { BaseDialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
+import { addTileClass } from '@/shared/ui/addTile';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
+import { ChevronRightIcon, PlusIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
+import { ListRow } from '@/shared/ui/ListRow';
 import { NumberStepper } from '@/shared/ui/NumberStepper';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
@@ -38,7 +41,7 @@ export function StartMatchFormFooter({ flow }: StartMatchFormBodyProps) {
       <div className="flex w-full flex-col gap-2.5">
         <Button
           variant="positive"
-          className="w-full font-bold"
+          block
           disabled={!ready || Boolean(busy)}
           loading={busy === 'start'}
           onClick={() => void submit('start')}
@@ -48,14 +51,14 @@ export function StartMatchFormFooter({ flow }: StartMatchFormBodyProps) {
         <div className="flex items-center gap-2.5">
           <Button
             variant="secondary"
-            className="shrink-0 px-4 font-bold"
+            className="shrink-0 px-4"
             disabled={!ready || Boolean(busy)}
             loading={busy === 'save'}
             onClick={() => void submit('save')}
           >
             Save Fixture
           </Button>
-          <p className="text-muted min-w-0 flex-1 text-3xs leading-[1.45]">
+          <p className="text-muted min-w-0 flex-1 text-2xs leading-snug">
             <span className="text-ink font-bold">Start Match</span> opens the toss now.{' '}
             <span className="text-ink font-bold">Save Fixture</span> files it for later.
           </p>
@@ -118,9 +121,7 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
             <span className="min-w-0 flex-1 truncate text-body-sm leading-normal font-bold text-ink">
               {selected?.name ?? 'Pick Tournament'}
             </span>
-            <span className="text-muted text-body-lg leading-normal font-semibold" aria-hidden>
-              ›
-            </span>
+            <ChevronRightIcon size="xs" className="text-dim shrink-0" aria-hidden />
           </button>
         </Field>
 
@@ -170,7 +171,7 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
         >
           <div className="flex items-center gap-2.5">
             <SideSlot team={home} placeholder="Pick Side A" onClick={() => setPickSlot('home')} />
-            <span className="font-mono text-muted text-[10px] font-extrabold">VS</span>
+            <span className="font-mono text-muted text-4xs font-bold">VS</span>
             <SideSlot team={away} placeholder="Pick Side B" dashed={!away} onClick={() => setPickSlot('away')} />
           </div>
           {teamsError ? (
@@ -182,37 +183,14 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
           ) : null}
         </Field>
 
-        <div className="flex gap-2.5">
-          <div className="min-w-0 flex-[1.4]">
-            <Input
-              label="Venue"
-              value={venue}
-              onChange={(e) => setVenueOverride(e.target.value)}
-              className="min-h-12 rounded-field"
-              autoComplete="off"
-            />
+        <Input label="Venue" value={venue} onChange={(e) => setVenueOverride(e.target.value)} autoComplete="off" />
+
+        <Field label="Date & time">
+          <div className="grid grid-cols-2 gap-2.5">
+            <DatePicker days="any" value={date} onChange={setDate} placeholder="Date" />
+            <Input type="time" aria-label="Time" value={time} onChange={(e) => setTime(e.target.value)} />
           </div>
-          <div className="min-w-0 flex-1">
-            <Field label="Date & time">
-              <div className="grid grid-cols-2 gap-2">
-                <DatePicker
-                  days="any"
-                  value={date}
-                  onChange={setDate}
-                  placeholder="Date"
-                  className="min-h-12 rounded-field"
-                />
-                <Input
-                  type="time"
-                  aria-label="Time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  className="min-h-12 rounded-field"
-                />
-              </div>
-            </Field>
-          </div>
-        </div>
+        </Field>
 
         <Field label="Overs" required>
           <NumberStepper
@@ -239,15 +217,11 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
         <Field label="Stream Thumbnail" hint="Optional. JPG, PNG, or WebP · max 5 MB. Shown on the Live hub.">
           {() => (
             <>
-              <button
-                type="button"
-                onClick={() => thumbInput.current?.click()}
-                className="border-border text-muted flex h-12 w-full items-center justify-center gap-2 rounded-field border border-dashed text-xs font-semibold"
-              >
+              <button type="button" onClick={() => thumbInput.current?.click()} className={addTileClass}>
                 {thumbPreview ? (
                   <img src={thumbPreview} alt="" className="h-8 w-14 rounded object-cover" />
                 ) : (
-                  <span aria-hidden>+</span>
+                  <PlusIcon size="xs" />
                 )}
                 {thumbPreview ? 'Replace Thumbnail' : 'Add Thumbnail'}
               </button>
@@ -263,7 +237,7 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
         </Field>
 
         <div className="border-border bg-surface rounded-field border px-3.5 py-3">
-          <p className="text-muted text-[11px] leading-[1.55]">
+          <p className="text-muted text-2xs leading-normal">
             Overs and players per side set the bowling quota and the all-out rule for the whole match. The scoring pad
             reads them — they can&apos;t be edited after the first ball.
           </p>
@@ -314,7 +288,7 @@ function SideSlot({
     >
       {team ? (
         <>
-          <span className="bg-brand/15 text-brand-text flex h-9 w-9 items-center justify-center rounded-icon text-3xs font-extrabold">
+          <span className="bg-brand/15 text-brand-text flex h-9 w-9 items-center justify-center rounded-icon text-3xs font-bold">
             {teamCrest(team)}
           </span>
           <span className="w-full truncate text-2xs font-bold text-ink">{team.name}</span>
@@ -352,7 +326,7 @@ function TeamPickDialog({
         <DialogDescription>{tournamentName}. Pick a team for this fixture.</DialogDescription>
       </DialogHeader>
       <DialogBody>
-        <div className="border-border max-h-[50vh] divide-y overflow-y-auto rounded-panel border">
+        <div className="border-border-subtle divide-border-subtle max-h-[50vh] divide-y overflow-y-auto rounded-card border">
           {teams.map((team) => {
             const taken =
               (team.id === resolvedHomeId || team.id === resolvedAwayId) &&
@@ -364,12 +338,12 @@ function TeamPickDialog({
                 type="button"
                 disabled={taken}
                 onClick={() => onPick(team.id)}
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left disabled:opacity-40"
+                className="hover:bg-surface-raised active:bg-surface-raised flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left transition-colors disabled:opacity-40"
               >
-                <span className="bg-brand/15 text-brand-text flex h-10 w-10 shrink-0 items-center justify-center rounded-icon text-2xs font-extrabold">
+                <span className="bg-brand/15 text-brand-text flex h-10 w-10 shrink-0 items-center justify-center rounded-icon text-2xs font-bold">
                   {teamCrest(team)}
                 </span>
-                <span className="min-w-0 flex-1 truncate text-xs font-bold text-ink">{team.name}</span>
+                <span className="min-w-0 flex-1 truncate text-body-sm font-semibold text-ink">{team.name}</span>
               </button>
             );
           })}
@@ -399,28 +373,15 @@ function TournamentPickDialog({
         <DialogDescription>Fixtures land on the tournament you pick here.</DialogDescription>
       </DialogHeader>
       <DialogBody>
-        <div className="border-border max-h-[50vh] divide-y overflow-y-auto rounded-panel border">
+        <div className="border-border-subtle divide-border-subtle max-h-[50vh] divide-y overflow-y-auto rounded-card border">
           {tournaments.map((row) => (
-            <button
+            <ListRow
               key={row.id}
-              type="button"
               onClick={() => onSelect(row)}
-              className={cn(
-                'flex w-full items-center gap-2.5 px-3.5 py-3 text-left',
-                row.id === tournamentId && 'bg-brand/10'
-              )}
-            >
-              <span className="min-w-0 flex-1 truncate text-body-sm leading-normal font-bold text-ink">{row.name}</span>
-              {row.id === tournamentId ? (
-                <span className="font-mono text-brand-text text-4xs leading-normal font-bold tracking-[.1em] uppercase">
-                  Current
-                </span>
-              ) : (
-                <span className="text-muted text-body-lg leading-normal" aria-hidden>
-                  ›
-                </span>
-              )}
-            </button>
+              title={row.name}
+              selected={row.id === tournamentId}
+              chevron
+            />
           ))}
         </div>
       </DialogBody>

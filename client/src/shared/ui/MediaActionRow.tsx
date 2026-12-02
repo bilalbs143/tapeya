@@ -5,7 +5,7 @@ import { cn } from '@/shared/lib/cn';
 export const MEDIA_ACTION_CHIP =
   'border-border-subtle bg-surface text-muted hover:text-ink flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-field border text-3xs font-bold disabled:opacity-60';
 
-export const MEDIA_ACTION_CHIP_ACTIVE = 'border-brand bg-brand/16 text-brand-text hover:text-brand-text';
+export const MEDIA_ACTION_CHIP_ACTIVE = 'border-brand bg-brand/12 text-brand-text hover:text-brand-text';
 
 export type MediaActionItem = {
   key: string;

@@ -32,13 +32,7 @@ export function FieldLabel({
   return (
     <div className={cn('flex items-baseline justify-between gap-2', className)}>
       {children ? (
-        <label
-          htmlFor={htmlFor}
-          className={cn(
-            'font-mono text-3xs font-bold tracking-eyebrow uppercase',
-            error ? 'text-danger-soft' : 'text-muted'
-          )}
-        >
+        <label htmlFor={htmlFor} className={cn('type-overline', error ? 'text-danger-soft' : 'text-muted')}>
           {children}
           {required ? (
             <span className="text-danger-soft ml-1" aria-hidden>
@@ -49,7 +43,7 @@ export function FieldLabel({
       ) : (
         <span />
       )}
-      {counter != null ? <span className="font-mono text-dim text-4xs font-medium tabular-nums">{counter}</span> : null}
+      {counter != null ? <span className="font-mono text-dim text-3xs font-medium tabular-nums">{counter}</span> : null}
     </div>
   );
 }
@@ -74,7 +68,7 @@ export function FieldMessage({ id, error, hint, className }: FieldMessageProps) 
         className
       )}
     >
-      {error ? <InfoIcon className="mt-px h-3 w-3 shrink-0" strokeWidth={2.4} /> : null}
+      {error ? <InfoIcon size="3xs" className="mt-px shrink-0" /> : null}
       {error || hint}
     </span>
   );

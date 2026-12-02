@@ -1,7 +1,6 @@
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { parseOrderIdParam } from '../lib/orderDetail';
@@ -35,11 +34,7 @@ export default function OrderDetailPage() {
           title="Order Not Found"
           description="That order number doesn't belong to this account, or the link is wrong."
           onRetry={() => void refetch()}
-          action={
-            <Button asChild variant="secondary">
-              <Link to={shopPaths.orders()}>All Orders</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'All Orders', to: shopPaths.orders() }}
         />
       ) : (
         <OrderDetailBody flow={flow} />

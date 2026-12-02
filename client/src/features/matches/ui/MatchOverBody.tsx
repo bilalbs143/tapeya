@@ -6,11 +6,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
-import { CheckIcon, ChevronLeftIcon, TrophyIcon } from '@/shared/ui/icons';
+import { ChevronLeftIcon, ChevronRightIcon, TrophyIcon } from '@/shared/ui/icons';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
+import { EmptyState } from '@/shared/ui/states';
 
 import type { MatchOverInnings } from '../lib/matchOver';
 import type { useMatchOver } from './useMatchOver';
@@ -30,11 +31,11 @@ type MatchOverBodyProps = {
 function ScoreRow({ inn }: { inn: MatchOverInnings }) {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="bg-surface-raised font-mono text-ink grid h-7 w-7 shrink-0 place-items-center rounded-lg text-4xs font-extrabold">
+      <span className="bg-surface-raised font-mono text-ink grid h-7 w-7 shrink-0 place-items-center rounded-nest text-4xs font-bold">
         {inn.short.slice(0, 2)}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm leading-normal font-bold text-ink">{inn.short}</span>
-      <span className="font-mono text-base font-bold tabular-nums text-ink">
+      <span className="min-w-0 flex-1 truncate text-body-sm leading-normal font-bold text-ink">{inn.short}</span>
+      <span className="font-mono text-title-sm font-bold tabular-nums text-ink">
         {inn.runs}-{inn.wickets} <span className="text-muted text-3xs font-semibold">({inn.overs})</span>
       </span>
     </div>
@@ -82,20 +83,16 @@ export function MatchOverBody({
             onClick={() => goList()}
             className="focus-visible:outline-ink text-body hover:text-ink -m-1.5"
           >
-            <ChevronLeftIcon className="h-4 w-4" strokeWidth={2.2} />
+            <ChevronLeftIcon size="xs" />
           </IconButton>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-1.5">
-              <span className="bg-surface-raised font-mono rounded-chip px-1.5 py-0.5 text-4xs font-bold tracking-eyebrow text-body uppercase">
-                Complete
-              </span>
-              <h1 className="truncate text-body-sm font-extrabold text-ink">
+              <span className="type-overline bg-surface-raised rounded-chip px-1.5 py-0.5 text-body">Complete</span>
+              <h1 className="truncate text-body-sm font-bold text-ink">
                 {homeShort} vs {awayShort}
               </h1>
             </div>
-            <p className="font-mono text-muted mt-0.5 truncate text-4xs font-medium uppercase">
-              {subtitle?.trim() || 'Match Over'}
-            </p>
+            <p className="type-meta text-muted mt-0.5 truncate">{subtitle?.trim() || 'Match Over'}</p>
           </div>
         </div>
 
@@ -108,53 +105,45 @@ export function MatchOverBody({
 
         {resultSummary ? (
           <div className="border-positive/50 bg-positive/14 mt-3.5 rounded-field border px-3.5 py-2.5">
-            <p className="text-sm leading-normal font-extrabold text-ink">{resultSummary}</p>
+            <p className="text-body-sm leading-normal font-bold text-ink">{resultSummary}</p>
           </div>
         ) : null}
       </header>
 
       <div className="flex flex-1 flex-col gap-3 px-3.5 pt-3.5 pb-4">
-        <div className="border-brand/45 bg-surface flex items-center gap-3 rounded-2xl border p-3.5">
-          <span className="bg-brand/16 text-brand-text grid h-10 w-10 shrink-0 place-items-center rounded-xl">
-            <TrophyIcon className="h-5 w-5" />
+        <div className="border-brand/45 bg-surface flex items-center gap-3 rounded-card border p-3.5">
+          <span className="bg-brand/12 text-brand-text grid h-10 w-10 shrink-0 place-items-center rounded-icon">
+            <TrophyIcon size="md" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-body-sm font-bold text-ink">Man of the Match</p>
             {motmName ? (
-              <p className="text-muted truncate text-3xs">{motmName}</p>
+              <p className="text-muted truncate text-2xs">{motmName}</p>
             ) : (
-              <p className="text-dim text-3xs">Not set — the only thing left to do</p>
+              <p className="text-dim text-2xs">Not set — the only thing left to do</p>
             )}
           </div>
           {canOperate && !motmName ? (
-            <Button
-              size="sm"
-              className="h-9 shrink-0 rounded-field px-3.5 text-xs font-bold"
-              onClick={() => setPicking(true)}
-            >
+            <Button size="sm" className="shrink-0 px-3.5" onClick={() => setPicking(true)}>
               Pick
             </Button>
           ) : null}
         </div>
 
         <div className="flex flex-col gap-2">
-          <Button variant="secondary" className="h-12 w-full justify-between rounded-field font-bold" onClick={goCard}>
-            Full scorecard <span aria-hidden>›</span>
+          <Button variant="secondary" className="justify-between" size="lg" block onClick={goCard}>
+            Full scorecard <ChevronRightIcon size="xs" aria-hidden />
           </Button>
-          <Button
-            variant="secondary"
-            className="h-12 w-full justify-between rounded-field font-bold"
-            onClick={() => void share()}
-          >
-            Share the result <span aria-hidden>›</span>
+          <Button variant="secondary" className="justify-between" size="lg" block onClick={() => void share()}>
+            Share the result <ChevronRightIcon size="xs" aria-hidden />
           </Button>
         </div>
 
         <div className="mt-auto flex flex-col gap-2.5 pt-4">
-          <p className="text-dim font-mono flex items-center justify-center gap-2 text-2xs font-semibold tracking-eyebrow uppercase">
+          <p className="type-overline text-dim flex items-center justify-center gap-2">
             Scoring closed · Action locked
           </p>
-          <Button variant="secondary" className="h-12 w-full rounded-field font-bold" onClick={() => goList(true)}>
+          <Button variant="secondary" size="lg" block onClick={() => goList(true)}>
             Back to fixtures
           </Button>
         </div>
@@ -163,59 +152,31 @@ export function MatchOverBody({
       <BaseDialog open={picking} onOpenChange={setPicking} showClose>
         <DialogHeader>
           <DialogTitle>Man of the Match</DialogTitle>
-          <DialogDescription className="font-mono text-3xs font-medium uppercase">
-            Anyone from either playing XI
-          </DialogDescription>
+          <DialogDescription>Anyone from either playing XI</DialogDescription>
         </DialogHeader>
         <DialogBody>
           {candidates.length === 0 ? (
-            <p className="text-muted text-sm" role="status">
-              No playing eleven found. You can set Man of the Match later from the match card.
-            </p>
+            <EmptyState
+              size="sm"
+              framed
+              title="No Playing XI Found"
+              description="You can set Man of the Match later from the match card."
+            />
           ) : (
-            <ul className="border-border-subtle bg-surface max-h-[42vh] overflow-y-auto rounded-2xl border">
-              {candidates.map((player) => {
-                const picked = selectedId === player.id;
-                return (
-                  <li key={player.id}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedId(player.id)}
-                      aria-pressed={picked}
-                      className={cn(
-                        'border-border-subtle focus-visible:outline-brand flex min-h-16.5 w-full items-center gap-2.5 border-b px-3.5 py-2.5 text-left last:border-b-0 focus-visible:outline-2 focus-visible:-outline-offset-2',
-                        picked && 'bg-brand/10'
-                      )}
-                    >
-                      <Avatar name={player.name} size="md" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm leading-normal font-bold text-ink">{player.name}</span>
-                        {player.detail ? (
-                          <span
-                            className={cn(
-                              'font-mono block truncate text-3xs font-medium',
-                              picked ? 'text-brand-text' : 'text-dim'
-                            )}
-                          >
-                            {player.detail}
-                          </span>
-                        ) : null}
-                      </span>
-                      {picked ? (
-                        <span
-                          className="bg-brand grid h-5.5 w-5.5 shrink-0 place-items-center rounded-full text-white"
-                          aria-hidden
-                        >
-                          <CheckIcon className="h-3 w-3" strokeWidth={3.4} />
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <ListGroup className="max-h-[42vh] overflow-y-auto">
+              {candidates.map((player) => (
+                <ListRow
+                  key={player.id}
+                  selected={selectedId === player.id}
+                  onClick={() => setSelectedId(player.id)}
+                  leading={<Avatar name={player.name} size="md" />}
+                  title={player.name}
+                  subtitle={player.detail || undefined}
+                />
+              ))}
+            </ListGroup>
           )}
-          <p className="text-dim mt-3 text-center text-3xs leading-relaxed">
+          <p className="text-dim mt-3 text-center text-2xs leading-relaxed">
             Skippable — the result stands without it.
           </p>
         </DialogBody>

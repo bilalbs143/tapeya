@@ -57,7 +57,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           value={value}
           defaultValue={defaultValue}
           className={cn(
-            'bg-surface h-11 w-full rounded-field border px-3 text-sm font-medium text-ink',
+            'bg-surface h-12 w-full rounded-field border px-3.5 text-body-lg font-medium text-ink',
             'placeholder:text-muted/80 focus:outline-2 focus:outline-offset-0',
             showValid && 'pr-10',
             error
@@ -66,6 +66,8 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
                 ? 'border-border bg-page-deep border-dashed text-dim'
                 : 'border-border bg-surface focus:outline-brand',
             'disabled:pointer-events-none disabled:opacity-100',
+            // Prefilled (e.g. from profile): quieter fill, still selectable.
+            'read-only:enabled:bg-surface-raised read-only:enabled:text-body',
             className
           )}
           {...props}
@@ -75,7 +77,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         />
         {showValid ? (
           <span className="bg-positive absolute top-1/2 right-2.5 grid h-5 w-5 -translate-y-1/2 place-items-center rounded-full text-white">
-            <CheckIcon className="h-3 w-3" strokeWidth={3.2} />
+            <CheckIcon size="3xs" />
           </span>
         ) : null}
       </div>
@@ -113,7 +115,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         defaultValue={defaultValue}
         required={required}
         className={cn(
-          'bg-surface min-h-[88px] w-full resize-none rounded-field border p-3 text-sm leading-relaxed font-medium text-ink',
+          'bg-surface min-h-[88px] w-full resize-none rounded-field border p-3.5 text-body-lg font-medium text-ink',
           'placeholder:text-muted/80 focus:outline-2 focus:outline-offset-0',
           error ? 'border-danger focus:outline-danger' : 'border-border focus:outline-brand',
           'disabled:border-border disabled:bg-page-deep disabled:border-dashed disabled:text-dim',

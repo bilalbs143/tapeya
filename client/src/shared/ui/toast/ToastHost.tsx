@@ -13,9 +13,9 @@ const TONE_BORDER: Record<ToastEntry['tone'], string> = {
 };
 
 const TONE_ICON: Record<ToastEntry['tone'], ReactNode> = {
-  success: <CheckIcon size="xs" strokeWidth={3} className="text-positive-2" />,
-  error: <ExclamationIcon size="xs" strokeWidth={2.6} className="text-danger-soft" />,
-  info: <InfoIcon size="xs" strokeWidth={2.6} className="text-brand-text" />,
+  success: <CheckIcon size="xs" className="text-positive-2" />,
+  error: <ExclamationIcon size="xs" className="text-danger-soft" />,
+  info: <InfoIcon size="xs" className="text-brand-text" />,
   neutral: null,
 };
 
@@ -58,7 +58,7 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
     >
       {icon ? <span className="mt-0.5 shrink-0">{icon}</span> : null}
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{entry.title}</p>
+        <p className="text-body-sm font-semibold">{entry.title}</p>
         {entry.description ? <p className="text-muted mt-0.5 text-2xs leading-relaxed">{entry.description}</p> : null}
       </div>
       <button
@@ -67,7 +67,7 @@ function ToastItem({ entry }: { entry: ToastEntry }) {
         className="text-dim hover:text-ink shrink-0 transition-colors"
         onClick={() => toastStore.dismiss(entry.id)}
       >
-        <CloseIcon size="xs" strokeWidth={2.2} />
+        <CloseIcon size="xs" />
       </button>
     </div>
   );

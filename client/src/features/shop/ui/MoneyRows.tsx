@@ -26,8 +26,8 @@ export function MoneyRows({ rows = [], total, className }: MoneyRowsProps) {
       ))}
       {total ? (
         <div className="border-border-subtle mt-1.5 flex items-baseline justify-between border-t pt-2.5">
-          <dt className="text-body-sm font-extrabold text-ink">Total</dt>
-          <dd className="font-mono text-body-lg leading-normal font-extrabold text-ink tabular-nums">{total}</dd>
+          <dt className="text-body-sm font-bold text-ink">Total</dt>
+          <dd className="font-mono text-body-lg leading-normal font-bold text-ink tabular-nums">{total}</dd>
         </div>
       ) : null}
     </dl>

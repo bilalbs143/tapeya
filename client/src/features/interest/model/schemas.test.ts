@@ -99,17 +99,11 @@ describe('parseInterestShow', () => {
 describe('interestRenderableCustomFields', () => {
   it('injects CNIC when id_document is in form_fields and strips legacy custom CNIC', () => {
     const fields = interestRenderableCustomFields({
-      id: 1,
-      slug: 'x',
-      tournamentName: 'T',
-      description: null,
       formFields: ['name', 'id_document'],
       customFields: [
         { id: 'id_document', type: 'file', label: 'Old CNIC', required: true, options: [] },
         { id: 'trial_venue', type: 'select', label: 'Venue', required: true, options: ['A'] },
       ],
-      logoUrl: null,
-      status: 'open',
     });
     expect(fields.map((f) => f.id)).toEqual(['id_document', 'trial_venue']);
     expect(fields[0]?.label).toBe('CNIC / B-Form');

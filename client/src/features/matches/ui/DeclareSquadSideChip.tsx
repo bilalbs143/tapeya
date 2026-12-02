@@ -31,12 +31,12 @@ export function DeclareSquadSideChip({
         active ? 'border-brand bg-brand/12' : 'border-border-subtle bg-surface'
       )}
     >
-      <p className={cn('truncate text-xs leading-normal font-extrabold', active ? 'text-ink' : 'text-muted')}>
+      <p className={cn('truncate text-body-sm font-bold', active ? 'text-ink' : 'text-muted')}>
         {short} · {roleLabel}
       </p>
       <p
         className={cn(
-          'font-mono mt-0.5 text-4xs font-semibold uppercase',
+          'type-meta mt-0.5 truncate font-semibold tabular-nums',
           status.complete ? 'text-brand-text' : active ? 'text-brand-text/80' : 'text-dim'
         )}
       >

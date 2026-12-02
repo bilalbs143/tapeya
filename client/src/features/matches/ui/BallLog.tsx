@@ -1,4 +1,5 @@
 import { cn } from '@/shared/lib/cn';
+import { Chip } from '@/shared/ui/Chip';
 import { IconButton } from '@/shared/ui/IconButton';
 import { CloseIcon, PencilIcon, TrashIcon } from '@/shared/ui/icons';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
@@ -28,7 +29,7 @@ function LogBallChip({ entry }: { entry: BallLogEntry }) {
   if (entry.kind === 'wicket' || entry.token === 'W' || entry.token.endsWith('+W')) {
     return (
       <span className="bg-danger/20 text-danger-soft grid h-8.5 w-8.5 shrink-0 place-items-center rounded-icon">
-        <CloseIcon size="xs" className="h-4 w-4" strokeWidth={2.2} />
+        <CloseIcon size="xs" />
       </span>
     );
   }
@@ -36,7 +37,7 @@ function LogBallChip({ entry }: { entry: BallLogEntry }) {
   return (
     <span
       className={cn(
-        'font-mono grid h-8.5 w-8.5 shrink-0 place-items-center rounded-icon text-2xs font-extrabold',
+        'font-mono grid h-8.5 w-8.5 shrink-0 place-items-center rounded-icon text-2xs font-bold',
         boundary ? 'bg-brand/18 text-brand-text' : 'bg-page-deep text-body'
       )}
     >
@@ -66,10 +67,10 @@ function BallRow({
     <li className={cn('flex min-h-13 items-center gap-2.5 px-3', !last && 'border-border-subtle border-b')}>
       <LogBallChip entry={entry} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-bold text-ink">
+        <p className="truncate text-2xs font-bold text-ink">
           {ballRef} · {entry.label}
         </p>
-        {entry.detail ? <p className="text-dim mt-px line-clamp-2 text-3xs">{entry.detail}</p> : null}
+        {entry.detail ? <p className="text-dim mt-px line-clamp-2 text-2xs">{entry.detail}</p> : null}
       </div>
       {editable ? (
         <div className="flex shrink-0 items-center gap-1">
@@ -81,7 +82,7 @@ function BallRow({
               onClick={onEdit}
               className="bg-page-deep text-muted hover:text-ink"
             >
-              <PencilIcon size="xs" className="h-3.5 w-3.5" strokeWidth={1.9} />
+              <PencilIcon size="2xs" />
             </IconButton>
           ) : (
             <span className="w-11" aria-hidden />
@@ -93,7 +94,7 @@ function BallRow({
             onClick={onDelete}
             className="bg-page-deep text-danger-soft hover:text-danger"
           >
-            <TrashIcon size="xs" className="h-3.5 w-3.5" strokeWidth={1.9} />
+            <TrashIcon size="2xs" />
           </IconButton>
         </div>
       ) : null}
@@ -126,11 +127,11 @@ function OverSection({
       className="flex flex-col gap-1.5"
     >
       <div className="flex min-h-6 items-center gap-2" aria-hidden>
-        <span className="font-mono text-3xs font-bold tracking-eyebrow text-ink uppercase">Over {over.n}</span>
-        {meta ? <span className="font-mono text-dim truncate text-4xs font-semibold">{meta}</span> : null}
+        <span className="type-overline text-ink">Over {over.n}</span>
+        {meta ? <span className="font-mono text-dim truncate text-3xs font-semibold">{meta}</span> : null}
         <span
           className={cn(
-            'font-mono ml-auto shrink-0 text-2xs font-extrabold uppercase',
+            'font-mono ml-auto shrink-0 text-2xs font-bold uppercase',
             over.inProgress ? 'text-positive' : 'text-muted'
           )}
         >
@@ -138,7 +139,7 @@ function OverSection({
         </span>
       </div>
 
-      <ul className="border-border-subtle bg-surface overflow-hidden rounded-panel border">
+      <ul className="border-border-subtle bg-surface overflow-hidden rounded-card border">
         {[...over.entries]
           .slice()
           .reverse()
@@ -206,34 +207,25 @@ export function BallLog({
           .map(({ x, i }) => {
             const on = i === innIndex;
             return (
-              <button
-                key={x.id}
-                type="button"
-                onClick={() => onInnIndexChange(i)}
-                aria-pressed={on}
-                className={cn(
-                  'focus-visible:outline-brand flex min-h-8 shrink-0 items-center rounded-icon px-3 text-3xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2',
-                  on ? 'bg-brand text-white' : 'border-border-subtle bg-surface text-muted hover:text-ink border'
-                )}
-              >
+              <Chip key={x.id} size="sm" selected={on} onClick={() => onInnIndexChange(i)}>
                 {chipLabel(x, i)}
-              </button>
+              </Chip>
             );
           })}
         {innEditable ? (
-          <span className="bg-positive/14 text-positive font-mono ml-auto flex min-h-8 items-center rounded-icon px-2.5 text-4xs font-bold tracking-eyebrow uppercase">
+          <span className="type-overline bg-positive/14 text-positive ml-auto flex min-h-8 items-center rounded-icon px-2.5">
             Editable
           </span>
         ) : null}
         {showClosed ? (
-          <span className="bg-page-deep text-dim border-border-subtle font-mono ml-auto flex min-h-8 items-center rounded-icon border px-2.5 text-4xs font-bold tracking-eyebrow uppercase">
+          <span className="type-overline bg-page-deep text-dim border-border-subtle ml-auto flex min-h-8 items-center rounded-icon border px-2.5">
             Closed
           </span>
         ) : null}
       </div>
 
       {!inn.overs.length ? (
-        <p className="text-muted py-8 text-center text-xs">No balls bowled yet.</p>
+        <EmptyState size="sm" title="No Balls Yet" description="Balls show here as they are scored." />
       ) : (
         [...inn.overs]
           .slice()

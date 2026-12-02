@@ -1,7 +1,4 @@
-import { Link } from 'react-router-dom';
-
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { shopPaths } from '../lib/shopPaths';
@@ -51,11 +48,7 @@ export default function CartPage() {
           size="lg"
           title="Your Cart Is Empty"
           description="Nothing selected yet. The Special Offer rail on Shop Home is the quickest place to start."
-          action={
-            <Button asChild size="lg">
-              <Link to={shopPaths.home()}>Continue Shopping</Link>
-            </Button>
-          }
+          primaryAction={{ label: 'Continue Shopping', to: shopPaths.home() }}
         />
       ) : (
         <CartPageBody flow={flow} />

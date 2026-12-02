@@ -27,7 +27,7 @@ export function SelectTrigger({ className, error = false, children, ...props }: 
     <SelectPrimitive.Trigger
       aria-invalid={error ? true : undefined}
       className={cn(
-        'bg-surface flex h-11 w-full items-center gap-2 rounded-field border px-3 text-sm font-medium text-ink',
+        'bg-surface flex h-12 w-full items-center gap-2 rounded-field border px-3.5 text-body-lg font-medium text-ink',
         'focus:outline-2 focus:outline-offset-0',
         error ? 'border-danger focus:outline-danger' : 'border-border focus:outline-brand',
         'data-[placeholder]:text-muted/80 disabled:pointer-events-none disabled:opacity-40',
@@ -37,7 +37,7 @@ export function SelectTrigger({ className, error = false, children, ...props }: 
     >
       <span className="flex-1 truncate text-left">{children}</span>
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="text-muted h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+        <ChevronDownIcon size="2xs" className="text-muted shrink-0" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
@@ -68,7 +68,7 @@ export function SelectItem({ className, children, ...props }: ComponentProps<typ
   return (
     <SelectPrimitive.Item
       className={cn(
-        'relative flex h-9 cursor-default items-center rounded-chip pr-2.5 pl-8 text-sm font-semibold text-body outline-none select-none',
+        'relative flex h-11 cursor-default items-center rounded-chip pr-2.5 pl-8 text-body-sm font-semibold text-body outline-none select-none',
         'data-[highlighted]:bg-surface-raised data-[highlighted]:text-ink',
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
         className
@@ -76,7 +76,7 @@ export function SelectItem({ className, children, ...props }: ComponentProps<typ
       {...props}
     >
       <SelectPrimitive.ItemIndicator className="text-brand absolute left-2.5">
-        <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />
+        <CheckIcon size="2xs" />
       </SelectPrimitive.ItemIndicator>
       <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
@@ -84,12 +84,7 @@ export function SelectItem({ className, children, ...props }: ComponentProps<typ
 }
 
 export function SelectLabel({ className, ...props }: ComponentProps<typeof SelectPrimitive.Label>) {
-  return (
-    <SelectPrimitive.Label
-      className={cn('text-dim font-mono px-2.5 pt-2 pb-1.5 text-3xs font-bold tracking-eyebrow uppercase', className)}
-      {...props}
-    />
-  );
+  return <SelectPrimitive.Label className={cn('type-overline text-dim px-2.5 pt-2 pb-1.5', className)} {...props} />;
 }
 
 export type SelectFieldProps = Omit<ComponentProps<typeof SelectPrimitive.Root>, 'children'> & {

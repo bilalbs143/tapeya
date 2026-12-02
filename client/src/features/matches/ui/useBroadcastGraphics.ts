@@ -187,6 +187,7 @@ export function useBroadcastGraphics(matchId: number, valid: boolean) {
     themes,
     sessionReady,
     sessionFailed,
+    retrySession: () => void sessionQuery.refetch(),
     readOnly,
     draftThemeId,
     draftConfig,

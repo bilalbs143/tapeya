@@ -36,7 +36,7 @@ export function StreamVideoLoading({
       ) : null}
       <div className="relative z-10 flex flex-col items-center gap-2 px-6 text-center">
         <Spinner size="lg" tone="media" aria-hidden label="" />
-        <p className="text-sm text-white/80">{label}</p>
+        <p className="text-body-sm text-white/80">{label}</p>
         {hint ? <p className="text-2xs max-w-xs text-white/50">{hint}</p> : null}
       </div>
     </div>

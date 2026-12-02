@@ -1,4 +1,4 @@
-import { ICON_SIZE_PX, iconA11yProps, type StrokeIconProps } from './Icon.types';
+import { ICON_SIZE_PX, iconA11yProps, iconStroke, type StrokeIconProps } from './Icon.types';
 
 export type MicIconProps = StrokeIconProps & {
   /** Slash overlay when the mic is muted. */
@@ -6,7 +6,13 @@ export type MicIconProps = StrokeIconProps & {
 };
 
 /** Microphone — use `muted` for the go-live mute affordance. */
-export function MicIcon({ size = 'md', className, strokeWidth = 1.75, muted = false, ...props }: MicIconProps) {
+export function MicIcon({
+  size = 'md',
+  className,
+  strokeWidth: strokeWidthProp,
+  muted = false,
+  ...props
+}: MicIconProps) {
   const px = ICON_SIZE_PX[size];
   return (
     <svg
@@ -15,7 +21,7 @@ export function MicIcon({ size = 'md', className, strokeWidth = 1.75, muted = fa
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth={strokeWidthProp ?? iconStroke(size, 1.75)}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}

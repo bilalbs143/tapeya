@@ -29,7 +29,7 @@ export default function TournamentWorkspacePage() {
       onBack={listBack}
       action={
         ready && empty ? (
-          <span className="bg-positive/16 text-positive-2 font-mono shrink-0 rounded-full px-[9px] py-[5px] text-4xs leading-normal font-bold tracking-[.06em] uppercase">
+          <span className="type-overline bg-positive/16 text-positive-2 shrink-0 rounded-full px-[9px] py-[5px]">
             {tournament.statusLabel ?? 'Active'}
           </span>
         ) : undefined

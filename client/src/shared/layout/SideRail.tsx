@@ -40,12 +40,12 @@ export function SideRail() {
 /** Pinned to the bottom of the desk rail. */
 export function SideRailFooter() {
   return (
-    <p className="text-dim shrink-0 px-1 pt-3 text-3xs leading-relaxed">
+    <p className="text-dim shrink-0 px-1 pt-3 text-2xs leading-relaxed">
       <Link to={APP_PATHS.support} className="hover:text-ink">
         Help & Support
       </Link>
       <br />
-      <span className="font-mono mt-1 inline-block text-4xs tracking-[.04em]">© 2026 Tapeya</span>
+      <span className="font-mono mt-1 inline-block text-3xs tracking-wider">© 2026 Tapeya</span>
     </p>
   );
 }

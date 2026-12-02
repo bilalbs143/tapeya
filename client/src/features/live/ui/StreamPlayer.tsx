@@ -67,7 +67,7 @@ export function StreamPlayer({
     return (
       <div className={cn(box, 'grid place-items-center px-6 text-center')}>
         <div>
-          <p className="text-sm font-extrabold text-white">{slate.title}</p>
+          <p className="text-body-sm font-bold text-white">{slate.title}</p>
           <p className="mt-1.5 text-2xs leading-relaxed text-white/70">{slate.body}</p>
         </div>
       </div>
@@ -111,7 +111,7 @@ function OfflineError({ className }: { className: string }) {
   return (
     <div className={cn(className, 'grid place-items-center px-6 text-center')}>
       <div>
-        <p className="text-sm font-extrabold text-white">{slate.title}</p>
+        <p className="text-body-sm font-bold text-white">{slate.title}</p>
         <p className="mt-1.5 text-2xs leading-relaxed text-white/70">{slate.body}</p>
       </div>
     </div>

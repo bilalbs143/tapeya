@@ -9,8 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { EXTRA_RUN_OPTIONS } from '../lib/extraRunOptions';
@@ -90,18 +90,9 @@ export function NoBallSheet({ open, onOpenChange, onConfirm }: NoBallSheetProps)
               {typeOptions.map((opt) => {
                 const selected = noBallType === opt.value;
                 return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setNoBallType(opt.value)}
-                    className={cn(
-                      'min-h-10 rounded-field border px-3 text-2xs font-bold',
-                      selected ? 'border-brand bg-brand/12 text-brand-text' : 'border-border-subtle bg-surface text-ink'
-                    )}
-                  >
+                  <Chip size="lg" selected={selected} key={opt.value} onClick={() => setNoBallType(opt.value)}>
                     {opt.label}
-                  </button>
+                  </Chip>
                 );
               })}
             </div>
@@ -110,18 +101,9 @@ export function NoBallSheet({ open, onOpenChange, onConfirm }: NoBallSheetProps)
               {runsTypeOptions.map((opt) => {
                 const selected = noBallRunsType === opt.value;
                 return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setNoBallRunsType(opt.value)}
-                    className={cn(
-                      'min-h-10 rounded-field border px-3 text-2xs font-bold',
-                      selected ? 'border-brand bg-brand/12 text-brand-text' : 'border-border-subtle bg-surface text-ink'
-                    )}
-                  >
+                  <Chip size="lg" selected={selected} key={opt.value} onClick={() => setNoBallRunsType(opt.value)}>
                     {opt.label}
-                  </button>
+                  </Chip>
                 );
               })}
             </div>
@@ -130,18 +112,15 @@ export function NoBallSheet({ open, onOpenChange, onConfirm }: NoBallSheetProps)
               {EXTRA_RUN_OPTIONS.map((runs) => {
                 const selected = extraRuns === runs;
                 return (
-                  <button
+                  <Chip
+                    size="lg"
+                    selected={selected}
+                    className="font-mono min-w-14"
                     key={runs}
-                    type="button"
-                    aria-pressed={selected}
                     onClick={() => setExtraRuns(runs)}
-                    className={cn(
-                      'font-mono min-h-11 min-w-14 rounded-panel border px-3 text-sm font-extrabold',
-                      selected ? 'border-brand bg-brand text-white' : 'border-border-subtle bg-surface text-ink'
-                    )}
                   >
                     NB+{runs}
-                  </button>
+                  </Chip>
                 );
               })}
             </div>

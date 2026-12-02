@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { cn } from '@/shared/lib/cn';
+import { SectionHeading } from '@/shared/layout';
 
 type ShopSectionHeaderProps = {
   title: string;
@@ -8,11 +8,11 @@ type ShopSectionHeaderProps = {
   className?: string | undefined;
 };
 
+/** Shop rail title — thin wrapper so shop rails share `SectionHeading` (docs/APP_UI_KIT.md §2.4). */
 export function ShopSectionHeader({ title, action, className }: ShopSectionHeaderProps) {
   return (
-    <div className={cn('flex items-baseline justify-between gap-3', className)}>
-      <h2 className="font-mono text-xs font-bold tracking-eyebrow text-ink uppercase">{title}</h2>
-      {action}
-    </div>
+    <SectionHeading action={action} className={className}>
+      {title}
+    </SectionHeading>
   );
 }

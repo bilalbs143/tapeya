@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BaseDialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
 import { BarChartIcon, BroadcastIcon, InfoIcon, ListIcon, SettingsIcon } from '@/shared/ui/icons';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 
 import { matchRoutes } from '../routes';
 
@@ -34,13 +35,11 @@ export function MatchMoreSheet({ open, onOpenChange, matchId, canOperate = false
     <BaseDialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
         <DialogTitle>This Match</DialogTitle>
-        <DialogDescription className="font-mono text-3xs font-medium tracking-eyebrow uppercase">
-          Everything the old six-tab strip held
-        </DialogDescription>
+        <DialogDescription>Partnerships, stats and match details</DialogDescription>
       </DialogHeader>
 
       <DialogBody>
-        <div className={cn('flex flex-col gap-2')}>
+        <ListGroup>
           {TABS.map((t) => (
             <MoreRow
               key={t.id}
@@ -54,12 +53,12 @@ export function MatchMoreSheet({ open, onOpenChange, matchId, canOperate = false
               }}
             />
           ))}
-        </div>
+        </ListGroup>
 
         {canOperate ? (
-          <div className="mt-3">
-            <p className="font-mono text-dim mb-2 text-4xs font-bold tracking-eyebrow uppercase">Operator</p>
-            <div className="flex flex-col gap-2">
+          <div className="mt-5">
+            <p className="type-overline text-dim mb-2">Operator</p>
+            <ListGroup>
               <MoreRow
                 title="Broadcast Graphics"
                 hint="Overlay feed for the stream"
@@ -80,7 +79,7 @@ export function MatchMoreSheet({ open, onOpenChange, matchId, canOperate = false
                   navigate(matchRoutes.settings(matchId));
                 }}
               />
-            </div>
+            </ListGroup>
           </div>
         ) : null}
       </DialogBody>
@@ -109,30 +108,24 @@ function MoreRow({
         : 'bg-brand/12 text-brand-text';
 
   return (
-    <button
-      type="button"
+    <ListRow
       onClick={onClick}
-      className="border-border-subtle bg-surface focus-visible:outline-brand hover:bg-surface-raised flex min-h-14 w-full items-center gap-3 rounded-card border px-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2"
-    >
-      <span className={cn('grid h-9 w-9 shrink-0 place-items-center rounded-icon', chip)}>
-        <MoreIcon name={icon} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-ink">{title}</span>
-        <span className="text-muted block text-3xs">{hint}</span>
-      </span>
-      <span className="text-dim text-sm font-semibold" aria-hidden>
-        ›
-      </span>
-    </button>
+      chevron
+      leading={
+        <span className={cn('grid h-9 w-9 place-items-center rounded-icon', chip)}>
+          <MoreIcon name={icon} />
+        </span>
+      }
+      title={title}
+      subtitle={hint}
+    />
   );
 }
 
 function MoreIcon({ name }: { name: MoreIconName }) {
-  const className = 'h-4 w-4';
-  if (name === 'list') return <ListIcon className={className} />;
-  if (name === 'chart') return <BarChartIcon className={className} />;
-  if (name === 'info') return <InfoIcon className={className} />;
-  if (name === 'broadcast') return <BroadcastIcon className={className} />;
-  return <SettingsIcon className={className} />;
+  if (name === 'list') return <ListIcon size="sm" />;
+  if (name === 'chart') return <BarChartIcon size="sm" />;
+  if (name === 'info') return <InfoIcon size="sm" />;
+  if (name === 'broadcast') return <BroadcastIcon size="sm" />;
+  return <SettingsIcon size="sm" />;
 }

@@ -1,4 +1,4 @@
-import { ICON_SIZE_PX, iconA11yProps, type StrokeIconProps } from './Icon.types';
+import { ICON_SIZE_PX, iconA11yProps, iconStroke, type StrokeIconProps } from './Icon.types';
 
 type BookmarkIconProps = StrokeIconProps & {
   filled?: boolean | undefined;
@@ -7,7 +7,7 @@ type BookmarkIconProps = StrokeIconProps & {
 export function BookmarkIcon({
   size = 'md',
   className,
-  strokeWidth = 1.9,
+  strokeWidth: strokeWidthProp,
   filled = false,
   ...props
 }: BookmarkIconProps) {
@@ -19,7 +19,7 @@ export function BookmarkIcon({
       viewBox="0 0 24 24"
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth={strokeWidthProp ?? iconStroke(size, 1.9)}
       strokeLinecap="round"
       className={className}
       {...iconA11yProps(props)}

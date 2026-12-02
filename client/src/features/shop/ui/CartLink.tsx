@@ -19,7 +19,7 @@ export function CartLink({ className }: { className?: string | undefined }) {
         className
       )}
     >
-      <CartIcon size="md" strokeWidth={1.9} className="h-5 w-5" />
+      <CartIcon size="md" />
       {count > 0 ? (
         <span className="bg-brand absolute top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full px-0.5 text-4xs font-bold text-white">
           {count > 99 ? '99+' : count}

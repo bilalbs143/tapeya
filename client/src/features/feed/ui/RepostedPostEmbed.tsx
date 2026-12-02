@@ -63,7 +63,7 @@ export function RepostedPostEmbed({ original, className }: RepostedPostEmbedProp
             original.age ? (
               <Link
                 to={href}
-                className="text-dim mt-0.5 block text-4xs leading-none font-medium"
+                className="type-meta text-dim mt-0.5 block leading-none"
                 onClick={(e) => e.stopPropagation()}
               >
                 {original.age}
@@ -124,11 +124,11 @@ export function RepostedPostEmbed({ original, className }: RepostedPostEmbedProp
                 className="w-full max-h-[min(52vh,420px)]"
               >
                 <span className="bg-brand absolute top-2 left-2 flex items-center gap-1 rounded-full px-2 py-0.5 text-4xs font-bold tracking-wide text-white uppercase">
-                  <PlayFillIcon size="xs" className="h-2.5 w-2.5 fill-white" />
+                  <PlayFillIcon size="4xs" className="fill-white" />
                   Reel
                 </span>
                 <span className="pointer-events-none absolute inset-0 m-auto grid h-11 w-11 place-items-center rounded-full border border-white/50 bg-black/45">
-                  <PlayFillIcon size="sm" className="h-4 w-4 fill-white" />
+                  <PlayFillIcon size="xs" className="fill-white" />
                 </span>
               </MediaFrame>
             </span>

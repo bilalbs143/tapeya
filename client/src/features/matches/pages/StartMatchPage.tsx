@@ -47,10 +47,8 @@ export default function StartMatchPage() {
         />
       ) : emptyTournaments ? (
         <div className="flex flex-col gap-3 px-4 py-8 text-center">
-          <h1 className="text-title-sm leading-normal font-extrabold tracking-[-.02em] text-ink">
-            No tournament is ready for a fixture
-          </h1>
-          <p className="text-body text-xs leading-relaxed text-muted">
+          <h1 className="type-page-title text-ink">No tournament is ready for a fixture</h1>
+          <p className="text-body text-2xs leading-relaxed text-muted">
             A fixture needs a tournament with at least two teams attached. You can still score a one-off game without
             any of that.
           </p>

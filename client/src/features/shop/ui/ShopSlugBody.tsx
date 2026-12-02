@@ -1,5 +1,4 @@
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, SKELETON, Skeleton } from '@/shared/ui/states';
 
 import { ProductCardSkeleton } from './ProductCard';
@@ -32,11 +31,7 @@ export function ShopSlugBody({ mode, description, emptySize, onBack }: ShopSlugB
           size={emptySize ?? 'lg'}
           title="Page Not Found"
           description={description ?? 'That shop link isn’t valid.'}
-          action={
-            <Button variant="secondary" onClick={onBack}>
-              Back to Shop
-            </Button>
-          }
+          secondaryAction={{ label: 'Back to Shop', onClick: onBack }}
         />
       )}
     </PageDock>

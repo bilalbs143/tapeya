@@ -75,15 +75,11 @@ export function FirstBallSetup({
   return (
     <div className={cn('border-border-subtle bg-surface overflow-hidden', className)}>
       <div className="flex min-h-9 items-center gap-2 px-3.5 pt-3 pb-2.5">
-        <span className="font-mono text-brand-text text-4xs leading-normal font-bold tracking-eyebrow uppercase">
-          Set the first ball
-        </span>
-        <span className="font-mono text-body ml-auto text-3xs leading-normal font-bold tracking-eyebrow uppercase">
-          {remaining} to set
-        </span>
+        <span className="type-overline text-brand-text">Set the first ball</span>
+        <span className="type-overline text-body ml-auto">{remaining} to set</span>
       </div>
 
-      <p className="text-dim px-3.5 pb-2 text-3xs leading-snug">
+      <p className="text-dim px-3.5 pb-2 text-2xs leading-snug">
         {battingName} · {squadSize} in the playing XI
       </p>
 
@@ -133,26 +129,22 @@ function SetupRow({
       <SetupIcon kind={icon} active={!muted && !done} done={done} />
       <div className="min-w-0 flex-1">
         <p className={cn('text-body-sm font-bold', muted && !done ? 'text-muted' : 'text-ink')}>{title}</p>
-        <p className="text-dim mt-0.5 text-3xs leading-snug">{hint}</p>
+        <p className="text-dim mt-0.5 text-2xs leading-snug">{hint}</p>
       </div>
       {action ? (
         onAction ? (
           <button
             type="button"
             onClick={onAction}
-            className="bg-brand shrink-0 rounded-icon px-3.5 py-2 text-xs leading-normal font-bold text-white"
+            className="bg-brand shrink-0 rounded-icon px-3.5 py-2 text-2xs leading-normal font-bold text-white"
           >
             {action}
           </button>
         ) : (
-          <span className="text-dim shrink-0 px-2 text-2xs leading-normal font-bold tracking-eyebrow uppercase">
-            {action}
-          </span>
+          <span className="type-overline text-dim shrink-0 px-2">{action}</span>
         )
       ) : done ? (
-        <span className="text-positive-2 font-mono shrink-0 text-3xs leading-normal font-bold tracking-eyebrow uppercase">
-          Done
-        </span>
+        <span className="type-overline text-positive-2 shrink-0">Done</span>
       ) : null}
     </div>
   );
@@ -167,13 +159,7 @@ function SetupIcon({ kind, active, done }: { kind: 'bat' | 'bowl' | 'xi'; active
       )}
       aria-hidden
     >
-      {kind === 'bowl' ? (
-        <BallIcon className="h-4 w-4" strokeWidth={1.9} />
-      ) : kind === 'xi' ? (
-        <ClipboardIcon className="h-4 w-4" strokeWidth={1.9} />
-      ) : (
-        <BatIcon className="h-4 w-4" strokeWidth={1.9} />
-      )}
+      {kind === 'bowl' ? <BallIcon size="xs" /> : kind === 'xi' ? <ClipboardIcon size="xs" /> : <BatIcon size="xs" />}
     </span>
   );
 }

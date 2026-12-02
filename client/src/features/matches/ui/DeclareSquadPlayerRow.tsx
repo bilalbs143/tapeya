@@ -1,5 +1,6 @@
 import { cn } from '@/shared/lib/cn';
 import { Avatar } from '@/shared/ui/Avatar';
+import { Switch } from '@/shared/ui/Switch';
 
 import type { DeclareSquadPlayer } from '../model/squadSchemas';
 
@@ -10,17 +11,22 @@ type DeclareSquadPlayerRowProps = {
   onKeeper: (id: number) => void;
 };
 
+/**
+ * One squad row — same rhythm as the crease picker list: avatar, name on its own line,
+ * C / WK + role on the second line, Playing XI switch on the right.
+ */
 export function DeclareSquadPlayerRow({ p, onPlaying, onCaptain, onKeeper }: DeclareSquadPlayerRowProps) {
   const roleLine = p.playing
-    ? [p.role, p.hand].filter(Boolean).join(' · ') || p.role || 'Player'
+    ? [p.role, shortHand(p.hand)].filter(Boolean).join(' · ') || 'Player'
     : 'Benched · available as sub';
 
   return (
-    <div className={cn('flex min-h-15 items-center gap-2.5 rounded-field px-2 py-2', p.playing && 'bg-brand/8')}>
-      <Avatar name={p.name} size="sm" />
+    <div className="flex min-h-15 items-center gap-3 rounded-field px-2 py-2">
+      <Avatar name={p.name} size="sm" className={cn(!p.playing && 'opacity-60')} />
+
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5">
-          <span className="truncate font-bold text-ink">{p.name}</span>
+        <p className={cn('truncate text-body-sm font-bold', p.playing ? 'text-ink' : 'text-muted')}>{p.name}</p>
+        <div className="mt-1 flex min-w-0 items-center gap-1.5">
           {p.playing ? (
             <>
               <RoleChip
@@ -41,38 +47,29 @@ export function DeclareSquadPlayerRow({ p, onPlaying, onCaptain, onKeeper }: Dec
               />
             </>
           ) : null}
+          <span className="type-meta text-dim min-w-0 truncate">{roleLine}</span>
         </div>
-        <p className="font-mono text-dim truncate text-4xs font-medium uppercase">{roleLine}</p>
       </div>
 
-      <div className="bg-page-deep flex shrink-0 gap-0.5 rounded-icon p-0.5">
-        <button
-          type="button"
-          onClick={() => onPlaying(p.id, true)}
-          aria-pressed={p.playing}
-          aria-label={`Play, ${p.name}`}
-          className={cn(
-            'focus-visible:outline-brand flex h-7 items-center rounded-lg px-2.5 text-3xs font-bold focus-visible:outline-2',
-            p.playing ? 'bg-brand text-white' : 'text-dim'
-          )}
-        >
-          Play
-        </button>
-        <button
-          type="button"
-          onClick={() => onPlaying(p.id, false)}
-          aria-pressed={!p.playing}
-          aria-label={`Bench, ${p.name}`}
-          className={cn(
-            'focus-visible:outline-brand flex h-7 items-center rounded-lg px-2.5 text-3xs font-semibold focus-visible:outline-2',
-            !p.playing ? 'bg-surface-raised text-ink' : 'text-dim'
-          )}
-        >
-          Bench
-        </button>
+      {/* after: pseudo widens the 34×20 switch to a 44px hit area. */}
+      <div className="-mr-1 grid h-11 w-12 shrink-0 place-items-center">
+        <Switch
+          checked={p.playing}
+          onCheckedChange={(next) => onPlaying(p.id, next)}
+          aria-label={`Playing XI, ${p.name}`}
+          className="after:absolute after:-inset-3 after:content-['']"
+        />
       </div>
     </div>
   );
+}
+
+/** "Right Handed Batter" → "RHB" so the role line fits beside the C / WK chips. */
+function shortHand(hand: string | null | undefined) {
+  if (!hand) return null;
+  if (/^right/i.test(hand)) return 'RHB';
+  if (/^left/i.test(hand)) return 'LHB';
+  return hand;
 }
 
 function RoleChip({
@@ -97,12 +94,12 @@ function RoleChip({
       aria-pressed={active}
       aria-label={`${label}, ${roleDescription}, ${name}`}
       className={cn(
-        'font-mono focus-visible:outline-brand rounded-chip px-1.5 py-0.5 text-4xs font-extrabold focus-visible:outline-2',
+        "font-mono focus-visible:outline-brand relative inline-flex h-6 min-w-7 shrink-0 items-center justify-center rounded-chip px-1.5 text-3xs font-bold transition-colors focus-visible:outline-2 after:absolute after:-inset-x-1 after:-inset-y-2.5 after:content-['']",
         active
           ? tone === 'positive'
             ? 'bg-positive text-white'
             : 'bg-brand text-white'
-          : 'border-border-subtle text-dim border'
+          : 'border-border text-dim hover:text-ink border border-dashed'
       )}
     >
       {label}

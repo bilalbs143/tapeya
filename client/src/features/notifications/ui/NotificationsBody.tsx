@@ -20,7 +20,7 @@ function NotificationAvatar({ n }: { n: AppNotification }) {
   if (isOrderNotification(n)) {
     return (
       <span className="border-border-subtle bg-surface-raised text-brand-text grid h-9 w-9 shrink-0 place-items-center rounded-full border">
-        <CartIcon size="sm" className="h-4 w-4" strokeWidth={1.9} />
+        <CartIcon size="xs" />
       </span>
     );
   }
@@ -35,14 +35,12 @@ function NotificationRow({ notification: n, onOpen }: { notification: AppNotific
     <>
       <NotificationAvatar n={n} />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {n.kind ? (
-          <span className="text-dim font-mono text-4xs font-bold tracking-wide uppercase">{n.kind}</span>
-        ) : null}
-        <p className="text-xs leading-normal text-ink">
+        {n.kind ? <span className="type-overline text-dim">{n.kind}</span> : null}
+        <p className="text-2xs leading-normal text-ink">
           {n.actorName ? <b className="font-bold">{n.actorName} </b> : null}
           {n.message}
         </p>
-        <span className="font-mono text-dim text-4xs font-medium">{n.age}</span>
+        <span className="type-meta text-dim">{n.age}</span>
       </span>
     </>
   );
@@ -113,9 +111,7 @@ export function NotificationsBody({ flow }: NotificationsBodyProps) {
         <>
           {groups.map((group) => (
             <section key={group.label}>
-              <h2 className="font-mono text-muted px-4 pt-3.5 pb-1.5 text-4xs font-bold tracking-eyebrow uppercase">
-                {group.label}
-              </h2>
+              <h2 className="type-overline text-muted px-4 pt-3.5 pb-1.5">{group.label}</h2>
               <ul className="border-border-subtle divide-border-subtle divide-y border-y">
                 {group.items.map((n) => (
                   <li key={n.id}>
@@ -128,12 +124,7 @@ export function NotificationsBody({ flow }: NotificationsBodyProps) {
 
           {hasOlder ? (
             <div className="px-4 pt-4">
-              <Button
-                variant="secondary"
-                className="h-11 w-full font-bold"
-                disabled={olderState.isFetching}
-                onClick={() => void loadOlder()}
-              >
+              <Button variant="secondary" block disabled={olderState.isFetching} onClick={() => void loadOlder()}>
                 {olderState.isFetching ? 'Loading…' : 'View Older'}
               </Button>
             </div>

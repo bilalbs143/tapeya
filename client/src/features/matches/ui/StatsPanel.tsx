@@ -3,6 +3,8 @@ import { type ReactNode, useMemo, useState } from 'react';
 import { useGetEnumsQuery } from '@/shared/api/enumsApi';
 import { cn } from '@/shared/lib/cn';
 import { enumOptions } from '@/shared/model/enums';
+import { Chip } from '@/shared/ui/Chip';
+import { ChevronDownIcon } from '@/shared/ui/icons';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import type { StatsInnings, WagonBatter } from '../lib/statsFromScorecard';
@@ -36,8 +38,8 @@ function CardShell({ title, meta, children }: { title: string; meta?: string | u
       className="border-border-subtle bg-surface rounded-card border px-3.5 py-3.5"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <p className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">{title}</p>
-        {meta ? <p className="font-mono text-dim text-4xs font-semibold tracking-eyebrow uppercase">{meta}</p> : null}
+        <p className="type-overline text-dim">{title}</p>
+        {meta ? <p className="type-overline text-dim">{meta}</p> : null}
       </div>
       {children}
     </section>
@@ -51,7 +53,7 @@ function Legend({ innings, match }: { innings: StatsInnings[]; match?: MatchSide
       {ordered.map((inn, i) => (
         <span key={inn.face.id} className="flex items-center gap-1.5">
           <span className={cn('h-1.5 w-1.5 rounded-full', i === 0 ? 'bg-brand' : 'bg-brand-cyan')} />
-          <span className="text-dim text-4xs font-semibold">
+          <span className="text-dim text-3xs font-semibold">
             {inn.face.sideShort ||
               (inn.face.battingSide === 'home'
                 ? match?.homeShort
@@ -168,7 +170,7 @@ function WagonWheelCard({ batter, zoneOrder }: { batter: WagonBatter; zoneOrder:
                   <span className="w-1.5" />
                 )}
                 <span className="text-muted flex-1 text-2xs font-semibold">{label}</span>
-                <span className="font-mono text-xs font-extrabold text-ink tabular-nums">{value}</span>
+                <span className="font-mono text-2xs font-bold text-ink tabular-nums">{value}</span>
               </div>
             </div>
           ))}
@@ -184,30 +186,26 @@ function OffLegCard({ batter }: { batter: WagonBatter }) {
     <CardShell title="Off Side vs Leg Side">
       <div className="mt-3 flex flex-col gap-2.5">
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-dim w-16 shrink-0 text-4xs font-bold tracking-eyebrow uppercase">
-            Off side
-          </span>
+          <span className="type-overline text-dim w-16 shrink-0">Off side</span>
           <div className="bg-page-deep h-2 flex-1 overflow-hidden rounded-full">
             <div
               className="bg-brand h-full rounded-full"
               style={{ width: `${Math.max(4, (batter.offRuns / total) * 100)}%` }}
             />
           </div>
-          <span className="font-mono w-6 shrink-0 text-right text-2xs font-extrabold text-ink tabular-nums">
+          <span className="font-mono w-6 shrink-0 text-right text-2xs font-bold text-ink tabular-nums">
             {batter.offRuns}
           </span>
         </div>
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-dim w-16 shrink-0 text-4xs font-bold tracking-eyebrow uppercase">
-            Leg side
-          </span>
+          <span className="type-overline text-dim w-16 shrink-0">Leg side</span>
           <div className="bg-page-deep h-2 flex-1 overflow-hidden rounded-full">
             <div
               className="bg-brand-cyan h-full rounded-full"
               style={{ width: `${Math.max(4, (batter.legRuns / total) * 100)}%` }}
             />
           </div>
-          <span className="font-mono w-6 shrink-0 text-right text-2xs font-extrabold text-ink tabular-nums">
+          <span className="font-mono w-6 shrink-0 text-right text-2xs font-bold text-ink tabular-nums">
             {batter.legRuns}
           </span>
         </div>
@@ -219,10 +217,8 @@ function OffLegCard({ batter }: { batter: WagonBatter }) {
 function NoShotDataCard({ sideName }: { sideName: string | null }) {
   return (
     <div className="border-border-subtle bg-surface flex flex-col items-center rounded-card border px-4 py-7 text-center">
-      <p className="font-mono text-dim mb-2 text-4xs font-bold tracking-eyebrow uppercase">
-        Empty — wagon wheel was off
-      </p>
-      <p className="text-sm font-bold text-ink">No Shot Data for This Innings</p>
+      <p className="type-overline text-dim mb-2">Empty — wagon wheel was off</p>
+      <p className="text-body-sm font-bold text-ink">No Shot Data for This Innings</p>
       <p className="text-muted mt-1.5 max-w-70 text-2xs leading-relaxed">
         Wagon Wheel was off{sideName ? ` while ${sideName} batted` : ''}, so shot direction was never recorded. Turning
         it on now only affects balls from here.
@@ -282,19 +278,17 @@ function PhaseComparisonCard({
         <div className="mt-3 grid grid-cols-4 gap-2">
           {PHASES.map(([key, label]) => (
             <div key={key} className="bg-page-deep flex flex-col items-center rounded-icon px-1 py-2.5">
-              <span className="font-mono text-body-sm font-extrabold text-ink tabular-nums">
-                {home.phases[key] ?? 0}
-              </span>
+              <span className="font-mono text-body-sm font-bold text-ink tabular-nums">{home.phases[key] ?? 0}</span>
               {away ? (
                 <span className="font-mono text-brand-cyan text-2xs font-bold tabular-nums">
                   {away.phases[key] ?? 0}
                 </span>
               ) : null}
-              <span className="font-mono text-dim mt-1 text-4xs font-bold tracking-eyebrow">{label}</span>
+              <span className="font-mono text-dim mt-1 text-3xs font-bold tracking-eyebrow">{label}</span>
             </div>
           ))}
         </div>
-        <p className="text-muted mt-2.5 text-3xs leading-relaxed">
+        <p className="text-muted mt-2.5 text-2xs leading-relaxed">
           Runs by phase comes from the ball log, so it works whether or not shot direction was captured.
         </p>
       </CardShell>
@@ -309,7 +303,7 @@ function PhaseComparisonCard({
       <div className="mt-3 flex flex-col gap-2.5">
         {PHASES.map(([key, label]) => (
           <div key={key}>
-            <p className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">{label}</p>
+            <p className="type-overline text-dim">{label}</p>
             <div className="mt-1 flex flex-col gap-1">
               <HBar value={home.phases[key]} max={max} tone="brand" />
               {away ? <HBar value={away.phases[key]} max={max} tone="cyan" /> : null}
@@ -375,22 +369,18 @@ export function StatsPanel({ innings, match, loading, error, onRetry }: StatsPan
         {sides.map((s) => {
           const on = s.key === (activeSide?.key ?? sideKey);
           return (
-            <button
+            <Chip
               key={s.key}
-              type="button"
-              aria-pressed={on}
+              size="sm"
+              selected={on}
               onClick={() => {
                 setSideKey(s.key);
                 setBatterId(null);
                 setPickerOpen(false);
               }}
-              className={cn(
-                'focus-visible:outline-brand flex min-h-8 shrink-0 items-center rounded-icon px-3 text-3xs font-bold focus-visible:outline-2 focus-visible:outline-offset-2',
-                on ? 'bg-brand text-white' : 'border-border-subtle bg-surface text-muted hover:text-ink border'
-              )}
             >
               {s.short}
-            </button>
+            </Chip>
           );
         })}
 
@@ -407,11 +397,7 @@ export function StatsPanel({ innings, match, loading, error, onRetry }: StatsPan
             )}
           >
             <span className="truncate">{active?.name ?? 'No batter'}</span>
-            {withShot.length ? (
-              <span className="text-dim" aria-hidden>
-                ›
-              </span>
-            ) : null}
+            {withShot.length ? <ChevronDownIcon size="xs" className="text-dim shrink-0" aria-hidden /> : null}
           </button>
           {pickerOpen && withShot.length > 1 ? (
             <ul

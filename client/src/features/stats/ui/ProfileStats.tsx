@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 
@@ -7,7 +6,6 @@ import { useGetEnumsQuery } from '@/shared/api/enumsApi';
 import { APP_PATHS } from '@/shared/config/paths';
 import { cn } from '@/shared/lib/cn';
 import { statsBucketOptions } from '@/shared/model/enums';
-import { Button } from '@/shared/ui/Button';
 import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
@@ -33,12 +31,12 @@ type ProfileStatsProps = {
 function CareerStatSection({ title, items, emptyMessage }: { title: string; items: StatCell[]; emptyMessage: string }) {
   return (
     <section className="bg-page rounded-panel px-4 py-5">
-      <h2 className="text-muted text-3xs font-bold tracking-eyebrow uppercase">{title}</h2>
+      <h2 className="type-overline text-muted">{title}</h2>
       {items.length > 0 ? (
         <div className="mt-4 grid grid-cols-3 gap-x-6 gap-y-5">
           {items.map(({ label, value }) => (
             <div key={label} className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-muted text-2xs font-bold tracking-eyebrow uppercase">{label}:</span>
+              <span className="type-overline text-muted">{label}:</span>
               <span className="font-mono text-body-sm text-ink tabular-nums">{formatNum(value)}</span>
             </div>
           ))}
@@ -56,7 +54,7 @@ function SummaryHighlight({ label, value }: StatCell) {
       <p className="text-brand-text font-mono text-display-sm leading-none font-bold tabular-nums">
         {formatNum(value)}
       </p>
-      <p className="text-muted mt-2 text-3xs font-bold tracking-eyebrow uppercase">{label}</p>
+      <p className="type-overline text-muted mt-2">{label}</p>
     </div>
   );
 }
@@ -102,11 +100,7 @@ export function ProfileStats({ userId: userIdProp, className }: ProfileStatsProp
         className={className}
         title="Sign In to See Stats"
         description="Your career batting, bowling, and fielding stats live here."
-        action={
-          <Button asChild variant="primary">
-            <Link to={APP_PATHS.login}>Log In</Link>
-          </Button>
-        }
+        primaryAction={{ label: 'Log In', to: APP_PATHS.login }}
       />
     );
   }
@@ -170,7 +164,7 @@ export function ProfileStats({ userId: userIdProp, className }: ProfileStatsProp
           )}
 
           <section className="bg-page rounded-panel px-4 py-4">
-            <h2 className="text-muted text-3xs font-bold tracking-eyebrow uppercase">Teams</h2>
+            <h2 className="type-overline text-muted">Teams</h2>
             <div className="mt-3 flex flex-wrap items-baseline gap-x-1 gap-y-1">
               {teamsLoading ? (
                 <Skeleton className="h-4 w-40" />

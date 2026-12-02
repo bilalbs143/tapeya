@@ -25,27 +25,20 @@ export function HomeRail({ nextMatch, products = [], compact = false }: HomeRail
     <>
       {nextMatch ? (
         <Card className="rounded-card p-3.5">
-          <p className="font-mono text-dim text-4xs leading-normal font-bold tracking-eyebrow uppercase">
-            Your next match
-          </p>
-          <p className="mt-2.5 text-body-sm font-extrabold text-ink">vs {nextMatch.opponent.name}</p>
-          <p className="text-dim font-mono mt-1 text-4xs font-medium tracking-[.04em] uppercase">
+          <p className="type-overline text-dim">Your next match</p>
+          <p className="mt-2.5 text-body-sm font-bold text-ink">vs {nextMatch.opponent.name}</p>
+          <p className="type-overline text-dim mt-1">
             {nextMatch.date} · {nextMatch.time} · {nextMatch.venue}
           </p>
           <div className="mt-3 flex gap-2">
             <Button
               size="sm"
-              className="h-9 flex-1 rounded-field text-xs leading-normal font-bold"
+              className="flex-1 leading-normal"
               onClick={() => toast({ title: 'Squad Confirmation Is Coming Soon', tone: 'info' })}
             >
               Confirm XI
             </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              className="h-9 rounded-field px-3.5 text-xs leading-normal font-semibold"
-              asChild
-            >
+            <Button size="sm" variant="secondary" className="px-3.5 leading-normal" asChild>
               <Link to={APP_PATHS.matches}>Details</Link>
             </Button>
           </div>
@@ -74,9 +67,9 @@ export function HomeRail({ nextMatch, products = [], compact = false }: HomeRail
                   {p.image ? <img src={p.image} alt="" className="h-full w-full object-cover" /> : null}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="line-clamp-2 text-xs leading-normal font-bold text-ink">{p.name}</span>
-                  <span className="text-dim mt-0.5 block text-4xs">{p.vendor || p.brand || 'Nearby'}</span>
-                  <span className="font-mono text-body mt-1 block text-xs leading-normal font-bold">{p.price}</span>
+                  <span className="line-clamp-2 text-2xs leading-normal font-bold text-ink">{p.name}</span>
+                  <span className="type-meta text-dim mt-0.5 block">{p.vendor || p.brand || 'Nearby'}</span>
+                  <span className="font-mono text-body mt-1 block text-2xs leading-normal font-bold">{p.price}</span>
                 </span>
               </Link>
             ))}

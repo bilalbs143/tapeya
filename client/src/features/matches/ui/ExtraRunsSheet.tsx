@@ -8,8 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
 
 import { EXTRA_RUN_OPTIONS } from '../lib/extraRunOptions';
 import type { ExtraCode } from './ScoringPad';
@@ -51,18 +51,9 @@ export function ExtraRunsSheet({ open, kind, onOpenChange, onConfirm }: ExtraRun
           {EXTRA_RUN_OPTIONS.map((value) => {
             const selected = runs === value;
             return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => setRuns(value)}
-                className={cn(
-                  'font-mono min-h-12 rounded-panel border text-lg font-extrabold',
-                  selected ? 'border-brand bg-brand text-white' : 'border-border-subtle bg-surface text-ink'
-                )}
-              >
+              <Chip size="lg" selected={selected} className="font-mono" key={value} onClick={() => setRuns(value)}>
                 {value}
-              </button>
+              </Chip>
             );
           })}
         </div>

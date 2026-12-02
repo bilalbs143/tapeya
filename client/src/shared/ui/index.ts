@@ -1,4 +1,5 @@
 /** Public primitives barrel — icons and toast stay on subpaths. */
+export { addTileClass } from './addTile';
 export { Alert, type AlertProps, type AlertTone, OfflineBanner } from './Alert';
 export { Avatar, type AvatarProps, type AvatarSize } from './Avatar';
 export { Badge, type BadgeProps, type BadgeVariant, VerifiedBadge } from './Badge';
@@ -7,6 +8,7 @@ export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from '.
 export { Card, CardContent, CardDescription, CardFooter, CardHeader, type CardProps, CardTitle } from './Card';
 export { Checkbox, type CheckboxProps, CheckboxRow, type CheckboxRowProps } from './Checkbox';
 export { Chip, type ChipProps, ChipRow, type ChipSize } from './Chip';
+export { ChoiceCard, ChoiceCardGroup, type ChoiceCardGroupProps, type ChoiceCardProps } from './ChoiceCard';
 export { CountryCityFields, type CountryCityFieldsProps } from './CountryCityFields';
 export { DatePicker, type DatePickerDays, type DatePickerProps } from './DatePicker';
 export {

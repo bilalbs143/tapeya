@@ -43,8 +43,8 @@ function SearchRow({ serial }: { serial: DramaSerial }) {
         {serial.poster ? <img src={serial.poster} alt="" className="h-full w-full object-cover" /> : null}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-1 text-xs font-bold text-ink">{serial.title}</span>
-        <span className="text-dim mt-0.5 block text-3xs leading-normal">
+        <span className="line-clamp-1 text-2xs font-bold text-ink">{serial.title}</span>
+        <span className="text-dim mt-0.5 block text-2xs leading-normal">
           {entertainmentEpisodesLabel(serial.episodesCount)}
         </span>
       </span>
@@ -68,7 +68,6 @@ export function EntertainmentPageBody({ flow }: EntertainmentPageBodyProps) {
               onValueChange={setQ}
               placeholder="Search Entertainment…"
               label="Search Entertainment"
-              size="md"
               className="w-full"
               inputClassName="h-11 rounded-panel"
             />

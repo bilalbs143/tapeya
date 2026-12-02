@@ -20,7 +20,7 @@ export function EntertainmentDetailBody({ serial, onBack }: EntertainmentDetailB
         {serial.description ? <p className="text-muted text-2xs leading-relaxed">{serial.description}</p> : null}
 
         <section className="flex flex-col gap-2.5">
-          <h2 className="font-mono text-muted text-3xs font-bold tracking-eyebrow uppercase">Episodes</h2>
+          <h2 className="type-overline text-muted">Episodes</h2>
           {serial.episodes.length === 0 ? (
             <EmptyState title="No Episodes Yet" description="Episodes will appear here when published." />
           ) : (
@@ -38,8 +38,8 @@ export function EntertainmentDetailBody({ serial, onBack }: EntertainmentDetailB
                       </span>
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 block text-xs font-bold text-ink">{ep.title}</span>
-                      <span className="text-dim mt-0.5 block text-3xs">
+                      <span className="line-clamp-2 block text-2xs font-bold text-ink">{ep.title}</span>
+                      <span className="text-dim mt-0.5 block text-2xs">
                         {entertainmentEpisodeViewsLabel(ep.viewsCount)}
                       </span>
                     </span>

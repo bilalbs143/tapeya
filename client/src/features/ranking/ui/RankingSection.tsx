@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 
 import { profileRoutes } from '@/features/profile';
 
+import { SectionHeading, SectionMore } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { Avatar } from '@/shared/ui/Avatar';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
@@ -26,12 +27,12 @@ export function RankingPlayerCard({ player, rank, className }: RankingPlayerCard
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2">
           <span className="truncate text-body-lg font-bold text-ink">{player.name}</span>
-          <span className="text-muted shrink-0 text-3xs font-medium">{player.role}</span>
+          <span className="type-meta text-muted shrink-0">{player.role}</span>
         </div>
-        <p className="text-brand-text mt-0.5 font-mono text-title-sm font-bold tabular-nums">{player.primary}</p>
-        <p className="text-muted text-3xs font-medium">{player.detail}</p>
+        <p className="type-stat text-brand-text mt-0.5 text-title-sm">{player.primary}</p>
+        <p className="type-meta text-muted">{player.detail}</p>
       </div>
-      <span className="text-brand/40 font-mono text-display font-bold leading-none" aria-hidden>
+      <span className="type-stat text-brand/40 text-display leading-none" aria-hidden>
         {rank}
       </span>
     </Link>
@@ -59,15 +60,7 @@ export function RankingSection({
 }: RankingSectionProps) {
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-muted text-3xs font-bold tracking-eyebrow uppercase">{title}</h2>
-        <Link
-          to={viewMoreTo}
-          className="text-brand-text text-3xs font-bold tracking-eyebrow uppercase transition-opacity active:opacity-80"
-        >
-          View More
-        </Link>
-      </div>
+      <SectionHeading action={<SectionMore to={viewMoreTo} />}>{title}</SectionHeading>
 
       {loading ? (
         <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading Rankings">

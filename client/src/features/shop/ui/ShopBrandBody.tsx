@@ -21,7 +21,6 @@ export function ShopBrandHeaderBelow({ flow }: ShopBrandBodyProps) {
         onValueChange={setQuery}
         placeholder="Search products, brands, stores"
         label="Search This Brand"
-        size="md"
         className="w-full"
         inputClassName="h-11 rounded-panel"
       />

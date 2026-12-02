@@ -1,7 +1,12 @@
-import { ICON_SIZE_PX, iconA11yProps, type StrokeIconProps } from './Icon.types';
+import { ICON_SIZE_PX, iconA11yProps, iconStroke, type StrokeIconProps } from './Icon.types';
 
 /** Portrait frame — reel aspect tip. */
-export function AspectPortraitIcon({ size = 'md', className, strokeWidth = 1.8, ...props }: StrokeIconProps) {
+export function AspectPortraitIcon({
+  size = 'md',
+  className,
+  strokeWidth: strokeWidthProp,
+  ...props
+}: StrokeIconProps) {
   const px = ICON_SIZE_PX[size];
   return (
     <svg
@@ -10,7 +15,7 @@ export function AspectPortraitIcon({ size = 'md', className, strokeWidth = 1.8, 
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth={strokeWidthProp ?? iconStroke(size, 1.8)}
       strokeLinecap="round"
       strokeLinejoin="round"
       className={className}

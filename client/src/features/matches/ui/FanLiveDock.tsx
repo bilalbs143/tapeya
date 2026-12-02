@@ -20,23 +20,20 @@ export function FanLiveDock({ streamId, homeShort, awayShort, onOpenScorecard }:
 
   return (
     <div className="border-border-subtle bg-veil/95 flex shrink-0 items-center gap-2 border-t px-4 pt-3 pb-3 backdrop-blur-lg tab:hidden">
-      <Button className="min-h-12 flex-1 rounded-field text-body-sm font-bold" onClick={() => navigate(streamTo)}>
+      <Button className="flex-1" size="lg" onClick={() => navigate(streamTo)}>
         <span className="inline-flex items-center gap-2">
-          <PlayIcon size="xs" strokeWidth={2} className="h-[15px] w-[15px]" />
+          <PlayIcon size="xs" />
           Watch Stream
         </span>
       </Button>
-      <Button
-        variant="secondary"
-        className="min-h-12 rounded-field px-4 text-body-sm leading-normal font-semibold"
-        onClick={onOpenScorecard}
-      >
+      <Button variant="secondary" className="px-4 leading-normal" size="lg" onClick={onOpenScorecard}>
         Scorecard
       </Button>
       <Button
         variant="secondary"
         aria-label="Share"
-        className="min-h-12 w-12 shrink-0 rounded-field px-0"
+        className="w-12 shrink-0 px-0"
+        size="lg"
         onClick={() => {
           void (async () => {
             if (typeof window === 'undefined') return;
@@ -48,7 +45,7 @@ export function FanLiveDock({ streamId, homeShort, awayShort, onOpenScorecard }:
           })();
         }}
       >
-        <ShareIcon size="sm" strokeWidth={2} className="h-4 w-4" />
+        <ShareIcon size="xs" />
       </Button>
     </div>
   );

@@ -64,10 +64,7 @@ export function SavedProfileList({
                   aria-label="Signing In"
                 />
               ) : (
-                <ChevronRightIcon
-                  className={cn('size-3.5 shrink-0', stale ? 'text-dim' : 'text-brand-text')}
-                  strokeWidth={2.4}
-                />
+                <ChevronRightIcon className={cn('size-3.5 shrink-0', stale ? 'text-dim' : 'text-brand-text')} />
               )}
             </button>
 
@@ -81,7 +78,7 @@ export function SavedProfileList({
                   aria-label={`Remove ${p.name} from this device`}
                   className="border-border text-muted hover:text-ink hover:border-danger/60 focus-visible:outline-brand grid size-7 shrink-0 place-items-center rounded-icon border transition-colors focus-visible:outline-2"
                 >
-                  <CloseIcon className="size-2.5" strokeWidth={2.4} />
+                  <CloseIcon className="size-2.5" />
                 </button>
               </>
             )}

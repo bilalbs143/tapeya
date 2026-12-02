@@ -17,9 +17,9 @@ import {
 } from '../lib/createReelFlow';
 
 function ReelTipIcon({ kind }: { kind: CreateReelTipIcon }) {
-  if (kind === 'aspect') return <AspectPortraitIcon size="sm" className="text-brand-text h-4 w-4" strokeWidth={2} />;
-  if (kind === 'quality') return <EyeIcon size="sm" className="text-brand-text h-4 w-4" strokeWidth={2} />;
-  return <TrimIcon size="sm" className="text-brand-text h-4 w-4" strokeWidth={2} />;
+  if (kind === 'aspect') return <AspectPortraitIcon size="xs" className="text-brand-text" />;
+  if (kind === 'quality') return <EyeIcon size="xs" className="text-brand-text" />;
+  return <TrimIcon size="xs" className="text-brand-text" />;
 }
 
 type CreateReelStepsProps = {
@@ -87,7 +87,7 @@ export function CreateReelSteps({
   const footer =
     step === CREATE_REEL_STEPS.EMPTY ? (
       <StickyActionBar edge>
-        <Button className="w-full" loading={isValidatingFile} disabled={uploadUploading} onClick={openPicker}>
+        <Button block loading={isValidatingFile} disabled={uploadUploading} onClick={openPicker}>
           Browse Files
         </Button>
       </StickyActionBar>
@@ -117,7 +117,7 @@ export function CreateReelSteps({
         <Button
           type="submit"
           form="create-reel-form"
-          className="w-full"
+          block
           disabled={!selectedFile || isBusyPublishing || caption.length > captionMax}
           loading={isBusyPublishing}
         >
@@ -144,12 +144,12 @@ export function CreateReelSteps({
           className="border-border-subtle bg-surface mb-3 flex min-h-[200px] w-full flex-1 flex-col items-center justify-center rounded-sheet border p-5 text-center disabled:opacity-60"
         >
           <span className="border-brand/35 bg-brand/10 mb-3 grid h-[56px] w-[56px] place-items-center rounded-full border-2">
-            <VideoIcon size="lg" className="text-brand-text h-6 w-6" strokeWidth={1.8} />
+            <VideoIcon size="lg" className="text-brand-text" />
           </span>
-          <p className="text-ink mb-1 text-sm font-extrabold">
+          <p className="text-ink mb-1 text-body-sm font-bold">
             {isValidatingFile ? 'Checking Video…' : 'Share Your Best Moments'}
           </p>
-          <p className="text-muted max-w-[260px] text-3xs leading-snug">
+          <p className="text-muted max-w-[260px] text-2xs leading-snug">
             Phone videos from Android or iPhone — MP4, MOV, and more
             {limitsHint ? (
               <>
@@ -171,10 +171,7 @@ export function CreateReelSteps({
         ) : null}
 
         <section className="shrink-0" aria-labelledby="create-reel-tips-heading">
-          <p
-            id="create-reel-tips-heading"
-            className="text-muted font-mono mb-2.5 flex items-center gap-2 text-4xs font-bold tracking-eyebrow uppercase"
-          >
+          <p id="create-reel-tips-heading" className="type-overline text-muted mb-2.5 flex items-center gap-2">
             <span className="bg-brand size-1.5 shrink-0 rounded-full" aria-hidden />
             Tips for Great Reels
           </p>
@@ -187,20 +184,20 @@ export function CreateReelSteps({
                 <span className="bg-brand/15 grid h-9 w-9 place-items-center rounded-full">
                   <ReelTipIcon kind={tip.icon} />
                 </span>
-                <span className="text-body text-3xs leading-snug font-semibold">{tip.label}</span>
+                <span className="text-body text-2xs leading-snug font-semibold">{tip.label}</span>
               </li>
             ))}
           </ul>
         </section>
 
         {error ? (
-          <p className="text-danger-soft mt-3 shrink-0 text-xs font-semibold" role="alert">
+          <p className="text-danger-soft mt-3 shrink-0 text-2xs font-semibold" role="alert">
             {error}
           </p>
         ) : null}
 
         {uploadUploading ? (
-          <p className="text-muted mt-3 shrink-0 text-3xs" role="status">
+          <p className="text-muted mt-3 shrink-0 text-2xs" role="status">
             Your reel is still uploading. Please wait until it finishes.
           </p>
         ) : null}
@@ -227,7 +224,7 @@ export function CreateReelSteps({
         </div>
 
         {error ? (
-          <p className="text-danger-soft shrink-0 px-4 pt-2 text-center text-sm font-semibold" role="alert">
+          <p className="text-danger-soft shrink-0 px-4 pt-2 text-center text-body-sm font-semibold" role="alert">
             {error}
           </p>
         ) : null}
@@ -285,7 +282,7 @@ export function CreateReelSteps({
         </div>
 
         {fromPost ? (
-          <div className="border-border-subtle bg-page-deep text-muted rounded-icon border px-2.5 py-2 text-3xs leading-snug">
+          <div className="border-border-subtle bg-page-deep text-muted rounded-icon border px-2.5 py-2 text-2xs leading-snug">
             Caption carried over from Create post.
           </div>
         ) : null}

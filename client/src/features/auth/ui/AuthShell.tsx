@@ -36,7 +36,7 @@ function AuthBackButton({ back, tone }: { back: AuthBack; tone: ChromeTone }) {
     'focus-visible:outline-brand grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2',
     CHROME_BUTTON[tone]
   );
-  const icon = <ChevronLeftIcon className="h-4 w-4" strokeWidth={2.2} />;
+  const icon = <ChevronLeftIcon size="xs" />;
   const label = back.label ?? 'Back';
 
   if (back.to) {

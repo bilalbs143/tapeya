@@ -26,7 +26,7 @@ function OrderCard({ order }: { order: ShopOrder }) {
       className="border-border-subtle bg-surface hover:border-border focus-visible:outline-brand flex flex-col rounded-card border p-3.5 focus-visible:outline-2"
     >
       <div className="mb-2.5 flex items-center gap-2.5">
-        <span className="font-mono min-w-0 flex-1 truncate text-xs font-bold tracking-[.06em] text-ink">
+        <span className="font-mono min-w-0 flex-1 truncate text-2xs font-bold tracking-wider text-ink">
           {order.orderNumber}
         </span>
         <StatusBadge kind="order" status={order.status} />
@@ -38,15 +38,11 @@ function OrderCard({ order }: { order: ShopOrder }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-2xs leading-normal font-semibold text-body">{title}</span>
-          {extraLabel ? <span className="text-dim mt-0.5 block text-3xs">{extraLabel}</span> : null}
+          {extraLabel ? <span className="text-dim mt-0.5 block text-2xs">{extraLabel}</span> : null}
         </span>
         <span className="shrink-0 text-right">
-          <span className="font-mono block text-body-sm font-extrabold text-ink tabular-nums">
-            {formatPkr(order.total)}
-          </span>
-          <span className="text-dim font-mono mt-0.5 block text-4xs leading-normal tracking-[.06em] uppercase">
-            {order.placedLabel}
-          </span>
+          <span className="font-mono block text-body-sm font-bold text-ink tabular-nums">{formatPkr(order.total)}</span>
+          <span className="type-overline text-dim mt-0.5 block">{order.placedLabel}</span>
         </span>
       </div>
     </Link>
@@ -56,7 +52,7 @@ function OrderCard({ order }: { order: ShopOrder }) {
 function OrderSection({ label, orders }: { label: string; orders: ShopOrder[] }) {
   return (
     <section>
-      <h2 className="font-mono mb-2.5 text-2xs font-bold tracking-eyebrow text-muted uppercase">{label}</h2>
+      <h2 className="type-overline mb-2.5 text-muted">{label}</h2>
       <ul className="flex flex-col gap-2.5">
         {orders.map((o) => (
           <li key={o.id}>

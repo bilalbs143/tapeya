@@ -1,6 +1,4 @@
-import { Link } from 'react-router-dom';
-
-import { SectionLabel } from '@/shared/layout';
+import { SectionHeading, SectionMore } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { Card } from '@/shared/ui/Card';
 
@@ -26,18 +24,9 @@ export function SuggestedForYouCard({
 
   return (
     <Card className={cn('p-3.5', className)}>
-      <SectionLabel
-        as="h2"
-        action={
-          showViewMore ? (
-            <Link to={exploreRoutes.discover()} className="text-brand-text text-3xs font-bold">
-              View More
-            </Link>
-          ) : null
-        }
-      >
+      <SectionHeading action={showViewMore ? <SectionMore to={exploreRoutes.discover()} /> : null}>
         {title}
-      </SectionLabel>
+      </SectionHeading>
       <ul className="flex flex-col gap-2.5">
         {users.map((user) => (
           <SuggestedUserRow key={user.id} user={user} />

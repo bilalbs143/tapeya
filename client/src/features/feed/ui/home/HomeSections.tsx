@@ -5,7 +5,7 @@ import type { HomeHighlight, HomeProduct } from '@/features/feed/model/homeSchem
 import { shopPaths } from '@/features/shop';
 
 import { APP_PATHS } from '@/shared/config/paths';
-import { SectionLabel } from '@/shared/layout';
+import { SectionHeading, SectionMore } from '@/shared/layout';
 import { HScroll } from '@/shared/ui/HScroll';
 import { MediaFrame } from '@/shared/ui/media';
 
@@ -20,17 +20,10 @@ export function ProductsRail({
 }) {
   if (!products.length) return null;
   return (
-    <div className="flex flex-col gap-2.5">
-      <SectionLabel
-        className="px-4"
-        action={
-          <Link to={APP_PATHS.shop} className="text-brand-text text-3xs font-bold">
-            View More ›
-          </Link>
-        }
-      >
+    <div>
+      <SectionHeading className="px-4" action={<SectionMore to={APP_PATHS.shop} />}>
         {title}
-      </SectionLabel>
+      </SectionHeading>
       <HScroll bleed={false} className="gap-3">
         {products.map((p) => (
           <Link
@@ -45,8 +38,8 @@ export function ProductsRail({
                 </span>
               ) : null}
             </MediaFrame>
-            <p className="mt-1.5 truncate px-2 text-2xs font-bold text-ink">{p.name}</p>
-            <p className="text-dim font-mono px-2 pb-2 text-4xs">{p.price}</p>
+            <p className="mt-2 truncate px-2.5 text-body-sm font-semibold text-ink">{p.name}</p>
+            <p className="type-stat text-muted px-2.5 pb-2.5 text-2xs">{p.price}</p>
           </Link>
         ))}
       </HScroll>
@@ -57,17 +50,10 @@ export function ProductsRail({
 export function HighlightsRail({ highlights = [] }: { highlights?: HomeHighlight[] | undefined }) {
   if (!highlights.length) return null;
   return (
-    <div className="flex flex-col gap-2.5">
-      <SectionLabel
-        className="px-4"
-        action={
-          <Link to={APP_PATHS.highlights} className="text-brand-text text-3xs font-bold">
-            View More ›
-          </Link>
-        }
-      >
+    <div>
+      <SectionHeading className="px-4" action={<SectionMore to={APP_PATHS.highlights} />}>
         Match highlights
-      </SectionLabel>
+      </SectionHeading>
       <HScroll bleed={false} className="gap-3">
         {highlights.map((h) => {
           const inner = (
@@ -100,17 +86,10 @@ export function EntertainmentRail({
 }) {
   if (!serials.length) return null;
   return (
-    <div className="flex flex-col gap-2.5">
-      <SectionLabel
-        className="px-4"
-        action={
-          <Link to={entertainmentPaths.list()} className="text-brand-text text-3xs font-bold">
-            View More ›
-          </Link>
-        }
-      >
+    <div>
+      <SectionHeading className="px-4" action={<SectionMore to={entertainmentPaths.list()} />}>
         {title}
-      </SectionLabel>
+      </SectionHeading>
       <HScroll bleed={false} className="gap-3">
         {serials.slice(0, 6).map((serial) => (
           <Link

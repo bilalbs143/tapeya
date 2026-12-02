@@ -34,7 +34,7 @@ export function SuggestedUserRow({ user, className }: SuggestedUserRowProps) {
         user={{ name: user.name, avatarUrl: user.avatarUrl, isOfficial: user.isOfficial }}
         to={profileHref}
         avatarSize="sm"
-        meta={<p className="text-dim font-mono truncate text-4xs tracking-[.06em] uppercase">{user.subtitle}</p>}
+        meta={<p className="type-meta text-dim truncate">{user.subtitle}</p>}
       />
       {user.following ? (
         <Button size="sm" variant="secondary" loading={busy} aria-pressed onClick={() => void toggleFollow()}>

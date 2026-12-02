@@ -1,10 +1,13 @@
 import type { ComponentProps, ElementType, ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 
 import { cn } from '@/shared/lib/cn';
 import { ChevronRightIcon } from '@/shared/ui/icons';
 
 export function ListGroup({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('border-border bg-surface overflow-hidden rounded-card border', className)} {...props} />;
+  return (
+    <div className={cn('border-border-subtle bg-surface overflow-hidden rounded-card border', className)} {...props} />
+  );
 }
 
 export type ListRowProps = Omit<ComponentProps<'button'>, 'children' | 'title'> & {
@@ -13,9 +16,12 @@ export type ListRowProps = Omit<ComponentProps<'button'>, 'children' | 'title'> 
   subtitle?: ReactNode;
   meta?: ReactNode;
   trailing?: ReactNode;
+  /** Pass for pick lists — adds the brand wash + tick and announces as pressed (button rows). */
   selected?: boolean | undefined;
   chevron?: boolean | undefined;
   as?: ElementType | undefined;
+  /** Route to open — renders a router `Link` row (nav lists, settings menus). */
+  to?: string | undefined;
 };
 
 export function ListRow({
@@ -24,39 +30,40 @@ export function ListRow({
   subtitle,
   meta,
   trailing,
-  selected = false,
+  selected,
   chevron = false,
   onClick,
   className,
   as,
+  to,
   ...props
 }: ListRowProps) {
-  const element: ElementType = as ?? (onClick ? 'button' : 'div');
+  const element: ElementType = to ? Link : (as ?? (onClick ? 'button' : 'div'));
   const Comp = element as 'button';
   /* `as={Link}` rows need the same interactive styles as onClick rows. */
-  const interactive = Boolean(onClick) || Boolean(as);
+  const interactive = Boolean(onClick) || Boolean(as) || Boolean(to);
 
   return (
     <Comp
       type={element === 'button' ? 'button' : undefined}
+      {...(to ? { to } : {})}
       onClick={onClick}
       className={cn(
-        'border-border-subtle flex w-full items-center gap-3 border-t px-4 py-3 text-left first:border-t-0',
+        'border-border-subtle flex min-h-14 w-full items-center gap-3 border-t px-3.5 py-2 text-left first:border-t-0',
         selected && 'bg-brand/12',
         interactive &&
-          'hover:bg-surface-raised/80 focus-visible:outline-brand focus-visible:outline-2 focus-visible:-outline-offset-2',
+          'hover:bg-surface-raised/80 transition-colors focus-visible:outline-brand focus-visible:outline-2 focus-visible:-outline-offset-2',
         className
       )}
       {...props}
+      aria-pressed={element === 'button' && selected !== undefined && !props.role ? selected : props['aria-pressed']}
     >
       {leading ? <span className="shrink-0">{leading}</span> : null}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-body-sm font-semibold text-ink">{title}</span>
-        {subtitle ? <span className="text-muted mt-0.5 block truncate text-2xs">{subtitle}</span> : null}
+        <span className="block truncate text-body-sm font-bold text-ink">{title}</span>
+        {subtitle ? <span className="type-meta text-dim mt-0.5 block truncate">{subtitle}</span> : null}
       </span>
-      {meta ? (
-        <span className="font-mono text-dim shrink-0 text-3xs font-semibold tracking-eyebrow uppercase">{meta}</span>
-      ) : null}
+      {meta ? <span className="type-overline text-dim shrink-0">{meta}</span> : null}
       {trailing ? <span className="shrink-0">{trailing}</span> : null}
       {selected ? (
         <span
@@ -66,7 +73,7 @@ export function ListRow({
           ✓
         </span>
       ) : null}
-      {chevron && !selected ? <ChevronRightIcon size="xs" className="text-dim h-4 w-4 shrink-0" /> : null}
+      {chevron && !selected ? <ChevronRightIcon size="xs" className="text-dim shrink-0" /> : null}
     </Comp>
   );
 }

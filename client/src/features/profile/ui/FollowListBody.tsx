@@ -1,8 +1,5 @@
-import { Link } from 'react-router-dom';
-
 import { APP_PATHS } from '@/shared/config/paths';
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { Spinner } from '@/shared/ui/Spinner';
 import { EmptyState, ErrorState, SKELETON, UserRowSkeleton } from '@/shared/ui/states';
 
@@ -66,16 +63,10 @@ export function FollowListBody({ flow }: FollowListBodyProps) {
           size="lg"
           title={emptyTitle}
           description={emptyDescription}
-          action={
-            isOwn ? (
-              <Button size="sm" onClick={goDiscover}>
-                Find Players
-              </Button>
-            ) : (
-              <Button size="sm" variant="secondary" asChild>
-                <Link to={APP_PATHS.discover}>Discover Players</Link>
-              </Button>
-            )
+          primaryAction={
+            isOwn
+              ? { label: 'Find Players', onClick: goDiscover }
+              : { label: 'Discover Players', to: APP_PATHS.discover }
           }
         />
       ) : null}
@@ -86,8 +77,10 @@ export function FollowListBody({ flow }: FollowListBodyProps) {
             <FollowConnectionRow key={user.id} user={user} className="border-border-subtle border-b px-4 py-3.5" />
           ))}
           {canLoadMore ? (
-            <li ref={loadMoreRef} className="flex h-12 items-center justify-center" aria-hidden={!loadingMore}>
-              {loadingMore ? <Spinner size="sm" /> : null}
+            <li aria-hidden={!loadingMore}>
+              <div ref={loadMoreRef} className="flex h-12 items-center justify-center">
+                {loadingMore ? <Spinner size="sm" /> : null}
+              </div>
             </li>
           ) : null}
         </ul>

@@ -4,29 +4,47 @@ import { cva, type VariantProps } from 'class-variance-authority';
 
 import { cn } from '@/shared/lib/cn';
 
+/**
+ * Button — docs/APP_UI_KIT.md §4.
+ * Hierarchy: primary (one per view) · secondary · tertiary (text) · ghost · danger ·
+ * positive (go-live / scoring confirms only) · link. `outline` is deprecated → secondary.
+ * Sizes: sm 36 (in-row) · md 44 (default; empty/error state actions) · lg 48 (sticky footer, auth).
+ */
 const buttonVariants = cva(
   [
-    'inline-flex items-center justify-center gap-2 rounded-button font-semibold transition-transform active:scale-[.985]',
+    /* whitespace-nowrap: labels are one line — a wrapped label overflows the fixed button height. */
+    'inline-flex items-center justify-center gap-2 rounded-button font-bold whitespace-nowrap',
+    'transition-[transform,background-color,border-color,color] duration-120 ease-standard active:scale-[.98]',
     'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
-    'disabled:pointer-events-none disabled:opacity-40',
+    'disabled:pointer-events-none disabled:opacity-40 [&_svg]:shrink-0',
   ],
   {
     variants: {
       variant: {
         primary: 'bg-brand text-white hover:bg-brand-hover',
-        positive: 'bg-positive text-white hover:bg-positive-2',
-        outline: 'bg-transparent text-ink border border-brand/55 hover:border-brand hover:bg-brand/10',
-        secondary: 'bg-surface-raised text-ink border border-border hover:border-border hover:bg-surface',
+        secondary: 'bg-surface-raised text-ink border border-border-subtle hover:border-border',
+        tertiary: 'bg-transparent text-brand-text hover:bg-brand/10',
         ghost: 'bg-transparent text-muted hover:bg-surface-raised hover:text-ink',
         danger: 'bg-danger text-white hover:opacity-90',
-        link: 'bg-transparent text-brand-hover underline-offset-4 hover:underline px-0',
+        positive: 'bg-positive text-white hover:bg-positive-2',
+        /** @deprecated Use `secondary`. */
+        outline: 'bg-transparent text-ink border border-brand/55 hover:border-brand hover:bg-brand/10',
+        link: 'bg-transparent text-brand-text underline-offset-4 hover:underline',
       },
       size: {
-        sm: 'h-8 px-3 text-sm',
-        md: 'h-10 px-4 text-sm',
-        lg: 'h-12 px-6 text-base',
+        sm: 'h-9 px-3.5 text-body-sm',
+        md: 'h-11 px-4 text-body-sm',
+        lg: 'h-12 px-5 text-body-lg',
+      },
+      block: {
+        true: 'w-full',
       },
     },
+    compoundVariants: [
+      { variant: 'tertiary', size: 'sm', className: 'px-2' },
+      { variant: 'tertiary', size: 'md', className: 'px-3' },
+      { variant: 'link', className: 'h-auto px-0' },
+    ],
     defaultVariants: { variant: 'primary', size: 'md' },
   }
 );
@@ -45,6 +63,7 @@ export function Button({
   className,
   variant,
   size,
+  block,
   asChild = false,
   type = 'button',
   disabled,
@@ -60,7 +79,7 @@ export function Button({
       type={asChild ? undefined : type}
       disabled={disabled || spinner}
       aria-busy={spinner || undefined}
-      className={cn(buttonVariants({ variant, size }), className)}
+      className={cn(buttonVariants({ variant, size, block }), className)}
       {...props}
     >
       {asChild ? (

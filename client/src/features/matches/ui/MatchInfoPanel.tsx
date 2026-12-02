@@ -1,5 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 
+import { ChevronRightIcon } from '@/shared/ui/icons';
+
 import type { ScoringFixture } from '../model/scoringFixture';
 import { matchRoutes } from '../routes';
 
@@ -33,7 +35,7 @@ export function MatchInfoPanel({ matchId, fixture }: MatchInfoPanelProps) {
 
   return (
     <div className="flex flex-col gap-3 py-3">
-      <p className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">Match Info</p>
+      <p className="type-overline text-dim">Match Info</p>
       <ul className="border-border-subtle bg-surface overflow-hidden rounded-card border">
         {rows.map(([label, value], i) => (
           <li
@@ -42,8 +44,8 @@ export function MatchInfoPanel({ matchId, fixture }: MatchInfoPanelProps) {
               i < rows.length - 1 ? 'border-border-subtle border-b' : ''
             }`}
           >
-            <span className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">{label}</span>
-            <span className="truncate text-right text-xs font-bold text-ink">{value}</span>
+            <span className="type-overline text-dim">{label}</span>
+            <span className="truncate text-right text-2xs font-bold text-ink">{value}</span>
           </li>
         ))}
       </ul>
@@ -53,8 +55,10 @@ export function MatchInfoPanel({ matchId, fixture }: MatchInfoPanelProps) {
         onClick={() => navigate(matchRoutes.settings(matchId))}
         className="border-border-subtle bg-surface focus-visible:outline-brand flex min-h-11 items-center justify-between rounded-panel border px-3.5 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
-        <span className="text-xs font-bold text-ink">Match Settings</span>
-        <span className="text-dim font-mono text-3xs">Wagon Wheel · officials ›</span>
+        <span className="text-body-sm font-bold text-ink">Match Settings</span>
+        <span className="type-meta text-dim flex items-center gap-1">
+          Wagon wheel · officials <ChevronRightIcon size="xs" aria-hidden />
+        </span>
       </button>
     </div>
   );

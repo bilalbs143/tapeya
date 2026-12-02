@@ -39,7 +39,7 @@ export function FollowConnectionRow({ user, className }: FollowConnectionRowProp
         user={{ name: user.name, avatarUrl: user.avatarUrl, isOfficial: user.isOfficial }}
         to={profileHref}
         avatarSize="md"
-        meta={<p className="text-dim font-mono truncate text-4xs tracking-[.04em]">{handle}</p>}
+        meta={<p className="type-meta text-dim truncate">{handle}</p>}
       />
       {isSelf ? null : user.following ? (
         <Button size="sm" variant="secondary" loading={busy} aria-pressed onClick={() => void toggleFollow()}>

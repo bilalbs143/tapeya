@@ -4,7 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/shared/lib/cn';
 
 /** Status pills — always `rounded-full`, not filter-chip radius. */
-const badgeVariants = cva('inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-xs font-semibold', {
+const badgeVariants = cva('inline-flex h-5 items-center gap-1.5 rounded-full px-2 text-2xs font-semibold', {
   variants: {
     variant: {
       brand: 'bg-brand/18 text-brand-text',

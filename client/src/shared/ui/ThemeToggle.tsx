@@ -49,15 +49,11 @@ export function ThemeToggle({ variant = 'icon', className }: ThemeToggleProps) {
       aria-label={resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
       title={resolved === 'dark' ? 'Light Theme' : 'Dark Theme'}
       className={cn(
-        'text-muted hover:text-ink focus-visible:outline-brand grid h-8 w-8 shrink-0 place-items-center rounded-icon transition-colors focus-visible:outline-2',
+        'text-muted hover:text-ink focus-visible:outline-brand grid h-9 w-9 shrink-0 place-items-center rounded-icon transition-colors focus-visible:outline-2',
         className
       )}
     >
-      {resolved === 'dark' ? (
-        <SunIcon size="sm" strokeWidth={1.9} className="h-[18px] w-[18px]" />
-      ) : (
-        <MoonIcon size="sm" strokeWidth={1.9} className="h-[18px] w-[18px]" />
-      )}
+      {resolved === 'dark' ? <SunIcon size="sm" /> : <MoonIcon size="sm" />}
     </button>
   );
 }

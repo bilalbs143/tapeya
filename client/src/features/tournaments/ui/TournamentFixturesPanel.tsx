@@ -49,15 +49,15 @@ export function TournamentFixturesPanel({ tournamentId, groupCount }: Tournament
     <div className="flex flex-col gap-2.5">
       {days.map((day) => (
         <div key={day.key} className="flex flex-col gap-2.5">
-          <h3 className="font-mono text-muted text-4xs font-bold tracking-eyebrow uppercase">{day.label}</h3>
+          <h3 className="type-overline text-muted">{day.label}</h3>
           {day.items.map((fx) => {
             const linkable = fx.status === 'live' || fx.status === 'result';
             const inner = (
               <>
                 <StatusChip status={fx.status} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-xs font-bold text-ink">{fx.title}</span>
-                  <span className="font-mono text-body text-4xs font-medium">
+                  <span className="truncate text-body-sm font-bold text-ink">{fx.title}</span>
+                  <span className="type-meta text-dim tabular-nums">
                     {fx.meta}
                     {hasGroups && fx.groupIndex != null ? ` · Group ${fx.groupIndex}` : ''}
                   </span>
@@ -106,7 +106,7 @@ function StatusChip({ status }: { status: TournamentFixture['status'] }) {
   }
   const label = status === 'result' ? 'RESULT' : 'UPCOMING';
   return (
-    <span className="border-border bg-surface-raised text-muted font-mono flex shrink-0 items-center rounded-md border px-2 py-0.5 text-4xs font-bold tracking-eyebrow">
+    <span className="border-border bg-surface-raised text-muted font-mono flex shrink-0 items-center rounded-chip border px-2 py-0.5 text-4xs font-bold tracking-eyebrow">
       {label}
     </span>
   );

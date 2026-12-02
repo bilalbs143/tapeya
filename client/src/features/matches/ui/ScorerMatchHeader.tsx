@@ -114,10 +114,10 @@ export function ScorerMatchHeader({
           onClick={onBack}
           className="focus-visible:outline-ink text-body hover:text-ink -ml-3"
         >
-          <ChevronLeftIcon className="h-4.5 w-4.5" strokeWidth={2.2} />
+          <ChevronLeftIcon size="sm" />
         </IconButton>
         <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 items-center gap-2 truncate text-sm font-bold text-ink">
+          <p className="flex min-w-0 items-center gap-2 truncate text-body-sm font-bold text-ink">
             <span className="font-mono bg-danger text-ink inline-flex shrink-0 items-center gap-1 rounded-chip px-2 py-0.5 text-4xs font-bold tracking-eyebrow">
               <span className="bg-ink h-1 w-1 rounded-full" aria-hidden />
               LIVE
@@ -126,9 +126,7 @@ export function ScorerMatchHeader({
               {home?.short ?? 'HOME'} <span className="text-muted">vs</span> {away?.short ?? 'AWAY'}
             </span>
           </p>
-          {headerMeta ? (
-            <p className="font-mono text-muted mt-0.5 text-3xs tracking-eyebrow uppercase">{headerMeta}</p>
-          ) : null}
+          {headerMeta ? <p className="type-meta text-muted mt-0.5 truncate">{headerMeta}</p> : null}
         </div>
         {action}
       </div>
@@ -136,16 +134,14 @@ export function ScorerMatchHeader({
       <div className="mt-3 flex items-start gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Avatar name={batting?.name ?? batting?.short ?? 'Bat'} size="sm" crest className="ring-ink/15 ring-2" />
-          <span className="truncate text-body-lg font-extrabold tracking-tight text-ink">
-            {batting?.short ?? 'BAT'}
-          </span>
+          <span className="truncate text-body-lg font-bold tracking-tight text-ink">{batting?.short ?? 'BAT'}</span>
           <span className="font-mono bg-surface-raised text-muted shrink-0 rounded-chip px-2 py-0.5 text-4xs font-bold uppercase">
             {inningsPill}
           </span>
         </div>
 
         <div className="flex shrink-0 items-center justify-end gap-2">
-          <p className="font-mono text-score font-extrabold text-ink tabular-nums">
+          <p className="font-mono text-score font-bold text-ink tabular-nums">
             {runs}
             <span className="text-muted">/{wickets}</span>
           </p>

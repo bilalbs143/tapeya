@@ -1,10 +1,9 @@
 import { useId } from 'react';
 
 import { SectionLabel } from '@/shared/layout';
-import { cn } from '@/shared/lib/cn';
 import { Form } from '@/shared/ui/Form';
 import { Textarea } from '@/shared/ui/Input';
-import { Switch } from '@/shared/ui/Switch';
+import { SwitchRow } from '@/shared/ui/Switch';
 
 import {
   linesOf,
@@ -31,26 +30,23 @@ export function MatchSettingsBody({ flow }: MatchSettingsBodyProps) {
       <SectionLabel>Scoring</SectionLabel>
 
       <div className="border-border-subtle bg-surface rounded-card border p-3.5">
-        <label htmlFor={wagonWheelId} className={cn('flex items-center gap-2.5', readOnly && 'opacity-60')}>
-          <span className="min-w-0 flex-1">
-            <span className="block text-body-sm font-bold text-ink">Wagon Wheel</span>
-            <span className="text-dim mt-px block text-3xs leading-snug">{wagonWheelStatusHint(wagonWheel)}</span>
-          </span>
-          <Switch
-            id={wagonWheelId}
-            checked={wagonWheel}
-            disabled={readOnly || updateLoading}
-            onCheckedChange={onWagonChange}
-          />
-        </label>
-        <p className="border-border-subtle bg-page-deep text-muted mt-2.5 rounded-panel border px-2.5 py-2.5 text-3xs leading-relaxed">
+        <SwitchRow
+          id={wagonWheelId}
+          label="Wagon Wheel"
+          description={wagonWheelStatusHint(wagonWheel)}
+          checked={wagonWheel}
+          disabled={readOnly || updateLoading}
+          onCheckedChange={onWagonChange}
+          className="py-0"
+        />
+        <p className="bg-page-deep text-muted mt-3 rounded-panel px-3 py-2.5 text-2xs leading-relaxed">
           When this is on, every ball that scores runs prompts for shot direction before it stores. That&apos;s what
           fills the wagon wheel and the off-side / leg-side split in Stats — turn it off and those charts stay empty for
           the rest of the match.
         </p>
       </div>
 
-      <SectionLabel>Match officials · one name per line</SectionLabel>
+      <SectionLabel>Match Officials</SectionLabel>
 
       {OFFICIAL_FIELDS.map(([key, label]) => {
         const count = linesOf(text[key]).length;
@@ -65,12 +61,12 @@ export function MatchSettingsBody({ flow }: MatchSettingsBodyProps) {
             onBlur={() => saveField(key)}
             placeholder="One Name per Line"
             maxLength={2000}
-            className="min-h-[62px] rounded-panel text-2xs leading-relaxed"
+            className="min-h-15.5"
           />
         );
       })}
 
-      <p className="text-dim text-3xs leading-relaxed">{matchSettingsFooterNote(readOnly)}</p>
+      <p className="text-dim text-2xs leading-relaxed">{matchSettingsFooterNote(readOnly)}</p>
     </Form>
   );
 }

@@ -51,7 +51,7 @@ export function BottomNav({ className, overlay = false }: BottomNavProps) {
                 <Glyph active={active} />
                 {showDot ? (
                   <span
-                    className="bg-danger-text absolute -top-0.5 -right-1 h-1.5 w-1.5 rounded-full shadow-[0_0_0_2px_var(--c-surface)]"
+                    className="bg-danger-text absolute -top-0.5 -right-1 h-1.5 w-1.5 rounded-full shadow-ring"
                     aria-hidden
                   />
                 ) : null}

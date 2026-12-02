@@ -43,7 +43,7 @@ export function CreaseStrip({
                 <span className="w-7 text-right">B</span>
                 <span className="w-7 text-right">4s</span>
                 <span className="w-7 text-right">6s</span>
-                <span className="w-9 text-right">SR</span>
+                <span className="w-11 text-right">SR</span>
               </>
             )
           }
@@ -81,7 +81,7 @@ export function CreaseStrip({
           />
           {bowler && !showEmpty ? (
             <div className="flex min-h-11 items-center gap-1 px-3.5">
-              <span className="min-w-0 flex-1 truncate pl-3 text-xs leading-normal font-bold text-ink">
+              <span className="min-w-0 flex-1 truncate pl-3 text-2xs leading-normal font-bold text-ink">
                 {bowler.name}
               </span>
               <span className="font-mono w-8 text-right text-2xs font-semibold text-ink tabular-nums">
@@ -93,7 +93,7 @@ export function CreaseStrip({
               <span className="font-mono text-muted w-7 text-right text-2xs font-semibold tabular-nums">
                 {bowler.runs}
               </span>
-              <span className="font-mono w-6 text-right text-xs leading-normal font-extrabold text-ink tabular-nums">
+              <span className="font-mono w-6 text-right text-2xs leading-normal font-bold text-ink tabular-nums">
                 {bowler.wickets}
               </span>
               <span className="font-mono text-muted w-10 text-right text-2xs font-semibold tabular-nums">
@@ -111,7 +111,7 @@ export function CreaseStrip({
 
 function SectionHead({ title, cols }: { title: string; cols: ReactNode }) {
   return (
-    <div className="font-mono text-dim border-border-subtle/70 flex min-h-8 items-center gap-1 border-b bg-page-deep/40 px-3.5 text-4xs font-bold tracking-eyebrow uppercase">
+    <div className="type-overline text-dim border-border-subtle/70 flex min-h-8 items-center gap-1 border-b bg-page-deep/40 px-3.5">
       <span className="min-w-0 flex-1">{title}</span>
       {typeof cols === 'string' ? <span className="text-right">{cols}</span> : cols}
     </div>
@@ -143,14 +143,14 @@ function BatterRow({
       ) : (
         <span className="w-1.5 shrink-0" />
       )}
-      <span className="min-w-0 flex-1 truncate text-xs leading-normal font-bold text-ink">{player.name}</span>
-      <span className="font-mono w-7 text-right text-xs leading-normal font-extrabold text-ink tabular-nums">
+      <span className="min-w-0 flex-1 truncate text-2xs leading-normal font-bold text-ink">{player.name}</span>
+      <span className="font-mono w-7 text-right text-2xs leading-normal font-bold text-ink tabular-nums">
         {player.runs}
       </span>
       <span className="font-mono text-muted w-7 text-right text-2xs font-semibold tabular-nums">{player.balls}</span>
       <span className="font-mono text-muted w-7 text-right text-2xs font-semibold tabular-nums">{player.fours}</span>
       <span className="font-mono text-muted w-7 text-right text-2xs font-semibold tabular-nums">{player.sixes}</span>
-      <span className="font-mono text-muted w-9 text-right text-2xs font-semibold tabular-nums">{sr(player)}</span>
+      <span className="font-mono text-muted w-11 text-right text-2xs font-semibold tabular-nums">{sr(player)}</span>
     </div>
   );
 }
@@ -175,7 +175,7 @@ function EmptyRow({
         )}
         aria-hidden
       />
-      <span className={cn('flex-1 text-xs leading-normal font-semibold', bowling ? 'text-muted' : 'text-dim')}>
+      <span className={cn('flex-1 text-2xs leading-normal font-semibold', bowling ? 'text-muted' : 'text-dim')}>
         {label}
       </span>
     </div>

@@ -59,8 +59,8 @@ export function CommentComposer({
       {replyTo ? (
         <div className="border-border-subtle bg-page overflow-hidden rounded-panel border">
           <div className="border-border-subtle bg-brand/12 flex items-center gap-2 border-b px-3 py-2">
-            <span className="text-brand-text text-3xs font-semibold">Replying to {replyTo.author.name}</span>
-            <button type="button" onClick={onCancelReply} className="text-muted ml-auto text-3xs font-bold">
+            <span className="text-brand-text text-2xs font-semibold">Replying to {replyTo.author.name}</span>
+            <button type="button" onClick={onCancelReply} className="text-muted ml-auto text-2xs font-bold">
               Cancel
             </button>
           </div>
@@ -80,7 +80,7 @@ export function CommentComposer({
             className="text-ink placeholder:text-dim w-full resize-none bg-transparent px-3 py-2.5 text-2xs leading-snug outline-none"
           />
           <div className="flex items-center px-3 pb-2.5">
-            <span className="font-mono text-dim ml-auto text-4xs font-semibold">
+            <span className="font-mono text-dim ml-auto text-3xs font-semibold">
               {draft.length} / {COMMENT_MAX}
             </span>
             <button
@@ -90,7 +90,7 @@ export function CommentComposer({
               aria-label="Send"
               className="bg-brand ml-2.5 grid h-[38px] w-[38px] shrink-0 place-items-center rounded-full text-white disabled:opacity-40"
             >
-              <SendIcon className="h-[15px] w-[15px]" strokeWidth={2} />
+              <SendIcon size="xs" />
             </button>
           </div>
         </div>
@@ -117,7 +117,7 @@ export function CommentComposer({
             aria-label="Send"
             className={COMMENT_COMPOSE_ACTION}
           >
-            <SendIcon className="h-[15px] w-[15px]" strokeWidth={2} />
+            <SendIcon size="xs" />
           </button>
         </div>
       )}

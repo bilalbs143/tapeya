@@ -41,7 +41,7 @@ export function TournamentStandingsTable({
                   <span
                     className={cn(
                       'font-mono text-2xs tabular-nums',
-                      selected ? 'text-brand-text font-extrabold' : 'text-dim font-bold'
+                      selected ? 'text-brand-text font-bold' : 'text-dim font-bold'
                     )}
                   >
                     {i + 1}

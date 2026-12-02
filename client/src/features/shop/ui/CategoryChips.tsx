@@ -1,5 +1,4 @@
-import { cn } from '@/shared/lib/cn';
-import { HScroll } from '@/shared/ui/HScroll';
+import { Chip, ChipRow } from '@/shared/ui/Chip';
 
 import type { ShopCategory } from '../model/schemas';
 
@@ -10,41 +9,36 @@ type CategoryChipsProps = {
   className?: string | undefined;
 };
 
+/** Category filter — the kit `Chip` strip (same as Scorecard / tournament filters). */
 export function CategoryChips({ categories = [], value = null, onChange, className }: CategoryChipsProps) {
   if (!categories.length) return null;
 
   return (
-    <HScroll className={cn('gap-1.5', className)} role="tablist" aria-label="Categories">
-      <button
-        type="button"
+    <ChipRow className={className} role="tablist" aria-label="Categories">
+      <Chip
+        size="sm"
         role="tab"
         aria-selected={value == null}
+        selected={value == null}
         onClick={() => onChange?.(null)}
-        className={cn(
-          'focus-visible:outline-brand shrink-0 rounded-chip px-3 py-1.5 text-2xs leading-normal font-bold whitespace-nowrap focus-visible:outline-2',
-          value == null ? 'bg-brand text-white' : 'bg-surface border-border-subtle text-muted hover:text-ink border'
-        )}
       >
         All
-      </button>
+      </Chip>
       {categories.map((c) => {
         const active = value === c.id;
         return (
-          <button
+          <Chip
             key={c.id}
-            type="button"
+            size="sm"
             role="tab"
             aria-selected={active}
+            selected={active}
             onClick={() => onChange?.(c.id)}
-            className={cn(
-              'focus-visible:outline-brand shrink-0 rounded-chip px-3 py-1.5 text-2xs leading-normal font-bold whitespace-nowrap focus-visible:outline-2',
-              active ? 'bg-brand text-white' : 'bg-surface border-border-subtle text-muted hover:text-ink border'
-            )}
           >
             {c.name}
-          </button>
+          </Chip>
         );
       })}
-    </HScroll>
+    </ChipRow>
   );
 }

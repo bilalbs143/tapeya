@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 
 import { APP_PATHS } from '@/shared/config/paths';
 import { PageDock, ScreenBar } from '@/shared/layout';
@@ -23,8 +22,8 @@ function HubSection({ title, count, children }: { title: string; count?: number 
   return (
     <section className="flex flex-col gap-2.5">
       <div className="mb-0.5 flex items-baseline justify-between">
-        <h2 className="font-mono text-4xs font-bold tracking-eyebrow text-muted uppercase">{title}</h2>
-        {count != null ? <span className="text-brand-text font-mono text-4xs font-bold">{count}</span> : null}
+        <h2 className="type-overline text-muted">{title}</h2>
+        {count != null ? <span className="text-brand-text font-mono text-3xs font-bold">{count}</span> : null}
       </div>
       {children}
     </section>
@@ -88,11 +87,11 @@ export function TournamentsListBody({ flow }: TournamentsListBodyProps) {
             !isEmpty && !isLoading ? (
               <Button
                 size="sm"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-icon p-0"
+                className="grid w-9 shrink-0 place-items-center p-0"
                 aria-label="Create Tournament"
                 onClick={goCreate}
               >
-                <PlusIcon size="sm" strokeWidth={2.6} />
+                <PlusIcon size="sm" />
               </Button>
             ) : undefined
           }
@@ -105,16 +104,8 @@ export function TournamentsListBody({ flow }: TournamentsListBodyProps) {
           icon={<TrophyIcon size="lg" className="text-brand-text" />}
           title="No Tournaments Yet"
           description="Pick the format, dates and venue. Your workspace opens as soon as you create — then add teams and fixtures."
-          action={
-            <div className="flex w-full max-w-xs flex-col gap-2">
-              <Button className="min-h-12 font-bold" onClick={goCreate}>
-                Create Tournament
-              </Button>
-              <Button variant="secondary" className="min-h-11 font-semibold" asChild>
-                <Link to={APP_PATHS.matches}>Score a Quick Match Instead</Link>
-              </Button>
-            </div>
-          }
+          primaryAction={{ label: 'Create Tournament', onClick: goCreate }}
+          secondaryAction={{ label: 'Score a Quick Match Instead', to: APP_PATHS.matches }}
         />
       ) : null}
 

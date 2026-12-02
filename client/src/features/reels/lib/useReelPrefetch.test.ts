@@ -155,7 +155,10 @@ describe('warmReelMedia', () => {
   });
 
   it('Range-warms progressive mp4', async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, text: async () => '' }));
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => ({
+      ok: true,
+      text: async () => '',
+    }));
     const originalFetch = globalThis.fetch;
     globalThis.fetch = fetchMock as unknown as typeof fetch;
     try {

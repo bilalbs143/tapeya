@@ -72,22 +72,20 @@ export function MainDrawer() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5">
-                <span className="truncate text-base font-extrabold tracking-tight text-ink">{displayName}</span>
+                <span className="truncate text-title-sm font-bold tracking-tight text-ink">{displayName}</span>
                 <VerifiedBadge isOfficial={me.isOfficial} size="md" />
               </span>
-              <span className="text-navy-text mt-0.5 block truncate font-mono text-3xs">@{handle}</span>
+              <span className="text-navy-text mt-0.5 block truncate text-2xs">@{handle}</span>
             </span>
-            <ChevronRightIcon className="text-dim h-4 w-4 shrink-0" strokeWidth={2.2} />
+            <ChevronRightIcon size="xs" className="text-dim shrink-0" />
           </Link>
 
           <div className="border-border bg-surface-navy mt-3 flex rounded-panel border py-2.5">
             {stats.map((s, i) => (
               <div key={s.label} className="relative flex flex-1 flex-col items-center">
                 {i > 0 ? <span className="bg-border absolute inset-y-0 left-0 w-px" /> : null}
-                <span className="font-mono text-body-lg leading-normal font-extrabold text-ink">{s.value}</span>
-                <span className="text-dim mt-0.5 font-mono text-4xs font-semibold tracking-eyebrow uppercase">
-                  {s.label}
-                </span>
+                <span className="font-mono text-body-lg leading-normal font-bold text-ink">{s.value}</span>
+                <span className="type-overline text-dim mt-0.5">{s.label}</span>
               </div>
             ))}
           </div>
@@ -109,7 +107,7 @@ export function MainDrawer() {
         </nav>
 
         <div className="border-border bg-surface-navy border-t px-4 pt-3 pb-[max(20px,env(safe-area-inset-bottom))]">
-          <p className="text-dim font-mono px-0.5 pb-1.5 text-4xs font-bold tracking-eyebrow uppercase">Appearance</p>
+          <p className="type-overline text-dim px-0.5 pb-1.5">Appearance</p>
           <ThemeToggle variant="segment" className="mb-2" />
           <div className="flex h-10 items-center gap-2 px-0.5">
             <button
@@ -123,7 +121,7 @@ export function MainDrawer() {
             </button>
             {isNativeMobile ? (
               <p
-                className="text-dim font-mono shrink-0 text-4xs leading-none tracking-tight tabular-nums"
+                className="text-dim font-mono shrink-0 text-3xs leading-none tracking-tight tabular-nums"
                 title="Installed app version | Version from system settings"
               >
                 <span>{installedVersion || '—'}</span>

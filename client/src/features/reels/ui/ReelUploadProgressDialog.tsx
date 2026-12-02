@@ -72,7 +72,7 @@ export function ReelUploadProgressDialog() {
         <>
           <DialogHeader className="pr-5">
             <div className="flex items-center gap-2.5">
-              <span className="bg-danger/18 text-danger grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-2xs font-extrabold">
+              <span className="bg-danger/18 text-danger grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-2xs font-bold">
                 !
               </span>
               <div className="min-w-0 flex-1">
@@ -95,7 +95,7 @@ export function ReelUploadProgressDialog() {
       ) : isSuccess ? (
         <DialogHeader className="pr-5">
           <div className="flex items-center gap-2.5">
-            <span className="bg-positive/18 text-positive-2 grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-xs font-extrabold">
+            <span className="bg-positive/18 text-positive-2 grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full text-2xs font-bold">
               ✓
             </span>
             <div>
@@ -127,7 +127,7 @@ export function ReelUploadProgressDialog() {
               <StageRow done={pct >= 88} active={stage === 'uploading'} label="Uploading" />
               <StageRow done={pct >= 100} active={stage === 'finishing'} label="Finishing" />
             </ol>
-            <p className="border-border-subtle text-muted rounded-icon border px-2.5 py-2 text-3xs leading-snug">
+            <p className="border-border-subtle text-muted rounded-icon border px-2.5 py-2 text-2xs leading-snug">
               {copy.detail}
             </p>
           </DialogBody>
@@ -142,7 +142,7 @@ function StageRow({ done, active, label }: { done: boolean; active: boolean; lab
     <li className="flex items-center gap-2">
       <span
         className={cn(
-          'grid h-4 w-4 shrink-0 place-items-center rounded-full text-4xs font-extrabold',
+          'grid h-4 w-4 shrink-0 place-items-center rounded-full text-4xs font-bold',
           done
             ? 'bg-positive/20 text-positive-2'
             : active

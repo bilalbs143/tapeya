@@ -1,5 +1,4 @@
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { CommentRowSkeleton, EmptyState, ErrorState, PostSkeleton, SKELETON } from '@/shared/ui/states';
 
 import { CommentComposer } from './CommentComposer';
@@ -79,11 +78,7 @@ export function PostDetailBody({ flow }: PostDetailBodyProps) {
           <EmptyState
             size="lg"
             title="Couldn't Load This Post"
-            action={
-              <Button variant="secondary" size="sm" onClick={goHome}>
-                Back to Home
-              </Button>
-            }
+            secondaryAction={{ label: 'Back to Home', onClick: goHome }}
           />
         ) : null}
 

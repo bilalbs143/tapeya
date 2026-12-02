@@ -1,9 +1,8 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import { getApiErrorMessage, isNotFoundError } from '@/shared/api/errors';
 import { APP_PATHS } from '@/shared/config/paths';
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, FormFieldsSkeleton, Skeleton } from '@/shared/ui/states';
 
 import { useGetInterestCampaignQuery } from '../api/interestApi';
@@ -39,11 +38,7 @@ export default function InterestPage() {
           size="lg"
           title="Interest Form Not Found"
           description="This campaign may have finished, or the link is out of date."
-          action={
-            <Button asChild variant="secondary">
-              <Link to={APP_PATHS.upcomingTournaments}>Browse Tournaments</Link>
-            </Button>
-          }
+          primaryAction={{ label: 'Browse Tournaments', to: APP_PATHS.upcomingTournaments }}
         />
       ) : isLoading ? (
         <div className="flex flex-col gap-4 px-4 pt-4" aria-busy="true" aria-label="Loading Interest Form">
@@ -57,11 +52,7 @@ export default function InterestPage() {
           size="lg"
           title="Interest Form Not Found"
           description="This campaign may have finished, or the link is out of date."
-          action={
-            <Button asChild variant="secondary">
-              <Link to={APP_PATHS.upcomingTournaments}>Browse Tournaments</Link>
-            </Button>
-          }
+          primaryAction={{ label: 'Browse Tournaments', to: APP_PATHS.upcomingTournaments }}
         />
       ) : (
         <ErrorState

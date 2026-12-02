@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { cn } from '@/shared/lib/cn';
+import { Avatar } from '@/shared/ui/Avatar';
 import { WhatsAppIcon } from '@/shared/ui/icons';
 
 import { shopPaths } from '../lib/shopPaths';
@@ -14,7 +15,6 @@ type SellerContactCardProps = {
 export function SellerContactCard({ vendor, className }: SellerContactCardProps) {
   if (!vendor) return null;
 
-  const initials = vendor.storeName.slice(0, 2).toUpperCase();
   const phone = vendor.phone?.trim() || null;
   const wa = phone ? phone.replace(/\D/g, '') : null;
   const place = [vendor.city, vendor.country].filter(Boolean).join(', ');
@@ -24,9 +24,7 @@ export function SellerContactCard({ vendor, className }: SellerContactCardProps)
   return (
     <section className={cn('border-border-subtle bg-surface rounded-card border p-3.5', className)}>
       <div className="flex items-center gap-3">
-        <span className="bg-brand/16 text-brand-text grid h-11 w-11 shrink-0 place-items-center rounded-panel text-body-sm font-extrabold">
-          {initials}
-        </span>
+        <Avatar crest name={vendor.storeName} size="lg" />
         <div className="min-w-0 flex-1">
           {storeTo ? (
             <Link
@@ -46,7 +44,7 @@ export function SellerContactCard({ vendor, className }: SellerContactCardProps)
               {phone}
             </a>
           ) : null}
-          {place ? <p className="text-dim mt-0.5 truncate text-3xs">{place}</p> : null}
+          {place ? <p className="text-dim mt-0.5 truncate text-2xs">{place}</p> : null}
         </div>
       </div>
 

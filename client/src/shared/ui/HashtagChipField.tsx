@@ -32,7 +32,7 @@ export function HashtagChipField({
   if (editing) {
     return (
       <span className="border-border-subtle bg-surface inline-flex min-h-[30px] max-w-[70%] items-center gap-1.5 rounded-field border px-3">
-        <span className="font-mono text-xs font-extrabold text-brand-text">#</span>
+        <span className="font-mono text-2xs font-bold text-brand-text">#</span>
         <input
           ref={inputRef}
           value={value}
@@ -55,7 +55,7 @@ export function HashtagChipField({
       onClick={() => onEditingChange(true)}
       className="border-border-subtle bg-surface text-body inline-flex min-h-[30px] items-center gap-1.5 rounded-field border px-3 text-3xs font-bold"
     >
-      <span className="font-mono text-xs font-extrabold text-brand-text">#</span>
+      <span className="font-mono text-2xs font-bold text-brand-text">#</span>
       {collapsedLabel}
     </button>
   );

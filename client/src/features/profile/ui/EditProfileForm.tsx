@@ -18,8 +18,8 @@ import { CountryCityFields } from '@/shared/ui/CountryCityFields';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
-import { ChevronRightIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 import { SelectField, SelectItem } from '@/shared/ui/Select';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
@@ -204,13 +204,13 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
             <Button
               type="button"
               variant="secondary"
-              className="shrink-0 px-4 font-bold"
+              className="shrink-0 px-4"
               disabled={unsaved === 0 || isLoading}
               onClick={discard}
             >
               Discard
             </Button>
-            <Button type="submit" form="edit-profile-form" className="flex-1 font-bold" loading={isLoading}>
+            <Button type="submit" form="edit-profile-form" className="flex-1" loading={isLoading}>
               Save Changes
             </Button>
           </div>
@@ -252,7 +252,7 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
               <Avatar src={avatarPreview ?? undefined} name={formValues.name || handleHint} size="xl" />
             </button>
             <div className="min-w-0 flex-1 pb-1">
-              <p className="truncate text-sm font-extrabold text-ink">{formValues.name.trim() || 'Your name'}</p>
+              <p className="truncate text-body-sm font-bold text-ink">{formValues.name.trim() || 'Your name'}</p>
               <p className="font-mono text-muted mt-0.5 text-2xs">@{handleHint} · JPG, PNG or WebP · max 5 MB</p>
               {hasAvatar ? (
                 <button type="button" onClick={clearPhoto} className="text-muted mt-1 text-2xs font-semibold">
@@ -271,10 +271,8 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
               aria-label="Profile Strength"
             >
               <div className="mb-2 flex items-baseline justify-between gap-2">
-                <span className="font-mono text-muted text-4xs font-bold tracking-eyebrow uppercase">
-                  Profile Strength
-                </span>
-                <span className="text-brand-text font-mono text-sm font-extrabold tabular-nums">{strength}%</span>
+                <span className="type-overline text-muted">Profile Strength</span>
+                <span className="text-brand-text font-mono text-body-sm font-bold tabular-nums">{strength}%</span>
               </div>
               <div
                 className="bg-surface-raised h-1.5 overflow-hidden rounded-full"
@@ -422,16 +420,16 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
           </div>
 
           {onDelete ? (
-            <button
-              type="button"
-              onClick={onDelete}
-              disabled={deleting}
-              className="flex min-h-11 w-full items-center gap-3 text-left disabled:opacity-40"
-            >
-              <span className="text-danger min-w-0 flex-1 text-sm font-semibold">Delete Account</span>
-              <span className="text-muted text-2xs">{deleting ? 'Submitting…' : 'Request'}</span>
-              <ChevronRightIcon size="sm" className="text-muted shrink-0" aria-hidden />
-            </button>
+            <ListGroup>
+              <ListRow
+                onClick={onDelete}
+                disabled={deleting}
+                className="disabled:opacity-40"
+                title={<span className="text-danger">Delete Account</span>}
+                trailing={<span className="type-meta text-muted">{deleting ? 'Submitting…' : 'Request'}</span>}
+                chevron
+              />
+            </ListGroup>
           ) : null}
         </div>
       </Form>

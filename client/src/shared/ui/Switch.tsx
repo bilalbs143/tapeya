@@ -21,17 +21,27 @@ export function Switch({ className, ...props }: ComponentProps<typeof SwitchPrim
 export type SwitchRowProps = Omit<ComponentProps<typeof SwitchPrimitive.Root>, 'className'> & {
   label: ReactNode;
   description?: ReactNode;
+  /** Bordered control box (sheets / forms). Off when the row already sits inside a card. */
+  boxed?: boolean | undefined;
   className?: string | undefined;
 };
 
-export function SwitchRow({ label, description, className, ...props }: SwitchRowProps) {
+/** Title + hint + switch. Same type as `RadioItem`; the whole row toggles. */
+export function SwitchRow({ label, description, boxed = false, className, disabled, ...props }: SwitchRowProps) {
   return (
-    <label className={cn('flex cursor-pointer items-center gap-3 py-2.5', className)}>
-      <span className="flex flex-1 flex-col gap-0.5">
-        <span className="text-sm font-semibold text-ink">{label}</span>
-        {description ? <span className="text-muted text-2xs leading-relaxed">{description}</span> : null}
+    <label
+      className={cn(
+        'flex min-h-11 cursor-pointer items-center gap-3 py-2.5',
+        boxed && 'bg-surface border-border min-h-13 rounded-field border px-3.5',
+        disabled && 'cursor-not-allowed opacity-40',
+        className
+      )}
+    >
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="text-body-sm leading-tight font-semibold text-ink">{label}</span>
+        {description ? <span className="type-meta text-muted">{description}</span> : null}
       </span>
-      <Switch {...props} />
+      <Switch disabled={disabled} {...props} />
     </label>
   );
 }

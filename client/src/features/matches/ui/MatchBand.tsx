@@ -21,10 +21,8 @@ function ordinal(n: number): string {
 function MiniStat({ label, value, live }: { label: string; value: string; live: boolean }) {
   return (
     <div className="min-w-0">
-      <p className="font-mono text-muted text-4xs font-bold tracking-eyebrow uppercase">{label}</p>
-      <p
-        className={cn('font-mono mt-1 text-xs font-extrabold tabular-nums', live ? 'text-positive-light' : 'text-ink')}
-      >
+      <p className="type-overline text-muted">{label}</p>
+      <p className={cn('font-mono mt-1 text-2xs font-bold tabular-nums', live ? 'text-positive-light' : 'text-ink')}>
         {value}
       </p>
     </div>
@@ -48,9 +46,7 @@ export function MatchBand({ band, className }: MatchBandProps) {
         <div className="flex items-center gap-x-2.5">
           <StatusBadge kind="match" status={band.status} />
           {band.meta ? (
-            <p className="text-muted font-mono min-w-0 flex-1 truncate text-3xs tracking-eyebrow uppercase">
-              {band.meta}
-            </p>
+            <p className="type-meta text-muted min-w-0 flex-1 truncate">{band.meta}</p>
           ) : (
             <span className="flex-1" />
           )}
@@ -69,7 +65,7 @@ export function MatchBand({ band, className }: MatchBandProps) {
           <div className="min-w-0">
             <p
               className={cn(
-                'font-mono flex items-center gap-1.5 truncate text-3xs font-bold tracking-eyebrow uppercase',
+                'type-overline flex items-center gap-1.5 truncate',
                 band.live ? 'text-positive-light' : 'text-muted'
               )}
             >
@@ -78,7 +74,7 @@ export function MatchBand({ band, className }: MatchBandProps) {
               <span className="text-dim">· {band.inningsLabel}</span>
             </p>
             <p className="mt-1.5 flex items-baseline gap-2 whitespace-nowrap">
-              <span className="font-mono text-score font-extrabold text-ink tabular-nums">
+              <span className="font-mono text-score font-bold text-ink tabular-nums">
                 {band.runs}
                 <span className="text-muted">/{band.wickets}</span>
               </span>
@@ -88,12 +84,10 @@ export function MatchBand({ band, className }: MatchBandProps) {
 
           {band.chase != null ? (
             <div className="min-w-0">
-              <p className="text-muted font-mono text-3xs font-bold tracking-eyebrow uppercase">
-                Target {band.chase.target}
-              </p>
+              <p className="type-overline text-muted">Target {band.chase.target}</p>
               <p
                 className={cn(
-                  'mt-1.5 whitespace-nowrap text-title font-extrabold tracking-tight',
+                  'mt-1.5 whitespace-nowrap text-title font-bold tracking-tight',
                   band.live ? 'text-positive-light' : 'text-ink'
                 )}
               >
@@ -116,7 +110,7 @@ export function MatchBand({ band, className }: MatchBandProps) {
 
         {band.overTokens.length ? (
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="text-dim font-mono shrink-0 text-4xs font-bold tracking-eyebrow uppercase">
+            <span className="type-overline text-dim shrink-0">
               {band.overNum != null ? `${band.overNum}${ordinal(band.overNum)} Over` : 'This Over'}
             </span>
             <div className="flex gap-1.5">

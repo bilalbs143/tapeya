@@ -1,7 +1,6 @@
 import { useParams } from 'react-router-dom';
 
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, SKELETON, Skeleton } from '@/shared/ui/states';
 
 import { ProductCardSkeleton } from '../ui/ProductCard';
@@ -47,11 +46,7 @@ export default function ShopBrandPage() {
           size="lg"
           title="That Brand Doesn’t Exist"
           description="It may have been closed or renamed. The Shop home page still has everything else."
-          action={
-            <Button variant="secondary" onClick={goHome}>
-              Back to Shop
-            </Button>
-          }
+          secondaryAction={{ label: 'Back to Shop', onClick: goHome }}
         />
       ) : (
         <ShopBrandBody flow={flow} />

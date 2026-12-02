@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Chip } from '@/shared/ui/Chip';
+import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { Spinner } from '@/shared/ui/Spinner';
 import { EmptyState, ErrorState } from '@/shared/ui/states';
 
@@ -42,7 +42,7 @@ export function PublicTournamentTableTab({ tournamentId }: PublicTournamentTable
   return (
     <div className="flex flex-col gap-3">
       {groups.length > 1 ? (
-        <div className="flex flex-wrap gap-1.5">
+        <ChipRow aria-label="Group">
           {groups.map((g) => (
             <Chip
               key={g.groupIndex}
@@ -53,7 +53,7 @@ export function PublicTournamentTableTab({ tournamentId }: PublicTournamentTable
               {g.groupName}
             </Chip>
           ))}
-        </div>
+        </ChipRow>
       ) : null}
 
       <TournamentStandingsTable rows={rows} />

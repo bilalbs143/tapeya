@@ -1,5 +1,7 @@
 import { type ChangeEvent } from 'react';
 
+import { cn } from '@/shared/lib/cn';
+import { addTileClass } from '@/shared/ui/addTile';
 import { Alert } from '@/shared/ui/Alert';
 import { CountryCityFields } from '@/shared/ui/CountryCityFields';
 import { DatePicker } from '@/shared/ui/DatePicker';
@@ -122,7 +124,6 @@ export function InterestForm({
             error={errors.email}
             disabled={readOnly}
             placeholder="Enter Email"
-            className="h-12 rounded-panel"
           />
         ) : null}
 
@@ -134,7 +135,6 @@ export function InterestForm({
             onChange={(dateOfBirth) => onChange({ dateOfBirth })}
             error={errors.dateOfBirth}
             disabled={readOnly}
-            className="h-12 rounded-panel"
           />
         ) : null}
       </FormRow>
@@ -169,7 +169,6 @@ export function InterestForm({
               error={error}
               disabled={readOnly}
               placeholder={`Enter ${field.label}`}
-              className="h-12 rounded-panel"
             />
           );
         }
@@ -215,10 +214,10 @@ export function InterestForm({
                 {docName || docUrl ? (
                   <div className="border-border-subtle bg-surface flex items-center gap-2.5 rounded-panel border p-2.5">
                     <span className="bg-surface-raised text-brand-text grid h-9 w-9 shrink-0 place-items-center rounded-panel">
-                      <DocumentIcon size="sm" className="h-4 w-4" />
+                      <DocumentIcon size="xs" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-bold text-ink">
+                      <span className="block truncate text-body-sm font-bold text-ink">
                         {docName ?? 'Uploaded document'}
                       </span>
                       {docUrl ? (
@@ -226,12 +225,12 @@ export function InterestForm({
                           href={docUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-brand-text block text-3xs font-semibold"
+                          className="text-brand-text block text-2xs font-semibold"
                         >
                           View Uploaded Document
                         </a>
                       ) : (
-                        <span className="text-brand-text block text-3xs font-semibold">Ready to Upload</span>
+                        <span className="text-brand-text block text-2xs font-semibold">Ready to Upload</span>
                       )}
                     </span>
                     {!readOnly ? (
@@ -245,19 +244,13 @@ export function InterestForm({
                     ) : null}
                   </div>
                 ) : readOnly ? (
-                  <div
-                    id={id}
-                    className="border-border text-muted flex h-12 w-full items-center justify-center gap-2 rounded-panel border border-dashed text-xs font-semibold opacity-40"
-                  >
-                    <PlusIcon className="h-4 w-4" strokeWidth={2} />
+                  <div id={id} className={cn(addTileClass, 'pointer-events-none opacity-40')}>
+                    <PlusIcon size="xs" />
                     Upload {field.label}
                   </div>
                 ) : (
-                  <label
-                    id={id}
-                    className="border-border text-muted hover:text-ink focus-within:outline-brand relative flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-panel border border-dashed text-xs font-semibold"
-                  >
-                    <PlusIcon className="h-4 w-4" strokeWidth={2} />
+                  <label id={id} className={addTileClass}>
+                    <PlusIcon size="xs" />
                     Upload {field.label}
                     <input
                       type="file"

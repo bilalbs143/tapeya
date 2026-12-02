@@ -52,25 +52,12 @@ export function LoginFormBody({ flow }: LoginFormBodyProps) {
       }
       action={
         savedMode ? (
-          <Button
-            variant="secondary"
-            size="lg"
-            className="w-full"
-            disabled={Boolean(busyPhone)}
-            onClick={() => setMode('phone')}
-          >
+          <Button variant="secondary" size="lg" block disabled={Boolean(busyPhone)} onClick={() => setMode('phone')}>
             <PlusIcon className="h-3.5 w-3.5" strokeWidth={2} />
             Use Another Number
           </Button>
         ) : (
-          <Button
-            type="submit"
-            form="login-phone"
-            size="lg"
-            className="w-full"
-            loading={sending}
-            onClick={onContinueClick}
-          >
+          <Button type="submit" form="login-phone" size="lg" block loading={sending} onClick={onContinueClick}>
             Continue
           </Button>
         )
@@ -108,7 +95,7 @@ export function LoginFormBody({ flow }: LoginFormBodyProps) {
           {notFound ? (
             <div className="border-danger/40 bg-danger/10 flex flex-col gap-2.5 rounded-panel border p-3.5 text-left">
               <p className="flex items-center gap-2 text-sm font-bold text-ink">
-                <InfoIcon className="text-danger-soft h-4 w-4 shrink-0" strokeWidth={2.2} />
+                <InfoIcon size="xs" className="text-danger-soft shrink-0" />
                 User not found
               </p>
               <p className="text-muted text-xs leading-relaxed">

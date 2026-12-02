@@ -1,10 +1,10 @@
 import { Field } from '@/shared/ui/Field';
 import { Input, Textarea } from '@/shared/ui/Input';
-import { ErrorState, Skeleton } from '@/shared/ui/states';
+import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
+import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { formatAdminNoteTime } from '../lib/adminActionSheetMeta';
 import type { AdminPlayer, AdminSheetAction } from '../lib/adminActionSheetTypes';
-import { AdminActionChoiceRow } from './AdminActionChoiceRow';
 import { AdminActionInlineStepper } from './AdminActionInlineStepper';
 import { AdminActionPlayerPickRow } from './AdminActionPlayerPickRow';
 import type { useAdminActionSheet } from './useAdminActionSheet';
@@ -69,23 +69,25 @@ export function AdminActionSheetBody({
     return (
       <>
         <Field label="Type" required>
-          <div className="flex max-h-52 flex-col gap-1.5 overflow-y-auto">
+          <RadioGroup
+            value={breakType}
+            onValueChange={setBreakType}
+            aria-label="Break type"
+            className="max-h-52 gap-1.5 overflow-y-auto"
+          >
             {breakOptions.map((opt) => (
-              <AdminActionChoiceRow
-                key={opt.value}
-                selected={breakType === opt.value}
-                onClick={() => setBreakType(opt.value)}
-                title={opt.label}
-              />
+              <RadioItem key={opt.value} value={opt.value}>
+                {opt.label}
+              </RadioItem>
             ))}
-          </div>
+          </RadioGroup>
         </Field>
         <Textarea
           label="Notes"
           value={breakNotes}
           onChange={(e) => setBreakNotes(e.target.value)}
           placeholder="Any detail for the log…"
-          className="min-h-15.5 text-2xs"
+          className="min-h-15.5"
         />
       </>
     );
@@ -102,9 +104,12 @@ export function AdminActionSheetBody({
   if (action === 'substitute') {
     if (batsmenOnCrease.length === 0) {
       return (
-        <p className="text-muted text-xs leading-relaxed">
-          No batters on the crease — set the crease before substituting.
-        </p>
+        <EmptyState
+          size="sm"
+          framed
+          title="No Batters on the Crease"
+          description="Set the crease before substituting."
+        />
       );
     }
     return (
@@ -125,7 +130,12 @@ export function AdminActionSheetBody({
         </Field>
         <Field label="On — from XI" required>
           {eligibleSubstitutes.length === 0 ? (
-            <p className="text-muted text-xs">No eligible substitutes left.</p>
+            <EmptyState
+              size="sm"
+              framed
+              title="No Eligible Substitutes"
+              description="Everyone in the XI is already on or out."
+            />
           ) : (
             <div className="border-border-subtle divide-border-subtle max-h-40 overflow-y-auto divide-y rounded-icon border">
               {eligibleSubstitutes.map((p) => (
@@ -170,9 +180,12 @@ export function AdminActionSheetBody({
     }
     if (fieldingPlayers.length === 0) {
       return (
-        <p className="text-muted text-xs leading-relaxed">
-          No declared squad for the fielding side — Change Keeper needs Declare Squad first.
-        </p>
+        <EmptyState
+          size="sm"
+          framed
+          title="No Fielding Squad Declared"
+          description="Change Keeper needs Declare Squad first."
+        />
       );
     }
     return (
@@ -205,8 +218,8 @@ export function AdminActionSheetBody({
       <div className="border-border-subtle bg-surface divide-border-subtle/80 divide-y overflow-hidden rounded-panel border">
         {rulesRows.map(([label, value]) => (
           <div key={label} className="flex min-h-9.5 items-center justify-between gap-3 px-3.5">
-            <span className="text-muted text-xs font-semibold">{label}</span>
-            <span className="text-right text-xs font-bold text-ink">{value}</span>
+            <span className="text-muted text-2xs font-semibold">{label}</span>
+            <span className="text-right text-2xs font-bold text-ink">{value}</span>
           </div>
         ))}
       </div>
@@ -221,13 +234,13 @@ export function AdminActionSheetBody({
         ) : notesQuery.isLoading ? (
           <Skeleton className="h-20 w-full rounded-panel" />
         ) : (notesQuery.data ?? []).length === 0 ? (
-          <p className="text-muted text-xs">No notes yet.</p>
+          <EmptyState size="sm" framed title="No Notes Yet" />
         ) : (
           <div className="flex max-h-52 flex-col gap-2 overflow-y-auto">
             {(notesQuery.data ?? []).map((n) => (
               <div key={n.id} className="border-border-subtle rounded-field border px-3 py-2.5">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">
+                  <p className="type-overline text-dim">
                     {[n.authorName, n.createdAt ? formatAdminNoteTime(n.createdAt) : null].filter(Boolean).join(' · ')}
                   </p>
                   <button
@@ -240,7 +253,7 @@ export function AdminActionSheetBody({
                     Delete
                   </button>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed text-ink">{n.body}</p>
+                <p className="mt-1 text-2xs leading-relaxed text-ink">{n.body}</p>
               </div>
             ))}
           </div>

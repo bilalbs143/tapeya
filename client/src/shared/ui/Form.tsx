@@ -36,10 +36,8 @@ export function FormSection({ title, description, action, className, children, .
       {title || action ? (
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            {title ? (
-              <h2 className="font-mono text-3xs font-bold tracking-eyebrow text-muted uppercase">{title}</h2>
-            ) : null}
-            {description ? <p className="text-dim mt-1.5 text-2xs leading-relaxed">{description}</p> : null}
+            {title ? <h2 className="type-section text-ink">{title}</h2> : null}
+            {description ? <p className="type-meta text-dim mt-1">{description}</p> : null}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}
         </div>
@@ -84,7 +82,7 @@ export function DetailSection({ title, action, className, children, ...props }: 
     <section className={cn('flex flex-col gap-2.5', className)} {...props}>
       {title || action ? (
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-mono text-3xs font-bold tracking-eyebrow text-muted uppercase">{title}</h2>
+          <h2 className="type-overline text-muted">{title}</h2>
           {action}
         </div>
       ) : null}

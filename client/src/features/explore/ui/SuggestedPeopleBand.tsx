@@ -2,8 +2,7 @@ import { Link } from 'react-router-dom';
 
 import { UserAvatar, userProfilePath } from '@/entities/user';
 
-import { SectionLabel } from '@/shared/layout';
-import { cn } from '@/shared/lib/cn';
+import { SectionHeading, SectionMore } from '@/shared/layout';
 import { VerifiedBadge } from '@/shared/ui/Badge';
 import { Button } from '@/shared/ui/Button';
 import { HScroll } from '@/shared/ui/HScroll';
@@ -25,18 +24,10 @@ export function SuggestedPeopleBand({ users = [], className, title = 'Suggested 
   if (!users.length) return null;
 
   return (
-    <section className={cn('flex flex-col gap-2.5', className)}>
-      <SectionLabel
-        as="h2"
-        className="px-4"
-        action={
-          <Link to={exploreRoutes.discover()} className="text-brand-text text-3xs font-bold">
-            View More ›
-          </Link>
-        }
-      >
+    <section className={className}>
+      <SectionHeading className="px-4" action={<SectionMore to={exploreRoutes.discover()} />}>
         {title}
-      </SectionLabel>
+      </SectionHeading>
       <HScroll as="ul" bleed={false} className="gap-3">
         {users.slice(0, 8).map((user) => (
           <SuggestedChip key={user.id} user={user} />
@@ -72,12 +63,12 @@ function SuggestedChip({ user }: { user: SuggestedUser }) {
           <span className="truncate">{user.name}</span>
           <VerifiedBadge isOfficial={user.isOfficial} size="sm" />
         </Link>
-        <p className="text-dim font-mono truncate text-4xs uppercase">{user.subtitle}</p>
+        <p className="type-meta text-dim truncate">{user.subtitle}</p>
       </div>
       <Button
         size="sm"
         variant={user.following ? 'secondary' : 'primary'}
-        className="w-full"
+        block
         loading={busy}
         onClick={() => void toggleFollow()}
       >

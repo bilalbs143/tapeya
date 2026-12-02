@@ -29,7 +29,7 @@ export function DownloadAppDialog({ appStoreUrl = '', playStoreUrl = '' }: Downl
         <DialogDescription>Live streams, scoring, shop, and notifications work better in the app.</DialogDescription>
       </DialogHeader>
       <DialogFooter>
-        <Button type="button" className="w-full" disabled={!storeUrl} onClick={() => openExternalStoreUrl(storeUrl)}>
+        <Button type="button" block disabled={!storeUrl} onClick={() => openExternalStoreUrl(storeUrl)}>
           Open in {storeName}
         </Button>
       </DialogFooter>

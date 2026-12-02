@@ -1,7 +1,6 @@
 import { useParams } from 'react-router-dom';
 
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, SKELETON, Skeleton } from '@/shared/ui/states';
 
 import { ProductCardSkeleton } from '../ui/ProductCard';
@@ -39,11 +38,7 @@ export default function ShopVendorPage() {
           size="lg"
           title="That Store Doesn’t Exist"
           description="It may have been closed or renamed. The Shop home page still has everything else."
-          action={
-            <Button variant="secondary" onClick={onMissingStoreAction}>
-              {vendorError ? 'Try Again' : 'Back to Shop'}
-            </Button>
-          }
+          secondaryAction={{ label: vendorError ? 'Try Again' : 'Back to Shop', onClick: onMissingStoreAction }}
         />
       ) : (
         <ShopVendorBody flow={flow} />

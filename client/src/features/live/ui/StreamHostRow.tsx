@@ -60,11 +60,11 @@ export function StreamHostRow({ host, isLive = false, title, description, linkPr
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1">
           {profileHref ? (
-            <Link to={profileHref} onClick={(e) => e.stopPropagation()} className="truncate text-sm text-ink">
+            <Link to={profileHref} onClick={(e) => e.stopPropagation()} className="truncate text-body-sm text-ink">
               {name}
             </Link>
           ) : (
-            <p className="truncate text-sm text-ink">{name}</p>
+            <p className="truncate text-body-sm text-ink">{name}</p>
           )}
           <VerifiedBadge isOfficial={host.isOfficial} size="sm" className="shrink-0" />
         </div>

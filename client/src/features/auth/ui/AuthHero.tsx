@@ -54,7 +54,7 @@ function Scorebug() {
       className="flex items-center gap-2.5 self-start rounded-full [@media(max-height:700px)]:hidden bg-black/45 py-1.5 pr-2 pl-2.5 ring-1 ring-white/12 backdrop-blur-md"
     >
       <LiveBadge variant="media" />
-      <span className="font-mono text-4xs font-bold tracking-eyebrow text-white/70 uppercase">This over</span>
+      <span className="type-overline text-white/70">This over</span>
       <span className="flex gap-1">
         {SAMPLE_OVER.map((ball, i) => (
           <BallChip key={i} value={ball} className="h-6 min-w-6 text-3xs lg:h-7 lg:min-w-7 lg:text-2xs" />

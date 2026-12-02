@@ -8,7 +8,7 @@ import { HScroll } from './HScroll';
 /** Selectable chips — selected = brand tint + border (not colour alone). Use Tabs for pane switches. */
 const chipVariants = cva(
   [
-    'inline-flex shrink-0 items-center justify-center rounded-field border font-bold',
+    'inline-flex shrink-0 items-center justify-center rounded-field border font-bold transition-colors',
     'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',
     'disabled:pointer-events-none disabled:opacity-40',
   ],
@@ -21,7 +21,7 @@ const chipVariants = cva(
       },
       selected: {
         true: 'border-brand bg-brand/12 text-ink',
-        false: 'border-border bg-surface text-muted hover:text-ink hover:border-border',
+        false: 'border-border bg-surface text-body hover:text-ink',
       },
     },
     defaultVariants: { size: 'md', selected: false },
@@ -35,6 +35,8 @@ export type ChipProps = Omit<ComponentProps<'button'>, 'children'> &
     leading?: ReactNode;
     trailing?: ReactNode;
     as?: ElementType | undefined;
+    /** Let the label wrap (grid tiles with long labels) instead of truncating. */
+    wrap?: boolean | undefined;
     children?: ReactNode;
   };
 
@@ -45,6 +47,7 @@ export function Chip({
   leading,
   trailing,
   as,
+  wrap = false,
   role,
   className,
   children,
@@ -60,12 +63,12 @@ export function Chip({
       type={isButton ? 'button' : undefined}
       disabled={isButton ? disabled : undefined}
       role={role}
-      aria-pressed={isButton && !role ? isSelected : undefined}
       className={cn(chipVariants({ size, selected: isSelected }), className)}
       {...props}
+      aria-pressed={isButton && !role ? isSelected : props['aria-pressed']}
     >
       {leading}
-      <span className="min-w-0 truncate">{children}</span>
+      <span className={wrap ? 'min-w-0 text-center leading-tight' : 'min-w-0 truncate'}>{children}</span>
       {trailing}
     </Comp>
   );

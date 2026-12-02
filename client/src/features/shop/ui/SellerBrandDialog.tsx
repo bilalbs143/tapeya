@@ -131,9 +131,7 @@ function BrandDialogBody({
     <>
       <DialogHeader>
         <DialogTitle>{isEdit ? 'Edit Brand' : 'Add Brand'}</DialogTitle>
-        <DialogDescription className="font-mono text-dim text-3xs font-medium tracking-eyebrow uppercase">
-          Shown on your product listings
-        </DialogDescription>
+        <DialogDescription>Shown on your product listings</DialogDescription>
       </DialogHeader>
 
       <DialogBody className="min-h-0 flex-1 overflow-y-auto">
@@ -149,7 +147,6 @@ function BrandDialogBody({
             error={nameError ?? undefined}
             disabled={!canEdit}
             placeholder="CA Sports"
-            className="h-12 rounded-field"
           />
 
           <Field
@@ -185,14 +182,14 @@ function BrandDialogBody({
                             setClearedExisting(true);
                             setLogoError(null);
                           }}
-                          className="text-dim self-start text-3xs font-semibold"
+                          className="text-dim self-start text-2xs font-semibold"
                         >
                           Remove
                         </button>
                       ) : null}
                     </>
                   ) : (
-                    <span className="text-dim text-3xs">On file.</span>
+                    <span className="text-dim text-2xs">On file.</span>
                   )}
                 </div>
                 <input

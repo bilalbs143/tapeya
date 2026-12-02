@@ -52,7 +52,7 @@ export function NumberStepper({
         />
         <span
           aria-live="polite"
-          className="font-mono w-9 text-center text-sm leading-normal font-bold text-ink tabular-nums"
+          className="font-mono w-9 text-center text-body-sm leading-normal font-bold text-ink tabular-nums"
         >
           {value}
         </span>
@@ -85,7 +85,7 @@ export function NumberStepper({
         iconClassName="h-4 w-4"
         iconStroke={2.2}
       />
-      <span aria-live="polite" className="font-mono text-base leading-normal font-extrabold text-ink tabular-nums">
+      <span aria-live="polite" className="font-mono text-title-sm font-bold text-ink tabular-nums">
         {value}
       </span>
       <StepControl

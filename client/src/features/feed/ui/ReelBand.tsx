@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 
 import { APP_PATHS } from '@/shared/config/paths';
-import { SectionLabel } from '@/shared/layout';
+import { SectionHeading, SectionMore } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { HScroll } from '@/shared/ui/HScroll';
 import { SKELETON, Skeleton } from '@/shared/ui/states';
@@ -37,26 +37,9 @@ export function ReelBand({
 
   return (
     <section className={cn(className)}>
-      {compact ? (
-        <div className="mb-2.5 flex items-baseline justify-between px-4">
-          <h2 className="text-2xs font-extrabold text-ink">{title}</h2>
-          <Link to={to} className="text-brand-text text-3xs font-bold">
-            View More
-          </Link>
-        </div>
-      ) : (
-        <SectionLabel
-          as="h2"
-          className="px-4"
-          action={
-            <Link to={to} className="text-brand-text text-3xs font-bold">
-              View More ›
-            </Link>
-          }
-        >
-          {title}
-        </SectionLabel>
-      )}
+      <SectionHeading className="px-4" action={<SectionMore to={to} />}>
+        {title}
+      </SectionHeading>
 
       <HScroll as="ul" bleed={false} className="gap-2">
         {reels.map((reel) => {
@@ -83,9 +66,9 @@ export function ReelBand({
                 ) : null}
                 <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <span className="absolute inset-x-1.5 bottom-1.5 min-w-0">
-                  <span className="block truncate text-4xs font-semibold text-white">{reel.name}</span>
+                  <span className="block truncate text-3xs font-semibold text-white">{reel.name}</span>
                   {showHandle ? (
-                    <span className="mt-px block truncate text-4xs font-medium text-white/70">{handle}</span>
+                    <span className="mt-px block truncate text-3xs font-medium text-white/70">{handle}</span>
                   ) : null}
                 </span>
               </Link>

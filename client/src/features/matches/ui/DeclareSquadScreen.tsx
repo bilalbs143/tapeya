@@ -8,8 +8,10 @@ import {
 } from '@/shared/dialogs/BaseDialog';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
-import { CloseIcon, PlusIcon, SearchIcon } from '@/shared/ui/icons';
-import { Skeleton } from '@/shared/ui/states';
+import { CloseIcon, PlusIcon } from '@/shared/ui/icons';
+import { ListRow } from '@/shared/ui/ListRow';
+import { SearchBar } from '@/shared/ui/SearchBar';
+import { EmptyState, Skeleton } from '@/shared/ui/states';
 
 import type { DeclareSquadSideKey } from '../lib/declareSquadRoster';
 import type { XiPlayer } from '../model/scoringSession';
@@ -73,19 +75,15 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
         showHandle={false}
         // Phone: clear of status chrome; `tab:top-0` restores BaseDialog’s inset-0 centre.
         shellClassName="top-[max(48px,env(safe-area-inset-top))] tab:top-0"
-        contentClassName="flex h-auto max-h-none flex-col overflow-hidden p-0"
+        contentClassName="flex h-auto max-h-none flex-1 flex-col overflow-hidden p-0"
       >
         <DialogHeader className="border-border-subtle shrink-0 border-b pr-5 pb-3">
           <span aria-hidden className="bg-surface-raised mx-auto mb-2 block h-1 w-9.5 rounded-full tab:hidden" />
 
           <div className="flex items-start gap-3">
             <div className="min-w-0 flex-1">
-              <DialogTitle className="text-title-sm leading-normal font-extrabold tracking-tight text-ink">
-                Declare Squad
-              </DialogTitle>
-              <DialogDescription className="font-mono text-dim mt-1 text-3xs font-medium uppercase">
-                Both sides before the first ball
-              </DialogDescription>
+              <DialogTitle>Declare Squad</DialogTitle>
+              <DialogDescription>Both sides before the first ball</DialogDescription>
             </div>
             <button
               type="button"
@@ -93,7 +91,7 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
               onClick={() => onOpenChange(false)}
               className="bg-surface text-body focus-visible:outline-brand grid h-8.5 w-8.5 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
             >
-              <CloseIcon className="h-4 w-4" strokeWidth={2.2} />
+              <CloseIcon size="xs" />
             </button>
           </div>
 
@@ -116,16 +114,13 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
             />
           </div>
 
-          <div className="border-border-subtle bg-surface focus-within:outline-brand mt-2 flex min-h-10.5 items-center gap-2.5 rounded-full border px-3.5 focus-within:outline-2 focus-within:outline-offset-2">
-            <SearchIcon className="text-dim h-4 w-4 shrink-0" strokeWidth={2.1} />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search or Add a Player"
-              aria-label="Search or Add a Player"
-              className="placeholder:text-dim h-10 min-w-0 flex-1 bg-transparent text-body-sm font-medium text-ink outline-none"
-            />
-          </div>
+          <SearchBar
+            className="mt-2"
+            value={query}
+            onValueChange={setQuery}
+            placeholder="Search or Add a Player"
+            label="Search or Add a Player"
+          />
         </DialogHeader>
 
         {!draftReady ? (
@@ -137,57 +132,54 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
           <>
             <DialogBody className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden px-0 pb-0">
               {query.trim() ? (
-                <div className="border-border-subtle bg-surface mx-4.5 mt-3 shrink-0 divide-y overflow-hidden rounded-2xl border">
+                <div className="border-border-subtle divide-border-subtle bg-surface mx-5 mt-3 shrink-0 divide-y overflow-hidden rounded-card border">
                   {candidates.map((p) => (
-                    <button
+                    <ListRow
                       key={p.id}
-                      type="button"
                       onClick={() => addFromPool(p)}
-                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
-                    >
-                      <Avatar name={p.name} size="sm" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-body-sm font-bold text-ink">{p.name}</span>
-                        <span className="font-mono text-dim block text-4xs tracking-eyebrow uppercase">
-                          {[p.role, p.hand].filter(Boolean).join(' · ')}
-                        </span>
-                      </span>
-                      <span className="text-brand-text shrink-0 text-2xs font-bold">Add</span>
-                    </button>
+                      leading={<Avatar name={p.name} size="sm" />}
+                      title={p.name}
+                      subtitle={[p.role, p.hand].filter(Boolean).join(' · ') || undefined}
+                      trailing={<span className="text-brand-text px-2 text-body-sm font-semibold">Add</span>}
+                    />
                   ))}
                   {isQuick && !exactMatch ? (
-                    <button
-                      type="button"
+                    <ListRow
                       onClick={() => setWalkUpOpen(true)}
-                      className="flex w-full items-center gap-3 px-3 py-2.5 text-left"
-                    >
-                      <span className="bg-page-deep text-dim grid h-8 w-8 shrink-0 place-items-center rounded-full">
-                        <PlusIcon className="h-4 w-4" strokeWidth={2.2} />
-                      </span>
-                      <span className="truncate text-body-sm font-bold text-ink">
-                        {query.trim() ? `Add “${query.trim()}”` : 'Add a walk-up'}
-                      </span>
-                    </button>
+                      leading={
+                        <span className="bg-brand/12 text-brand-text grid h-8 w-8 place-items-center rounded-full">
+                          <PlusIcon size="xs" />
+                        </span>
+                      }
+                      title={query.trim() ? `Add “${query.trim()}”` : 'Add a walk-up'}
+                      subtitle="New player for this match"
+                    />
                   ) : null}
                   {!candidates.length && !isQuick ? (
-                    <p className="text-muted px-3 py-3 text-xs">No matching players on this team’s squad.</p>
+                    <EmptyState
+                      size="sm"
+                      title="No Matching Players"
+                      description="Nobody on this team’s squad matches that name."
+                    />
                   ) : null}
                 </div>
               ) : null}
 
-              {/* List rhythm matches CreaseSetup (Select Batsman): open rows, no bordered card. Play/Bench + C/WK stay on the row — different job. */}
+              {/* List rhythm matches CreaseSetup (Select Batsman): open rows, no bordered card. The switch is Playing XI vs bench; C / WK sit under the name. */}
               <div className="flex min-h-0 flex-1 flex-col pt-3.5">
-                <div className="font-mono text-dim mb-2.5 flex items-center justify-between px-4.5 text-4xs font-bold tracking-eyebrow uppercase">
-                  <span>Playing XI · {short(side)}</span>
-                  <span className="font-semibold">Tap a Role to Move It</span>
+                <div className="mb-2.5 flex items-center justify-between gap-3 px-5">
+                  <span className="type-overline text-dim">Playing XI · {short(side)}</span>
+                  <span className="type-meta text-dim">Tap C or WK to assign</span>
                 </div>
 
                 {roster.length === 0 ? (
-                  <p className="text-muted px-4.5 py-10 text-center text-xs leading-normal">
-                    Search above to add {short(side)}&apos;s players.
-                  </p>
+                  <EmptyState
+                    size="sm"
+                    title="No Players Yet"
+                    description={`Search above to add ${short(side)}'s players.`}
+                  />
                 ) : (
-                  <ul className="min-h-0 flex-1 overflow-y-auto px-2.5 pb-2">
+                  <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
                     {roster.map((p) => (
                       <li key={p.id}>
                         <DeclareSquadPlayerRow

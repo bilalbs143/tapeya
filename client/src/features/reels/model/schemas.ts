@@ -15,7 +15,7 @@ export const REEL_TABS = ['explore', 'following', 'mine', 'saved'] as const;
 export type ReelTab = (typeof REEL_TABS)[number];
 
 export const REEL_TAB_META: { id: ReelTab; label: string; requiresAuth: boolean }[] = [
-  { id: 'explore', label: 'Explore', requiresAuth: false },
+  { id: 'explore', label: 'For You', requiresAuth: false },
   { id: 'following', label: 'Following', requiresAuth: true },
   { id: 'mine', label: 'My Videos', requiresAuth: true },
   { id: 'saved', label: 'Saved', requiresAuth: true },

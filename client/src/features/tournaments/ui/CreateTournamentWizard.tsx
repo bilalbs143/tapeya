@@ -7,6 +7,8 @@ import { PageDock } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { DEFAULT_COUNTRY } from '@/shared/model/location';
 import { Button } from '@/shared/ui/Button';
+import { Chip } from '@/shared/ui/Chip';
+import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
 import { CountryCityFields } from '@/shared/ui/CountryCityFields';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { Field } from '@/shared/ui/Field';
@@ -144,7 +146,8 @@ export function CreateTournamentWizard({
             <div className="flex gap-2">
               <Button
                 variant="secondary"
-                className="min-h-12 flex-1 font-bold"
+                className="flex-1"
+                size="lg"
                 onClick={() => {
                   setSent(false);
                   onSentChange?.(false);
@@ -155,7 +158,8 @@ export function CreateTournamentWizard({
                 Create Another
               </Button>
               <Button
-                className="min-h-12 flex-1 font-bold"
+                className="flex-1"
+                size="lg"
                 onClick={() => {
                   if (createdId != null) onCreated(createdId);
                 }}
@@ -178,21 +182,21 @@ export function CreateTournamentWizard({
         <StickyActionBar>
           <div className="flex gap-2">
             {step === 0 ? (
-              <Button variant="secondary" className="shrink-0 px-4 font-bold" asChild>
+              <Button variant="secondary" className="shrink-0 px-4" asChild>
                 <Link to={tournamentRoutes.list()}>Cancel</Link>
               </Button>
             ) : (
-              <Button variant="secondary" className="shrink-0 px-4 font-bold" onClick={() => onStepChange(step - 1)}>
+              <Button variant="secondary" className="shrink-0 px-4" onClick={() => onStepChange(step - 1)}>
                 Back
               </Button>
             )}
             {step < 1 ? (
-              <Button className="flex-1 font-bold" disabled={!stepOk} onClick={() => onStepChange(step + 1)}>
+              <Button className="flex-1" disabled={!stepOk} onClick={() => onStepChange(step + 1)}>
                 Where & When
               </Button>
             ) : (
               <Button
-                className="flex-1 font-bold"
+                className="flex-1"
                 disabled={!stepOk || isLoading}
                 loading={isLoading}
                 onClick={() => void submit()}
@@ -234,13 +238,13 @@ export function CreateTournamentWizard({
                 ) : (
                   <div className="grid grid-cols-2 gap-2">
                     {tournamentTypes.map((opt) => (
-                      <ChoiceCard
+                      <ChoiceChip
                         key={opt.value}
                         on={resolvedType === opt.value}
                         onClick={() => setF((s) => ({ ...s, type: opt.value }))}
                       >
                         {opt.label.replace(/ Tournament$/i, '')}
-                      </ChoiceCard>
+                      </ChoiceChip>
                     ))}
                   </div>
                 )
@@ -260,7 +264,7 @@ export function CreateTournamentWizard({
 
             <Field label="How Do Teams Play?" required>
               {() => (
-                <div className="flex flex-col gap-2">
+                <ChoiceCardGroup label="How do teams play?" className="flex flex-col gap-2">
                   <StructureOption
                     on={f.structure === 'single'}
                     onClick={() => setF((s) => ({ ...s, structure: 'single' }))}
@@ -273,7 +277,7 @@ export function CreateTournamentWizard({
                     title="Group Wise"
                     body="Split into groups, then knockouts."
                   />
-                </div>
+                </ChoiceCardGroup>
               )}
             </Field>
 
@@ -332,9 +336,7 @@ export function CreateTournamentWizard({
               onChange={(e) => setF((s) => ({ ...s, prize: e.target.value }))}
             />
             <div className="border-border-subtle bg-surface rounded-card border px-3.5 py-3.5">
-              <p className="font-mono text-brand-text text-4xs font-bold tracking-eyebrow uppercase">
-                What happens next
-              </p>
+              <p className="type-overline text-brand-text">What happens next</p>
               <p className="text-body mt-2 text-2xs leading-relaxed">
                 Opens in My tournaments. Add teams and fixtures from the workspace.
               </p>
@@ -357,9 +359,9 @@ function SentFace({ name }: { name: string }) {
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pt-3.5 pb-4">
       <div className="flex flex-col items-center pt-4 text-center">
         <span className="border-positive/40 bg-positive/14 grid h-14 w-14 place-items-center rounded-sheet border">
-          <CheckIcon size="lg" strokeWidth={2.2} className="text-positive-2 h-7 w-7" />
+          <CheckIcon size="xl" className="text-positive-2" />
         </span>
-        <h1 className="mt-4 text-title leading-snug font-extrabold tracking-tight text-ink">{name}</h1>
+        <h1 className="mt-4 text-title leading-snug font-bold tracking-tight text-ink">{name}</h1>
         <p className="text-muted mt-2 max-w-[36ch] text-body-sm leading-relaxed" role="status">
           Add teams, finish squads, then publish fixtures from the workspace.
         </p>
@@ -375,7 +377,7 @@ function SentFace({ name }: { name: string }) {
               )}
               aria-hidden
             >
-              {item.done ? <CheckIcon size="sm" strokeWidth={2.6} className="h-3.5 w-3.5" /> : i + 1}
+              {item.done ? <CheckIcon size="2xs" /> : i + 1}
             </span>
             <span className={cn('text-body-sm font-semibold', item.done ? 'text-ink' : 'text-muted')}>
               {item.label}
@@ -387,18 +389,11 @@ function SentFace({ name }: { name: string }) {
   );
 }
 
-function ChoiceCard({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+function ChoiceChip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'min-h-12 rounded-panel border px-3 text-body-sm font-bold',
-        on ? 'border-brand bg-brand/12 text-brand-text' : 'border-border-subtle bg-surface text-ink'
-      )}
-    >
+    <Chip size="lg" selected={on} onClick={onClick} className="w-full">
       {children}
-    </button>
+    </Chip>
   );
 }
 
@@ -414,16 +409,9 @@ function StructureOption({
   body: string;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'rounded-panel border px-3.5 py-3 text-left',
-        on ? 'border-brand bg-brand/12' : 'border-border-subtle bg-surface'
-      )}
-    >
-      <p className="text-body-sm font-extrabold text-ink">{title}</p>
-      <p className="text-muted mt-1 text-2xs leading-relaxed">{body}</p>
-    </button>
+    <ChoiceCard selected={on} onClick={onClick}>
+      <p className="text-body-sm font-bold text-ink">{title}</p>
+      <p className="type-meta text-muted mt-1 leading-relaxed">{body}</p>
+    </ChoiceCard>
   );
 }

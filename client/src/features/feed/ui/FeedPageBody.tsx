@@ -1,7 +1,5 @@
 import { exploreRoutes, SuggestedPeopleBand } from '@/features/explore';
 
-import { cn } from '@/shared/lib/cn';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, PostSkeleton, SKELETON } from '@/shared/ui/states';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/Tabs';
 
@@ -39,11 +37,7 @@ function TabEmpty({
       <EmptyState
         title="Follow Someone to Fill This"
         description="People you follow show up here, newest first."
-        action={
-          <Button size="sm" className="w-full max-w-xs" onClick={onDiscover}>
-            Suggested for You
-          </Button>
-        }
+        primaryAction={{ label: 'Suggested for You', onClick: onDiscover }}
       />
     );
   }
@@ -52,16 +46,8 @@ function TabEmpty({
       <EmptyState
         title="Your Posts Land Here"
         description="Share a moment from the pitch."
-        action={
-          <div className="flex w-full max-w-xs gap-1.5">
-            <Button size="sm" variant="secondary" className="flex-1" onClick={onCreatePost}>
-              Create a Post
-            </Button>
-            <Button size="sm" variant="secondary" className="flex-1" onClick={onCreateReel}>
-              Upload a Reel
-            </Button>
-          </div>
-        }
+        primaryAction={{ label: 'Create a Post', onClick: onCreatePost }}
+        secondaryAction={{ label: 'Upload a Reel', onClick: onCreateReel }}
       />
     );
   }
@@ -72,11 +58,7 @@ function TabEmpty({
     <EmptyState
       title="Nothing to Show Yet"
       description="Check back in a bit."
-      action={
-        <Button size="sm" className="w-full max-w-xs" onClick={onDiscover}>
-          Refresh
-        </Button>
-      }
+      primaryAction={{ label: 'Find Players', onClick: onDiscover }}
     />
   );
 }
@@ -141,28 +123,16 @@ export function FeedPageBody({ flow }: FeedPageBodyProps) {
         <HomeRail compact nextMatch={home.nextMatch} />
       </div>
 
-      <div className="border-border-subtle bg-surface sticky top-0 z-20 border-b tab:static">
-        <div className="px-4">
-          <TabsList
-            variant="underline"
-            className="h-auto w-full justify-start gap-[22px] overflow-x-auto rounded-none border-0 bg-transparent p-0 pt-3 tab:pt-0"
-          >
-            {FEED_TABS.map((t) => (
-              <TabsTrigger
-                key={t.value}
-                value={t.value}
-                className={cn(
-                  'min-h-0 shrink-0 rounded-none border-b-0 px-0 pt-0 pb-2.5 text-2xs shadow-none tab:pt-2.5',
-                  'data-[state=active]:font-extrabold data-[state=active]:text-ink',
-                  'data-[state=active]:shadow-[inset_0_-2px_0_var(--color-brand)]',
-                  'data-[state=inactive]:text-muted data-[state=inactive]:font-semibold'
-                )}
-              >
-                {t.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
+      {/* Phone: an 8px page-colour band ends the home shortcuts/rails and starts the feed zone. */}
+      <div className="bg-page h-2 shrink-0 tab:hidden" aria-hidden />
+      <div className="bg-surface sticky top-0 z-20 tab:static">
+        <TabsList className="pt-1 tab:pt-0">
+          {FEED_TABS.map((t) => (
+            <TabsTrigger key={t.value} value={t.value}>
+              {t.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
       </div>
 
       {FEED_TABS.map((t) => (
@@ -172,10 +142,7 @@ export function FeedPageBody({ flow }: FeedPageBodyProps) {
           ) : null}
 
           {refreshing ? (
-            <div
-              role="status"
-              className="text-dim font-mono flex items-center justify-center gap-2 py-2.5 text-4xs font-semibold tracking-[.06em] uppercase"
-            >
+            <div role="status" className="type-meta text-dim flex items-center justify-center gap-2 py-2.5">
               <span className="border-brand h-[13px] w-[13px] animate-spin rounded-full border-[1.6px] border-r-transparent" />
               Refreshing
             </div>
@@ -265,7 +232,7 @@ export function FeedPageBody({ flow }: FeedPageBodyProps) {
           {t.value === tab && (canLoadMore || loadingMore) ? (
             <div ref={loadMoreRef} className="flex h-10 items-center justify-center" aria-hidden={!loadingMore}>
               {loadingMore ? (
-                <span role="status" className="text-dim font-mono text-4xs font-semibold tracking-[.06em] uppercase">
+                <span role="status" className="type-meta text-dim">
                   Loading More…
                 </span>
               ) : null}
@@ -275,7 +242,7 @@ export function FeedPageBody({ flow }: FeedPageBodyProps) {
           {exhausted && posts.length > 0 ? (
             <div className="px-6 py-6 text-center">
               <p className="text-body text-2xs font-bold">You&apos;re all caught up.</p>
-              <p className="text-dim mt-0.5 text-3xs leading-normal">Nothing new since you last looked.</p>
+              <p className="text-dim mt-0.5 text-2xs leading-normal">Nothing new since you last looked.</p>
             </div>
           ) : null}
         </TabsContent>

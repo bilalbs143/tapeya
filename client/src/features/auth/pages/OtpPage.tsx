@@ -44,10 +44,10 @@ export default function OtpPage() {
         }
         action={
           <div className="flex flex-col gap-2">
-            <Button asChild variant="secondary" className="w-full">
+            <Button asChild variant="secondary" block>
               <a href="mailto:support@tapeya.com">Contact Support</a>
             </Button>
-            <Button asChild variant="ghost" className="w-full">
+            <Button asChild variant="ghost" block>
               <Link to={authRoutes.login()}>Back to Login</Link>
             </Button>
           </div>

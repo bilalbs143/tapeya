@@ -245,7 +245,7 @@ export function LiveBreakAd({ take, onFinished, className }: LiveBreakAdProps) {
           <img src={stillUrl} alt="" className="absolute inset-0 h-full w-full object-contain" draggable={false} />
         ) : (
           <div className="absolute inset-0 grid place-items-center px-6 text-center">
-            <p className="text-sm font-extrabold text-white">{title}</p>
+            <p className="text-body-sm font-bold text-white">{title}</p>
           </div>
         )}
 
@@ -253,7 +253,7 @@ export function LiveBreakAd({ take, onFinished, className }: LiveBreakAdProps) {
           <button
             type="button"
             onClick={unmute}
-            className="absolute left-1/2 top-1/2 z-10 flex min-h-8 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-3xs font-semibold text-white backdrop-blur-md transition-transform active:scale-95"
+            className="absolute left-1/2 top-1/2 z-10 flex min-h-8 -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-2xs font-semibold text-white backdrop-blur-md transition-transform active:scale-95"
           >
             <SpeakerIcon muted size="xs" className="shrink-0" />
             Tap for Sound
@@ -269,7 +269,7 @@ export function LiveBreakAd({ take, onFinished, className }: LiveBreakAdProps) {
             <button
               type="button"
               onClick={handleSkip}
-              className="pointer-events-auto shrink-0 rounded-field border border-white/20 bg-black/55 px-2.5 py-1 text-3xs font-bold text-white backdrop-blur-sm"
+              className="pointer-events-auto shrink-0 rounded-field border border-white/20 bg-black/55 px-2.5 py-1 text-2xs font-bold text-white backdrop-blur-sm"
             >
               Skip
             </button>

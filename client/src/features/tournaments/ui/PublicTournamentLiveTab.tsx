@@ -62,13 +62,13 @@ export function PublicTournamentLiveTab({ tournamentId }: PublicTournamentLiveTa
               to={matchRoutes.card(fx.id)}
               className="border-border-subtle bg-surface flex items-center gap-2.5 rounded-card border px-3.5 py-3"
             >
-              <span className="bg-danger-text font-mono flex shrink-0 items-center gap-1.5 rounded-md px-2 py-0.5 text-4xs font-bold tracking-eyebrow text-white">
+              <span className="bg-danger-text font-mono flex shrink-0 items-center gap-1.5 rounded-chip px-2 py-0.5 text-4xs font-bold tracking-eyebrow text-white">
                 <span className="h-1.5 w-1.5 rounded-full bg-white" />
                 LIVE
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-bold text-ink">{fx.title}</span>
-                <span className="font-mono text-body block text-4xs font-medium">{fx.meta}</span>
+                <span className="block truncate text-body-sm font-bold text-ink">{fx.title}</span>
+                <span className="type-meta text-dim block truncate tabular-nums">{fx.meta}</span>
               </span>
             </Link>
           </li>
@@ -93,10 +93,10 @@ function TournamentLiveCard({ match }: { match: HomeLiveMatch }) {
       className="border-border-subtle bg-surface block rounded-card border px-3.5 py-3.5"
     >
       <div className="mb-2.5 flex items-center justify-between gap-2">
-        <span className="text-navy-text font-mono text-4xs font-semibold tracking-[.1em] uppercase">
+        <span className="type-overline text-navy-text">
           {match.label || `${match.format ?? 'Live'} · ${match.venue ?? ''}`}
         </span>
-        <span className="font-mono bg-danger/20 text-danger-text rounded-full px-1.5 py-0.5 text-4xs leading-normal font-bold tracking-[.12em]">
+        <span className="font-mono bg-danger/20 text-danger-text rounded-full px-1.5 py-0.5 text-4xs leading-normal font-bold tracking-eyebrow">
           LIVE
         </span>
       </div>
@@ -122,7 +122,7 @@ function TournamentLiveCard({ match }: { match: HomeLiveMatch }) {
 
       {match.over.length ? (
         <div className="mt-2.5 flex items-center gap-1.5">
-          <span className="text-dim font-mono text-4xs font-bold tracking-[.1em] uppercase">OV {match.overNum}</span>
+          <span className="type-overline text-dim">OV {match.overNum}</span>
           <span className="flex gap-1">
             {match.over.slice(0, 6).map((b, i) => (
               <BallChip key={`${match.id}-${i}`} value={b} className="h-5 w-5 text-4xs leading-normal" />
@@ -151,7 +151,7 @@ function ScoreLine({
 }) {
   return (
     <div className={`flex items-baseline justify-between gap-2 ${className ?? ''}`}>
-      <span className={`min-w-0 truncate text-2xs ${active ? 'font-extrabold text-ink' : 'font-semibold text-body'}`}>
+      <span className={`min-w-0 truncate text-2xs ${active ? 'font-bold text-ink' : 'font-semibold text-body'}`}>
         {name}
       </span>
       <span className="font-mono shrink-0 text-2xs tabular-nums">
@@ -159,7 +159,7 @@ function ScoreLine({
           <span className="text-dim">Yet to Bat</span>
         ) : (
           <>
-            <span className={active ? 'font-extrabold text-ink' : 'font-bold text-ink'}>{score ?? '—'}</span>
+            <span className="font-bold text-ink">{score ?? '—'}</span>
             {overs ? <span className="text-dim ml-1 font-medium">({overs})</span> : null}
           </>
         )}

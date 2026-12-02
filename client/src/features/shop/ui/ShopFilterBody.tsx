@@ -20,7 +20,6 @@ export function ShopFilterHeaderBelow({ flow }: ShopFilterBodyProps) {
         onValueChange={setQuery}
         placeholder="Search products, brands, stores"
         label="Search This Collection"
-        size="md"
         className="w-full"
         inputClassName="h-11 rounded-panel"
       />

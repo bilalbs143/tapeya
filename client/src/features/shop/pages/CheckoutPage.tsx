@@ -1,7 +1,4 @@
-import { Link } from 'react-router-dom';
-
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, FormFieldsSkeleton, Skeleton } from '@/shared/ui/states';
 
 import { shopPaths } from '../lib/shopPaths';
@@ -38,16 +35,8 @@ export default function CheckoutPage() {
           size="lg"
           title="There's Nothing to Check Out"
           description="Your cart emptied — add something and come back."
-          action={
-            <>
-              <Button asChild variant="secondary">
-                <Link to={shopPaths.cart()}>View Cart</Link>
-              </Button>
-              <Button asChild>
-                <Link to={shopPaths.home()}>Continue Shopping</Link>
-              </Button>
-            </>
-          }
+          primaryAction={{ label: 'Continue Shopping', to: shopPaths.home() }}
+          secondaryAction={{ label: 'View Cart', to: shopPaths.cart() }}
         />
       ) : (
         <CheckoutFormBody flow={flow} />

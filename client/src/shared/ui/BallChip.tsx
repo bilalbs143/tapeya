@@ -68,11 +68,7 @@ export function OverTimeline({ over, balls = [], className, emptyHint = 'Tap a r
       )}
       {...props}
     >
-      {over != null ? (
-        <span className="font-mono text-muted shrink-0 text-4xs font-extrabold tracking-eyebrow uppercase">
-          Over {over}
-        </span>
-      ) : null}
+      {over != null ? <span className="type-overline text-muted shrink-0">Over {over}</span> : null}
       {empty ? (
         <>
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -84,7 +80,7 @@ export function OverTimeline({ over, balls = [], className, emptyHint = 'Tap a r
               />
             ))}
           </div>
-          <span className="font-mono text-dim shrink-0 text-4xs font-semibold tracking-eyebrow uppercase">
+          <span className="font-mono text-dim shrink-0 text-3xs font-semibold tracking-eyebrow uppercase">
             {emptyHint}
           </span>
         </>
@@ -95,7 +91,7 @@ export function OverTimeline({ over, balls = [], className, emptyHint = 'Tap a r
               <BallChip key={`${String(ball)}-${i}`} value={ball} />
             ))}
           </div>
-          <span className="font-mono text-ink bg-page-deep shrink-0 rounded-full px-2.5 py-1 text-4xs font-extrabold tracking-eyebrow uppercase tabular-nums">
+          <span className="font-mono text-ink bg-page-deep shrink-0 rounded-full px-2.5 py-1 text-3xs font-bold tracking-eyebrow uppercase tabular-nums">
             {overRuns} run{overRuns === 1 ? '' : 's'}
           </span>
         </>

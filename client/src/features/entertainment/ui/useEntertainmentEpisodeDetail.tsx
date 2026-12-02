@@ -205,7 +205,7 @@ export function useEntertainmentEpisodeDetail({ episode, routeSerialId }: UseEnt
       onClick: () => void handleLike(),
       disabled: reacting,
       active: myReaction === 'like',
-      icon: <ThumbsUpIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} filled={myReaction === 'like'} />,
+      icon: <ThumbsUpIcon size="2xs" className="shrink-0" filled={myReaction === 'like'} />,
     },
     {
       key: 'dislike',
@@ -214,7 +214,7 @@ export function useEntertainmentEpisodeDetail({ episode, routeSerialId }: UseEnt
       onClick: () => void handleDislike(),
       disabled: reacting,
       active: myReaction === 'dislike',
-      icon: <ThumbsDownIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} filled={myReaction === 'dislike'} />,
+      icon: <ThumbsDownIcon size="2xs" className="shrink-0" filled={myReaction === 'dislike'} />,
     },
     {
       key: 'share',
@@ -222,14 +222,14 @@ export function useEntertainmentEpisodeDetail({ episode, routeSerialId }: UseEnt
       ariaLabel: 'Share',
       onClick: () => void handleShare(),
       disabled: reacting,
-      icon: <ShareIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />,
+      icon: <ShareIcon size="2xs" className="shrink-0" />,
     },
     {
       key: 'full',
       label: 'Full',
       ariaLabel: 'Rotate to Landscape',
       onClick: onEnterLandscape,
-      icon: <RotateIcon className="h-3.5 w-3.5 shrink-0" />,
+      icon: <RotateIcon size="2xs" className="shrink-0" />,
       className: 'tab:hidden',
     },
   ];

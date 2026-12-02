@@ -1,7 +1,6 @@
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import { DockScreen } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { EmptyState, ErrorState, HighlightRowSkeleton, SKELETON, Skeleton } from '@/shared/ui/states';
 
 import { useGetHighlightQuery, useGetHighlightsQuery } from '../api/highlightsApi';
@@ -33,11 +32,7 @@ export default function HighlightDetailPage() {
           size="lg"
           title="Highlight Not Found"
           description="The clip may have been removed since this link was shared."
-          action={
-            <Button asChild variant="secondary">
-              <Link to={highlightRoutes.list()}>Back to Highlights</Link>
-            </Button>
-          }
+          secondaryAction={{ label: 'Back to Highlights', to: highlightRoutes.list() }}
         />
       ) : isLoading ? (
         <>

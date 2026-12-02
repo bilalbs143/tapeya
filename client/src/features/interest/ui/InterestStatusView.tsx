@@ -24,18 +24,18 @@ export function InterestStatusView({ campaign, submission, compact = false }: In
       role="status"
     >
       <div>
-        <h1 className="text-title leading-snug font-extrabold tracking-tight text-ink">{copy.title}</h1>
-        <p className="text-muted mx-auto mt-2.5 max-w-[33ch] text-xs leading-relaxed">{copy.description}</p>
+        <h1 className="text-title leading-snug font-bold tracking-tight text-ink">{copy.title}</h1>
+        <p className="text-muted mx-auto mt-2.5 max-w-[33ch] text-2xs leading-relaxed">{copy.description}</p>
       </div>
 
       <div
         className={compact ? 'mt-8 flex w-full flex-col items-center gap-3' : 'flex w-full flex-col items-center gap-3'}
       >
-        <p className="text-body-sm font-extrabold tracking-tight text-ink">{campaign.tournamentName}</p>
+        <p className="text-body-sm font-bold tracking-tight text-ink">{campaign.tournamentName}</p>
         {campaign.logoUrl ? (
           <img src={campaign.logoUrl} alt="" className="h-24 w-24 object-contain" />
         ) : (
-          <Avatar crest name={campaign.tournamentName} size="xl" className="h-24 w-24 text-sm font-extrabold" />
+          <Avatar crest name={campaign.tournamentName} size="xl" className="h-24 w-24 text-body-sm font-bold" />
         )}
       </div>
     </div>

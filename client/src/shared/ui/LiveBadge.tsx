@@ -29,7 +29,7 @@ export function LiveBadge({ className, label = 'LIVE', variant = 'soft', viewers
             <span className="text-white/55" aria-hidden>
               ·
             </span>
-            <EyeIcon size="xs" className="h-2.5 w-2.5 shrink-0" strokeWidth={2.2} aria-hidden />
+            <EyeIcon size="4xs" className="shrink-0" aria-hidden />
             <span className="normal-case tracking-normal tabular-nums">{watching}</span>
           </>
         ) : null}

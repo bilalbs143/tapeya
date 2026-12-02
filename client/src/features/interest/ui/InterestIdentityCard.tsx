@@ -1,6 +1,7 @@
 import type { ChangeEvent, InputHTMLAttributes } from 'react';
 
 import { cn } from '@/shared/lib/cn';
+import { addTileClass } from '@/shared/ui/addTile';
 import { Avatar } from '@/shared/ui/Avatar';
 import { CameraIcon, LockIcon, PhoneIcon } from '@/shared/ui/icons';
 
@@ -63,10 +64,7 @@ export function InterestIdentityCard({
               className={cn(
                 'relative shrink-0 cursor-pointer rounded-full focus-within:outline-brand',
                 !hasPhoto &&
-                  cn(
-                    'border-border text-muted hover:border-brand/45 hover:bg-brand/8 hover:text-brand-text grid h-20 w-20 place-items-center border border-dashed transition-colors',
-                    avatarError && 'border-danger/55 text-danger-text'
-                  )
+                  cn(addTileClass, 'h-20 w-20 rounded-full px-0', avatarError && 'border-danger/55 text-danger-text')
               )}
             >
               {hasPhoto ? (
@@ -78,11 +76,11 @@ export function InterestIdentityCard({
                     className="ring-brand-hover/70 ring-offset-page h-20 w-20 ring-2 ring-offset-2"
                   />
                   <span className="bg-brand absolute right-0 bottom-0 z-10 grid h-6 w-6 place-items-center rounded-full text-white shadow-card">
-                    <CameraIcon className="h-3 w-3" strokeWidth={2.2} />
+                    <CameraIcon size="3xs" />
                   </span>
                 </>
               ) : (
-                <CameraIcon className="h-6 w-6" strokeWidth={1.85} />
+                <CameraIcon size="lg" />
               )}
               <NativeFileInput accept={avatarAccept} onChange={onAvatarChange} />
             </label>
@@ -92,15 +90,13 @@ export function InterestIdentityCard({
         ) : null}
 
         <div className="min-w-0 flex-1">
-          <p className="text-dim flex items-center gap-1 font-mono text-4xs font-bold tracking-eyebrow uppercase">
-            <LockIcon size="xs" className="h-3 w-3 shrink-0" strokeWidth={2.2} />
+          <p className="type-overline text-dim flex items-center gap-1">
+            <LockIcon size="3xs" className="shrink-0" />
             From Your Account
           </p>
 
           {fields.name ? (
-            <p className="mt-1 truncate text-body-sm leading-snug font-extrabold tracking-tight text-ink">
-              {displayName}
-            </p>
+            <p className="mt-1 truncate text-body-sm leading-snug font-bold tracking-tight text-ink">{displayName}</p>
           ) : null}
 
           {fields.nickname && handle ? (
@@ -109,7 +105,7 @@ export function InterestIdentityCard({
 
           {fields.phone ? (
             <p className="text-muted mt-1.5 flex min-w-0 items-center gap-1.5 font-mono text-2xs tabular-nums">
-              <PhoneIcon size="xs" className="text-brand-text h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+              <PhoneIcon size="2xs" className="text-brand-text shrink-0" />
               <span className="truncate">{displayPhone}</span>
             </p>
           ) : null}
@@ -121,7 +117,7 @@ export function InterestIdentityCard({
           {avatarError}
         </p>
       ) : canEditAvatar ? (
-        <p className="text-dim px-0.5 text-3xs leading-relaxed">JPG, PNG or WebP, max 5 MB.</p>
+        <p className="text-dim px-0.5 text-2xs leading-relaxed">JPG, PNG or WebP, max 5 MB.</p>
       ) : null}
     </div>
   );

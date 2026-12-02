@@ -1,4 +1,4 @@
-import { ICON_SIZE_PX, iconA11yProps, type StrokeIconProps } from './Icon.types';
+import { ICON_SIZE_PX, iconA11yProps, iconStroke, type StrokeIconProps } from './Icon.types';
 
 type ThumbsUpIconProps = StrokeIconProps & {
   filled?: boolean | undefined;
@@ -7,7 +7,7 @@ type ThumbsUpIconProps = StrokeIconProps & {
 export function ThumbsUpIcon({
   size = 'md',
   className,
-  strokeWidth = 1.8,
+  strokeWidth: strokeWidthProp,
   filled = false,
   ...props
 }: ThumbsUpIconProps) {
@@ -19,7 +19,7 @@ export function ThumbsUpIcon({
       viewBox="0 0 24 24"
       fill={filled ? 'currentColor' : 'none'}
       stroke="currentColor"
-      strokeWidth={strokeWidth}
+      strokeWidth={strokeWidthProp ?? iconStroke(size, 1.8)}
       strokeLinejoin="round"
       className={className}
       {...iconA11yProps(props)}

@@ -21,12 +21,12 @@ export function OrderSuccessBody({ flow }: OrderSuccessBodyProps) {
   return (
     <div className="flex min-h-full flex-col items-center justify-center gap-6 px-4 py-8 text-center">
       <span className="border-positive/40 bg-positive/14 grid h-16 w-16 place-items-center rounded-sheet border">
-        <CheckIcon size="lg" strokeWidth={2.2} className="text-positive-2 h-9 w-9" />
+        <CheckIcon size="3xl" className="text-positive-2" />
       </span>
 
       <div>
-        <h1 className="text-title leading-snug font-extrabold tracking-tight text-ink">Order Placed</h1>
-        <p className="text-muted mx-auto mt-2.5 max-w-[33ch] text-xs leading-relaxed" role="status">
+        <h1 className="text-title leading-snug font-bold tracking-tight text-ink">Order Placed</h1>
+        <p className="text-muted mx-auto mt-2.5 max-w-[33ch] text-2xs leading-relaxed" role="status">
           {total != null ? (
             <>
               <strong className="font-mono font-bold text-body">{formatPkr(total)}</strong>
@@ -39,15 +39,10 @@ export function OrderSuccessBody({ flow }: OrderSuccessBodyProps) {
       </div>
 
       <div className="flex w-full max-w-xs flex-col gap-2.5">
-        <Button asChild size="lg" className="min-h-12 rounded-field text-body-sm font-bold">
+        <Button asChild size="lg">
           <Link to={shopPaths.orders()}>View My Orders</Link>
         </Button>
-        <Button
-          asChild
-          size="lg"
-          variant="secondary"
-          className="bg-surface-raised min-h-12 rounded-field text-body-sm font-bold"
-        >
+        <Button asChild size="lg" variant="secondary" className="bg-surface-raised">
           <Link to={shopPaths.home()}>Shop Again</Link>
         </Button>
       </div>

@@ -65,7 +65,7 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
           aria-label={viewerLabel ? `Live · ${viewerCount} watching` : 'Live'}
         />
       ) : statusLabel ? (
-        <span className="font-mono inline-flex items-center rounded-full bg-black/55 px-1.5 py-0.5 text-4xs leading-none font-bold tracking-[.12em] text-white/90 uppercase backdrop-blur-[10px]">
+        <span className="type-overline inline-flex items-center rounded-full bg-black/55 px-1.5 py-0.5 text-white/90 backdrop-blur-[10px]">
           {statusLabel}
         </span>
       ) : null}
@@ -119,7 +119,7 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
           {!landscape && !isAuthed && stream.status === 'live' && !stream.playback ? (
             <div className="absolute inset-0 z-10 grid place-items-center bg-black/55 px-6 text-center">
               <div>
-                <p className="text-sm font-extrabold text-white">Sign In to Watch</p>
+                <p className="text-body-sm font-bold text-white">Sign In to Watch</p>
                 <Button className="mt-3" onClick={goLoginToWatch}>
                   Sign In
                 </Button>

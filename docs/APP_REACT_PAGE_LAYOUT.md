@@ -4,7 +4,7 @@
 
 If a page invents its own padding, hand-rolls a header, or sticks a CTA with different offsets, it is **wrong** — fix it to match this doc.
 
-Related: [APP_REACT_COPY_CASING.md](./APP_REACT_COPY_CASING.md) · [APP_REACT_FORM_MIGRATION.md](./APP_REACT_FORM_MIGRATION.md) · `.cursor/skills/client-standards/SKILL.md`
+Related: [APP_UI_KIT.md](./APP_UI_KIT.md) (tokens, type, buttons, icons — how things *look*) · [APP_REACT_COPY_CASING.md](./APP_REACT_COPY_CASING.md) · [APP_REACT_FORM_MIGRATION.md](./APP_REACT_FORM_MIGRATION.md) · `.cursor/skills/client-standards/SKILL.md`
 
 ---
 
@@ -18,7 +18,7 @@ Related: [APP_REACT_COPY_CASING.md](./APP_REACT_COPY_CASING.md) · [APP_REACT_FO
    - **Document** (home feed only): grow with content; shell column scrolls.
    - **Immersive / auth:** bare shell or `AuthShell` — no `PageDock`.
 5. **Prefer `DockScreen`** when the header is a plain `ScreenBar`. Use raw `PageDock` for custom headers (profile, hero, wizard progress) or when the page already owns `ScreenBar` props.
-6. **One horizontal gutter for body content: `px-4`.** Do not mix `px-3`, `px-3.5`, `px-[15px]`, or `px-[18px]` in page bodies. (`px-3.5` is reserved for ScreenBar phone chrome and the desk rail.)
+6. **One horizontal gutter for body content: `px-4`.** Do not mix `px-3`, `px-3.5`, `px-[15px]`, or `px-[18px]` in page bodies. (`px-3` is reserved for ScreenBar phone chrome, `px-3.5` for the desk rail.)
 7. **Use `ScreenBar` for subpages.** Do not hand-roll back + title + border. Exception: first-class types that explicitly omit it (hero detail, feed home, profile shelf, immersive, auth).
 8. **Use `StickyActionBar` for commit CTAs** — pass as `DockScreen` / `PageDock` `footer`. Sibling of the scroll body — never nested inside a `px-*` form. Never pass `-mx-*`.
 9. **Safe area is not a page concern** when BottomNav (or shell chrome) already owns the bottom inset. StickyActionBar has **no** safe-area pad on normal shell pages (`edge` only when BottomNav is hidden). Immersive surfaces own their own insets.
@@ -89,7 +89,7 @@ Use **only** these roles. If you need a new step, update this table first.
 | Role                                     | Classes                      | Notes                                                                 |
 | ---------------------------------------- | ---------------------------- | --------------------------------------------------------------------- |
 | **Page body gutter**                     | `px-4`                       | All list/form/detail bodies                                           |
-| **ScreenBar phone**                      | `px-3.5 py-2`                | Built into `ScreenBar` — do not duplicate                             |
+| **ScreenBar phone**                      | `px-3 py-2`                  | Built into `ScreenBar` (40px back, `type-page-title`) — do not duplicate |
 | **ScreenBar desk**                       | `tab:px-4 tab:pt-5 tab:pb-4` | Built into `ScreenBar`                                                |
 | **Body top under ScreenBar**             | `pt-3.5`                     | Compact forms / dense hubs                                            |
 | **Body top (roomier)**                   | `pt-4`                       | Lists, multi-section forms                                            |
@@ -113,7 +113,7 @@ Use **only** these roles. If you need a new step, update this table first.
 
 ```
 ┌─ ScreenBar (PageDock header — pinned) ─────────┐
-│  px-3.5 py-2  ·  tab: px-4 pt-5 pb-4           │
+│  px-3 py-2  ·  tab: px-4 pt-5 pb-4             │
 ├─ data-page-scroll (flex-1 · NO pad) ───────────┤
 │  Default: px-4 + pt-3.5|pt-4 on first content  │
 │  Media-first: flush image/player, then px-4 +  │

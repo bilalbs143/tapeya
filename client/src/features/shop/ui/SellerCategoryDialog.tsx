@@ -160,9 +160,7 @@ function CategoryDialogBody({
     <>
       <DialogHeader>
         <DialogTitle>{isEdit ? 'Edit Category' : 'Add Category'}</DialogTitle>
-        <DialogDescription className="font-mono text-dim text-3xs font-medium tracking-eyebrow uppercase">
-          What buyers filter by
-        </DialogDescription>
+        <DialogDescription>What buyers filter by</DialogDescription>
       </DialogHeader>
 
       <DialogBody className="min-h-0 flex-1 overflow-y-auto">
@@ -178,7 +176,6 @@ function CategoryDialogBody({
             error={nameError ?? undefined}
             disabled={!canEdit}
             placeholder="Bats"
-            className="h-12 rounded-field"
           />
 
           <SelectField
@@ -229,14 +226,14 @@ function CategoryDialogBody({
                             setClearedExisting(true);
                             setImageError(null);
                           }}
-                          className="text-dim self-start text-3xs font-semibold"
+                          className="text-dim self-start text-2xs font-semibold"
                         >
                           Remove
                         </button>
                       ) : null}
                     </>
                   ) : (
-                    <span className="text-dim text-3xs">On file.</span>
+                    <span className="text-dim text-2xs">On file.</span>
                   )}
                 </div>
                 <input

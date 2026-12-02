@@ -42,9 +42,7 @@ export function CommentaryFeed({
 
   return (
     <section className={cn('flex flex-col', className)}>
-      {labelled ? (
-        <p className="font-mono text-dim mb-2.5 text-4xs font-bold tracking-[.16em] uppercase">Commentary</p>
-      ) : null}
+      {labelled ? <p className="type-overline text-dim mb-2.5">Commentary</p> : null}
 
       <ul className="flex flex-col">
         {rows.map((row, i) => (
@@ -56,7 +54,7 @@ export function CommentaryFeed({
             <BallChip
               value={row.chip}
               className={cn(
-                'h-6.5 w-6.5 min-w-0 shrink-0 !rounded-icon px-0 text-3xs font-extrabold',
+                'h-6.5 w-6.5 min-w-0 shrink-0 !rounded-icon px-0 text-3xs font-bold',
                 String(row.chip) === '4' && 'bg-brand/20 text-brand-text border-0'
               )}
             />

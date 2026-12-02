@@ -10,11 +10,14 @@ type SectionLabelProps = {
   className?: string | undefined;
 };
 
-/** Mono section eyebrow — optional action on the right. */
+/**
+ * Overline group label inside a card, form or table — docs/APP_UI_KIT.md §2.4.
+ * Page sections use `SectionHeading` instead.
+ */
 export function SectionLabel({ as: Comp = 'span', children, action, className }: SectionLabelProps) {
   return (
     <div className={cn('flex items-baseline gap-2 pb-2', className)}>
-      <Comp className="text-muted font-mono flex-1 text-3xs font-bold tracking-eyebrow uppercase">{children}</Comp>
+      <Comp className="type-overline text-muted flex-1">{children}</Comp>
       {action}
     </div>
   );

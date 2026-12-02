@@ -62,7 +62,7 @@ export function SellerProductFormFooter() {
   if (!canEdit) return null;
   return (
     <StickyActionBar>
-      <Button type="submit" form="seller-product-form" className="w-full font-bold" loading={busy}>
+      <Button type="submit" form="seller-product-form" block loading={busy}>
         {isEdit ? 'Save Product' : 'Create Product'}
       </Button>
     </StickyActionBar>
@@ -126,7 +126,7 @@ export function SellerProductFormBody() {
       ) : null}
 
       <section className="border-border-subtle bg-surface flex flex-col gap-3 rounded-card border p-4">
-        <h2 className="font-mono text-2xs font-bold tracking-eyebrow text-ink uppercase">Listing</h2>
+        <h2 className="type-overline text-ink">Listing</h2>
 
         <Input
           label="Name"
@@ -135,14 +135,13 @@ export function SellerProductFormBody() {
           onChange={(e) => setName(e.target.value)}
           error={errors.name}
           disabled={!canEdit}
-          className="h-12 rounded-field"
         />
         <Textarea
           label="Description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           disabled={!canEdit}
-          className="min-h-24 rounded-field p-3 text-body-sm"
+          className="min-h-24"
         />
         <Input
           label="Price (PKR)"
@@ -153,7 +152,6 @@ export function SellerProductFormBody() {
           onChange={(e) => setPrice(e.target.value)}
           error={errors.price}
           disabled={!canEdit}
-          className="h-12 rounded-field"
         />
         <Input
           label="Stock"
@@ -164,7 +162,6 @@ export function SellerProductFormBody() {
           onChange={(e) => setStock(e.target.value)}
           error={errors.stock}
           disabled={!canEdit}
-          className="h-12 rounded-field"
         />
 
         <div className="flex flex-col gap-1.5">
@@ -260,7 +257,6 @@ export function SellerProductFormBody() {
               onChange={(e) => setDiscountValue(e.target.value)}
               error={errors.discountValue}
               disabled={!canEdit}
-              className="h-12 rounded-field"
             />
             <div className="grid grid-cols-2 gap-3">
               <DatePicker
@@ -270,7 +266,6 @@ export function SellerProductFormBody() {
                 onChange={setDiscountStartDate}
                 disabled={!canEdit}
                 error={errors.discountStart}
-                className="h-12 rounded-field"
               />
               <Input
                 label="Start Time"
@@ -278,7 +273,6 @@ export function SellerProductFormBody() {
                 value={discountStartTime}
                 onChange={(e) => setDiscountStartTime(e.target.value)}
                 disabled={!canEdit}
-                className="h-12 rounded-field"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
@@ -289,7 +283,6 @@ export function SellerProductFormBody() {
                 onChange={setDiscountEndDate}
                 disabled={!canEdit}
                 error={errors.discountEnd}
-                className="h-12 rounded-field"
               />
               <Input
                 label="End Time"
@@ -297,7 +290,6 @@ export function SellerProductFormBody() {
                 value={discountEndTime}
                 onChange={(e) => setDiscountEndTime(e.target.value)}
                 disabled={!canEdit}
-                className="h-12 rounded-field"
               />
             </div>
           </>
@@ -305,7 +297,7 @@ export function SellerProductFormBody() {
       </section>
 
       <section className="border-border-subtle bg-surface flex flex-col gap-3 rounded-card border p-4">
-        <h2 className="font-mono text-2xs font-bold tracking-eyebrow text-ink uppercase">Photos</h2>
+        <h2 className="type-overline text-ink">Photos</h2>
         {existingImages.length > 0 || previews.length > 0 ? (
           <div className="flex flex-wrap gap-2">
             {existingImages.map((src) => (
@@ -336,13 +328,13 @@ export function SellerProductFormBody() {
               Add Photos
             </button>
             {files.length ? (
-              <button type="button" onClick={() => setFiles([])} className="text-dim self-start text-3xs font-semibold">
+              <button type="button" onClick={() => setFiles([])} className="text-dim self-start text-2xs font-semibold">
                 Clear new photos
               </button>
             ) : null}
           </>
         ) : null}
-        <span className={`text-3xs ${fileError ? 'text-danger-soft' : 'text-dim'}`}>
+        <span className={`text-2xs ${fileError ? 'text-danger-soft' : 'text-dim'}`}>
           {fileError ?? 'JPG, PNG or WebP, max 5 MB each.'}
         </span>
         <input

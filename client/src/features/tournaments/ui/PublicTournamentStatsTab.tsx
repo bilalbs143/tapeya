@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { SectionLabel } from '@/shared/layout';
-import { Chip } from '@/shared/ui/Chip';
+import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { DenseTable, DenseTableHeader, DenseTableRow } from '@/shared/ui/DenseTable';
 import { Spinner } from '@/shared/ui/Spinner';
 import { EmptyState, ErrorState } from '@/shared/ui/states';
@@ -47,14 +47,14 @@ export function PublicTournamentStatsTab({ tournamentId }: PublicTournamentStats
         <MetricTile label="Total Sixes" value={String(data.totalSixes)} />
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
+      <ChipRow aria-label="Stats">
         <Chip size="sm" selected={pane === 'batting'} onClick={() => setPane('batting')}>
           Batting
         </Chip>
         <Chip size="sm" selected={pane === 'bowling'} onClick={() => setPane('bowling')}>
           Bowling
         </Chip>
-      </div>
+      </ChipRow>
 
       {pane === 'batting' ? (
         data.topRunScorers.length ? (
@@ -105,7 +105,7 @@ export function PublicTournamentStatsTab({ tournamentId }: PublicTournamentStats
         <EmptyState title="No Bowling Numbers Yet" />
       )}
 
-      <p className="text-muted border-border-subtle bg-surface rounded-panel border px-3 py-2.5 text-3xs leading-relaxed">
+      <p className="text-muted border-border-subtle bg-surface rounded-panel border px-3 py-2.5 text-2xs leading-relaxed">
         Tournament totals, not per-match charts. Wagon wheel and over comparison live on a match.
       </p>
     </div>
@@ -115,8 +115,8 @@ export function PublicTournamentStatsTab({ tournamentId }: PublicTournamentStats
 function MetricTile({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-border-subtle bg-surface rounded-card border px-3.5 py-3">
-      <p className="font-mono text-dim text-4xs font-bold tracking-eyebrow uppercase">{label}</p>
-      <p className="font-mono mt-1 text-title-sm font-extrabold text-ink">{value}</p>
+      <p className="type-overline text-dim">{label}</p>
+      <p className="font-mono mt-1 text-title-sm font-bold text-ink">{value}</p>
     </div>
   );
 }

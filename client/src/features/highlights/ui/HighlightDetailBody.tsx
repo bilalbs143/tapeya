@@ -50,7 +50,7 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
       onClick: () => void handleLike(),
       disabled: reacting,
       active: myReaction === 'like',
-      icon: <ThumbsUpIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} filled={myReaction === 'like'} />,
+      icon: <ThumbsUpIcon size="2xs" className="shrink-0" filled={myReaction === 'like'} />,
     },
     {
       key: 'dislike',
@@ -59,7 +59,7 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
       onClick: () => void handleDislike(),
       disabled: reacting,
       active: myReaction === 'dislike',
-      icon: <ThumbsDownIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} filled={myReaction === 'dislike'} />,
+      icon: <ThumbsDownIcon size="2xs" className="shrink-0" filled={myReaction === 'dislike'} />,
     },
     {
       key: 'share',
@@ -67,14 +67,14 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
       ariaLabel: 'Share',
       onClick: () => void handleShare(),
       disabled: reacting,
-      icon: <ShareIcon className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />,
+      icon: <ShareIcon size="2xs" className="shrink-0" />,
     },
     {
       key: 'full',
       label: 'Full',
       ariaLabel: 'Rotate to Landscape',
       onClick: onEnterLandscape,
-      icon: <RotateIcon className="h-3.5 w-3.5 shrink-0" />,
+      icon: <RotateIcon size="2xs" className="shrink-0" />,
       className: 'tab:hidden',
     },
   ];
@@ -126,8 +126,8 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
                 className="absolute inset-0 z-10 grid place-items-center bg-black/25 disabled:cursor-default"
               >
                 {hasVideo ? (
-                  <span className="flex h-[54px] items-center gap-2.5 rounded-full bg-black/55 px-5 text-xs font-bold text-white backdrop-blur-[10px]">
-                    <PlayFillIcon size="sm" className="h-4 w-4" />
+                  <span className="flex h-[54px] items-center gap-2.5 rounded-full bg-black/55 px-5 text-2xs font-bold text-white backdrop-blur-[10px]">
+                    <PlayFillIcon size="xs" />
                     Play Video
                   </span>
                 ) : null}
@@ -140,9 +140,9 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[max(1rem,var(--safe-above-keyboard))]">
             <div className="border-border-subtle shrink-0 border-b px-4 py-3">
               <div className="flex flex-col gap-1">
-                <h1 className="line-clamp-2 text-body-sm leading-snug font-extrabold text-ink">{clip.title}</h1>
+                <h1 className="line-clamp-2 text-title-sm leading-snug font-bold text-ink">{clip.title}</h1>
                 {clip.description ? (
-                  <p className="text-muted line-clamp-2 pt-0.5 text-xs leading-relaxed">{clip.description}</p>
+                  <p className="text-muted line-clamp-2 pt-0.5 text-2xs leading-relaxed">{clip.description}</p>
                 ) : null}
               </div>
               <MediaActionRow className="mt-3" actions={highlightActions} />
@@ -150,9 +150,7 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
 
             {related.length ? (
               <section className="flex min-h-0 flex-1 flex-col overflow-hidden px-4 pt-3">
-                <h2 className="font-mono text-muted shrink-0 pb-2.5 text-4xs font-bold tracking-eyebrow uppercase">
-                  More Highlights
-                </h2>
+                <h2 className="type-overline text-muted shrink-0 pb-2.5">More Highlights</h2>
                 <ul data-scroll-to-top className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pb-2">
                   {related.map((c) => (
                     <li key={c.id} className="shrink-0">
@@ -163,9 +161,9 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
                       >
                         <HighlightThumb src={c.thumbnailUrl} className="h-[46px] w-[78px] shrink-0 rounded-icon" />
                         <span className="min-w-0 flex-1">
-                          <span className="line-clamp-2 text-xs leading-snug font-bold text-ink">{c.title}</span>
+                          <span className="line-clamp-2 text-2xs leading-snug font-bold text-ink">{c.title}</span>
                           {c.duration ? (
-                            <span className="text-dim mt-0.5 block text-3xs leading-normal">{c.duration}</span>
+                            <span className="text-dim mt-0.5 block text-2xs leading-normal">{c.duration}</span>
                           ) : null}
                         </span>
                       </button>

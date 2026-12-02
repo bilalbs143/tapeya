@@ -1,7 +1,4 @@
-import { Link } from 'react-router-dom';
-
 import { cn } from '@/shared/lib/cn';
-import { Button } from '@/shared/ui/Button';
 import { HScroll } from '@/shared/ui/HScroll';
 import { EmptyState, ErrorState, SKELETON } from '@/shared/ui/states';
 
@@ -67,11 +64,7 @@ export function ProductGrid({
         className={className}
         title="No Products Yet"
         description="Nothing has been listed here. Check the featured rails on Shop Home in the meantime."
-        action={
-          <Button asChild variant="secondary">
-            <Link to={shopPaths.home()}>Back to Shop</Link>
-          </Button>
-        }
+        secondaryAction={{ label: 'Back to Shop', to: shopPaths.home() }}
       />
     );
   }

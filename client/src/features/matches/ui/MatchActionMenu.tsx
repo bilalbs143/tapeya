@@ -143,7 +143,7 @@ export function MatchActionMenu({
     <BaseDialog open={open} onOpenChange={onOpenChange} contentClassName="flex max-h-[88vh] flex-col gap-0 p-0">
       <DialogHeader className="border-border-subtle shrink-0 border-b">
         <DialogTitle>Action</DialogTitle>
-        <DialogDescription className="font-mono text-3xs font-medium uppercase">
+        <DialogDescription>
           {homeShort} vs {awayShort} · {scoreLine || '—'} · {oversDisplay ?? '0.0'} OVERS · you are the operator
         </DialogDescription>
       </DialogHeader>
@@ -151,14 +151,7 @@ export function MatchActionMenu({
       <DialogBody className="min-h-0 flex-1 overflow-y-auto pb-2">
         {GROUPS.map((g) => (
           <div key={g.label} className="mb-2.5">
-            <p
-              className={cn(
-                'font-mono mb-1.5 text-4xs font-bold tracking-eyebrow uppercase',
-                g.danger ? 'text-danger-soft' : 'text-dim'
-              )}
-            >
-              {g.label}
-            </p>
+            <p className={cn('type-overline mb-1.5', g.danger ? 'text-danger-soft' : 'text-dim')}>{g.label}</p>
             <div
               className={cn(
                 'border-border-subtle bg-surface overflow-hidden rounded-panel border',
@@ -186,7 +179,7 @@ export function MatchActionMenu({
                   >
                     <span
                       className={cn(
-                        'flex-1 text-xs leading-normal',
+                        'flex-1 text-2xs leading-normal',
                         tone === 'danger' ? 'font-bold text-danger-soft' : 'font-semibold text-ink',
                         disabled && code === 'revise_target' && 'text-muted'
                       )}
@@ -194,7 +187,7 @@ export function MatchActionMenu({
                       {label}
                     </span>
                     {note ? (
-                      <span className="bg-page-deep font-mono text-dim shrink-0 rounded-chip px-1.5 py-0.5 text-4xs font-bold tracking-eyebrow uppercase">
+                      <span className="type-overline bg-page-deep text-dim shrink-0 rounded-chip px-1.5 py-0.5">
                         {note}
                       </span>
                     ) : null}
@@ -206,7 +199,7 @@ export function MatchActionMenu({
         ))}
       </DialogBody>
 
-      <p className="text-dim shrink-0 px-5 pb-5 text-3xs leading-relaxed">
+      <p className="text-dim shrink-0 px-5 pb-5 text-2xs leading-relaxed">
         Every item here greys out the moment the match is complete, and the whole menu is hidden for anyone who
         can&apos;t operate.
       </p>

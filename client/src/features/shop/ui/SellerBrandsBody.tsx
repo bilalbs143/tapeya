@@ -1,5 +1,4 @@
 import { PageDock, ScreenBar } from '@/shared/layout';
-import { Button } from '@/shared/ui/Button';
 import { IconButton } from '@/shared/ui/IconButton';
 import { PlusIcon } from '@/shared/ui/icons';
 import { EmptyState, ErrorState, ListRowSkeleton } from '@/shared/ui/states';
@@ -41,7 +40,7 @@ export function SellerBrandsBody({ flow }: SellerBrandsBodyProps) {
           action={
             canEdit ? (
               <IconButton label="Add Brand" onClick={openCreate}>
-                <PlusIcon className="h-4 w-4" strokeWidth={2.4} />
+                <PlusIcon size="xs" />
               </IconButton>
             ) : undefined
           }
@@ -75,13 +74,7 @@ export function SellerBrandsBody({ flow }: SellerBrandsBodyProps) {
             inset
             title="No Brands Yet"
             description="Brands group your products by maker. Buyers use brand chips on Shop to find them."
-            action={
-              canEdit ? (
-                <Button type="button" onClick={openCreate}>
-                  Add Brand
-                </Button>
-              ) : undefined
-            }
+            primaryAction={canEdit ? { label: 'Add Brand', onClick: openCreate } : undefined}
           />
         ) : null}
 
@@ -106,10 +99,8 @@ export function SellerBrandsBody({ flow }: SellerBrandsBodyProps) {
                       )}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs font-bold text-ink">{brand.name}</span>
-                      {slugLine ? (
-                        <span className="text-dim font-mono mt-0.5 block truncate text-3xs">{slugLine}</span>
-                      ) : null}
+                      <span className="block truncate text-body-sm font-bold text-ink">{brand.name}</span>
+                      {slugLine ? <span className="type-meta text-dim mt-0.5 block truncate">{slugLine}</span> : null}
                     </span>
                   </button>
                 </li>

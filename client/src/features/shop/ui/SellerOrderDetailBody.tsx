@@ -59,7 +59,7 @@ export function SellerOrderDetailFooter() {
   if (!writable) return null;
   return (
     <StickyActionBar>
-      <Button type="submit" form="seller-order-form" className="w-full font-bold" loading={busy}>
+      <Button type="submit" form="seller-order-form" block loading={busy}>
         Save Order
       </Button>
     </StickyActionBar>
@@ -102,12 +102,10 @@ export function SellerOrderDetailBody() {
       <section className="border-border-subtle bg-surface rounded-card border p-4">
         <div className="flex items-start gap-2.5">
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-4xs font-bold tracking-[.12em] text-muted uppercase">Ship To</p>
-            {customer ? <p className="mt-1.5 text-xs font-bold text-ink">{customer.name}</p> : null}
+            <p className="type-overline text-muted">Ship To</p>
+            {customer ? <p className="mt-1.5 text-2xs font-bold text-ink">{customer.name}</p> : null}
             <p className="text-muted mt-1 text-2xs leading-relaxed">{order.shipToLabel}</p>
-            {order.placedLabel ? (
-              <p className="text-dim font-mono mt-2 text-4xs tracking-[.06em] uppercase">Placed {order.placedLabel}</p>
-            ) : null}
+            {order.placedLabel ? <p className="type-overline text-dim mt-2">Placed {order.placedLabel}</p> : null}
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1.5">
             <StatusBadge kind="order" status={status} />
@@ -139,7 +137,7 @@ export function SellerOrderDetailBody() {
                 rel="noreferrer"
                 className="border-positive/40 bg-positive/12 text-positive-2 flex min-h-10 items-center justify-center gap-2 rounded-panel border text-2xs font-bold"
               >
-                <CommentIcon className="h-3.5 w-3.5" strokeWidth={2} />
+                <CommentIcon size="2xs" />
                 WhatsApp
               </a>
             ) : null}
@@ -155,7 +153,7 @@ export function SellerOrderDetailBody() {
       </section>
 
       <section className="border-border-subtle bg-surface rounded-card border p-4">
-        <h2 className="font-mono mb-3 text-2xs font-bold tracking-eyebrow text-ink uppercase">Money</h2>
+        <h2 className="type-overline mb-3 text-ink">Money</h2>
         <MoneyRows
           rows={[
             ['Subtotal', formatPkr(order.subtotal)],
@@ -167,8 +165,8 @@ export function SellerOrderDetailBody() {
           ]}
         />
         <div className="border-border-subtle mt-2.5 flex items-baseline justify-between border-t pt-2.5">
-          <span className="text-body-sm font-extrabold text-ink">Your Earnings</span>
-          <span className="font-mono text-positive-2 text-body-lg leading-normal font-extrabold tabular-nums">
+          <span className="text-body-sm font-bold text-ink">Your Earnings</span>
+          <span className="font-mono text-positive-2 text-body-lg leading-normal font-bold tabular-nums">
             {formatPkr(order.vendorEarnings)}
           </span>
         </div>
@@ -176,10 +174,8 @@ export function SellerOrderDetailBody() {
 
       <section className="border-border-subtle bg-surface flex flex-col gap-3 rounded-card border p-4">
         <div className="flex items-baseline justify-between">
-          <h2 className="font-mono text-2xs font-bold tracking-eyebrow text-ink uppercase">Fulfilment</h2>
-          {!canEditStatus ? (
-            <span className="font-mono text-4xs font-bold tracking-widest text-dim uppercase">Locked</span>
-          ) : null}
+          <h2 className="type-overline text-ink">Fulfilment</h2>
+          {!canEditStatus ? <span className="type-overline text-dim">Locked</span> : null}
         </div>
 
         <SelectField
@@ -195,7 +191,7 @@ export function SellerOrderDetailBody() {
             </SelectItem>
           ))}
         </SelectField>
-        <p className="text-dim text-3xs leading-relaxed">
+        <p className="text-dim text-2xs leading-relaxed">
           pending → processing → dispatched → delivered, or cancelled at any point.
         </p>
 
@@ -207,7 +203,6 @@ export function SellerOrderDetailBody() {
               onChange={(e) => setCarrier(e.target.value)}
               disabled={!canEditStatus}
               placeholder="e.g. TCS, Leopards"
-              className="h-12 rounded-field"
             />
             <Input
               label="Tracking Number"
@@ -216,11 +211,11 @@ export function SellerOrderDetailBody() {
               disabled={!canEditStatus}
               placeholder="Tracking #"
               hint="Shown to the buyer on their order."
-              className="h-12 rounded-field font-mono"
+              className="font-mono"
             />
           </>
         ) : (
-          <p className="text-dim border-border-subtle rounded-panel border border-dashed p-3 text-3xs leading-relaxed">
+          <p className="text-dim border-border-subtle rounded-panel border border-dashed p-3 text-2xs leading-relaxed">
             Carrier and tracking appear once you move this to{' '}
             <strong className="font-bold text-body">dispatched</strong>.
           </p>
@@ -228,7 +223,7 @@ export function SellerOrderDetailBody() {
       </section>
 
       <section className="border-border-subtle bg-surface overflow-hidden rounded-card border">
-        <h2 className="border-border-subtle font-mono border-b px-4 py-3 text-2xs font-bold tracking-eyebrow text-ink uppercase">
+        <h2 className="type-overline border-border-subtle border-b px-4 py-3 text-ink">
           {order.items.length} item{order.items.length === 1 ? '' : 's'} to pack
         </h2>
         {order.items.length === 0 ? (
@@ -241,12 +236,12 @@ export function SellerOrderDetailBody() {
                   {it.imageUrl ? <img src={it.imageUrl} alt="" className="h-full w-full object-contain" /> : null}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className="line-clamp-2 text-xs leading-snug font-bold text-ink">{it.name}</span>
+                  <span className="line-clamp-2 text-2xs leading-snug font-bold text-ink">{it.name}</span>
                   <span className="font-mono text-2xs font-semibold text-muted tabular-nums">
                     {formatPkr(it.unitPrice)} × {it.quantity}
                   </span>
                 </span>
-                <span className="font-mono shrink-0 text-xs font-bold text-ink tabular-nums">
+                <span className="font-mono shrink-0 text-2xs font-bold text-ink tabular-nums">
                   {formatPkr(it.totalPrice)}
                 </span>
               </li>
@@ -256,7 +251,7 @@ export function SellerOrderDetailBody() {
       </section>
 
       <section className="border-border-subtle bg-surface flex flex-col gap-3 rounded-card border p-4">
-        <h2 className="font-mono text-2xs font-bold tracking-eyebrow text-ink uppercase">Payment</h2>
+        <h2 className="type-overline text-ink">Payment</h2>
         {paymentRefunded ? (
           <p className="text-muted text-2xs leading-relaxed">
             This order was refunded. Payment can no longer be changed.
@@ -284,7 +279,7 @@ export function SellerOrderDetailBody() {
               onChange={(e) => setAmountReceived(e.target.value)}
               disabled={!canEditPayment}
               placeholder={order.parent?.total != null ? String(order.parent.total) : '0'}
-              className="h-12 rounded-field font-mono"
+              className="font-mono"
             />
           </>
         )}
