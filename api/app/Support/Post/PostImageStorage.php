@@ -4,6 +4,7 @@ namespace App\Support\Post;
 
 use App\Support\Media\MediaDisk;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -11,6 +12,34 @@ use Illuminate\Support\Str;
  */
 final class PostImageStorage
 {
+    /**
+     * Post image row for `PostService::createImage`: WebP when possible, else the original upload.
+     *
+     * @return array{path: string, disk: string, mime: ?string, width: ?int, height: ?int, size_bytes: ?int}
+     */
+    public static function storePostImage(UploadedFile $file): array
+    {
+        $disk = MediaDisk::name();
+
+        try {
+            $stored = self::storeFromUpload($file, (string) Str::uuid());
+
+            return ['disk' => $disk] + $stored;
+        } catch (\Throwable $e) {
+            Log::warning('Post image WebP encode failed; storing original upload', ['message' => $e->getMessage()]);
+            $size = @getimagesize($file->getRealPath() ?: $file->getPathname());
+
+            return [
+                'path' => MediaDisk::storeUploaded($file, 'posts/images/'.Str::uuid()),
+                'disk' => $disk,
+                'mime' => $file->getMimeType(),
+                'width' => is_array($size) ? (int) ($size[0] ?? 0) ?: null : null,
+                'height' => is_array($size) ? (int) ($size[1] ?? 0) ?: null : null,
+                'size_bytes' => $file->getSize() ?: null,
+            ];
+        }
+    }
+
     /**
      * @return array{path: string, mime: string, width: int|null, height: int|null, size_bytes: int|null}
      */

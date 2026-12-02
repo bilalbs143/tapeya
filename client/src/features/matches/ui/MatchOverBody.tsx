@@ -93,9 +93,9 @@ export function MatchOverBody({
                 {homeShort} vs {awayShort}
               </h1>
             </div>
-            {subtitle ? (
-              <p className="font-mono text-muted mt-0.5 truncate text-4xs font-medium uppercase">{subtitle}</p>
-            ) : null}
+            <p className="font-mono text-muted mt-0.5 truncate text-4xs font-medium uppercase">
+              {subtitle?.trim() || 'Match Over'}
+            </p>
           </div>
         </div>
 

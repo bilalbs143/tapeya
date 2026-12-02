@@ -1,4 +1,4 @@
-import { type FormEvent, use, useState } from 'react';
+import { type FormEvent, use, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { getApiErrorMessage, parseApiError } from '@/shared/api/errors';
@@ -44,6 +44,7 @@ export function useLoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const allowSubmit = useRef(false);
 
   const savedMode = mode === 'saved' && profiles.length > 0;
   const title = loginShellTitle(savedMode);
@@ -104,6 +105,10 @@ export function useLoginForm() {
 
   async function submitPhone(e: FormEvent) {
     e.preventDefault();
+    // Password managers auto-submit /login on open; only Continue's onClick sets this.
+    if (!allowSubmit.current) return;
+    allowSubmit.current = false;
+
     setError(null);
     setNotFound(null);
 
@@ -151,6 +156,9 @@ export function useLoginForm() {
     setMode,
     pickProfile,
     dropProfile,
+    onContinueClick: () => {
+      allowSubmit.current = true;
+    },
     submitPhone,
     clearPhoneFeedback,
   };

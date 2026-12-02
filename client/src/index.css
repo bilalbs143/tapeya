@@ -701,3 +701,56 @@ html.immersive-media-landscape [data-app-bottom-nav] {
   animation: live-float-heart 2.2s ease-out forwards;
   will-change: transform, opacity;
 }
+
+/** Auth stadium hero — restrained broadcast motion (flood / flashes / ball halo). */
+@keyframes auth-flood-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
+@keyframes auth-flash {
+  0%,
+  88%,
+  100% {
+    opacity: 0.15;
+  }
+  90%,
+  94% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes auth-ball-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.7;
+    transform: scale(1.08);
+  }
+}
+
+.auth-scene-glow {
+  animation: auth-flood-breathe 4.8s ease-in-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.auth-scene-flash {
+  animation: auth-flash 3.2s ease-in-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+.auth-scene-ball-glow {
+  animation: auth-ball-glow 2.6s ease-in-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}

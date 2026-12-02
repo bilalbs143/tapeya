@@ -22,6 +22,7 @@ export { SideNav } from './SideNav';
 export { SideRail, SideRailFooter } from './SideRail';
 export { softRefreshContent, useSoftContentRefresh } from './softRefreshContent';
 export { DesktopTopBar, ShellTopNav, TopBar } from './TopBar';
+export { useKeepFocusedFieldVisible } from './useKeepFocusedFieldVisible';
 export { usePullToRefresh } from './usePullToRefresh';
 export { useShell } from './useShell';
 export { useShellRail, useShellRailValue } from './useShellRail';

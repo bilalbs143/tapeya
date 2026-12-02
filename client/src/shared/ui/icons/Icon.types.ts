@@ -5,7 +5,7 @@ export const ICON_SIZE_PX: Record<IconSize, number> = {
   sm: 18,
   md: 20,
   lg: 24,
-  xl: 26,
+  xl: 28,
 };
 
 export type IconProps = {

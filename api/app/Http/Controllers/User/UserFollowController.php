@@ -9,13 +9,15 @@ use App\Http\Resources\User\SuggestedUserResource;
 use App\Http\Resources\User\UserMentionResource;
 use App\Models\User;
 use App\Models\UserFollow;
+use App\Services\User\UserFollowListService;
 use App\Services\User\UserSuggestionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Follow/unfollow users, and search users to follow or @mention.
+ * Follow/unfollow users, search users to follow or @mention, and profile follow directories.
  */
 class UserFollowController extends Controller
 {
@@ -23,6 +25,7 @@ class UserFollowController extends Controller
 
     public function __construct(
         private readonly UserSuggestionService $suggestionService,
+        private readonly UserFollowListService $followLists,
     ) {}
 
     /**
@@ -103,6 +106,26 @@ class UserFollowController extends Controller
         return $this->success(UserMentionResource::collection($followed->concat($others)));
     }
 
+    /**
+     * People who follow this user — cursor page for the profile Followers hub.
+     */
+    public function followers(Request $request, User $user): JsonResponse
+    {
+        $perPage = (int) $request->query('per_page', UserFollowListService::DEFAULT_PER_PAGE);
+
+        return $this->cursorSuccess($this->followLists->followers($request->user(), $user, $perPage));
+    }
+
+    /**
+     * People this user follows — cursor page for the profile Following hub.
+     */
+    public function followingUsers(Request $request, User $user): JsonResponse
+    {
+        $perPage = (int) $request->query('per_page', UserFollowListService::DEFAULT_PER_PAGE);
+
+        return $this->cursorSuccess($this->followLists->following($request->user(), $user, $perPage));
+    }
+
     public function follow(User $user): JsonResponse
     {
         $follower = request()->user();
@@ -167,6 +190,26 @@ class UserFollowController extends Controller
             'followers_count' => (int) $user->followers_count,
             'following_count' => (int) $follower->following_count,
             'am_following' => false,
+        ]);
+    }
+
+    /**
+     * @param  array{
+     *   users: Collection<int, User>,
+     *   next_cursor: ?string,
+     *   prev_cursor: ?string,
+     *   has_more: bool,
+     *   per_page: int
+     * }  $page
+     */
+    private function cursorSuccess(array $page): JsonResponse
+    {
+        return $this->success([
+            'items' => SuggestedUserResource::collection($page['users']),
+            'next_cursor' => $page['next_cursor'],
+            'prev_cursor' => $page['prev_cursor'],
+            'has_more' => $page['has_more'],
+            'per_page' => $page['per_page'],
         ]);
     }
 }

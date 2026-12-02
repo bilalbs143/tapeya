@@ -9,7 +9,8 @@ export {
   useUnfollowUserMutation,
 } from './api/exploreApi';
 export { confirmBlockUser } from './lib/confirmBlockUser';
-export type { FollowResult, SuggestedUser } from './model/schemas';
+export type { FollowResult, SuggestedUser, SuggestedUserWire } from './model/schemas';
+export { suggestedUserWireSchema, toSuggestedUser } from './model/schemas';
 export { exploreRouteObjects, exploreRoutes } from './routes';
 export { ExploreRail } from './ui/ExploreRail';
 export { SuggestedForYouCard } from './ui/SuggestedForYouCard';

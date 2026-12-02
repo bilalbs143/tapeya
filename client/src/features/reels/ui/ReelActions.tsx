@@ -1,3 +1,5 @@
+import { sponsoredDisplayIdentity } from '@/features/ads';
+
 import { UserAvatar, userProfilePath } from '@/entities/user';
 
 import { cn } from '@/shared/lib/cn';
@@ -28,23 +30,27 @@ export function ReelActions({
   onShare,
   className,
 }: ReelActionsProps) {
+  const identity = sponsoredDisplayIdentity(reel.brand, reel.author);
   const profileHref =
-    reel.author.id != null ? userProfilePath({ id: reel.author.id, nickname: reel.author.nickname }) : undefined;
+    identity.linkToProfile && reel.author.id != null
+      ? userProfilePath({ id: reel.author.id, nickname: reel.author.nickname })
+      : undefined;
+  const showFollow = !isOwn && identity.linkToProfile && !reel.author.following;
 
   return (
-    <div className={cn('flex flex-col items-center gap-3.5', className)}>
+    <div className={cn('flex flex-col items-center gap-4', className)}>
       <span className="relative block">
         <UserAvatar
-          user={{ name: reel.author.name, avatarUrl: reel.author.avatarUrl }}
+          user={{ name: identity.name, avatarUrl: identity.avatarUrl }}
           size="md"
           to={profileHref}
           className="w-11 shadow-[0_2px_10px_rgba(0,0,0,0.45)] ring-[1.5px] ring-white/70"
         />
-        {!isOwn && !reel.author.following ? (
+        {showFollow ? (
           <button
             type="button"
             onClick={onFollow}
-            aria-label={`Follow ${reel.author.name}`}
+            aria-label={`Follow ${identity.name}`}
             className="bg-brand absolute -bottom-1.5 left-1/2 grid h-4 w-4 -translate-x-1/2 place-items-center rounded-full text-4xs font-extrabold text-white ring-2 ring-black"
           >
             +

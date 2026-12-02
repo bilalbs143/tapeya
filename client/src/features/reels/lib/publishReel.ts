@@ -1,6 +1,7 @@
 import { selectAccessToken } from '@/shared/store/authSlice';
 import { store } from '@/shared/store/store';
 
+import type { ReelUploadStatus } from '../api/reelsApi';
 import type { Reel } from '../model/schemas';
 import { uploadReelPartWithProgress } from './uploadReelPart';
 
@@ -11,6 +12,7 @@ type MutationTrigger<Arg, Result> = {
 export type PublishReelMutations = {
   createReel: MutationTrigger<{ caption?: string | undefined; client_duration_ms?: number | undefined }, Reel>;
   initMultipart: MutationTrigger<number, { upload_id: string; part_size?: number | undefined }>;
+  getUploadStatus: MutationTrigger<{ id: number; uploadId: string }, ReelUploadStatus>;
   completeMultipart: MutationTrigger<
     {
       id: number;
@@ -27,44 +29,207 @@ export type PublishReelMutations = {
 
 export type PublishProgress = { stage: string; percent: number };
 
+/** Where an interrupted upload stopped. The session keeps it so Try Again resumes instead of restarting. */
+export type ReelUploadCheckpoint = {
+  reelId: number | null;
+  uploadId: string | null;
+  partSize: number | null;
+};
+
+export function newUploadCheckpoint(): ReelUploadCheckpoint {
+  return { reelId: null, uploadId: null, partSize: null };
+}
+
+/**
+ * network  — connection dropped / offline (retryable)
+ * server   — our API or storage failed (retryable)
+ * file_read — the phone could not read the picked video (retryable; often a gallery/content:// glitch)
+ * rejected — server refused the video (too big, not a video, signed out); retry will not help
+ */
+export type ReelUploadErrorKind = 'network' | 'server' | 'file_read' | 'rejected';
+
+export type ReelUploadStep = 'create' | 'init' | 'status' | 'read' | 'part' | 'complete';
+
+export class ReelUploadError extends Error {
+  readonly kind: ReelUploadErrorKind;
+  readonly step: ReelUploadStep;
+  readonly partNumber: number | null;
+  readonly totalParts: number | null;
+  readonly httpStatus: number | string | null;
+  readonly apiType: string | null;
+  readonly apiMessage: string | null;
+
+  constructor(
+    kind: ReelUploadErrorKind,
+    message: string,
+    ctx: { step: ReelUploadStep; partNumber?: number | null; totalParts?: number | null; cause?: unknown }
+  ) {
+    super(message, { cause: ctx.cause });
+    this.name = 'ReelUploadError';
+    this.kind = kind;
+    this.step = ctx.step;
+    this.partNumber = ctx.partNumber ?? null;
+    this.totalParts = ctx.totalParts ?? null;
+    const e = ctx.cause as RtkErrorLike | null | undefined;
+    this.httpStatus = e?.status ?? null;
+    this.apiType = e?.data?.type ?? null;
+    this.apiMessage = typeof e?.data?.message === 'string' ? e.data.message : null;
+  }
+
+  get retryable() {
+    return this.kind !== 'rejected';
+  }
+}
+
 type RtkErrorLike = {
   status?: number | string;
-  data?: { message?: string; type?: string };
+  data?: { message?: string; type?: string; errors?: Record<string, unknown> };
   error?: string;
   message?: string;
 };
 
+const DEFAULT_PART_SIZE = 5 * 1024 * 1024;
+const MAX_ATTEMPTS = 10;
+const MAX_BACKOFF_MS = 15_000;
+/** Longest we sit waiting for the network / app to come back before reporting the drop. */
+const MAX_WAIT_FOR_USABLE_MS = 5 * 60_000;
+/** Re-init / re-check passes (session expired, server missing parts) before giving up. */
+const MAX_PASSES = 3;
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function asErr(err: unknown): RtkErrorLike | null {
+  return err && typeof err === 'object' ? (err as RtkErrorLike) : null;
+}
+
+function httpCode(err: unknown): number | null {
+  const code = Number(asErr(err)?.status);
+  return Number.isFinite(code) ? code : null;
+}
+
+function isNetworkError(err: unknown) {
+  const status = asErr(err)?.status;
+  return status === 'FETCH_ERROR' || status === 'TIMEOUT_ERROR';
+}
+
 export function isTransientUploadError(err: unknown): boolean {
-  const e = err as RtkErrorLike | null;
+  const e = asErr(err);
   if (!e) return false;
-  if (e.status === 'FETCH_ERROR' || e.status === 'TIMEOUT_ERROR') return true;
-  if (e.data?.type === 'UPLOAD_FAILED' || e.data?.type === 'SERVICE_UNAVAILABLE') return true;
-  const code = Number(e.status);
+  if (isNetworkError(e)) return true;
+  const type = e.data?.type;
+  if (type === 'UPLOAD_FAILED' || type === 'SERVICE_UNAVAILABLE' || type === 'UPLOAD_IN_PROGRESS') return true;
+  const code = httpCode(e);
   return code === 408 || code === 429 || code === 500 || code === 502 || code === 503 || code === 504;
 }
 
-async function withRetry<T>(fn: () => Promise<T>, attempts = 8): Promise<T> {
+function isSessionExpired(err: unknown) {
+  return asErr(err)?.data?.type === 'UPLOAD_SESSION_EXPIRED';
+}
+
+/** init answers 422 {errors.reel} when the original is already stored — i.e. an earlier complete won. */
+function isAlreadyUploaded(err: unknown) {
+  const e = asErr(err);
+  return httpCode(e) === 422 && !!e?.data?.errors && 'reel' in e.data.errors;
+}
+
+function isAppUsable() {
+  const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  const visible = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  return online && visible;
+}
+
+/** Resolve once online and in the foreground (Android drops requests from a backgrounded WebView). */
+function waitUntilUsable(maxMs: number): Promise<boolean> {
+  if (isAppUsable()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!isAppUsable()) return;
+      done(true);
+    };
+    const timer = setTimeout(() => done(false), maxMs);
+    function done(ok: boolean) {
+      clearTimeout(timer);
+      window.removeEventListener('online', check);
+      document.removeEventListener('visibilitychange', check);
+      resolve(ok);
+    }
+    window.addEventListener('online', check);
+    document.addEventListener('visibilitychange', check);
+    // Cover the race where we become usable between the first check and the listeners.
+    check();
+  });
+}
+
+async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await fn();
     } catch (err) {
-      if (attempt >= attempts || !isTransientUploadError(err)) throw err;
-      const delayMs = Math.min(8000, 400 * 2 ** (attempt - 1));
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
+      if (attempt >= MAX_ATTEMPTS || !isTransientUploadError(err)) throw err;
+      if (!(await waitUntilUsable(MAX_WAIT_FOR_USABLE_MS))) throw err;
+      await sleep(Math.min(MAX_BACKOFF_MS, 1000 * 2 ** (attempt - 1)));
     }
   }
 }
 
-async function bestEffortDeleteShell(deleteReel: PublishReelMutations['deleteReel'], id: number | null | undefined) {
-  if (id == null) return;
+/**
+ * Read the part into memory before sending. Some Android galleries (content:// files) fail while
+ * the WebView streams a File slice inside an XHR — the request then dies with no error we can see.
+ * Reading first turns that into a clear, reportable file-read failure.
+ */
+async function readPart(file: File, start: number, end: number, ctx: { partNumber: number; totalParts: number }) {
+  const expected = end - start;
+  let lastErr: unknown = null;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const buf = await file.slice(start, end).arrayBuffer();
+      if (buf.byteLength === expected) return new Blob([buf], { type: 'application/octet-stream' });
+      lastErr = new Error(`Short read: ${buf.byteLength} of ${expected} bytes`);
+    } catch (err) {
+      lastErr = err;
+    }
+    if (attempt < 3) await sleep(500 * attempt);
+  }
+  throw new ReelUploadError('file_read', 'Could not read the video file.', { step: 'read', ...ctx, cause: lastErr });
+}
+
+const PROBE_BYTES = 64 * 1024;
+
+/**
+ * Cheap check that the picked video can actually be read (start and end). Catches gallery
+ * files the phone cannot hand over before the user writes a caption and starts uploading.
+ */
+export async function isVideoFileReadable(file: Blob): Promise<boolean> {
   try {
-    await deleteReel(id).unwrap();
+    const head = await file.slice(0, Math.min(PROBE_BYTES, file.size)).arrayBuffer();
+    const tailStart = Math.max(0, file.size - PROBE_BYTES);
+    const tail = await file.slice(tailStart, file.size).arrayBuffer();
+    return head.byteLength === Math.min(PROBE_BYTES, file.size) && tail.byteLength === file.size - tailStart;
   } catch {
-    // ignore — upload error is what the UI should show
+    return false;
   }
 }
 
-/** Create reel row then multipart-upload original with XHR progress. */
+export const UNREADABLE_VIDEO_MESSAGE =
+  'We could not read this video from your phone. Pick it again, or save it to your gallery first.';
+
+function classify(err: unknown): ReelUploadErrorKind {
+  if (isNetworkError(err)) return 'network';
+  if (isTransientUploadError(err)) return 'server';
+  return 'rejected';
+}
+
+type PassOutcome = 'done' | 'renew' | 'resume';
+
+/**
+ * Create the reel (once) and upload the original in resumable 5 MB parts.
+ *
+ * Safety rules (each one maps to a production failure we saw):
+ * - Never delete the reel here. Failures keep the checkpoint so Try Again resumes.
+ * - A failed/lost complete is checked against the server before it counts as a failure —
+ *   the first complete often succeeds while the phone loses the response.
+ * - Expired upload sessions are renewed (re-init) instead of failing the whole upload.
+ */
 export async function publishReel(
   mutations: PublishReelMutations,
   {
@@ -72,14 +237,20 @@ export async function publishReel(
     caption,
     clientDurationMs,
     onProgress,
+    checkpoint = newUploadCheckpoint(),
   }: {
     file: File;
     caption?: string | undefined;
     clientDurationMs?: number | undefined;
     onProgress?: ((p: PublishProgress) => void) | undefined;
+    checkpoint?: ReelUploadCheckpoint | undefined;
   }
-): Promise<Reel> {
-  const { createReel, initMultipart, completeMultipart, abortMultipart, deleteReel } = mutations;
+): Promise<number> {
+  const { createReel, initMultipart, getUploadStatus, completeMultipart } = mutations;
+  const cp = checkpoint;
+  let step: ReelUploadStep = 'create';
+  let partNumber: number | null = null;
+  let totalParts: number | null = null;
 
   let lastPercent = -1;
   const report = (stage: string, percent: number) => {
@@ -92,78 +263,198 @@ export async function publishReel(
     report('uploading', 10 + (bytesUploaded / Math.max(file.size, 1)) * 82);
   };
 
-  report('preparing', 2);
+  async function ensureReel(): Promise<number> {
+    if (cp.reelId != null) return cp.reelId;
+    step = 'create';
+    const created = await withRetry(() =>
+      createReel({
+        caption: caption || undefined,
+        client_duration_ms: clientDurationMs || undefined,
+      }).unwrap()
+    );
+    cp.reelId = created.id;
+    return created.id;
+  }
 
-  const created = await withRetry(() =>
-    createReel({
-      caption: caption || undefined,
-      client_duration_ms: clientDurationMs || undefined,
-    }).unwrap()
-  );
+  async function serverStatus(reelId: number, uploadId: string) {
+    return withRetry(() => getUploadStatus({ id: reelId, uploadId }).unwrap());
+  }
 
-  report('preparing', 8);
+  async function uploadPass(reelId: number): Promise<PassOutcome> {
+    let received = new Set<number>();
 
-  const init = await withRetry(() => initMultipart(created.id).unwrap());
-  const uploadId = init.upload_id;
-  const partSize = init.part_size || 5 * 1024 * 1024;
-  const totalParts = Math.max(1, Math.ceil(file.size / partSize));
+    if (cp.uploadId) {
+      step = 'status';
+      const status = await serverStatus(reelId, cp.uploadId);
+      if (status.completed) return 'done';
+      if (status.sessionValid) received = new Set(status.receivedParts);
+      else cp.uploadId = null;
+    }
 
-  reportBytes(0);
+    if (!cp.uploadId) {
+      step = 'init';
+      try {
+        const init = await withRetry(() => initMultipart(reelId).unwrap());
+        cp.uploadId = init.upload_id;
+        cp.partSize = init.part_size || DEFAULT_PART_SIZE;
+      } catch (err) {
+        if (isAlreadyUploaded(err)) return 'done';
+        throw err;
+      }
+      received = new Set();
+    }
 
-  try {
+    const uploadId = cp.uploadId;
+    const partSize = cp.partSize || DEFAULT_PART_SIZE;
+    totalParts = Math.max(1, Math.ceil(file.size / partSize));
+    const parts = totalParts;
+    const partBytes = (n: number) => Math.min(n * partSize, file.size) - (n - 1) * partSize;
+
     let bytesDone = 0;
-    for (let partNumber = 1; partNumber <= totalParts; partNumber += 1) {
-      const start = (partNumber - 1) * partSize;
-      const blob = file.slice(start, start + partSize);
-      const accessToken = selectAccessToken(store.getState());
+    for (const n of received) if (n >= 1 && n <= parts) bytesDone += partBytes(n);
+    reportBytes(bytesDone);
 
-      await withRetry(() =>
-        uploadReelPartWithProgress({
-          reelId: created.id,
-          uploadId,
-          partNumber,
-          file: blob,
-          accessToken,
-          onUploadProgress: (loaded) => reportBytes(bytesDone + Math.min(loaded, blob.size)),
-        })
-      );
+    for (let n = 1; n <= parts; n += 1) {
+      if (received.has(n)) continue;
+      partNumber = n;
+      const start = (n - 1) * partSize;
+      const end = Math.min(start + partSize, file.size);
 
+      step = 'read';
+      const blob = await readPart(file, start, end, { partNumber: n, totalParts: parts });
+
+      step = 'part';
+      const doneBefore = bytesDone;
+      try {
+        await withRetry(() =>
+          uploadReelPartWithProgress({
+            reelId,
+            uploadId,
+            partNumber: n,
+            file: blob,
+            accessToken: selectAccessToken(store.getState()),
+            onUploadProgress: (loaded) => reportBytes(doneBefore + Math.min(loaded, blob.size)),
+          })
+        );
+      } catch (err) {
+        if (isSessionExpired(err)) return 'renew';
+        throw err;
+      }
       bytesDone += blob.size;
       reportBytes(bytesDone);
     }
+    partNumber = null;
 
+    step = 'complete';
     report('finishing', 94);
-    await withRetry(() =>
-      completeMultipart({
-        id: created.id,
-        uploadId,
-        totalParts,
-        filename: file.name,
-        contentType: file.type || undefined,
-      }).unwrap()
-    );
-    report('finishing', 100);
-  } catch (err) {
-    if (uploadId) {
-      try {
-        await abortMultipart({ id: created.id, uploadId }).unwrap();
-      } catch {
-        // ignore
+    try {
+      await withRetry(() =>
+        completeMultipart({
+          id: reelId,
+          uploadId,
+          totalParts: parts,
+          filename: file.name,
+          contentType: file.type || undefined,
+        }).unwrap()
+      );
+      return 'done';
+    } catch (err) {
+      // Ask the server what really happened before calling it a failure.
+      if (isNetworkError(err) || isTransientUploadError(err) || httpCode(err) === 422) {
+        const status = await serverStatus(reelId, uploadId);
+        if (status.completed) return 'done';
+        if (!status.sessionValid) return 'renew';
+        if (httpCode(err) === 422 && !isSessionExpired(err) && status.receivedParts.length < parts) return 'resume';
       }
+      throw err;
     }
-    await bestEffortDeleteShell(deleteReel, created.id);
-    throw err;
   }
 
-  return created;
+  async function run(): Promise<number> {
+    report('preparing', 2);
+    const reelId = await ensureReel();
+    report('preparing', 8);
+
+    for (let pass = 1; ; pass += 1) {
+      const outcome = await uploadPass(reelId);
+      if (outcome === 'done') break;
+      if (pass >= MAX_PASSES) {
+        throw new ReelUploadError('server', 'Upload could not be finished.', { step, partNumber, totalParts });
+      }
+      if (outcome === 'renew') cp.uploadId = null;
+    }
+
+    report('finishing', 100);
+    return reelId;
+  }
+
+  const resuming = cp.reelId != null;
+  try {
+    try {
+      return await run();
+    } catch (err) {
+      // Resuming a reel the server already cleaned up (left too long) — start a fresh one.
+      if (resuming && httpCode(err) === 404 && step !== 'create') {
+        Object.assign(cp, newUploadCheckpoint());
+        return await run();
+      }
+      throw err;
+    }
+  } catch (err) {
+    throw err instanceof ReelUploadError
+      ? err
+      : new ReelUploadError(classify(err), uploadErrorText(err), { step, partNumber, totalParts, cause: err });
+  }
+}
+
+/**
+ * User chose Discard: drop the unfinished reel — but never one that actually finished
+ * or is being finished right now. When we cannot tell (offline), leave it: the server
+ * purges abandoned uploads after 24h.
+ */
+export async function discardUnfinishedReel(mutations: PublishReelMutations, cp: ReelUploadCheckpoint) {
+  const reelId = cp.reelId;
+  if (reelId == null) return;
+
+  if (cp.uploadId) {
+    try {
+      const status = await mutations.getUploadStatus({ id: reelId, uploadId: cp.uploadId }).unwrap();
+      if (status.completed) return;
+    } catch {
+      return;
+    }
+    try {
+      await mutations.abortMultipart({ id: reelId, uploadId: cp.uploadId }).unwrap();
+    } catch (err) {
+      if (asErr(err)?.data?.type === 'UPLOAD_IN_PROGRESS') return;
+    }
+  }
+
+  try {
+    await mutations.deleteReel(reelId).unwrap();
+  } catch {
+    // Left for the server's stale-upload cleanup.
+  }
+}
+
+function uploadErrorText(err: unknown): string {
+  const e = asErr(err);
+  const message = e?.data?.message || e?.error || e?.message;
+  return typeof message === 'string' && message ? message : 'Could not publish reel.';
 }
 
 export function uploadErrorMessage(err: unknown): string {
-  const e = err as RtkErrorLike | null;
-  if (!e) return 'Could not publish reel. Please try again.';
-  if (e.status === 'FETCH_ERROR' || e.status === 'TIMEOUT_ERROR') {
-    return 'Connection lost. Check your network and try again.';
+  const kind = err instanceof ReelUploadError ? err.kind : classify(err);
+  switch (kind) {
+    case 'network':
+      return 'Your connection dropped. Your progress is saved — tap Try Again when you are back online.';
+    case 'server':
+      return 'We could not save your reel just now. Your progress is saved — tap Try Again.';
+    case 'file_read':
+      return 'We could not read this video from your phone. Tap Try Again, or pick the video again from your gallery.';
+    default: {
+      const apiMessage = err instanceof ReelUploadError ? err.apiMessage : asErr(err)?.data?.message;
+      return apiMessage || 'Could not publish this reel. Please try a different video.';
+    }
   }
-  const message = e.data?.message || e.error || e.message;
-  return typeof message === 'string' ? message : 'Could not publish reel. Please try again.';
 }

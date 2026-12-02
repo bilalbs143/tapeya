@@ -4,16 +4,16 @@ import { useMeQuery } from '@/features/auth';
 
 import { APP_PATHS } from '@/shared/config/paths';
 
-import { useGetQuickMatchesQuery } from '../api/matchesApi';
+import { useGetMyMatchesQuery } from '../api/matchesApi';
 import { filterSectionedMatches, matchesListScorerFirstName, matchesListSubtitle } from '../lib/matchesList';
 import type { Match } from '../model/schemas';
 import { matchRoutes } from '../routes';
 
-/** Quick-match list + scorer subtitle for MatchesListPage. */
+/** Scorer hub list (quick + staffed tournament) + subtitle for MatchesListPage. */
 export function useMatchesList() {
   const navigate = useNavigate();
   const { data: me } = useMeQuery();
-  const { data, isLoading, isError, refetch } = useGetQuickMatchesQuery(undefined);
+  const { data, isLoading, isError, refetch } = useGetMyMatchesQuery(undefined);
 
   const scorer = matchesListScorerFirstName(me?.nickname, me?.name);
   const subtitle = matchesListSubtitle(scorer);

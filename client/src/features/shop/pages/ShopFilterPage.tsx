@@ -18,7 +18,11 @@ export default function ShopFilterPage() {
     <PageDock
       header={
         <div className="bg-surface shrink-0">
-          <ScreenBar title="Shop" subtitle={ready ? (title ?? 'Gear and Kits') : 'Gear and Kits'} onBack={goHome} />
+          <ScreenBar
+            title="Shop"
+            subtitle={ready ? title?.trim() || 'Gear and Kits' : 'Gear and Kits'}
+            onBack={goHome}
+          />
           {ready ? <ShopFilterHeaderBelow flow={flow} /> : null}
         </div>
       }

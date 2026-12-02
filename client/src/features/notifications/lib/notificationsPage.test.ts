@@ -55,6 +55,7 @@ describe('notificationsSubtitle', () => {
     expect(notificationsSubtitle({ loading: true, itemCount: 0, unreadCount: 0 })).toBe('Loading…');
     expect(notificationsSubtitle({ loading: false, itemCount: 3, unreadCount: 2 })).toBe('2 unread');
     expect(notificationsSubtitle({ loading: false, itemCount: 3, unreadCount: 0 })).toBe("You're all caught up");
+    expect(notificationsSubtitle({ loading: false, itemCount: 0, unreadCount: 0 })).toBe('Activity and Alerts');
   });
 });
 

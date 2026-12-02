@@ -11,6 +11,8 @@ type OwnActions = {
   variant: 'own';
   onEdit: () => void;
   onShare: () => void;
+  onFollowers?: (() => void) | undefined;
+  onFollowing?: (() => void) | undefined;
 };
 
 type PublicActions = {
@@ -19,6 +21,8 @@ type PublicActions = {
   onFollowToggle: () => void;
   isFollowing: boolean;
   followLoading?: boolean | undefined;
+  onFollowers?: (() => void) | undefined;
+  onFollowing?: (() => void) | undefined;
 };
 
 type ProfileHeaderProps = {
@@ -60,9 +64,10 @@ export function ProfileHeader(props: ProfileHeaderProps) {
       ) : null}
 
       <div className="mb-3.5 flex gap-5">
-        <Count value={user.followingCount} label="Following" />
-        <Count value={user.followersCount} label="Followers" />
+        <Count value={user.followingCount} label="Following" onClick={props.onFollowing} />
+        <Count value={user.followersCount} label="Followers" onClick={props.onFollowers} />
         <Count value={user.reelsCount} label="Reels" />
+        <Count value={user.postsCount} label="Posts" />
       </div>
 
       {props.variant === 'own' ? (
@@ -96,11 +101,25 @@ export function ProfileHeader(props: ProfileHeaderProps) {
   );
 }
 
-function Count({ value, label }: { value: number; label: string }) {
+function Count({ value, label, onClick }: { value: number; label: string; onClick?: (() => void) | undefined }) {
+  const inner = (
+    <>
+      <span className="font-mono text-body-lg font-extrabold leading-tight text-ink">{value.toLocaleString()}</span>
+      <span className="text-dim text-2xs font-semibold">{label}</span>
+    </>
+  );
+
+  if (!onClick) {
+    return <div className="flex flex-col">{inner}</div>;
+  }
+
   return (
-    <div className="flex flex-col">
-      <span className="font-mono text-body-sm font-extrabold text-ink">{value.toLocaleString()}</span>
-      <span className="text-dim text-3xs font-semibold">{label}</span>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="hover:bg-surface-raised -mx-1.5 flex flex-col rounded-icon px-1.5 py-0.5 text-left transition-colors"
+    >
+      {inner}
+    </button>
   );
 }

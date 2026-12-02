@@ -21,6 +21,21 @@ const shareResultSchema = z.object({
   shares_count: z.number(),
 });
 
+const reelUploadStatusSchema = z.object({
+  session_valid: z.boolean(),
+  completed: z.boolean(),
+  received_parts: z.array(z.number()),
+  status: z.string().nullable().optional(),
+});
+
+/** Server view of a multipart upload — lets an interrupted upload resume instead of restarting. */
+export type ReelUploadStatus = {
+  sessionValid: boolean;
+  completed: boolean;
+  receivedParts: number[];
+  status: string | null;
+};
+
 function mapReelPage(raw: unknown): CursorPage<Reel> {
   return unwrapCursorPage(reelWireSchema, toDomain)(raw);
 }
@@ -130,6 +145,24 @@ export const reelsApi = baseApi.injectEndpoints({
       }),
       transformResponse: mapReel,
       invalidatesTags: [{ type: 'Reel', id: 'LIST-mine' }],
+    }),
+
+    // Mutation (not query) on purpose: resume must always hit the server, never a cached answer.
+    getReelUploadStatus: builder.mutation<ReelUploadStatus, { id: number; uploadId: string }>({
+      query: ({ id, uploadId }) => ({
+        url: `/reels/${id}/upload/status`,
+        method: 'GET',
+        params: { upload_id: uploadId },
+      }),
+      transformResponse: (raw) => {
+        const data = unwrapData(reelUploadStatusSchema)(raw);
+        return {
+          sessionValid: data.session_valid,
+          completed: data.completed,
+          receivedParts: data.received_parts,
+          status: data.status ?? null,
+        };
+      },
     }),
 
     // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- abort has no payload
@@ -284,6 +317,7 @@ export const {
   useInitReelMultipartMutation,
   useCompleteReelMultipartMutation,
   useAbortReelMultipartMutation,
+  useGetReelUploadStatusMutation,
   useLikeReelMutation,
   useUnlikeReelMutation,
   useSaveReelMutation,

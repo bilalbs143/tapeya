@@ -17,7 +17,11 @@ export default function ShopVendorPage() {
   const ready = Boolean(vendorSlug) && !vendorLoading && !vendorError && vendor != null;
 
   return (
-    <DockScreen title="Store" subtitle={ready ? vendor.storeName : 'Seller Catalogue'} onBack={goHome}>
+    <DockScreen
+      title="Store"
+      subtitle={ready ? vendor.storeName.trim() || 'Seller Catalogue' : 'Seller Catalogue'}
+      onBack={goHome}
+    >
       {!vendorSlug ? (
         <EmptyState size="lg" title="Store Not Found" description="That link is incomplete." />
       ) : vendorLoading && !vendor ? (

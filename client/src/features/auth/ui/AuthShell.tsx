@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Link, type To } from 'react-router-dom';
 
-import { useTheme } from '@/shared/config/theme';
+import { KeyboardInsetPad } from '@/shared/layout/KeyboardInsetPad';
+import { useKeepFocusedFieldVisible } from '@/shared/layout/useKeepFocusedFieldVisible';
 import { cn } from '@/shared/lib/cn';
+import { useKeyboardInset } from '@/shared/native/useKeyboardInset';
 import { ChevronLeftIcon } from '@/shared/ui/icons';
 import { ThemeToggle } from '@/shared/ui/ThemeToggle';
+
+import { AuthHero } from './AuthHero';
 
 type AuthBack =
   | { to: To; state?: unknown; label?: string; onClick?: undefined }
@@ -20,16 +24,19 @@ type AuthShellProps = {
   className?: string | undefined;
 };
 
-function AuthLogo({ className }: { className?: string }) {
-  const { resolved } = useTheme();
-  const src = resolved === 'dark' ? '/brand/tapeya-logo-dark.png' : '/brand/tapeya-logo-light.png';
-  return <img src={src} alt="Tapeya" className={cn('w-auto object-contain', className)} />;
-}
+type ChromeTone = 'overlay' | 'plain';
 
-function AuthBackButton({ back }: { back: AuthBack }) {
-  const className =
-    'border-border-subtle text-body hover:text-ink focus-visible:outline-brand grid h-8 w-8 shrink-0 place-items-center rounded-icon border focus-visible:outline-2';
-  const icon = <ChevronLeftIcon className="h-[15px] w-[15px]" strokeWidth={2.2} />;
+const CHROME_BUTTON: Record<ChromeTone, string> = {
+  overlay: 'bg-black/30 text-white ring-1 ring-white/15 backdrop-blur-md hover:bg-black/45 hover:text-white',
+  plain: 'border-border-subtle text-body hover:text-ink border',
+};
+
+function AuthBackButton({ back, tone }: { back: AuthBack; tone: ChromeTone }) {
+  const className = cn(
+    'focus-visible:outline-brand grid h-9 w-9 shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-2',
+    CHROME_BUTTON[tone]
+  );
+  const icon = <ChevronLeftIcon className="h-4 w-4" strokeWidth={2.2} />;
   const label = back.label ?? 'Back';
 
   if (back.to) {
@@ -47,41 +54,90 @@ function AuthBackButton({ back }: { back: AuthBack }) {
   );
 }
 
-/** Auth layout — full-bleed on phone; centred card from `sm`. */
-export function AuthShell({ children, footer, action, back, title, description, className }: AuthShellProps) {
+function AuthChrome({ back, tone, className }: { back?: AuthBack | undefined; tone: ChromeTone; className?: string }) {
   return (
-    <div className="bg-surface relative flex min-h-[100dvh] flex-col sm:bg-page">
-      <header className="flex items-center justify-between px-4 pt-[max(12px,env(safe-area-inset-top))] sm:px-5">
-        {back ? <AuthBackButton back={back} /> : <span className="h-8 w-8 shrink-0" aria-hidden />}
-        <ThemeToggle className="h-8 w-8" />
-      </header>
+    <div className={cn('flex items-center justify-between', className)}>
+      {back ? <AuthBackButton back={back} tone={tone} /> : <span className="h-9 w-9 shrink-0" aria-hidden />}
+      <ThemeToggle className={cn('h-9 w-9 rounded-full', CHROME_BUTTON[tone])} />
+    </div>
+  );
+}
 
-      <div className="flex flex-1 flex-col items-center px-6 pb-[max(24px,env(safe-area-inset-bottom))] sm:justify-center sm:px-6 sm:pb-12">
-        <div
-          className={cn(
-            'flex w-full max-w-[400px] flex-1 flex-col sm:max-w-[420px] sm:flex-none',
-            'sm:bg-surface sm:rounded-card sm:border sm:border-border-subtle sm:px-8 sm:pt-10 sm:pb-8 sm:shadow-pop',
-            className
-          )}
-        >
-          <div className="flex justify-center pt-6 pb-8 sm:pt-0 sm:pb-9">
-            <AuthLogo className="h-20 w-auto max-w-[min(100%,300px)] sm:h-[92px]" />
-          </div>
+/**
+ * Auth layout — stadium hero with the form on a sheet that rises over it (phone);
+ * hero left / form right from `lg`.
+ *
+ * Phone mirrors a docked app page (Edit Profile): fixed frame → hero (header) →
+ * form scroller (`data-page-scroll`) → pinned action bar → `KeyboardInsetPad`.
+ * The hero takes the spare height (floor 170px; a slim strip while typing), the form
+ * scrolls on its own, and Continue stays above the keyboard. Focus reveal is the
+ * shared minimal `scrollBy` — the frame itself never moves.
+ */
+export function AuthShell({ children, footer, action, back, title, description, className }: AuthShellProps) {
+  const keyboardOpen = useKeyboardInset() > 0;
+  useKeepFocusedFieldVisible();
 
-          {title || description ? (
-            <div className="flex flex-col gap-2 pb-6">
-              {title ? <h1 className="text-display font-extrabold tracking-tight text-ink">{title}</h1> : null}
-              {description ? <p className="text-muted max-w-[38ch] text-sm leading-relaxed">{description}</p> : null}
-            </div>
-          ) : null}
-
-          {children ? <div className="flex flex-col">{children}</div> : null}
-
-          {action ? <div className="pt-6">{action}</div> : null}
-
-          {footer ? <div className="mt-auto pt-8 text-center sm:mt-8 sm:pt-0">{footer}</div> : null}
-        </div>
+  return (
+    <div className="bg-surface fixed inset-0 flex flex-col overflow-hidden lg:flex-row">
+      <div
+        className={cn(
+          'relative flex-1 lg:h-full lg:w-[54%] lg:flex-none',
+          keyboardOpen ? 'min-h-[calc(env(safe-area-inset-top)+84px)]' : 'min-h-[170px]'
+        )}
+      >
+        <AuthHero compact={keyboardOpen} />
+        <AuthChrome
+          back={back}
+          tone="overlay"
+          className="absolute inset-x-0 top-0 px-4 pt-[max(12px,env(safe-area-inset-top))] lg:hidden"
+        />
       </div>
+
+      <div className="relative z-10 -mt-6 flex min-h-0 flex-col lg:mt-0 lg:h-full lg:flex-1 lg:overflow-y-auto">
+        <AuthChrome back={back} tone="plain" className="hidden shrink-0 lg:flex lg:px-12 lg:pt-6" />
+
+        <section
+          data-page-scroll=""
+          className="bg-surface rounded-t-sheet min-h-0 overflow-y-auto overscroll-y-contain px-6 pt-6 pb-2 lg:mt-auto lg:shrink-0 lg:overflow-visible lg:rounded-none lg:px-12 lg:pt-10 lg:pb-0"
+        >
+          <div className={cn('mx-auto flex w-full max-w-[420px] flex-col', className)}>
+            {title || description ? (
+              <div className="flex flex-col gap-1 pb-5 lg:gap-1.5 lg:pb-6">
+                {title ? (
+                  <h1 className="text-display-sm lg:text-display font-extrabold tracking-tight text-ink">{title}</h1>
+                ) : null}
+                {description ? <p className="text-muted max-w-[40ch] text-sm leading-relaxed">{description}</p> : null}
+              </div>
+            ) : null}
+
+            {children ? <div className="flex flex-col">{children}</div> : null}
+          </div>
+        </section>
+
+        {action || footer ? (
+          <div
+            className={cn(
+              'bg-surface shrink-0 px-6 pt-3 pb-[max(20px,var(--safe-above-keyboard))] lg:mb-auto lg:px-12 lg:pt-6 lg:pb-10',
+              keyboardOpen && 'border-border-subtle border-t lg:border-t-0'
+            )}
+          >
+            <div className="mx-auto w-full max-w-[420px]">
+              {action}
+              {/* Sign-up / log-in switch steps aside while typing — the keyboard needs the room. */}
+              {footer ? (
+                <div
+                  className={cn('pt-4 text-center lg:pt-6', action ? null : 'pt-0', keyboardOpen && 'hidden lg:block')}
+                >
+                  {footer}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
+      </div>
+
+      {/* Stacked (phone-style) layout runs to `lg`, past the pad's default `tab:hidden`. */}
+      <KeyboardInsetPad className="tab:block lg:hidden" />
     </div>
   );
 }
@@ -90,7 +146,11 @@ export function AuthSwitch({ prompt, to, label, state }: { prompt: string; to: T
   return (
     <span className="text-sm text-muted">
       {prompt}{' '}
-      <Link to={to} state={state} className="text-brand-text font-bold">
+      <Link
+        to={to}
+        state={state}
+        className="text-ink decoration-brand font-bold underline decoration-2 underline-offset-[5px]"
+      >
         {label}
       </Link>
     </span>

@@ -17,7 +17,7 @@ import { Chip } from '@/shared/ui/Chip';
 import { CountryCityFields } from '@/shared/ui/CountryCityFields';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { Field } from '@/shared/ui/Field';
-import { Form, FormSection } from '@/shared/ui/Form';
+import { Form } from '@/shared/ui/Form';
 import { ChevronRightIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
 import { SelectField, SelectItem } from '@/shared/ui/Select';
@@ -112,7 +112,13 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
   const avatarDirty = Boolean(avatarFile) || clearedAvatar;
   const unsaved = Object.keys(dirtyFields).length + (avatarDirty ? 1 : 0);
 
-  const subtitle = unsaved > 0 ? `${unsaved} unsaved ${unsaved === 1 ? 'change' : 'changes'}` : undefined;
+  const gapsLeft = gaps.length;
+  const subtitle =
+    unsaved > 0
+      ? `${unsaved} unsaved ${unsaved === 1 ? 'change' : 'changes'}`
+      : gapsLeft > 0
+        ? `${gapsLeft} left to complete`
+        : 'Name, photo and bio';
 
   function pickFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -185,7 +191,7 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
     }
   }
 
-  const left = gaps.length;
+  const left = gapsLeft;
 
   return (
     <DockScreen
@@ -213,7 +219,7 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
     >
       <Form
         id="edit-profile-form"
-        density="default"
+        density="compact"
         onSubmit={handleSubmit(onSubmit)}
         className="pb-4"
         noValidate
@@ -258,7 +264,7 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
           </div>
         </div>
 
-        <div className="flex flex-col gap-6 px-4 pt-4">
+        <div className="flex flex-col gap-3.5 px-4 pt-4">
           {gaps.length > 0 ? (
             <section
               className="border-border-subtle bg-surface rounded-card border p-3.5"
@@ -296,130 +302,124 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
             </section>
           ) : null}
 
-          <FormSection title="Identity">
-            <div id="profile-name">
-              <Input label="Full Name" required error={errors.name?.message} {...register('name')} />
+          <div id="profile-name">
+            <Input label="Full Name" required error={errors.name?.message} {...register('name')} />
+          </div>
+          <div id="profile-nickname">
+            <Input
+              label="Nickname"
+              required
+              error={errors.nickname?.message}
+              hint={errors.nickname ? undefined : 'Shown on scorecards and commentary.'}
+              maxLength={50}
+              {...register('nickname')}
+            />
+          </div>
+          <div id="profile-email">
+            <Input label="Email" type="email" error={errors.email?.message} {...register('email')} />
+          </div>
+          <div id="profile-dob">
+            <Controller
+              name="dateOfBirth"
+              control={control}
+              render={({ field }) => (
+                <DatePicker
+                  label="Date of Birth"
+                  value={field.value}
+                  onChange={field.onChange}
+                  error={errors.dateOfBirth?.message}
+                  hint={errors.dateOfBirth ? undefined : 'Used for age-group eligibility only.'}
+                  placeholder="Select Date"
+                />
+              )}
+            />
+          </div>
+          {user.phone ? (
+            <p className="text-muted text-2xs">
+              Phone <span className="font-mono text-ink">{user.phone}</span> · locked
+            </p>
+          ) : null}
+
+          {enumsError ? (
+            <ErrorState
+              title="Couldn’t Load Cricket Options"
+              description="Playing Role and style lists come from the server."
+              onRetry={() => void refetchEnums()}
+            />
+          ) : null}
+          {enumsLoading && playingRoleOptions.length === 0 ? (
+            <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading Cricket Options">
+              <Skeleton className="h-10 w-full rounded-panel" />
+              <Skeleton className="h-10 w-full rounded-panel" />
+              <Skeleton className="h-12 w-full rounded-panel" />
             </div>
-            <div id="profile-nickname">
-              <Input
-                label="Nickname"
-                required
-                error={errors.nickname?.message}
-                hint={errors.nickname ? undefined : 'Shown on scorecards and commentary.'}
-                maxLength={50}
-                {...register('nickname')}
-              />
-            </div>
-            <div id="profile-email">
-              <Input label="Email" type="email" error={errors.email?.message} {...register('email')} />
-            </div>
-            <div id="profile-dob">
+          ) : (
+            <>
               <Controller
-                name="dateOfBirth"
+                name="playingRole"
                 control={control}
                 render={({ field }) => (
-                  <DatePicker
-                    label="Date of Birth"
+                  <ChipField
+                    id="profile-playing-role"
+                    label="Playing Role"
+                    hint="Drives which stats appear on your profile."
                     value={field.value}
+                    options={playingRoleOptions}
+                    disabled={enumsLoading}
                     onChange={field.onChange}
-                    error={errors.dateOfBirth?.message}
-                    hint={errors.dateOfBirth ? undefined : 'Used for age-group eligibility only.'}
-                    placeholder="Select Date"
                   />
                 )}
               />
-            </div>
-            {user.phone ? (
-              <p className="text-muted text-2xs">
-                Phone <span className="font-mono text-ink">{user.phone}</span> · locked
-              </p>
-            ) : null}
-          </FormSection>
-
-          <FormSection title="Cricket Profile">
-            {enumsError ? (
-              <ErrorState
-                title="Couldn’t Load Cricket Options"
-                description="Playing Role and style lists come from the server."
-                onRetry={() => void refetchEnums()}
-              />
-            ) : null}
-            {enumsLoading && playingRoleOptions.length === 0 ? (
-              <div className="flex flex-col gap-3" aria-busy="true" aria-label="Loading Cricket Options">
-                <Skeleton className="h-10 w-full rounded-panel" />
-                <Skeleton className="h-10 w-full rounded-panel" />
-                <Skeleton className="h-12 w-full rounded-panel" />
-              </div>
-            ) : (
-              <>
-                <Controller
-                  name="playingRole"
-                  control={control}
-                  render={({ field }) => (
-                    <ChipField
-                      id="profile-playing-role"
-                      label="Playing Role"
-                      hint="Drives which stats appear on your profile."
-                      value={field.value}
-                      options={playingRoleOptions}
-                      disabled={enumsLoading}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-                <Controller
-                  name="battingStyle"
-                  control={control}
-                  render={({ field }) => (
-                    <ChipField
-                      id="profile-batting"
-                      label="Batting Style"
-                      value={field.value}
-                      options={battingStyleOptions}
-                      disabled={enumsLoading}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-                <div id="profile-bowling">
-                  <Controller
-                    name="bowlingStyle"
-                    control={control}
-                    render={({ field }) => (
-                      <SelectField
-                        label="Bowling Style"
-                        value={field.value || PROFILE_FIELD_NONE}
-                        onValueChange={field.onChange}
-                        error={errors.bowlingStyle?.message}
-                        disabled={enumsLoading || bowlingStyleOptions.length === 0}
-                      >
-                        <SelectItem value={PROFILE_FIELD_NONE}>Not Set</SelectItem>
-                        {bowlingStyleOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
-                          </SelectItem>
-                        ))}
-                      </SelectField>
-                    )}
+              <Controller
+                name="battingStyle"
+                control={control}
+                render={({ field }) => (
+                  <ChipField
+                    id="profile-batting"
+                    label="Batting Style"
+                    value={field.value}
+                    options={battingStyleOptions}
+                    disabled={enumsLoading}
+                    onChange={field.onChange}
                   />
-                </div>
-              </>
-            )}
-          </FormSection>
-
-          <FormSection title="Location" description="City unlocks nearby matches and local rankings.">
-            <div id="profile-country">
-              <CountryCityFields
-                country={formValues.country}
-                city={formValues.city}
-                onCountryChange={(country) => setValue('country', country, { shouldDirty: true })}
-                onCityChange={(city) => setValue('city', city, { shouldDirty: true })}
-                countryError={errors.country?.message}
-                cityError={errors.city?.message}
-                layout="row"
+                )}
               />
-            </div>
-          </FormSection>
+              <div id="profile-bowling">
+                <Controller
+                  name="bowlingStyle"
+                  control={control}
+                  render={({ field }) => (
+                    <SelectField
+                      label="Bowling Style"
+                      value={field.value || PROFILE_FIELD_NONE}
+                      onValueChange={field.onChange}
+                      error={errors.bowlingStyle?.message}
+                      disabled={enumsLoading || bowlingStyleOptions.length === 0}
+                    >
+                      <SelectItem value={PROFILE_FIELD_NONE}>Not Set</SelectItem>
+                      {bowlingStyleOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectField>
+                  )}
+                />
+              </div>
+            </>
+          )}
+
+          <div id="profile-country">
+            <CountryCityFields
+              country={formValues.country}
+              city={formValues.city}
+              onCountryChange={(country) => setValue('country', country, { shouldDirty: true })}
+              onCityChange={(city) => setValue('city', city, { shouldDirty: true })}
+              countryError={errors.country?.message}
+              cityError={errors.city?.message}
+              layout="row"
+            />
+          </div>
 
           {onDelete ? (
             <button
@@ -429,7 +429,7 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
               className="flex min-h-11 w-full items-center gap-3 text-left disabled:opacity-40"
             >
               <span className="text-danger min-w-0 flex-1 text-sm font-semibold">Delete Account</span>
-              <span className="text-muted text-2xs">{deleting ? 'Deleting…' : 'Permanent'}</span>
+              <span className="text-muted text-2xs">{deleting ? 'Submitting…' : 'Request'}</span>
               <ChevronRightIcon size="sm" className="text-muted shrink-0" aria-hidden />
             </button>
           ) : null}

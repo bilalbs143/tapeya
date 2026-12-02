@@ -120,7 +120,7 @@ export function useMatchCard(matchId: number, validId: boolean) {
     return matchCardXiSides(fixture, session);
   }, [fixture, session]);
 
-  const chrome = fixture ? faceChrome(tab, fixture) : { title: 'Match', subtitle: '' };
+  const chrome = fixture ? faceChrome(tab, fixture) : { title: 'Match', subtitle: 'Scorecard' };
   const notStarted = fixture ? isNotStarted(fixture.status) : false;
   const showShare = Boolean(fixture && !notStarted && (tab === 'live' || tab === 'commentary'));
   const streamStatus = fixture?.stream?.status?.toLowerCase() ?? '';

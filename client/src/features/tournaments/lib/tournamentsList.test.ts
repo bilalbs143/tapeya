@@ -20,11 +20,14 @@ describe('tournamentsHubSubtitle', () => {
     expect(tournamentsHubSubtitle({ isEmpty: true, isLoading: false, needsYouCount: 0, previousCount: 0 })).toBe(
       'Host, Seed Teams and Score Match Day'
     );
-    expect(
-      tournamentsHubSubtitle({ isEmpty: false, isLoading: true, needsYouCount: 1, previousCount: 0 })
-    ).toBeUndefined();
+    expect(tournamentsHubSubtitle({ isEmpty: false, isLoading: true, needsYouCount: 1, previousCount: 0 })).toBe(
+      'Your Tournaments'
+    );
     expect(tournamentsHubSubtitle({ isEmpty: false, isLoading: false, needsYouCount: 2, previousCount: 3 })).toBe(
       '2 active · 3 previous'
+    );
+    expect(tournamentsHubSubtitle({ isEmpty: false, isLoading: false, needsYouCount: 0, previousCount: 0 })).toBe(
+      'Your Tournaments'
     );
   });
 });

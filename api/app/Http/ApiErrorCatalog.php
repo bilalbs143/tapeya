@@ -26,8 +26,12 @@ final class ApiErrorCatalog
         'VENDOR_SUSPENDED' => 403,
         'NOT_FOUND' => 404,
         'CONFLICT' => 409,
+        // Reel multipart: another complete is still running for this reel — retry shortly.
+        'UPLOAD_IN_PROGRESS' => 409,
         'GONE' => 410,
         'VALIDATION_ERROR' => 422,
+        // Reel multipart: upload_id unknown/expired — client re-inits and re-sends parts.
+        'UPLOAD_SESSION_EXPIRED' => 422,
         'TOO_MANY_REQUESTS' => 429,
         'SERVER_ERROR' => 500,
         'SERVICE_UNAVAILABLE' => 503,

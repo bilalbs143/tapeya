@@ -22,6 +22,7 @@ export interface AdCreative {
   cta_type: AdCreativeCtaType;
   disclosure_label: string;
   status: AdCreativeStatus;
+  status_label?: string | null;
   weight: number;
   reviewed_at?: string | null;
   created_at?: string;

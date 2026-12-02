@@ -1,8 +1,13 @@
 import { z } from 'zod';
 
-import { baseApi } from '@/shared/api/baseApi';
-import { unwrapData, unwrapList } from '@/shared/api/unwrap';
+import { type SuggestedUser, suggestedUserWireSchema, toSuggestedUser } from '@/features/explore';
 
+import { baseApi } from '@/shared/api/baseApi';
+import { mergeCursorPages } from '@/shared/api/mergeCursorPages';
+import type { CursorPage } from '@/shared/api/types';
+import { unwrapCursorPage, unwrapData, unwrapList } from '@/shared/api/unwrap';
+
+import type { FollowListKind } from '../lib/followList';
 import { type PublicProfile, publicProfileWireSchema, toPublicProfile } from '../model/schemas';
 
 function mapProfile(raw: unknown): PublicProfile {
@@ -39,6 +44,15 @@ function mapLookup(raw: unknown): LookupUser[] {
   }));
 }
 
+const mapFollowListPage = unwrapCursorPage(suggestedUserWireSchema, toSuggestedUser);
+
+type FollowListArg = {
+  userId: number;
+  kind: FollowListKind;
+  cursor?: string | undefined;
+  perPage?: number | undefined;
+};
+
 export const profileApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getUserProfile: builder.query<PublicProfile, number>({
@@ -63,7 +77,28 @@ export const profileApi = baseApi.injectEndpoints({
       }),
       transformResponse: mapLookup,
     }),
+
+    /** Profile Followers / Following hubs — cursor infinite list. */
+    getUserFollowList: builder.query<CursorPage<SuggestedUser>, FollowListArg>({
+      query: ({ userId, kind, cursor, perPage = 20 }) => ({
+        url: `/users/${userId}/${kind}`,
+        params: { cursor: cursor ?? undefined, per_page: perPage },
+      }),
+      transformResponse: mapFollowListPage,
+      serializeQueryArgs: ({ endpointName, queryArgs }) => `${endpointName}(${queryArgs.userId}:${queryArgs.kind})`,
+      merge: mergeCursorPages,
+      forceRefetch: ({ currentArg, previousArg }) =>
+        currentArg?.userId !== previousArg?.userId ||
+        currentArg?.kind !== previousArg?.kind ||
+        currentArg?.cursor !== previousArg?.cursor ||
+        (currentArg?.perPage ?? 20) !== (previousArg?.perPage ?? 20),
+      providesTags: (_r, _e, arg) => [
+        { type: 'User', id: `FOLLOW_${arg.kind.toUpperCase()}_${arg.userId}` },
+        { type: 'User', id: 'FOLLOW_LISTS' },
+      ],
+    }),
   }),
 });
 
-export const { useGetUserProfileQuery, useLookupUsersQuery, useLookupMyUsersQuery } = profileApi;
+export const { useGetUserProfileQuery, useLookupUsersQuery, useLookupMyUsersQuery, useGetUserFollowListQuery } =
+  profileApi;

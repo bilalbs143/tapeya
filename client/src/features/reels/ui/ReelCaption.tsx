@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { SponsoredCtaButton, SponsoredLabel, trackSponsoredClick } from '@/features/ads';
+import {
+  openAdCta,
+  SponsoredCtaButton,
+  sponsoredDisplayIdentity,
+  SponsoredLabel,
+  trackSponsoredClick,
+} from '@/features/ads';
 
 import { UserIdentity, userProfilePath } from '@/entities/user';
 
@@ -26,12 +32,19 @@ export function ReelCaption({ reel, className }: ReelCaptionProps) {
   const needsCollapse = caption.length > CAPTION_COLLAPSE_LIMIT;
   const visible = needsCollapse && !expanded ? `${caption.slice(0, CAPTION_COLLAPSE_LIMIT).trimEnd()}…` : caption;
 
-  const profileHref =
-    reel.author.id != null ? userProfilePath({ id: reel.author.id, nickname: reel.author.nickname }) : undefined;
-  const handle = reel.author.handle.startsWith('@') ? reel.author.handle : `@${reel.author.handle}`;
-  const showHandle = Boolean(reel.author.nickname);
-  const match = reel.match;
   const sponsorship = reel.sponsorship;
+  const brand = reel.brand;
+  const identity = sponsoredDisplayIdentity(brand, reel.author);
+  const disclosureLabel =
+    sponsorship?.disclosureLabel ?? brand?.disclosureLabel ?? (reel.isSponsored ? 'Sponsored' : null);
+  const cta = sponsorship?.cta ?? brand?.cta ?? null;
+  const profileHref =
+    identity.linkToProfile && reel.author.id != null
+      ? userProfilePath({ id: reel.author.id, nickname: reel.author.nickname })
+      : undefined;
+  const handle = reel.author.handle.startsWith('@') ? reel.author.handle : `@${reel.author.handle}`;
+  const showHandle = identity.linkToProfile && Boolean(reel.author.nickname);
+  const match = reel.match;
 
   return (
     <div className={cn('min-w-0 text-white', className)}>
@@ -39,18 +52,18 @@ export function ReelCaption({ reel, className }: ReelCaptionProps) {
         avatar={false}
         className="gap-0"
         user={{
-          name: reel.author.name,
-          avatarUrl: reel.author.avatarUrl,
-          isOfficial: reel.author.isOfficial,
+          name: identity.name,
+          avatarUrl: identity.avatarUrl,
+          isOfficial: identity.isOfficial,
         }}
         to={profileHref}
         nameClassName="text-body-sm font-extrabold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.55)]"
         meta={
-          sponsorship || showHandle ? (
+          disclosureLabel || showHandle ? (
             <p className="mt-0.5 truncate text-2xs font-medium text-white/75 drop-shadow-[0_1px_3px_rgba(0,0,0,0.5)]">
-              {sponsorship ? (
+              {disclosureLabel ? (
                 <>
-                  <SponsoredLabel label={sponsorship.disclosureLabel} tone="reel" />
+                  <SponsoredLabel label={disclosureLabel} tone="reel" />
                   {showHandle ? <span> · {handle}</span> : null}
                 </>
               ) : (
@@ -84,12 +97,15 @@ export function ReelCaption({ reel, className }: ReelCaptionProps) {
         </p>
       ) : null}
 
-      {sponsorship?.cta ? (
+      {cta ? (
         <SponsoredCtaButton
-          cta={sponsorship.cta}
+          cta={cta}
           tone="reel"
           className="mt-2.5"
-          onClick={() => trackSponsoredClick(sponsorship, 'reels_feed', navigate)}
+          onClick={() => {
+            if (sponsorship?.cta) trackSponsoredClick(sponsorship, 'reels_feed', navigate);
+            else openAdCta(cta, navigate);
+          }}
         />
       ) : null}
 

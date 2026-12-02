@@ -15,13 +15,14 @@ export function tournamentsHubSubtitle(opts: {
   isLoading: boolean;
   needsYouCount: number;
   previousCount: number;
-}): string | undefined {
+}): string {
   if (opts.isEmpty) return 'Host, Seed Teams and Score Match Day';
-  if (opts.isLoading) return undefined;
-  return [
+  if (opts.isLoading) return 'Your Tournaments';
+  const counts = [
     opts.needsYouCount ? `${opts.needsYouCount} active` : null,
     opts.previousCount ? `${opts.previousCount} previous` : null,
   ]
     .filter(Boolean)
     .join(' · ');
+  return counts || 'Your Tournaments';
 }

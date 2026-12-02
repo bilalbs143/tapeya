@@ -54,6 +54,8 @@ export function PublicProfileBody({ flow }: PublicProfileBodyProps) {
     handleShare,
     handleBlock,
     goBack,
+    goFollowers,
+    goFollowing,
   } = flow;
 
   return (
@@ -99,6 +101,8 @@ export function PublicProfileBody({ flow }: PublicProfileBodyProps) {
             followLoading={following || unfollowing}
             onFollowToggle={() => void handleFollowToggle()}
             onShare={() => void handleShare()}
+            onFollowers={goFollowers}
+            onFollowing={goFollowing}
           />
 
           <div className="border-border-subtle border-b px-4">

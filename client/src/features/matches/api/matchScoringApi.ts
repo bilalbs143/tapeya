@@ -63,7 +63,7 @@ export const matchScoringApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_r, _e, { matchId }) => [
         { type: 'Match', id: matchId },
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
         { type: 'MatchState', id: matchId },
       ],
     }),
@@ -101,7 +101,7 @@ export const matchScoringApi = baseApi.injectEndpoints({
         { type: 'MatchState', id: matchId },
         { type: 'Scorecard', id: matchId },
         { type: 'Match', id: matchId },
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
       ],
     }),
 
@@ -119,7 +119,7 @@ export const matchScoringApi = baseApi.injectEndpoints({
         { type: 'MatchState', id: matchId },
         { type: 'Scorecard', id: matchId },
         { type: 'Match', id: matchId },
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
       ],
     }),
 
@@ -139,7 +139,7 @@ export const matchScoringApi = baseApi.injectEndpoints({
         { type: 'MatchState', id: matchId },
         { type: 'Scorecard', id: matchId },
         { type: 'Match', id: matchId },
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
       ],
     }),
 
@@ -152,7 +152,7 @@ export const matchScoringApi = baseApi.injectEndpoints({
         { type: 'MatchState', id: matchId },
         { type: 'Scorecard', id: matchId },
         { type: 'Match', id: matchId },
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
       ],
     }),
 

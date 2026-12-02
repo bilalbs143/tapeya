@@ -28,7 +28,11 @@ export default function TournamentDetailPage() {
   }
 
   return (
-    <DockScreen title="Tournament" subtitle={isLoading ? 'Loading Workspace' : undefined} onBack={goBack}>
+    <DockScreen
+      title="Tournament"
+      subtitle={isLoading ? 'Loading Workspace' : 'Teams, Squads and Fixtures'}
+      onBack={goBack}
+    >
       {tournamentId == null ? (
         <ErrorState page title="Tournament Not Found" description="That link doesn’t look right." />
       ) : isLoading ? (

@@ -19,6 +19,14 @@ describe('toSponsorship', () => {
       disclosureLabel: 'Paid Partnership',
       title: 'Pepsi',
       cta: { label: 'Shop Now', url: 'https://example.com/pepsi', type: 'url' },
+      brand: {
+        name: 'Pepsi',
+        logoUrl: null,
+        partnerId: 1,
+        title: null,
+        disclosureLabel: null,
+        cta: null,
+      },
     });
   });
 
@@ -55,6 +63,34 @@ describe('toSponsorship', () => {
 
     expect(sponsorship?.disclosureLabel).toBe('Sponsored');
     expect(sponsorship?.cta).toBeNull();
+    expect(sponsorship?.brand).toBeNull();
+  });
+
+  it('maps brand logo and drops brand without a name', () => {
+    expect(
+      toSponsorship({
+        is_sponsored: true,
+        campaign_id: 1,
+        creative_id: 2,
+        brand: { name: 'TM Sports', logo_url: 'https://cdn.example/tm.png', partner_id: 9 },
+      })?.brand
+    ).toEqual({
+      name: 'TM Sports',
+      logoUrl: 'https://cdn.example/tm.png',
+      partnerId: 9,
+      title: null,
+      disclosureLabel: null,
+      cta: null,
+    });
+
+    expect(
+      toSponsorship({
+        is_sponsored: true,
+        campaign_id: 1,
+        creative_id: 2,
+        brand: { name: '  ', logo_url: 'https://cdn.example/tm.png', partner_id: 9 },
+      })?.brand
+    ).toBeNull();
   });
 
   it('preserves whatsapp cta type and custom label', () => {

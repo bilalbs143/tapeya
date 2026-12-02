@@ -100,10 +100,6 @@ export class AdCreativesComponent implements OnInit, OnDestroy {
     this.sortBinder.destroy();
   }
 
-  public statusLabel(status: string): string {
-    return STATUS_OPTIONS.find((o) => o.value === status)?.label ?? status;
-  }
-
   public ctaTypeLabel(type: string | null | undefined): string {
     if (type === 'deep_link') return 'Deep Link';
     if (type === 'whatsapp') return 'WhatsApp';

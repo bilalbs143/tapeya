@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import {
+  detectMobileWebStorePlatform,
   getNativeStoreConfig,
   openExternalStoreUrl,
+  resolveDownloadLinksForUserAgent,
   sanitizeAppStoreUrl,
   sanitizePlayStoreUrl,
   toNativeAppStoreUrl,
@@ -70,5 +72,33 @@ describe('storeLinks', () => {
     expect(toNativePlayStoreUrl('https://play.google.com/store/apps/details?id=com.tapeya')).toBe(
       'market://details?id=com.tapeya'
     );
+  });
+
+  it('detects mobile web store platforms', () => {
+    expect(detectMobileWebStorePlatform('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)')).toBe('ios');
+    expect(detectMobileWebStorePlatform('Mozilla/5.0 (Linux; Android 14)')).toBe('android');
+    expect(detectMobileWebStorePlatform('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBeNull();
+    expect(
+      detectMobileWebStorePlatform('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', {
+        platform: 'MacIntel',
+        maxTouchPoints: 5,
+      })
+    ).toBe('ios');
+  });
+
+  it('resolves download links for the mobile UA', () => {
+    const links = {
+      appStoreUrl: 'https://apps.apple.com/app/id1',
+      playStoreUrl: 'https://play.google.com/store/apps/details?id=com.tapeya',
+    };
+    expect(resolveDownloadLinksForUserAgent(links, 'ios')).toEqual({
+      appStoreUrl: links.appStoreUrl,
+      playStoreUrl: '',
+    });
+    expect(resolveDownloadLinksForUserAgent(links, 'android')).toEqual({
+      appStoreUrl: '',
+      playStoreUrl: links.playStoreUrl,
+    });
+    expect(resolveDownloadLinksForUserAgent(links, null)).toEqual(links);
   });
 });

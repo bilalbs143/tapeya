@@ -19,16 +19,17 @@ import { mapMatchList } from './matchesApiShared';
 
 export const matchListApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
-    getQuickMatches: builder.query<Paginated<Match>, { status?: string } | undefined>({
+    /** Scorer hub — owned quick ∪ staffed tournament fixtures (GET /my-matches). */
+    getMyMatches: builder.query<Paginated<Match>, { status?: string } | undefined>({
       query: (params) => ({
-        url: '/quick-matches',
+        url: '/my-matches',
         params: { all: 1, ...(params && 'status' in params && params.status ? { status: params.status } : {}) },
       }),
       transformResponse: mapMatchList,
       providesTags: (result) =>
         result
-          ? [...result.items.map((m) => ({ type: 'Match' as const, id: m.id })), { type: 'Match', id: 'QUICK_LIST' }]
-          : [{ type: 'Match', id: 'QUICK_LIST' }],
+          ? [...result.items.map((m) => ({ type: 'Match' as const, id: m.id })), { type: 'Match', id: 'MY_LIST' }]
+          : [{ type: 'Match', id: 'MY_LIST' }],
     }),
 
     /** Completed match result + MOTM — GET /matches/:id (TournamentMatchResource). */
@@ -55,7 +56,7 @@ export const matchListApi = baseApi.injectEndpoints({
     createQuickMatch: builder.mutation<MutationResult<{ id: number }>, QuickMatchPayload>({
       query: (body) => ({ url: '/quick-matches', method: 'POST', body }),
       transformResponse: (raw: unknown) => unwrapMutation(createdQuickMatchSchema)(raw),
-      invalidatesTags: [{ type: 'Match', id: 'QUICK_LIST' }],
+      invalidatesTags: [{ type: 'Match', id: 'MY_LIST' }],
     }),
 
     /** Tournament fixture — POST /tournaments/:id/matches (StoreTournamentMatchRequest). */
@@ -66,7 +67,7 @@ export const matchListApi = baseApi.injectEndpoints({
       query: ({ tournamentId, body }) => ({ url: `/tournaments/${tournamentId}/matches`, method: 'POST', body }),
       transformResponse: (raw: unknown) => unwrapMutation(createdTournamentMatchSchema)(raw),
       invalidatesTags: (_r, _e, { tournamentId }) => [
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
         { type: 'Tournament', id: tournamentId },
       ],
     }),
@@ -81,7 +82,7 @@ export const matchListApi = baseApi.injectEndpoints({
       transformResponse: (raw: unknown) => unwrapMessage()(raw),
       invalidatesTags: (_r, _e, { matchId }) => [
         { type: 'Match', id: matchId },
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
         { type: 'MatchState', id: matchId },
       ],
     }),
@@ -121,7 +122,7 @@ export const matchListApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGetQuickMatchesQuery,
+  useGetMyMatchesQuery,
   useGetMatchResultQuery,
   useGetMatchLiveSnapshotQuery,
   useCreateQuickMatchMutation,

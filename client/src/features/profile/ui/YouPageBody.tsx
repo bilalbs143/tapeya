@@ -46,6 +46,8 @@ export function YouPageBody({ flow }: YouPageBodyProps) {
     handleShare,
     goEdit,
     goCreateReel,
+    goFollowers,
+    goFollowing,
   } = flow;
 
   if (!me) return null;
@@ -56,7 +58,14 @@ export function YouPageBody({ flow }: YouPageBodyProps) {
       <PageDock
         header={
           <>
-            <ProfileHeader variant="own" user={me} onEdit={goEdit} onShare={() => void handleShare()} />
+            <ProfileHeader
+              variant="own"
+              user={me}
+              onEdit={goEdit}
+              onShare={() => void handleShare()}
+              onFollowers={goFollowers}
+              onFollowing={goFollowing}
+            />
             <div className="border-border-subtle border-b px-4">
               <TabsList
                 variant="underline"

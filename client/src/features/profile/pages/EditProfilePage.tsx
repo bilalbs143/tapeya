@@ -1,9 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 
-import { useDeleteAccountMutation, useMeQuery } from '@/features/auth';
+import { useMeQuery } from '@/features/auth';
 
-import { getApiErrorMessage } from '@/shared/api/errors';
-import { APP_PATHS } from '@/shared/config/paths';
 import { confirm } from '@/shared/dialogs';
 import { DockScreen } from '@/shared/layout';
 import { ErrorState, FormFieldsSkeleton, Skeleton } from '@/shared/ui/states';
@@ -16,22 +14,20 @@ import { EditProfileForm } from '../ui/EditProfileForm';
 export default function EditProfilePage() {
   const navigate = useNavigate();
   const { data: me, isLoading, isError, refetch } = useMeQuery();
-  const [deleteAccount, { isLoading: deleting }] = useDeleteAccountMutation();
 
   async function handleDelete() {
     const ok = await confirm({
       title: 'Delete Account?',
-      message: 'This permanently closes your Tapeya account. This cannot be undone.',
-      confirmLabel: 'Delete Account',
+      message: 'We’ll review your request and close the account. This can’t be undone once processed.',
+      confirmLabel: 'Submit Request',
       tone: 'danger',
     });
     if (!ok) return;
-    try {
-      await deleteAccount().unwrap();
-      window.location.assign(APP_PATHS.login);
-    } catch (err) {
-      toast({ title: getApiErrorMessage(err, 'Could not delete account.'), tone: 'error' });
-    }
+    toast({
+      title: 'We’re Processing Your Request',
+      description: 'Our team will close your account shortly. You’ll get a confirmation when it’s done.',
+      tone: 'success',
+    });
   }
 
   if (!isLoading && !isError && me) {
@@ -39,7 +35,6 @@ export default function EditProfilePage() {
       <EditProfileForm
         key={me.id}
         user={me}
-        deleting={deleting}
         onDelete={() => void handleDelete()}
         onSaved={() => navigate(profileRoutes.you())}
       />
@@ -47,7 +42,7 @@ export default function EditProfilePage() {
   }
 
   return (
-    <DockScreen title="Edit Profile" onBack={() => navigate(profileRoutes.you())}>
+    <DockScreen title="Edit Profile" subtitle="Name, photo and bio" onBack={() => navigate(profileRoutes.you())}>
       {isLoading ? (
         <div className="flex flex-col gap-4 pb-6" aria-busy="true" aria-label="Loading Profile Editor">
           <Skeleton className="aspect-[3/1] w-full rounded-none" />

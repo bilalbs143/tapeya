@@ -2,7 +2,7 @@ export {
   useCreateTournamentMatchMutation,
   useGetMatchLiveSnapshotQuery,
   useGetMatchResultQuery,
-  useGetQuickMatchesQuery,
+  useGetMyMatchesQuery,
   useGetTeamSquadQuery,
   useUpdateTeamSquadMutation,
 } from './api/matchesApi';

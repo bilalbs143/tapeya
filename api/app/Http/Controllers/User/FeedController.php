@@ -15,7 +15,6 @@ use App\Services\Post\PostFeedService;
 use App\Services\Post\PostInteractionService;
 use App\Services\Post\PostRepostService;
 use App\Services\Post\PostService;
-use App\Support\Media\MediaDisk;
 use App\Support\Post\PostImageStorage;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +22,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -181,7 +179,6 @@ class FeedController extends Controller
             $files = [];
         }
 
-        $disk = MediaDisk::name();
         $images = [];
         foreach (array_values($files) as $file) {
             if (! $file instanceof UploadedFile || ! $file->isValid()) {
@@ -194,32 +191,7 @@ class FeedController extends Controller
                 continue;
             }
 
-            try {
-                $stored = PostImageStorage::storeFromUpload($file, (string) Str::uuid());
-                $images[] = [
-                    'path' => $stored['path'],
-                    'disk' => $disk,
-                    'mime' => $stored['mime'],
-                    'width' => $stored['width'],
-                    'height' => $stored['height'],
-                    'size_bytes' => $stored['size_bytes'],
-                ];
-            } catch (\Throwable $e) {
-                Log::warning('Compose image WebP encode failed; falling back to original upload', [
-                    'user_id' => $request->user()?->id,
-                    'message' => $e->getMessage(),
-                ]);
-                $path = MediaDisk::storeUploaded($file, 'posts/images/'.Str::uuid());
-                $size = @getimagesize($file->getRealPath() ?: $file->getPathname());
-                $images[] = [
-                    'path' => $path,
-                    'disk' => $disk,
-                    'mime' => $file->getMimeType(),
-                    'width' => is_array($size) ? (int) ($size[0] ?? 0) ?: null : null,
-                    'height' => is_array($size) ? (int) ($size[1] ?? 0) ?: null : null,
-                    'size_bytes' => $file->getSize() ?: null,
-                ];
-            }
+            $images[] = PostImageStorage::storePostImage($file);
         }
 
         if ($images === []) {

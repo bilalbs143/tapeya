@@ -72,7 +72,7 @@ export const matchFixtures: QuickMatchWire[] = [
 ];
 
 export const matchesHandlers = [
-  http.get(`${env.VITE_API_URL}/quick-matches`, () => {
+  http.get(`${env.VITE_API_URL}/my-matches`, () => {
     return HttpResponse.json({
       data: matchFixtures,
       meta: { current_page: 1, last_page: 1, per_page: 50, total: matchFixtures.length },

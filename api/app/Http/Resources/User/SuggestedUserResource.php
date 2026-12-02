@@ -26,7 +26,7 @@ class SuggestedUserResource extends JsonResource
             'is_official' => $isOfficial,
             'followers_count' => $followersCount,
             'playing_role' => $playingRole,
-            'is_following' => false,
+            'is_following' => (bool) ($this->viewer_is_following ?? false),
             'subtitle' => $this->resolveSubtitle($playingRole, $isOfficial, $followersCount),
         ];
     }

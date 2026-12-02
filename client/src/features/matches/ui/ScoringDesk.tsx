@@ -142,7 +142,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
         canOperate={fixture.canOperate}
         existingMotmName={api.resultQuery.data?.motmName}
         innings={overInnings}
-        subtitle={fixture.overs != null ? `${fixture.overs} OVERS` : null}
+        subtitle={fixture.overs != null ? `${fixture.overs} OVERS` : 'Match Over'}
       />
     );
   }

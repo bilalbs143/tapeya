@@ -27,7 +27,15 @@ export default function PublicTournamentPage() {
   }
 
   return (
-    <PageDock header={<ScreenBar title="Tournament" onBack={() => navigate(-1)} />}>
+    <PageDock
+      header={
+        <ScreenBar
+          title="Tournament"
+          subtitle={!validId || isError ? 'Open Event' : 'Loading Event'}
+          onBack={() => navigate(-1)}
+        />
+      }
+    >
       {!validId ? (
         <EmptyState
           size="lg"

@@ -22,7 +22,7 @@ export function publicTournamentTabFromSearch(params: URLSearchParams): PublicTo
 
 export function publicTournamentPlaceLine(tournament: Pick<Tournament, 'startDate' | 'endDate' | 'city'>): string {
   const dates = formatTournamentDateRange(tournament.startDate, tournament.endDate);
-  return [dates, tournament.city].filter(Boolean).join(' · ');
+  return [dates, tournament.city].filter(Boolean).join(' · ') || 'Open Event';
 }
 
 export function publicTournamentCountsLine(tournament: Pick<Tournament, 'teamsCount' | 'matchesCount'>): string {

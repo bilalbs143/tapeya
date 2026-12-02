@@ -1,5 +1,5 @@
 import { useGetDramaSerialsQuery } from '@/features/entertainment';
-import { useGetQuickMatchesQuery } from '@/features/matches';
+import { useGetMyMatchesQuery } from '@/features/matches';
 
 import { selectUserId } from '@/shared/store/authSlice';
 import { useAppSelector } from '@/shared/store/hooks';
@@ -13,7 +13,7 @@ import {
 } from '../api/homeApi';
 import type { HomeNextMatch } from '../model/homeSchemas';
 
-function pickNextMatch(items: ReturnType<typeof useGetQuickMatchesQuery>['data']): HomeNextMatch | null {
+function pickNextMatch(items: ReturnType<typeof useGetMyMatchesQuery>['data']): HomeNextMatch | null {
   const match = items?.items.find((m: { section: string }) => m.section === 'scheduled' || m.section === 'toss');
   if (!match) return null;
   const opponent = match.away ?? match.home;
@@ -43,7 +43,7 @@ export function useFeedHomeWidgets(enabled: boolean) {
   const highlights = useGetHomeHighlightsQuery({ perPage: 12 }, { skip: !enabled });
   const serials = useGetDramaSerialsQuery({ perPage: 12 }, { skip: !enabled });
   const heroSliders = useGetHomeHeroSlidersQuery(undefined, { skip: !enabled });
-  const { data: quick } = useGetQuickMatchesQuery(undefined, {
+  const { data: myMatches } = useGetMyMatchesQuery(undefined, {
     skip: !enabled || userId == null,
   });
 
@@ -70,7 +70,7 @@ export function useFeedHomeWidgets(enabled: boolean) {
     slides: heroSliders.data ?? [],
     slidesLoading: enabled && heroSliders.isLoading,
     liveCount: scores.data?.length ?? 0,
-    nextMatch: pickNextMatch(quick),
+    nextMatch: pickNextMatch(myMatches),
     homeError,
     refetchHome,
   };
@@ -78,8 +78,8 @@ export function useFeedHomeWidgets(enabled: boolean) {
 
 export function useFeedHomeRailData() {
   const userId = useAppSelector(selectUserId);
-  const { data: quick } = useGetQuickMatchesQuery(undefined, { skip: userId == null });
+  const { data: myMatches } = useGetMyMatchesQuery(undefined, { skip: userId == null });
   return {
-    nextMatch: pickNextMatch(quick),
+    nextMatch: pickNextMatch(myMatches),
   };
 }

@@ -33,6 +33,10 @@ describe('publicTournamentPlaceLine', () => {
     });
     expect(line).toContain('Lahore');
   });
+
+  it('keeps a place line when dates and city are missing', () => {
+    expect(publicTournamentPlaceLine({ startDate: null, endDate: null, city: null })).toBe('Dates TBA');
+  });
 });
 
 describe('publicTournamentCountsLine', () => {

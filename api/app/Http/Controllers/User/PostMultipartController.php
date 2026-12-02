@@ -31,6 +31,26 @@ class PostMultipartController extends Controller
         return $this->success($this->multipart->initiate($post), 'Multipart upload initiated.');
     }
 
+    /**
+     * Resume support: parts already received for upload_id, plus the reel's status so a client whose
+     * complete response was lost can see the reel already finished.
+     */
+    public function status(Request $request, Post $post): JsonResponse
+    {
+        if ($response = $this->guardOwner($request, $post)) {
+            return $response;
+        }
+
+        $validated = $request->validate([
+            'upload_id' => ['required', 'uuid'],
+        ]);
+
+        return $this->success([
+            ...$this->multipart->status($post, $validated['upload_id']),
+            'status' => $post->status?->value,
+        ], 'Upload status.');
+    }
+
     public function part(Request $request, Post $post): JsonResponse
     {
         if ($response = $this->guardOwner($request, $post)) {

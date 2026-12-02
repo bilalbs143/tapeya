@@ -4,7 +4,10 @@ import {
   type PostDistribution,
   postDistributionSchema,
   type PostSponsorship,
+  type SponsoredBrand,
+  sponsoredBrandWireSchema,
   sponsorshipWireSchema,
+  toSponsoredBrand,
   toSponsorship,
 } from '@/features/ads';
 
@@ -81,6 +84,7 @@ export const postWireSchema = z.object({
   hashtags: z.array(z.string()).optional(),
   distribution: postDistributionSchema.optional(),
   sponsorship: sponsorshipWireSchema,
+  brand: sponsoredBrandWireSchema,
   published_at: z.string().nullable().optional(),
   created_at: z.string().nullable().optional(),
 });
@@ -130,6 +134,8 @@ export type Post = {
   original: RepostOriginal | null;
   distribution: PostDistribution;
   sponsorship: PostSponsorship | null;
+  /** Brand to show instead of the author: from the ad slot, else the ad-post detail read. */
+  brand: SponsoredBrand | null;
   isSponsored: boolean;
 };
 
@@ -321,6 +327,7 @@ export function toDomain(wire: PostWire): Post {
     original,
     distribution,
     sponsorship,
+    brand: sponsorship?.brand ?? toSponsoredBrand(wire.brand),
     isSponsored: sponsorship != null || distribution === 'sponsored_only',
   };
 }

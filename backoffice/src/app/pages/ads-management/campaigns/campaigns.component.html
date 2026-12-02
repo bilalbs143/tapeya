@@ -147,7 +147,10 @@
                 mat-cell
                 *matCellDef="let row"
               >
-                <app-status-chip [status]="row.status" />
+                <app-status-chip
+                  [status]="row.status"
+                  [label]="row.status_label ?? row.status"
+                />
               </td>
             </ng-container>
             <ng-container matColumnDef="surfaces">

@@ -21,6 +21,7 @@ export interface AdCampaign {
   brand_partner?: { id: number; name: string; status?: string } | null;
   name: string;
   status: AdCampaignStatus;
+  status_label?: string | null;
   starts_at: string | null;
   ends_at: string | null;
   priority: number;

@@ -129,10 +129,8 @@ export function toLiveAdTake(raw: unknown): LiveAdTake | null {
   if (!sponsorship) return null;
 
   const creativeWire = wire.creative ?? null;
-  const brand =
-    typeof wire.sponsorship === 'object' && wire.sponsorship && wire.sponsorship.brand ? wire.sponsorship.brand : null;
-  const brandLogoUrl = brand?.logo_url?.trim() || null;
-  const brandName = brand?.name?.trim() || null;
+  const brandLogoUrl = sponsorship.brand?.logoUrl ?? null;
+  const brandName = sponsorship.brand?.name ?? null;
 
   const surface = wire.surface ?? (wire.mode === 'break' ? ('live_break' as const) : ('live_overlay' as const));
 

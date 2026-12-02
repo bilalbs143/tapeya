@@ -6,6 +6,7 @@ use App\Contracts\Push\PushDriverInterface;
 use App\Models\DeviceToken;
 use App\Settings\PushSettings;
 use Google\Client as GoogleClient;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -93,8 +94,16 @@ class FcmPushDriver implements PushDriverInterface
             foreach ($chunk as $index => $token) {
                 $response = $responses[(string) $index] ?? null;
 
-                if ($response === null) {
+                // Http::pool yields the ConnectionException itself (not a Response) when a
+                // request never got an answer — count it as failed instead of crashing the batch.
+                if (! $response instanceof Response) {
                     $failureCount++;
+                    if ($response instanceof \Throwable) {
+                        Log::warning('FCM send failed: no response', [
+                            'token_prefix' => substr($token, 0, 12).'…',
+                            'error' => $response->getMessage(),
+                        ]);
+                    }
 
                     continue;
                 }

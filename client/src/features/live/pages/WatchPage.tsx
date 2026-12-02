@@ -22,7 +22,7 @@ export default function WatchPage() {
   }
 
   return (
-    <DockScreen title="Live" subtitle={valid ? 'Watch' : undefined} onBack={goLiveList}>
+    <DockScreen title="Live" subtitle="Watch" onBack={goLiveList}>
       {!valid ? (
         <EmptyState
           size="lg"

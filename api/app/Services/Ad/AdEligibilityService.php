@@ -12,7 +12,7 @@ use App\Models\AdCreative;
 use App\Models\Post;
 use App\Models\User;
 use App\Settings\AdsSettings;
-use App\Support\Media\MediaDisk;
+use App\Support\Ad\SponsoredBrandIdentity;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
@@ -257,11 +257,7 @@ class AdEligibilityService
                 'url' => $creative->cta_url,
                 'type' => $creative->cta_type?->value ?? 'url',
             ],
-            'brand' => [
-                'name' => $partner?->name,
-                'logo_url' => MediaDisk::url($partner?->logo_path),
-                'partner_id' => $partner?->id,
-            ],
+            'brand' => SponsoredBrandIdentity::fromPartner($partner),
         ];
     }
 

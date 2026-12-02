@@ -28,6 +28,7 @@ export interface BrandPartner {
   user?: BrandPartnerUser | null;
   contact_email: string | null;
   status: BrandPartnerStatus;
+  status_label?: string | null;
   shop_brand_id: number | null;
   shop_brand?: { id: number; name: string } | null;
   created_at?: string;
@@ -81,5 +82,12 @@ export class BrandPartnerService {
     return this.http
       .delete<void>(`${this.baseUrl}/${id}`)
       .pipe(tap(() => this.messageService.success('Brand partner deleted successfully.')));
+  }
+
+  /** Compose a sponsored_only post as the brand partner user (text / image / video). */
+  public composePost(partnerId: number, body: FormData): Observable<{ data: { id: number; type?: string } }> {
+    return this.http
+      .post<{ data: { id: number; type?: string } }>(`${this.baseUrl}/${partnerId}/compose-post`, body)
+      .pipe(tap(() => this.messageService.success('Sponsored post created.')));
   }
 }

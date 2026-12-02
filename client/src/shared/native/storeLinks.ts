@@ -9,6 +9,49 @@ export const ANDROID_STORE_VERSION_KEY = 'android_play_store_version';
 export const APP_STORE_NAME = 'App Store';
 export const PLAY_STORE_NAME = 'Play Store';
 
+export type MobileWebStorePlatform = 'ios' | 'android';
+
+export type AppDownloadLinks = {
+  appStoreUrl: string;
+  playStoreUrl: string;
+};
+
+/**
+ * Mobile browser store target — null on desktop / unknown UA.
+ * iPadOS desktop-UA is treated as iOS when multi-touch.
+ */
+export function detectMobileWebStorePlatform(
+  userAgent: string = typeof navigator !== 'undefined' ? navigator.userAgent : '',
+  opts: { platform?: string; maxTouchPoints?: number } = {}
+): MobileWebStorePlatform | null {
+  const ua = userAgent || '';
+  const platform = opts.platform ?? (typeof navigator !== 'undefined' ? navigator.platform : '');
+  const maxTouchPoints = opts.maxTouchPoints ?? (typeof navigator !== 'undefined' ? navigator.maxTouchPoints : 0);
+
+  const isIos = /iPad|iPhone|iPod/.test(ua) || (platform === 'MacIntel' && maxTouchPoints > 1);
+
+  if (isIos) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  return null;
+}
+
+/** Prefer the store that matches the mobile UA; desktop keeps both. */
+export function resolveDownloadLinksForUserAgent(
+  links: AppDownloadLinks,
+  platform: MobileWebStorePlatform | null = detectMobileWebStorePlatform()
+): AppDownloadLinks {
+  const ios = links.appStoreUrl.trim();
+  const android = links.playStoreUrl.trim();
+
+  if (platform === 'ios') {
+    return { appStoreUrl: ios, playStoreUrl: ios ? '' : android };
+  }
+  if (platform === 'android') {
+    return { appStoreUrl: android ? '' : ios, playStoreUrl: android };
+  }
+  return { appStoreUrl: ios, playStoreUrl: android };
+}
+
 /** Accept only known App Store HTTPS hosts. */
 export function sanitizeAppStoreUrl(url: string | null | undefined): string {
   if (!url) return '';

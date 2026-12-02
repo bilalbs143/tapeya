@@ -5,7 +5,8 @@ import { ScreenBar } from './ScreenBar';
 
 type DockScreenProps = {
   title: string;
-  subtitle?: string | undefined;
+  /** Always pass a non-empty line — keeps ScreenBar height stable across pages. */
+  subtitle: string;
   onBack: () => void;
   action?: ReactNode | undefined;
   below?: ReactNode | undefined;

@@ -2,8 +2,10 @@
 
 namespace App\Http\Resources\User;
 
+use App\Enums\Post\PostDistributionEnum;
 use App\Enums\Post\PostStatusEnum;
 use App\Enums\Post\PostTypeEnum;
+use App\Support\Ad\SponsoredBrandIdentity;
 use App\Support\Media\MediaDisk;
 use App\Support\Post\PostVisibilityGate;
 use Illuminate\Http\Request;
@@ -16,6 +18,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * - id, type (text|image|video|repost), title, body, caption (=body)
  * - background_id (nullable; text posts only)
  * - status
+ * - brand.{name,logo_url,partner_id,title,disclosure_label,cta} (sponsored_only outside an ad slot)
  * - cover_url, media[] (when loaded), playback (video)
  * - repost_of (nested PostResource when type=repost)
  * - counts.{likes,comments,views,saves,shares,reposts}
@@ -47,6 +50,12 @@ class PostResource extends JsonResource
             'background_id' => $this->background_id,
             'distribution' => $this->distribution?->value ?? 'organic',
             'sponsorship' => $this->sponsorship ?? null,
+            // Detail / profile reads of an ad post: brand to show instead of the linked author.
+            // Feed ad slots already carry it inside `sponsorship`.
+            'brand' => $this->when(
+                $this->distribution === PostDistributionEnum::SponsoredOnly && empty($this->sponsorship),
+                fn () => SponsoredBrandIdentity::forPost($this->resource),
+            ),
             'status' => $this->status?->value ?? PostStatusEnum::Uploading->value,
             'duration_ms' => $video?->duration_ms,
             'width' => $video?->width,

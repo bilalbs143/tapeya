@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\AsFile;
 use App\Enums\Event\MatchKindEnum;
 use App\Enums\Event\MatchStatusEnum;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -183,6 +184,39 @@ class TournamentMatch extends BaseModel
     public function isTournamentKind(): bool
     {
         return $this->kind === MatchKindEnum::TOURNAMENT || $this->kind === null;
+    }
+
+    /**
+     * Scorer hub scope: owned quick matches ∪ tournament fixtures for staff
+     * (organizer_id, created_by, or broadcast pivot). Mirrors {@see User::canScoreMatchInApp}
+     * for app users — does not expand to every match for admins.
+     *
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeOperableByAppUser(Builder $query, User $user): Builder
+    {
+        $uid = (int) $user->id;
+
+        return $query->where(function (Builder $outer) use ($uid) {
+            $outer->where(function (Builder $quick) use ($uid) {
+                $quick->where('kind', MatchKindEnum::QUICK)
+                    ->where('created_by', $uid);
+            })->orWhere(function (Builder $tournament) use ($uid) {
+                $tournament
+                    ->where(function (Builder $kind) {
+                        $kind->where('kind', MatchKindEnum::TOURNAMENT)
+                            ->orWhereNull('kind');
+                    })
+                    ->whereHas('tournament', function (Builder $t) use ($uid) {
+                        $t->where(function (Builder $staff) use ($uid) {
+                            $staff->where('organizer_id', $uid)
+                                ->orWhere('created_by', $uid)
+                                ->orWhereHas('broadcasters', fn (Builder $b) => $b->whereKey($uid));
+                        });
+                    });
+            });
+        });
     }
 
     /**

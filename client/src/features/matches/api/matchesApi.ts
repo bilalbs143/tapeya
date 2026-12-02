@@ -40,7 +40,7 @@ export {
   useCreateTournamentMatchMutation,
   useGetMatchLiveSnapshotQuery,
   useGetMatchResultQuery,
-  useGetQuickMatchesQuery,
+  useGetMyMatchesQuery,
   useSetPlayerOfMatchMutation,
 } from './matchListApi';
 export {

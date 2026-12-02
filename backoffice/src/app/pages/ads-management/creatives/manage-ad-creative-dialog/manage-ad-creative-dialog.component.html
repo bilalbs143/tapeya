@@ -6,7 +6,7 @@
   >
     <mat-dialog-content>
       <div class="dialog-form">
-        <div class="col-span-12">
+        <div class="col-span-12 lg:col-span-6">
           <mat-form-field
             appearance="outline"
             class="w-full"
@@ -18,7 +18,13 @@
               }
             </mat-select>
             @if (form.get('campaign_id')?.invalid && form.get('campaign_id')?.touched) {
-              <mat-error>Campaign Is Required</mat-error>
+              <mat-error>
+                @if (form.get('campaign_id')?.hasError('partnerMissing')) {
+                  Selected Campaign Has No Brand Partner.
+                } @else {
+                  Campaign Is Required
+                }
+              </mat-error>
             }
           </mat-form-field>
         </div>
@@ -39,25 +45,107 @@
             }
           </mat-form-field>
         </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Post ID</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="post_id"
-              min="1"
-              placeholder="Sponsored Post ID"
-            />
-            <mat-hint>Existing Post That Supplies The Ad Image/Video Body.</mat-hint>
-            @if (form.get('post_id')?.invalid && form.get('post_id')?.touched) {
-              <mat-error>Post ID Is Required</mat-error>
-            }
-          </mat-form-field>
-        </div>
+
+        @if (isCreate) {
+          <div class="col-span-12">
+            <fieldset class="field-group-fieldset">
+              <legend class="field-group-label">Post Source</legend>
+              <mat-radio-group
+                formControlName="post_source"
+                class="flex flex-wrap items-center gap-3"
+              >
+                <mat-radio-button value="attach">Attach Existing Post</mat-radio-button>
+                <mat-radio-button value="compose">Create New Post</mat-radio-button>
+              </mat-radio-group>
+            </fieldset>
+          </div>
+        }
+
+        @if (!isCreate || postSource === 'attach') {
+          <div class="col-span-12 lg:col-span-6">
+            <mat-form-field
+              appearance="outline"
+              class="w-full"
+            >
+              <mat-label>Post ID</mat-label>
+              <input
+                matInput
+                type="number"
+                formControlName="post_id"
+                min="1"
+                placeholder="Sponsored Post ID"
+              />
+              <mat-hint>Existing Post That Supplies The Ad Image/Video Body.</mat-hint>
+              @if (form.get('post_id')?.invalid && form.get('post_id')?.touched) {
+                <mat-error>Post ID Is Required</mat-error>
+              }
+            </mat-form-field>
+          </div>
+        }
+
+        @if (isCreate && postSource === 'compose') {
+          <div class="col-span-12">
+            <p class="mat-body-small m-0 opacity-70">{{ partnerLabel }}</p>
+          </div>
+
+          <div class="col-span-12 lg:col-span-6">
+            <mat-form-field
+              appearance="outline"
+              class="w-full"
+            >
+              <mat-label>Post Type</mat-label>
+              <mat-select formControlName="compose_type">
+                @for (opt of composeTypeOptions; track opt.value) {
+                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+
+          @if (composeType === 'image') {
+            <div class="col-span-12">
+              <app-file-upload
+                formControlName="compose_media"
+                label="Creative Image"
+                accept="image/jpeg,image/png,image/webp"
+                acceptLabel="JPG, PNG, WebP"
+                hint="One image for feed cards and live overlay."
+                [maxSizeMb]="10"
+                [required]="true"
+              ></app-file-upload>
+            </div>
+          }
+
+          @if (composeType === 'video') {
+            <div class="col-span-12">
+              <app-file-upload
+                formControlName="compose_media"
+                label="Creative Video"
+                accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                acceptLabel="MP4, WebM, MOV"
+                hint="Short mid-roll. Use 9:16 for Reels or 16:9 for live watch. Processing starts after upload."
+                recommendedSize="9:16 or 16:9"
+                [maxSizeMb]="500"
+                [required]="true"
+              ></app-file-upload>
+            </div>
+          }
+
+          <div class="col-span-12">
+            <mat-form-field
+              appearance="outline"
+              class="w-full"
+            >
+              <mat-label>Caption / Body</mat-label>
+              <textarea
+                matInput
+                formControlName="compose_body"
+                rows="2"
+                placeholder="Optional caption shown with the creative"
+              ></textarea>
+            </mat-form-field>
+          </div>
+        }
 
         <div class="col-span-12">
           <mat-form-field
@@ -74,7 +162,7 @@
           </mat-form-field>
         </div>
 
-        <div class="col-span-12 lg:col-span-6">
+        <div class="col-span-12 lg:col-span-4">
           <mat-form-field
             appearance="outline"
             class="w-full"
@@ -87,7 +175,7 @@
             </mat-select>
           </mat-form-field>
         </div>
-        <div class="col-span-12 lg:col-span-6">
+        <div class="col-span-12 lg:col-span-4">
           <mat-form-field
             appearance="outline"
             class="w-full"
@@ -110,8 +198,7 @@
             }
           </mat-form-field>
         </div>
-
-        <div class="col-span-12">
+        <div class="col-span-12 lg:col-span-4">
           <mat-form-field
             appearance="outline"
             class="w-full"

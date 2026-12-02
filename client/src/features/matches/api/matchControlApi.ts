@@ -80,7 +80,7 @@ export const matchControlApi = baseApi.injectEndpoints({
         { type: 'MatchState', id: matchId },
         { type: 'Scorecard', id: matchId },
         { type: 'Match', id: matchId },
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
       ],
     }),
 
@@ -108,7 +108,7 @@ export const matchControlApi = baseApi.injectEndpoints({
         { type: 'MatchState', id: matchId },
         { type: 'Scorecard', id: matchId },
         { type: 'Match', id: matchId },
-        { type: 'Match', id: 'QUICK_LIST' },
+        { type: 'Match', id: 'MY_LIST' },
       ],
     }),
 

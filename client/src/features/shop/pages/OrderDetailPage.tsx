@@ -17,7 +17,11 @@ export default function OrderDetailPage() {
   const ready = orderId != null && !isLoading && !isError && order != null;
 
   return (
-    <DockScreen title="Order Detail" subtitle={ready ? order.orderNumber : 'Status and Tracking'} onBack={goOrders}>
+    <DockScreen
+      title="Order Detail"
+      subtitle={ready ? order.orderNumber.trim() || 'Status and Tracking' : 'Status and Tracking'}
+      onBack={goOrders}
+    >
       {orderId == null ? (
         <EmptyState size="lg" title="Order Not Found" />
       ) : isLoading ? (

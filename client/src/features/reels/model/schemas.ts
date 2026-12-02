@@ -4,7 +4,10 @@ import {
   type PostDistribution,
   postDistributionSchema,
   type PostSponsorship,
+  type SponsoredBrand,
+  sponsoredBrandWireSchema,
   sponsorshipWireSchema,
+  toSponsoredBrand,
   toSponsorship,
 } from '@/features/ads';
 
@@ -73,6 +76,7 @@ export const reelWireSchema = z.object({
   hashtags: z.array(z.string()).optional(),
   distribution: postDistributionSchema.optional(),
   sponsorship: sponsorshipWireSchema,
+  brand: sponsoredBrandWireSchema,
   /** Optional match deep-link — absent on PostResource today. Parsed when present so the caption chip can light up without a schema break. */
   match: z
     .object({
@@ -134,6 +138,8 @@ export type Reel = {
   match: ReelMatch | null;
   distribution: PostDistribution;
   sponsorship: PostSponsorship | null;
+  /** Brand to show instead of the author: from the ad slot, else the ad-post detail read. */
+  brand: SponsoredBrand | null;
   isSponsored: boolean;
 };
 
@@ -209,6 +215,7 @@ export function toDomain(wire: ReelWire): Reel {
       : null,
     distribution,
     sponsorship,
+    brand: sponsorship?.brand ?? toSponsoredBrand(wire.brand),
     isSponsored: sponsorship != null || distribution === 'sponsored_only',
   };
 }

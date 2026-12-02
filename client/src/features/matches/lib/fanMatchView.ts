@@ -208,9 +208,9 @@ export function toMatchBandModel(
 
 export function faceChrome(tab: FanTabId, fixture: ScoringFixture): { title: string; subtitle: string } {
   const vs = `${fixture.home?.short ?? 'HOME'} vs ${fixture.away?.short ?? 'AWAY'}`;
-  const venueLine = [fixture.venue].filter(Boolean).join(' · ');
+  const venueLine = fixture.venue?.trim() || '';
   if (tab === 'scorecard') {
-    return { title: 'Scorecard', subtitle: [vs, fixture.venue].filter(Boolean).join(' · ') };
+    return { title: 'Scorecard', subtitle: [vs, fixture.venue].filter(Boolean).join(' · ') || vs };
   }
   if (tab === 'partnership') {
     return { title: 'Partnership', subtitle: vs };
@@ -221,7 +221,8 @@ export function faceChrome(tab: FanTabId, fixture: ScoringFixture): { title: str
   if (tab === 'info') {
     return {
       title: 'Match info',
-      subtitle: [fixture.venue, fixture.overs != null ? `${fixture.overs} overs` : null].filter(Boolean).join(' · '),
+      subtitle:
+        [fixture.venue, fixture.overs != null ? `${fixture.overs} overs` : null].filter(Boolean).join(' · ') || vs,
     };
   }
   if (tab === 'commentary') return { title: 'Overs', subtitle: vs };
@@ -229,5 +230,5 @@ export function faceChrome(tab: FanTabId, fixture: ScoringFixture): { title: str
   if (tab === 'fixture') return { title: 'Fixture', subtitle: vs };
   if (tab === 'table') return { title: 'Table', subtitle: vs };
   // Live default: "Home vs Away" title, venue in subtitle.
-  return { title: vs, subtitle: venueLine };
+  return { title: vs, subtitle: venueLine || 'Live Match' };
 }

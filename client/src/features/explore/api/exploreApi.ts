@@ -98,6 +98,7 @@ export const exploreApi = baseApi.injectEndpoints({
         { type: 'User', id: userId },
         { type: 'User', id: 'SUGGESTIONS' },
         { type: 'User', id: 'SEARCH' },
+        { type: 'User', id: 'FOLLOW_LISTS' },
         { type: 'User', id: 'ME' },
       ],
       async onQueryStarted(userId, { dispatch, queryFulfilled }) {
@@ -118,6 +119,7 @@ export const exploreApi = baseApi.injectEndpoints({
         { type: 'User', id: userId },
         { type: 'User', id: 'SUGGESTIONS' },
         { type: 'User', id: 'SEARCH' },
+        { type: 'User', id: 'FOLLOW_LISTS' },
         { type: 'User', id: 'ME' },
       ],
       async onQueryStarted(userId, { dispatch, queryFulfilled }) {

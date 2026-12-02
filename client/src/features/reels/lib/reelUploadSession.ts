@@ -1,9 +1,19 @@
 import { useSyncExternalStore } from 'react';
 
 import { baseApi } from '@/shared/api/baseApi';
+import { captureException } from '@/shared/config/sentry';
+import { acquireKeepAwake, releaseKeepAwake } from '@/shared/native/keepAwake';
 import { store } from '@/shared/store/store';
 
-import { publishReel, type PublishReelMutations, uploadErrorMessage } from './publishReel';
+import {
+  discardUnfinishedReel,
+  newUploadCheckpoint,
+  publishReel,
+  type PublishReelMutations,
+  type ReelUploadCheckpoint,
+  ReelUploadError,
+  uploadErrorMessage,
+} from './publishReel';
 
 export type ReelUploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
@@ -13,6 +23,8 @@ export type ReelUploadSession = {
   stage: string;
   posterUrl: string | null;
   error: string | null;
+  /** Error state only: Try Again can resume from where the upload stopped. */
+  retryable: boolean;
   reelId: number | null;
 };
 
@@ -22,7 +34,17 @@ const IDLE: ReelUploadSession = {
   stage: 'preparing',
   posterUrl: null,
   error: null,
+  retryable: false,
   reelId: null,
+};
+
+type ActiveUpload = {
+  file: File;
+  caption: string | undefined;
+  clientDurationMs: number | undefined;
+  mutations: PublishReelMutations;
+  checkpoint: ReelUploadCheckpoint;
+  attempt: number;
 };
 
 let session: ReelUploadSession = { ...IDLE };
@@ -31,6 +53,8 @@ let clearTimer: ReturnType<typeof setTimeout> | null = null;
 let beforeUnloadAttached = false;
 let ownedPosterUrl: string | null = null;
 let uploadGeneration = 0;
+/** Kept after a failure so Try Again resumes with the same file and checkpoint. */
+let active: ActiveUpload | null = null;
 
 export const REEL_UPLOAD_SUCCESS_CLEAR_MS = 2200;
 
@@ -77,6 +101,7 @@ function cancelClearTimer() {
 export function clearReelUploadSession() {
   cancelClearTimer();
   uploadGeneration += 1;
+  active = null;
   detachBeforeUnload();
   revokeOwnedPoster();
   session = { ...IDLE };
@@ -100,6 +125,103 @@ function isCurrentGeneration(generation: number) {
   return generation === uploadGeneration;
 }
 
+/** Sentry: upload failures were invisible before. No caption / filename (user content). */
+function reportUploadFailure(err: unknown, upload: ActiveUpload) {
+  const e = err instanceof ReelUploadError ? err : null;
+  captureException(err, {
+    feature: 'reel_upload',
+    kind: e?.kind ?? 'unknown',
+    step: e?.step ?? null,
+    part_number: e?.partNumber ?? null,
+    total_parts: e?.totalParts ?? null,
+    http_status: e?.httpStatus ?? null,
+    api_type: e?.apiType ?? null,
+    reel_id: upload.checkpoint.reelId,
+    resumed_attempt: upload.attempt,
+    file_size_mb: Math.round((upload.file.size / (1024 * 1024)) * 10) / 10,
+    file_type: upload.file.type || null,
+    online: typeof navigator === 'undefined' ? null : navigator.onLine,
+    visibility: typeof document === 'undefined' ? null : document.visibilityState,
+  });
+}
+
+function run(upload: ActiveUpload) {
+  cancelClearTimer();
+  uploadGeneration += 1;
+  const generation = uploadGeneration;
+
+  setSession({
+    status: 'uploading',
+    percent: 0,
+    stage: 'preparing',
+    posterUrl: ownedPosterUrl,
+    error: null,
+    retryable: false,
+    reelId: null,
+  });
+  attachBeforeUnload();
+  // Screen lock backgrounds the app and kills the upload on Android — hold the screen on.
+  void acquireKeepAwake();
+
+  void (async () => {
+    try {
+      const reelId = await publishReel(upload.mutations, {
+        file: upload.file,
+        caption: upload.caption,
+        clientDurationMs: upload.clientDurationMs,
+        checkpoint: upload.checkpoint,
+        onProgress: ({ stage, percent }) => {
+          if (!isCurrentGeneration(generation) || session.status !== 'uploading') return;
+          setSession({
+            stage: typeof stage === 'string' ? stage : session.stage,
+            percent: Number.isFinite(percent) ? percent : session.percent,
+          });
+        },
+      });
+
+      if (!isCurrentGeneration(generation)) return;
+      active = null;
+
+      // Keep poster for the success dialog; don't revoke until clear.
+      ownedPosterUrl = null;
+
+      try {
+        store.dispatch(
+          baseApi.util.invalidateTags([
+            { type: 'Reel', id: 'LIST-mine' },
+            { type: 'Reel', id: 'LIST-explore' },
+            { type: 'Reel', id: reelId },
+          ])
+        );
+      } catch {
+        // ignore
+      }
+
+      setSession({ status: 'success', percent: 100, stage: 'finishing', error: null, reelId });
+      detachBeforeUnload();
+
+      clearTimer = setTimeout(() => {
+        clearTimer = null;
+        if (!isCurrentGeneration(generation)) return;
+        clearReelUploadSession();
+      }, REEL_UPLOAD_SUCCESS_CLEAR_MS);
+    } catch (err) {
+      if (!isCurrentGeneration(generation)) return;
+      reportUploadFailure(err, upload);
+      const retryable = !(err instanceof ReelUploadError) || err.retryable;
+      if (!retryable) {
+        // Server refused this video — nothing to resume; drop the unfinished reel.
+        void discardUnfinishedReel(upload.mutations, upload.checkpoint);
+        active = null;
+      }
+      setSession({ status: 'error', error: uploadErrorMessage(err), retryable });
+      detachBeforeUnload();
+    } finally {
+      void releaseKeepAwake();
+    }
+  })();
+}
+
 export function startReelUpload(opts: {
   file: File;
   caption?: string | undefined;
@@ -112,81 +234,27 @@ export function startReelUpload(opts: {
   const { file, caption, clientDurationMs, posterUrl, mutations } = opts;
   if (!file || !mutations?.createReel) return false;
 
-  cancelClearTimer();
-  uploadGeneration += 1;
-  const generation = uploadGeneration;
+  // A failed upload still on screen is replaced by this one: clean it up first.
+  if (active) void discardUnfinishedReel(active.mutations, active.checkpoint);
 
   revokeOwnedPoster();
   ownedPosterUrl = posterUrl || null;
-
-  setSession({
-    status: 'uploading',
-    percent: 0,
-    stage: 'preparing',
-    posterUrl: ownedPosterUrl,
-    error: null,
-    reelId: null,
-  });
-  attachBeforeUnload();
-
-  void (async () => {
-    try {
-      const created = await publishReel(mutations, {
-        file,
-        caption,
-        clientDurationMs,
-        onProgress: ({ stage, percent }) => {
-          if (!isCurrentGeneration(generation) || session.status !== 'uploading') return;
-          setSession({
-            stage: typeof stage === 'string' ? stage : session.stage,
-            percent: Number.isFinite(percent) ? percent : session.percent,
-          });
-        },
-      });
-
-      if (!isCurrentGeneration(generation)) return;
-
-      const reelId = Number(created?.id);
-      const nextReelId = Number.isFinite(reelId) && reelId > 0 ? reelId : null;
-
-      // Keep poster for the success dialog; don't revoke until clear.
-      ownedPosterUrl = null;
-
-      try {
-        store.dispatch(
-          baseApi.util.invalidateTags([
-            { type: 'Reel', id: 'LIST-mine' },
-            { type: 'Reel', id: 'LIST-explore' },
-            ...(nextReelId ? [{ type: 'Reel' as const, id: nextReelId }] : []),
-          ])
-        );
-      } catch {
-        // ignore
-      }
-
-      setSession({
-        status: 'success',
-        percent: 100,
-        stage: 'finishing',
-        error: null,
-        reelId: nextReelId,
-      });
-      detachBeforeUnload();
-
-      clearTimer = setTimeout(() => {
-        clearTimer = null;
-        if (!isCurrentGeneration(generation)) return;
-        clearReelUploadSession();
-      }, REEL_UPLOAD_SUCCESS_CLEAR_MS);
-    } catch (err) {
-      if (!isCurrentGeneration(generation)) return;
-      setSession({
-        status: 'error',
-        error: uploadErrorMessage(err),
-      });
-      detachBeforeUnload();
-    }
-  })();
-
+  active = { file, caption, clientDurationMs, mutations, checkpoint: newUploadCheckpoint(), attempt: 0 };
+  run(active);
   return true;
+}
+
+/** Try Again: resume the failed upload (same reel, only missing parts). */
+export function retryReelUpload(): boolean {
+  if (session.status !== 'error' || !active) return false;
+  active.attempt += 1;
+  run(active);
+  return true;
+}
+
+/** Discard: remove the unfinished reel (never a finished one) and close the dialog. */
+export function discardReelUpload() {
+  const upload = active;
+  clearReelUploadSession();
+  if (upload) void discardUnfinishedReel(upload.mutations, upload.checkpoint);
 }

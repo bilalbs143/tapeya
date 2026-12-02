@@ -33,6 +33,7 @@ use App\Http\Controllers\User\MatchSquadController;
 use App\Http\Controllers\User\MatchSubstituteController;
 use App\Http\Controllers\User\MatchTossController;
 use App\Http\Controllers\User\MatchWicketKeeperController;
+use App\Http\Controllers\User\MyMatchController;
 use App\Http\Controllers\User\NotificationController;
 use App\Http\Controllers\User\PlayerStatsController;
 use App\Http\Controllers\User\PlayingElevenController;
@@ -159,6 +160,7 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::patch('reels/{post}', [PostController::class, 'update']);
     Route::delete('reels/{post}', [PostController::class, 'destroy']);
     Route::post('reels/{post}/upload/init', [PostMultipartController::class, 'initiate']);
+    Route::get('reels/{post}/upload/status', [PostMultipartController::class, 'status']);
     Route::post('reels/{post}/upload/part', [PostMultipartController::class, 'part']);
     Route::post('reels/{post}/upload/complete', [PostMultipartController::class, 'complete']);
     Route::post('reels/{post}/upload/abort', [PostMultipartController::class, 'abort']);
@@ -173,6 +175,8 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::get('users/{user}/ranking-position', [PlayerStatsController::class, 'rankingPosition']);
     Route::get('users/{user}/recent-matches', [PlayerStatsController::class, 'recentMatches']);
     Route::get('users/{user}/teams', [UserTeamController::class, 'index']);
+    Route::get('users/{user}/followers', [UserFollowController::class, 'followers']);
+    Route::get('users/{user}/following', [UserFollowController::class, 'followingUsers']);
     Route::post('users/{user}/follow', [UserFollowController::class, 'follow']);
     Route::delete('users/{user}/follow', [UserFollowController::class, 'unfollow']);
     Route::post('users/{user}/block', [UserSafetyController::class, 'block']);
@@ -233,6 +237,9 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::post('quick-matches/{quickMatch}/teams/{team}/players', [QuickMatchController::class, 'addPlayer'])
         ->middleware('throttle:30,1');
     Route::delete('quick-matches/{quickMatch}/teams/{team}/players/{user}', [QuickMatchController::class, 'removePlayer']);
+
+    /** Scorer hub — quick owned ∪ tournament staff fixtures (Score Match Day / My Matches). */
+    Route::get('my-matches', [MyMatchController::class, 'index']);
 
     Route::get('matches/{match}', [TournamentMatchController::class, 'show']);
     Route::get('graphic-themes', [GraphicThemeController::class, 'index']);

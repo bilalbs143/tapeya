@@ -83,6 +83,14 @@ describe('toLiveAdTake', () => {
         creativeId: 34,
         title: 'Match Day Kit',
         cta: { label: 'Shop Now', url: 'https://example.com/kit', type: 'url' },
+        brand: {
+          name: 'Tapeya Sports',
+          logoUrl: 'https://cdn.example/logo.png',
+          partnerId: 3,
+          title: null,
+          disclosureLabel: null,
+          cta: null,
+        },
       },
     });
   });

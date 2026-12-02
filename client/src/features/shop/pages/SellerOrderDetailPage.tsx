@@ -31,7 +31,7 @@ export default function SellerOrderDetailPage() {
   const dock = (
     <DockScreen
       title="Order"
-      subtitle={ready ? order.vendorOrderNumber : 'Fulfillment and Tracking'}
+      subtitle={ready ? order.vendorOrderNumber.trim() || 'Fulfillment and Tracking' : 'Fulfillment and Tracking'}
       onBack={listBack}
       footer={ready ? <SellerOrderDetailFooter /> : undefined}
     >

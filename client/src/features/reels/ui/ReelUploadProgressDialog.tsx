@@ -12,12 +12,17 @@ import {
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
 
-import { clearReelUploadSession, useReelUploadSession } from '../lib/reelUploadSession';
+import {
+  clearReelUploadSession,
+  discardReelUpload,
+  retryReelUpload,
+  useReelUploadSession,
+} from '../lib/reelUploadSession';
 import { reelRoutes } from '../routes';
 
 function uploadCopy(status: string, stage: string) {
   if (status === 'error') {
-    return { title: 'Upload Failed', detail: 'Your video is still here — nothing lost.' };
+    return { title: 'Upload Paused', detail: 'Your progress is saved — tap Try Again.' };
   }
   if (status === 'success') {
     return { title: 'Reel Posted', detail: 'Opening your reel…' };
@@ -56,7 +61,9 @@ export function ReelUploadProgressDialog() {
 
   function handleOpenChange(next: boolean) {
     if (next || isUploading) return;
-    clearReelUploadSession();
+    // Closing a failed upload = Discard; on success it only closes (the reel is posted).
+    if (isError) discardReelUpload();
+    else clearReelUploadSession();
   }
 
   return (
@@ -69,15 +76,20 @@ export function ReelUploadProgressDialog() {
                 !
               </span>
               <div className="min-w-0 flex-1">
-                <DialogTitle>{copy.title}</DialogTitle>
+                <DialogTitle>{session.retryable ? copy.title : 'Upload Failed'}</DialogTitle>
                 <DialogDescription>{session.error ?? copy.detail}</DialogDescription>
               </div>
             </div>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="secondary" size="md" onClick={() => clearReelUploadSession()}>
-              Dismiss
+            <Button variant="secondary" size="md" onClick={() => discardReelUpload()}>
+              {session.retryable ? 'Discard' : 'Dismiss'}
             </Button>
+            {session.retryable ? (
+              <Button variant="primary" size="md" onClick={() => retryReelUpload()}>
+                Try Again
+              </Button>
+            ) : null}
           </DialogFooter>
         </>
       ) : isSuccess ? (

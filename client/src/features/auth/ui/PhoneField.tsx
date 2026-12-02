@@ -106,7 +106,7 @@ export const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(function
           maxLength={country.nsnMax}
           value={value}
           onChange={handleNationalChange}
-          required={required}
+          aria-required={required || undefined}
           disabled={disabled}
           className={cn(
             'bg-surface font-mono h-12 min-w-0 flex-1 rounded-panel border px-3.5 text-body-lg leading-normal font-medium tracking-[.02em] text-ink',
@@ -115,7 +115,6 @@ export const PhoneField = forwardRef<HTMLInputElement, PhoneFieldProps>(function
             'disabled:pointer-events-none disabled:opacity-40'
           )}
           aria-invalid={error ? true : undefined}
-          aria-required={required || undefined}
           aria-describedby={msgId}
         />
       </div>

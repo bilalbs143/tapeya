@@ -11,6 +11,7 @@ import {
   useCompleteReelMultipartMutation,
   useCreateReelMutation,
   useDeleteReelMutation,
+  useGetReelUploadStatusMutation,
   useInitReelMultipartMutation,
 } from '../api/reelsApi';
 import {
@@ -21,6 +22,7 @@ import {
   settingInt,
 } from '../lib/createReelFlow';
 import { captureHtmlVideoFrameJpeg } from '../lib/extractReelPoster';
+import { isVideoFileReadable, UNREADABLE_VIDEO_MESSAGE } from '../lib/publishReel';
 import { getReelUploadSession, startReelUpload, useReelUploadSession } from '../lib/reelUploadSession';
 import { formatReelMaxUploadLabel, probeReelVideoDuration, validateReelVideoForUpload } from '../lib/reelVideoFormats';
 
@@ -54,6 +56,7 @@ export function useCreateReelFlow() {
   const [initMultipart] = useInitReelMultipartMutation();
   const [completeMultipart] = useCompleteReelMultipartMutation();
   const [abortMultipart] = useAbortReelMultipartMutation();
+  const [getUploadStatus] = useGetReelUploadStatusMutation();
   const [deleteReel] = useDeleteReelMutation();
 
   const [step, setStep] = useState<CreateReelStep>(CREATE_REEL_STEPS.EMPTY);
@@ -171,6 +174,10 @@ export function useCreateReelFlow() {
           setError(result.error);
           return;
         }
+        if (!(await isVideoFileReadable(file))) {
+          setError(UNREADABLE_VIDEO_MESSAGE);
+          return;
+        }
         commitSelectedFile(file);
       } finally {
         setIsValidatingFile(false);
@@ -232,6 +239,10 @@ export function useCreateReelFlow() {
         setError(precheck.error);
         return;
       }
+      if (!(await isVideoFileReadable(file))) {
+        setError(UNREADABLE_VIDEO_MESSAGE);
+        return;
+      }
 
       let clientDurationMs: number | undefined;
       try {
@@ -250,6 +261,7 @@ export function useCreateReelFlow() {
           createReel,
           initMultipart,
           completeMultipart,
+          getUploadStatus,
           abortMultipart,
           deleteReel,
         },

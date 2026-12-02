@@ -3,6 +3,7 @@
 namespace App\Services\Post;
 
 use App\Enums\Post\PostBackgroundId;
+use App\Enums\Post\PostDistributionEnum;
 use App\Enums\Post\PostStatusEnum;
 use App\Enums\Post\PostTypeEnum;
 use App\Events\Broadcast\Post\PostProcessingUpdated;
@@ -33,6 +34,7 @@ class PostService
                 'type' => PostTypeEnum::Video,
                 'body' => isset($body) ? trim((string) $body) : null,
                 'status' => PostStatusEnum::Uploading,
+                'distribution' => self::distribution($data),
             ]);
 
             $post->video()->create([
@@ -69,6 +71,7 @@ class PostService
                 'body' => $body,
                 'background_id' => $backgroundId,
                 'status' => PostStatusEnum::Ready,
+                'distribution' => self::distribution($data),
                 'published_at' => now(),
             ]);
 
@@ -78,7 +81,7 @@ class PostService
         });
 
         app(PostHashtagParser::class)->syncForPost($post);
-        event(new PostPublished($post));
+        $this->announcePublished($post);
 
         return $post->fresh(['user', 'hashtags']) ?? $post;
     }
@@ -109,6 +112,7 @@ class PostService
                 'body' => $body,
                 'status' => PostStatusEnum::Ready,
                 'cover_path' => $cover,
+                'distribution' => self::distribution($data),
                 'published_at' => now(),
             ]);
 
@@ -133,7 +137,7 @@ class PostService
         });
 
         app(PostHashtagParser::class)->syncForPost($post);
-        event(new PostPublished($post->load('media')));
+        $this->announcePublished($post->load('media'));
 
         return $post->fresh(['user', 'media', 'hashtags']) ?? $post;
     }
@@ -266,10 +270,33 @@ class PostService
         });
 
         if ($firstPublish && $published) {
-            event(new PostPublished($published));
+            $this->announcePublished($published);
         }
 
         return $published;
+    }
+
+    /**
+     * Follower push / inbox / mention fan-out. Sponsored-only posts are ads served by the
+     * ad engine, not news from the author, so they never announce to followers.
+     */
+    private function announcePublished(Post $post): void
+    {
+        if ($post->distribution === PostDistributionEnum::SponsoredOnly) {
+            return;
+        }
+
+        event(new PostPublished($post));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    private static function distribution(array $data): PostDistributionEnum
+    {
+        $value = $data['distribution'] ?? null;
+
+        return $value instanceof PostDistributionEnum ? $value : PostDistributionEnum::Organic;
     }
 
     public function markFailed(Post $post, string $message): void

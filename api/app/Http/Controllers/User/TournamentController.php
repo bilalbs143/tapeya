@@ -50,7 +50,7 @@ class TournamentController extends Controller
         }
 
         // Scorecard hub: with_matches loads fixtures. Public lists stay open-only;
-        // organizer scope may include private tournaments (e.g. unified my-matches).
+        // organizer scope may include private tournaments. Scorer hub is GET /my-matches.
         if (request()->boolean('with_matches')) {
             if (! $isOrganizerScope) {
                 $query->where('tournament_type', TournamentTypeEnum::OPEN_TOURNAMENT);

@@ -8,7 +8,8 @@ import { scrollShellToTop } from './shellScroll';
 
 type ScreenBarProps = {
   title: string;
-  subtitle?: string | undefined;
+  /** Always pass a non-empty line — keeps header height stable across pages. */
+  subtitle: string;
   onBack: () => void;
   action?: ReactNode;
   /** Tab strip / filter row that must stick to the title row as one unit. */
@@ -68,11 +69,9 @@ export function ScreenBar({
         >
           {slideTitle ? <SlidingText text={title} /> : title}
         </h1>
-        {subtitle ? (
-          <p className="text-muted mt-0.5 truncate text-2xs leading-tight tab:mt-1 tab:overflow-visible tab:text-body-sm tab:leading-relaxed tab:whitespace-normal">
-            {subtitle}
-          </p>
-        ) : null}
+        <p className="text-muted mt-0.5 truncate text-2xs leading-tight tab:mt-1 tab:overflow-visible tab:text-body-sm tab:leading-relaxed tab:whitespace-normal">
+          {subtitle}
+        </p>
       </button>
 
       {/* Reserve action width so the title never reflows when it appears. */}

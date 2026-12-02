@@ -129,6 +129,16 @@ export function usePublicProfile() {
     navigate(-1);
   }
 
+  function goFollowers() {
+    if (!profile) return;
+    navigate(profileRoutes.followers(profile));
+  }
+
+  function goFollowing() {
+    if (!profile) return;
+    navigate(profileRoutes.following(profile));
+  }
+
   function selectTab(next: string) {
     setTab(next as PublicProfileTab);
     setReelsCursor(undefined);
@@ -161,5 +171,7 @@ export function usePublicProfile() {
     handleShare,
     handleBlock,
     goBack,
+    goFollowers,
+    goFollowing,
   };
 }

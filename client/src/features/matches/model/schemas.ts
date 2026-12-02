@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Wire shape — faithful to `QuickMatchResource`. UI never consumes this type; `toDomain` is the only bridge (§7.7). */
+/** Wire shape — faithful to `QuickMatchResource` (also used by GET /my-matches). UI never consumes this type; `toDomain` is the only bridge (§7.7). */
 
 export const matchSideWireSchema = z.object({
   id: z.number(),

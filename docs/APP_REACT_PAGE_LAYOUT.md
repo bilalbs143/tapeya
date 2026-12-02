@@ -338,10 +338,11 @@ Keep success / loading inside the **same** `PageDock` (switch children / footer)
 
 **When:** Login, Register, OTP.
 
-- Use `AuthShell` only — do not invent a page header.
+- Use `AuthShell` only — do not invent a page header. Guest routes sit outside AppShell, so AuthShell owns the frame.
+- Phone frame mirrors a docked page: `fixed inset-0` → hero (header role; slim `compact` strip while the keyboard is open) → form scroller (`data-page-scroll`) → pinned action bar → `KeyboardInsetPad`. Focus reveal is the shared `useKeepFocusedFieldVisible` (same as `ShellScrollport`) — never `scrollIntoView`.
 - Forms: `Form density="compact"` inside AuthShell body.
-- Primary CTA: AuthShell `action` prop (in-flow), **not** StickyActionBar.
-- Gutters are owned by AuthShell (`px-6` phone body, card `sm:px-8 …`). Do not wrap again in `px-4`.
+- Primary CTA: AuthShell `action` prop — docked above the keyboard on phone (inline under the form from `lg`), **not** StickyActionBar. `footer` (log-in / sign-up switch) shares the bar and hides while the keyboard is open. Secondary in-form links (e.g. OTP Resend) stay in the body.
+- Gutters are owned by AuthShell (`px-6` phone, `lg:px-12`). Do not wrap again in `px-4`.
 
 ---
 

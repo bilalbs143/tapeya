@@ -39,7 +39,41 @@ describe('toDomain', () => {
     expect(post.background).toBeNull();
     expect(post.isSponsored).toBe(false);
     expect(post.sponsorship).toBeNull();
+    expect(post.brand).toBeNull();
     expect(post.distribution).toBe('organic');
+  });
+
+  it('maps the top-level brand on an ad post opened outside an ad slot', () => {
+    const wire: PostWire = {
+      id: 100,
+      type: 'text',
+      body: 'Kit drop',
+      distribution: 'sponsored_only',
+      sponsorship: null,
+      brand: {
+        name: 'TM Sports',
+        logo_url: 'https://cdn.example/tm.png',
+        partner_id: 9,
+        title: 'Kit Drop',
+        disclosure_label: 'Sponsored',
+        cta: { label: 'Shop', url: 'https://example.com/kit', type: 'url' },
+      },
+      counts: { likes: 0, comments: 0, shares: 0, reposts: 0 },
+      viewer: { liked: false, saved: false },
+      creator: { id: 8, name: 'Faisal', nickname: 'faisal', avatar_url: null },
+    };
+
+    const post = toDomain(wire);
+    expect(post.sponsorship).toBeNull();
+    expect(post.isSponsored).toBe(true);
+    expect(post.brand).toEqual({
+      name: 'TM Sports',
+      logoUrl: 'https://cdn.example/tm.png',
+      partnerId: 9,
+      title: 'Kit Drop',
+      disclosureLabel: 'Sponsored',
+      cta: { label: 'Shop', url: 'https://example.com/kit', type: 'url' },
+    });
   });
 
   it('maps sponsorship envelope for injected ads', () => {
@@ -71,6 +105,22 @@ describe('toDomain', () => {
       disclosureLabel: 'Sponsored',
       title: 'Brand',
       cta: { label: 'Learn More', url: 'https://brand.example', type: 'url' },
+      brand: {
+        name: 'Brand',
+        logoUrl: null,
+        partnerId: 1,
+        title: null,
+        disclosureLabel: null,
+        cta: null,
+      },
+    });
+    expect(post.brand).toEqual({
+      name: 'Brand',
+      logoUrl: null,
+      partnerId: 1,
+      title: null,
+      disclosureLabel: null,
+      cta: null,
     });
   });
 

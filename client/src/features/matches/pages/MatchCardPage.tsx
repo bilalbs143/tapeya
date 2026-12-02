@@ -22,7 +22,7 @@ export default function MatchCardPage() {
   const onBack = () => navigate(-1);
   const ready = validId && !fixtureQuery.isLoading && !fixtureQuery.isError && fixture != null;
   const title = ready ? chrome.title : 'Match';
-  const subtitle = ready ? chrome.subtitle || undefined : undefined;
+  const subtitle = ready ? chrome.subtitle || 'Match Card' : 'Scorecard';
 
   return (
     <DockScreen

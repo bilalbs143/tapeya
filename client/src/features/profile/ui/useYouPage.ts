@@ -15,6 +15,7 @@ import { toast } from '@/shared/ui/toast';
 import { PROFILE_REELS_PER_PAGE } from '../lib/profileShelves';
 import { publicProfileShareTitle } from '../lib/publicProfile';
 import { type YouProfileTab } from '../lib/youPage';
+import { profileRoutes } from '../routes';
 
 /** Own profile shelves (reels / posts / saved) and share for YouPage. */
 export function useYouPage() {
@@ -87,6 +88,16 @@ export function useYouPage() {
     navigate(APP_PATHS.createReel);
   }
 
+  function goFollowers() {
+    if (!me) return;
+    navigate(profileRoutes.followers(me));
+  }
+
+  function goFollowing() {
+    if (!me) return;
+    navigate(profileRoutes.following(me));
+  }
+
   return {
     me,
     isLoading,
@@ -112,5 +123,7 @@ export function useYouPage() {
     handleShare,
     goEdit,
     goCreateReel,
+    goFollowers,
+    goFollowing,
   };
 }

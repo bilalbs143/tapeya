@@ -9,6 +9,7 @@ const sponsorship: PostSponsorship = {
   disclosureLabel: 'Sponsored',
   title: 'Pepsi',
   cta: { label: 'Shop', url: 'https://example.com', type: 'url' },
+  brand: { name: 'Pepsi', logoUrl: null, partnerId: 1, title: null, disclosureLabel: null, cta: null },
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

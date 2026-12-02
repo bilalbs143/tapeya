@@ -117,7 +117,7 @@ export function ProfileStats({ userId: userIdProp, className }: ProfileStatsProp
   const battingEmpty = isOwnStats ? 'No batting stats recorded yet.' : 'No batting stats recorded for this player.';
   const bowlingEmpty = isOwnStats ? 'No bowling stats recorded yet.' : 'No bowling stats recorded for this player.';
   const fieldingEmpty = isOwnStats ? 'No fielding stats recorded yet.' : 'No fielding stats recorded for this player.';
-  const teamsEmpty = isOwnStats ? 'No Teams Yet' : 'No Teams Listed';
+  const teamsEmpty = isOwnStats ? 'No teams yet' : 'No teams listed';
 
   return (
     <div className={cn('flex flex-col gap-5 pb-8', className)}>

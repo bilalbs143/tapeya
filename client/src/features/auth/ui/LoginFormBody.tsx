@@ -36,6 +36,7 @@ export function LoginFormBody({ flow }: LoginFormBodyProps) {
     pickProfile,
     dropProfile,
     submitPhone,
+    onContinueClick,
     clearPhoneFeedback,
   } = flow;
 
@@ -62,7 +63,14 @@ export function LoginFormBody({ flow }: LoginFormBodyProps) {
             Use Another Number
           </Button>
         ) : (
-          <Button type="submit" form="login-phone" size="lg" className="w-full" loading={sending}>
+          <Button
+            type="submit"
+            form="login-phone"
+            size="lg"
+            className="w-full"
+            loading={sending}
+            onClick={onContinueClick}
+          >
             Continue
           </Button>
         )
@@ -76,7 +84,14 @@ export function LoginFormBody({ flow }: LoginFormBodyProps) {
           onRemove={(p) => void dropProfile(p)}
         />
       ) : (
-        <Form id="login-phone" density="compact" onSubmit={(e) => void submitPhone(e)} className="flex flex-1 flex-col">
+        <Form
+          id="login-phone"
+          density="compact"
+          noValidate
+          autoComplete="off"
+          onSubmit={(e) => void submitPhone(e)}
+          className="flex flex-1 flex-col"
+        >
           <PhoneField
             label="Phone Number"
             required

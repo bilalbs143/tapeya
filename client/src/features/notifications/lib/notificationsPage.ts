@@ -35,15 +35,11 @@ export function groupNotificationsByDay(
   })).filter((g) => g.items.length > 0);
 }
 
-export function notificationsSubtitle(args: {
-  loading: boolean;
-  itemCount: number;
-  unreadCount: number;
-}): string | undefined {
+export function notificationsSubtitle(args: { loading: boolean; itemCount: number; unreadCount: number }): string {
   if (args.loading && args.itemCount === 0) return 'Loading…';
   if (args.unreadCount > 0) return `${args.unreadCount} unread`;
   if (args.itemCount > 0) return "You're all caught up";
-  return undefined;
+  return 'Activity and Alerts';
 }
 
 export function isOrderNotification(n: Pick<AppNotification, 'type' | 'kind'>): boolean {

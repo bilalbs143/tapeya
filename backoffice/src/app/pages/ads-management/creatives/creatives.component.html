@@ -181,7 +181,7 @@
               >
                 <app-status-chip
                   [status]="row.status"
-                  [label]="statusLabel(row.status)"
+                  [label]="row.status_label ?? row.status"
                 />
               </td>
             </ng-container>

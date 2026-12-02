@@ -46,6 +46,54 @@ export const profileHandlers = [
     return HttpResponse.json({ data: hits, type: 'SUCCESS' });
   }),
 
+  http.get(`${env.VITE_API_URL}/users/:userId/followers`, () => {
+    return HttpResponse.json({
+      data: {
+        items: [
+          {
+            id: 21,
+            name: 'Fan One',
+            nickname: 'fanone',
+            avatar_url: null,
+            is_official: false,
+            followers_count: 4,
+            is_following: false,
+            subtitle: '4 followers',
+          },
+        ],
+        next_cursor: null,
+        prev_cursor: null,
+        has_more: false,
+        per_page: 20,
+      },
+      type: 'SUCCESS',
+    });
+  }),
+
+  http.get(`${env.VITE_API_URL}/users/:userId/following`, () => {
+    return HttpResponse.json({
+      data: {
+        items: [
+          {
+            id: 22,
+            name: 'Star Player',
+            nickname: 'star',
+            avatar_url: null,
+            is_official: true,
+            followers_count: 900,
+            is_following: true,
+            subtitle: 'Official account',
+          },
+        ],
+        next_cursor: null,
+        prev_cursor: null,
+        has_more: false,
+        per_page: 20,
+      },
+      type: 'SUCCESS',
+    });
+  }),
+
   http.get(`${env.VITE_API_URL}/users/:userId/profile`, ({ params }) => {
     const id = Number(params.userId);
     if (id === 1) {

@@ -78,7 +78,12 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
       padKeyboard={!landscape}
       header={
         !landscape ? (
-          <ScreenBar title={stream.title} subtitle={stream.host.name} onBack={goLiveList} slideTitle />
+          <ScreenBar
+            title={stream.title}
+            subtitle={stream.host.name.trim() || 'Live Stream'}
+            onBack={goLiveList}
+            slideTitle
+          />
         ) : undefined
       }
       className={landscape ? 'overflow-visible' : undefined}

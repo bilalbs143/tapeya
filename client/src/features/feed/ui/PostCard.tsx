@@ -1,7 +1,14 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
-import { SponsoredCtaButton, SponsoredLabel, trackSponsoredClick, useSponsoredFeedMetrics } from '@/features/ads';
+import {
+  openAdCta,
+  SponsoredCtaButton,
+  sponsoredDisplayIdentity,
+  SponsoredLabel,
+  trackSponsoredClick,
+  useSponsoredFeedMetrics,
+} from '@/features/ads';
 import { confirmBlockUser, useFollowUserMutation, useUnfollowUserMutation } from '@/features/explore';
 
 import { UserIdentity, userProfilePath } from '@/entities/user';
@@ -47,10 +54,17 @@ export function PostCard({
   const navigate = useNavigate();
   const articleRef = useRef<HTMLElement>(null);
   const { author, age, body, kind, background, counts, liked, saved, sponsorship, isSponsored } = post;
+  const brand = post.brand;
+  const identity = sponsoredDisplayIdentity(brand, author);
+  const disclosureLabel = sponsorship?.disclosureLabel ?? brand?.disclosureLabel ?? (isSponsored ? 'Sponsored' : null);
+  const cta = sponsorship?.cta ?? brand?.cta ?? null;
+  const ctaTitle = sponsorship?.title ?? brand?.title ?? identity.name;
   const textBg = kind === 'text' ? getFeedTextBackground(background) : null;
   const href = kind === 'video' ? feedRoutes.reel(post.id) : feedRoutes.post(post.id);
   const commentsHref = `${href}#comments`;
-  const profileHref = userProfilePath({ id: author.id, nickname: author.nickname });
+  const authorProfileHref = userProfilePath({ id: author.id, nickname: author.nickname });
+  const profileHref = identity.linkToProfile ? authorProfileHref : undefined;
+  const showFollow = !isOwn && identity.linkToProfile;
   const [follow, { isLoading: following }] = useFollowUserMutation();
   const [unfollow, { isLoading: unfollowing }] = useUnfollowUserMutation();
   const followBusy = following || unfollowing;
@@ -80,7 +94,7 @@ export function PostCard({
     const url = new URL(href, window.location.origin).toString();
     const snippet = body?.trim().slice(0, 120);
     const result = await shareLink({
-      title: `${author.name} on Tapeya`,
+      title: `${identity.name} on Tapeya`,
       url,
       ...(snippet ? { text: snippet } : {}),
     });
@@ -104,7 +118,7 @@ export function PostCard({
         <p className="text-dim flex items-center gap-1.5 px-3.5 pt-3 text-3xs font-semibold">
           <RepostIcon size="xs" strokeWidth={2} className="h-[13px] w-[13px]" aria-hidden />
           <span>
-            <Link to={profileHref} className="text-body hover:text-brand-text font-bold">
+            <Link to={authorProfileHref} className="text-body hover:text-brand-text font-bold">
               {post.reposter.name}
             </Link>{' '}
             reposted
@@ -115,14 +129,14 @@ export function PostCard({
       <header className="flex items-center gap-2.5 p-3.5 pb-2.5">
         <UserIdentity
           className="min-w-0 flex-1 items-center"
-          user={{ name: author.name, avatarUrl: author.avatarUrl, isOfficial: author.isOfficial }}
+          user={{ name: identity.name, avatarUrl: identity.avatarUrl, isOfficial: identity.isOfficial }}
           to={profileHref}
           avatarSize="md"
           meta={
             <p className="text-dim text-4xs font-medium">
-              {sponsorship ? (
+              {disclosureLabel ? (
                 <>
-                  <SponsoredLabel label={sponsorship.disclosureLabel} />
+                  <SponsoredLabel label={disclosureLabel} />
                   {age ? <span className="text-dim"> · {age}</span> : null}
                 </>
               ) : (
@@ -137,21 +151,23 @@ export function PostCard({
 
         {!isOwn ? (
           <div className="flex shrink-0 items-center gap-1.5">
-            {isFollowing ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                loading={followBusy}
-                aria-pressed
-                onClick={() => void toggleFollow()}
-              >
-                Following
-              </Button>
-            ) : (
-              <Button size="sm" loading={followBusy} aria-pressed={false} onClick={() => void toggleFollow()}>
-                Follow
-              </Button>
-            )}
+            {showFollow ? (
+              isFollowing ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  loading={followBusy}
+                  aria-pressed
+                  onClick={() => void toggleFollow()}
+                >
+                  Following
+                </Button>
+              ) : (
+                <Button size="sm" loading={followBusy} aria-pressed={false} onClick={() => void toggleFollow()}>
+                  Follow
+                </Button>
+              )
+            ) : null}
             {!isSponsored ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -218,11 +234,14 @@ export function PostCard({
 
       {kind === 'repost' ? <RepostedPostEmbed original={post.original} /> : null}
 
-      {sponsorship?.cta ? (
+      {cta ? (
         <SponsoredCtaButton
-          cta={sponsorship.cta}
-          title={sponsorship.title ?? author.name}
-          onClick={() => trackSponsoredClick(sponsorship, 'home_feed', navigate)}
+          cta={cta}
+          title={ctaTitle}
+          onClick={() => {
+            if (sponsorship?.cta) trackSponsoredClick(sponsorship, 'home_feed', navigate);
+            else openAdCta(cta, navigate);
+          }}
         />
       ) : null}
 

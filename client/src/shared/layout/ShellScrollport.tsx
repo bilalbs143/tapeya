@@ -1,13 +1,13 @@
-import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { cn } from '@/shared/lib/cn';
 import { useKeyboardInset } from '@/shared/native/useKeyboardInset';
 
-import { ensureShellFocusedFieldVisible } from './ensureShellFocusedFieldVisible';
 import { isPullToRefreshPath } from './pullToRefresh';
 import { PullToRefreshIndicator } from './PullToRefreshIndicator';
 import { scrollShellToTop } from './shellScroll';
+import { useKeepFocusedFieldVisible } from './useKeepFocusedFieldVisible';
 import { usePullToRefresh } from './usePullToRefresh';
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
@@ -50,43 +50,9 @@ export function ShellScrollport({ children, className, fill = false }: ShellScro
     scrollShellToTop('instant' as ScrollBehavior);
   }, [routeKey]);
 
-  useEffect(() => {
-    let raf = 0;
-    let timer = 0;
-
-    const schedule = () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-      raf = requestAnimationFrame(() => {
-        ensureShellFocusedFieldVisible();
-        // Keyboard animation often finishes after the first inset paint.
-        timer = window.setTimeout(() => ensureShellFocusedFieldVisible(), 120);
-      });
-    };
-
-    document.addEventListener('focusin', schedule);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-      document.removeEventListener('focusin', schedule);
-    };
-  }, []);
-
-  // Document pages only — docked/fill frames already `overflow-hidden` and skip shell pan
-  // for footer composers in `ensureShellFocusedFieldVisible`.
-  useEffect(() => {
-    if (fill || keyboardInset <= 0) return;
-    let raf = 0;
-    let timer = 0;
-    raf = requestAnimationFrame(() => {
-      ensureShellFocusedFieldVisible();
-      timer = window.setTimeout(() => ensureShellFocusedFieldVisible(), 120);
-    });
-    return () => {
-      cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
-    };
-  }, [keyboardInset, fill]);
+  // Focus + keyboard-height reveal. Docked/fill frames: PageDock owns the scroller and
+  // `ensureShellFocusedFieldVisible` skips footer composers, so no inset re-check here.
+  useKeepFocusedFieldVisible({ onInsetChange: !fill });
 
   return (
     <div ref={scrollerRef} data-shell-scrollport className={cn('relative', className)}>

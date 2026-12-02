@@ -87,6 +87,46 @@ describe('toDomain', () => {
       disclosureLabel: 'Sponsored',
       title: 'Pepsi Moments',
       cta: { label: 'Shop Pepsi', url: 'https://www.pepsi.com', type: 'url' },
+      brand: {
+        name: 'Pepsi',
+        logoUrl: null,
+        partnerId: 1,
+        title: null,
+        disclosureLabel: null,
+        cta: null,
+      },
+    });
+    expect(domain.brand).toEqual({
+      name: 'Pepsi',
+      logoUrl: null,
+      partnerId: 1,
+      title: null,
+      disclosureLabel: null,
+      cta: null,
+    });
+  });
+
+  it('maps the top-level brand on a sponsored reel detail read', () => {
+    const domain = toDomain({
+      id: 4,
+      distribution: 'sponsored_only',
+      brand: {
+        name: 'TM Sports',
+        logo_url: null,
+        partner_id: 9,
+        title: 'Kit Drop',
+        disclosure_label: 'Sponsored',
+        cta: { label: 'Shop', url: 'https://example.com/kit', type: 'url' },
+      },
+    });
+    expect(domain.sponsorship).toBeNull();
+    expect(domain.brand).toEqual({
+      name: 'TM Sports',
+      logoUrl: null,
+      partnerId: 9,
+      title: 'Kit Drop',
+      disclosureLabel: 'Sponsored',
+      cta: { label: 'Shop', url: 'https://example.com/kit', type: 'url' },
     });
   });
 });

@@ -39,3 +39,9 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
     }),
   });
 }
+
+// jsdom has no element scrolling; focus-reveal (`ensureShellFocusedFieldVisible`) calls
+// `scrollBy` on the nearest `[data-page-scroll]` — e.g. the auth form.
+if (typeof Element !== 'undefined' && typeof Element.prototype.scrollBy !== 'function') {
+  Object.defineProperty(Element.prototype, 'scrollBy', { writable: true, configurable: true, value: () => undefined });
+}
