@@ -1,5 +1,8 @@
+import { plural } from '@/shared/lib/plural';
+
 import type { ScoringSession } from '../model/scoringSession';
 import type { StoredBallWire } from '../model/storeBallSchemas';
+import { isChaseInnings } from './superOver';
 
 export type WicketSummaryField = 'bowler' | 'fielder' | 'creaseTime' | 'fours' | 'sixes' | 'strikeRate';
 
@@ -219,10 +222,12 @@ export function buildWicketSummaryModel({
   };
 
   let chaseLine: string | null = null;
-  if (matchState.inningsNumber >= 2 && matchState.runsToWin != null) {
-    const maxWickets = Math.max(1, (playersPerSide ?? 11) - 1);
+  if (isChaseInnings(matchState.inningsNumber) && matchState.runsToWin != null) {
+    // A Super Over has its own wicket cap; otherwise the side's batters minus one.
+    const maxWickets = matchState.maxWickets ?? Math.max(1, (playersPerSide ?? 11) - 1);
     const wicketsRemaining = Math.max(0, maxWickets - matchState.wickets);
-    chaseLine = `${battingShort} need ${matchState.runsToWin} with ${wicketsRemaining} wickets and ${matchState.ballsRemaining ?? '—'} balls`;
+    const balls = matchState.ballsRemaining != null ? plural(matchState.ballsRemaining, 'ball') : '— balls';
+    chaseLine = `${battingShort} need ${plural(matchState.runsToWin, 'run')} with ${plural(wicketsRemaining, 'wicket')} and ${balls}`;
   }
 
   const bowlerName = visible.has('bowler') ? playerName(nameById, apiBall.bowler_id) : null;

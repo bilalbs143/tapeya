@@ -32,7 +32,9 @@ export function parseSquadOccupancy(raw: unknown): SquadOccupancy[] {
   return unwrapList(squadOccupancyWireSchema)(raw).map(occupancyToDomain);
 }
 
-export const SQUAD_XI = 11;
+/** Players a squad needs before it counts as ready — format (players per side) is set per fixture. */
+export const SQUAD_MIN_PLAYERS = 2;
+
 /** Soft roster cap in the editor UI — API accepts any length. */
 
 export const SQUAD_CAP = 16;

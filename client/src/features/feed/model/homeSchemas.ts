@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { inningsLabel } from '@/features/matches';
 import { formatPkr } from '@/features/shop';
 
 function teamShort(name: string): string {
@@ -102,6 +103,8 @@ const teamWireSchema = z
 const inningsWireSchema = z
   .object({
     innings_number: z.number().optional(),
+    is_super_over: z.boolean().optional(),
+    super_over_round: z.number().nullable().optional(),
     innings_status: z.string().optional(),
     batting_team_id: z.number().nullable().optional(),
     total_runs: z.number().optional(),
@@ -130,6 +133,7 @@ export const liveScoreWireSchema = z
       })
       .nullable()
       .optional(),
+    tie_pending: z.boolean().optional(),
     innings: z.array(inningsWireSchema).optional(),
     active_innings: inningsWireSchema.nullable().optional(),
     commentary: z.string().nullable().optional(),
@@ -219,9 +223,13 @@ export function toHomeLiveMatch(row: LiveScoreWire): HomeLiveMatch | null {
   const awayName = row.away_team?.name?.trim() || 'Away';
   const homeId = row.home_team?.id != null ? Number(row.home_team.id) : null;
   const awayId = row.away_team?.id != null ? Number(row.away_team.id) : null;
-  const innings = Array.isArray(row.innings) ? row.innings : [];
   const active = row.active_innings ?? null;
   const battingTeamId = active?.batting_team_id != null ? Number(active.batting_team_id) : null;
+  // Scores come from the phase being played: the main match, or the live Super Over round.
+  const superOverRound = active?.is_super_over ? (active.super_over_round ?? 1) : null;
+  const innings = (Array.isArray(row.innings) ? row.innings : []).filter((i) =>
+    superOverRound != null ? Boolean(i.is_super_over) && (i.super_over_round ?? 1) === superOverRound : !i.is_super_over
+  );
 
   const homeInn = innings.find((i) => Number(i.batting_team_id) === homeId) ?? null;
   const awayInn = innings.find((i) => Number(i.batting_team_id) === awayId) ?? null;
@@ -238,8 +246,9 @@ export function toHomeLiveMatch(row: LiveScoreWire): HomeLiveMatch | null {
   const activeScore = batting === 'home' ? homeScore : batting === 'away' ? awayScore : (homeScore ?? awayScore);
   const activeOvers = batting === 'home' ? homeOvers : batting === 'away' ? awayOvers : (homeOvers ?? awayOvers);
 
+  // Any chase (main or Super Over) carries a target; level scores awaiting a decision have nothing left to chase.
   let chase: HomeLiveMatch['chase'] = null;
-  if (active && Number(active.innings_number) === 2 && active.target != null && active.balls_remaining != null) {
+  if (active && !row.tie_pending && active.target != null && active.balls_remaining != null) {
     chase = {
       target: Number(active.target),
       runs: Number(active.total_runs) || 0,
@@ -248,7 +257,9 @@ export function toHomeLiveMatch(row: LiveScoreWire): HomeLiveMatch | null {
     };
   }
 
-  const label = row.match_label?.trim() || row.tournament?.short_name?.trim() || row.tournament?.name?.trim() || 'Live';
+  const baseLabel =
+    row.match_label?.trim() || row.tournament?.short_name?.trim() || row.tournament?.name?.trim() || 'Live';
+  const label = superOverRound != null ? `${baseLabel} · ${inningsLabel(0, superOverRound)}` : baseLabel;
 
   return {
     id: row.id,

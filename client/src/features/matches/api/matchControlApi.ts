@@ -2,11 +2,42 @@ import { z } from 'zod';
 
 import { baseApi } from '@/shared/api/baseApi';
 import { unwrapData, unwrapMessage } from '@/shared/api/unwrap';
+import type { AppDispatch } from '@/shared/store/store';
 
 import { type MatchAnalyticsSettings, toAnalyticsSettings } from '../model/scoringFixture';
+import { type ScoringSession, scoringStateWireSchema, toScoringSession } from '../model/scoringSession';
 import { type MatchNoteRow, matchNoteWireSchema } from './matchesApiShared';
+import { matchScoringApi } from './matchScoringApi';
 
 export type { MatchNoteRow } from './matchesApiShared';
+
+const decisionResponseSchema = z.object({ match_state: scoringStateWireSchema });
+
+function matchStateFromDecision(raw: unknown): ScoringSession {
+  return toScoringSession(unwrapData(decisionResponseSchema)(raw).match_state);
+}
+
+function decisionTags(matchId: number) {
+  return [
+    { type: 'MatchState' as const, id: matchId },
+    { type: 'Scorecard' as const, id: matchId },
+    { type: 'Match' as const, id: matchId },
+    { type: 'Match' as const, id: 'MY_LIST' },
+  ];
+}
+
+/** Paint the returned state at once so the tie sheet closes before the refetch lands. */
+async function seedMatchState(
+  { matchId }: { matchId: number },
+  { dispatch, queryFulfilled }: { dispatch: AppDispatch; queryFulfilled: Promise<{ data: ScoringSession }> }
+) {
+  try {
+    const { data } = await queryFulfilled;
+    dispatch(matchScoringApi.util.upsertQueryData('getScoringState', matchId, data));
+  } catch {
+    // The caller shows the error.
+  }
+}
 
 export const matchControlApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -110,6 +141,37 @@ export const matchControlApi = baseApi.injectEndpoints({
         { type: 'Match', id: matchId },
         { type: 'Match', id: 'MY_LIST' },
       ],
+    }),
+
+    /** Super Over round on a level match — POST /matches/:id/super-over (idempotent per round). */
+    startSuperOver: builder.mutation<
+      ScoringSession,
+      { matchId: number; balls: number; wickets: number; battingFirstTeamId: number }
+    >({
+      query: ({ matchId, balls, wickets, battingFirstTeamId }) => ({
+        url: `/matches/${matchId}/super-over`,
+        method: 'POST',
+        body: { balls, wickets, batting_first_team_id: battingFirstTeamId },
+      }),
+      transformResponse: matchStateFromDecision,
+      onQueryStarted: seedMatchState,
+      invalidatesTags: (_r, _e, { matchId }) => decisionTags(matchId),
+    }),
+
+    /** Complete a level match as a tie (mid-Super Over too) — POST /matches/:id/finish-tie. */
+    finishTie: builder.mutation<ScoringSession, { matchId: number }>({
+      query: ({ matchId }) => ({ url: `/matches/${matchId}/finish-tie`, method: 'POST' }),
+      transformResponse: matchStateFromDecision,
+      onQueryStarted: seedMatchState,
+      invalidatesTags: (_r, _e, { matchId }) => decisionTags(matchId),
+    }),
+
+    /** Undo a Super Over set up by mistake (no balls yet) — DELETE /matches/:id/super-over. */
+    removeSuperOver: builder.mutation<ScoringSession, { matchId: number }>({
+      query: ({ matchId }) => ({ url: `/matches/${matchId}/super-over`, method: 'DELETE' }),
+      transformResponse: matchStateFromDecision,
+      onQueryStarted: seedMatchState,
+      invalidatesTags: (_r, _e, { matchId }) => decisionTags(matchId),
     }),
 
     /** Match settings — PATCH /matches/:id/analytics-settings. */
@@ -244,4 +306,7 @@ export const {
   useGetMatchNotesQuery,
   useCreateMatchNoteMutation,
   useDeleteMatchNoteMutation,
+  useStartSuperOverMutation,
+  useFinishTieMutation,
+  useRemoveSuperOverMutation,
 } = matchControlApi;

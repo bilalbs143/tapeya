@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\AsFile;
 use App\Enums\Event\MatchKindEnum;
+use App\Enums\Event\MatchResultTypeEnum;
 use App\Enums\Event\MatchStatusEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,6 +21,7 @@ class TournamentMatch extends BaseModel
         'tournament_id',
         'created_by',
         'group_index',
+        'is_knockout',
         'home_team_id',
         'away_team_id',
         'match_date',
@@ -38,6 +40,9 @@ class TournamentMatch extends BaseModel
         'revised_target',
         'revised_target_at',
         'winning_team_id',
+        'tie_pending',
+        'result_type',
+        'super_over_balls',
         'toss_winner_team_id',
         'chose_to_bat_or_bowl',
         'is_no_result',
@@ -61,6 +66,10 @@ class TournamentMatch extends BaseModel
             'cancel_points_awarded_each' => 'boolean',
             'wagon_wheel_enabled' => 'boolean',
             'is_no_result' => 'boolean',
+            'is_knockout' => 'boolean',
+            'tie_pending' => 'boolean',
+            'result_type' => MatchResultTypeEnum::class,
+            'super_over_balls' => 'integer',
             'created_by' => 'integer',
             'revised_target_at' => 'timestamp',
             'stream_thumbnail' => AsFile::class.':match-stream-thumbnails,false,media',
@@ -312,6 +321,24 @@ class TournamentMatch extends BaseModel
     }
 
     /**
+     * Target for any chasing innings, given the runs of the innings it chases. Super Over chases
+     * are that total + 1 (a revised target only applies to the main chase); null for a first innings
+     * or while the chased innings has no total yet.
+     */
+    public function chaseTargetFor(Innings $chase, ?int $chasedRuns): ?int
+    {
+        if (! $chase->isChase()) {
+            return null;
+        }
+
+        if ($chase->is_super_over) {
+            return $chasedRuns === null ? null : $chasedRuns + 1;
+        }
+
+        return $this->chaseTargetForSecondInnings($chasedRuns);
+    }
+
+    /**
      * Human-readable result for completed / abandoned fixtures (null when not yet decided).
      *
      * Ensures winningTeam is loaded before accessing ->name to avoid N+1 in
@@ -327,17 +354,33 @@ class TournamentMatch extends BaseModel
             return 'Cancelled';
         }
 
+        if ($this->tie_pending) {
+            return 'Scores level — Super Over pending';
+        }
+
         if ($this->status !== MatchStatusEnum::COMPLETED) {
             return null;
         }
 
+        if ($this->result_type === MatchResultTypeEnum::DRAW) {
+            return 'Match drawn';
+        }
+
+        if ($this->result_type === MatchResultTypeEnum::NO_RESULT) {
+            return 'No Result';
+        }
+
         if ($this->winning_team_id === null) {
-            return 'Tie';
+            return 'Match tied';
         }
 
         // Ensure the relation is loaded so ->name never triggers a hidden lazy query.
         $this->loadMissing('winningTeam');
         $name = $this->winningTeam?->name ?: 'Winner';
+
+        if ($this->result_type === MatchResultTypeEnum::SUPER_OVER) {
+            return "Match tied ({$name} won the Super Over)";
+        }
 
         if ($this->win_by_wickets !== null) {
             $w = (int) $this->win_by_wickets;

@@ -9,6 +9,7 @@ type ScoringDeskChromeProps = {
   away: ScorerHeaderSide | null;
   batting: ScorerHeaderSide | null;
   inningsNumber: number;
+  superOver: { round: number; balls: number } | null;
   runs: number;
   wickets: number;
   oversDisplay: string | null;
@@ -36,6 +37,7 @@ export function ScoringDeskChrome({
   away,
   batting,
   inningsNumber,
+  superOver,
   runs,
   wickets,
   oversDisplay,
@@ -63,6 +65,7 @@ export function ScoringDeskChrome({
         away={away}
         batting={batting}
         inningsNumber={inningsNumber}
+        superOver={superOver}
         runs={runs}
         wickets={wickets}
         oversDisplay={oversDisplay}

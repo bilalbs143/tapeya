@@ -33,8 +33,6 @@ final class TournamentCreationService
             'end_date' => $input['end_date'] ?? $today->copy()->addDays(30)->toDateString(),
             'number_of_teams' => (int) ($input['number_of_teams'] ?? 8),
             'number_of_groups' => (int) ($input['number_of_groups'] ?? 1),
-            'default_overs' => $input['default_overs'] ?? null,
-            'default_players_per_side' => $input['default_players_per_side'] ?? null,
             'country' => $input['country'] ?? null,
             'city' => $input['city'],
             'status' => StatusEnum::ACTIVE,

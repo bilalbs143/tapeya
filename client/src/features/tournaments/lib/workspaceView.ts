@@ -1,4 +1,4 @@
-import { SQUAD_XI } from '../model/squadSchemas';
+import { SQUAD_MIN_PLAYERS } from '../model/squadSchemas';
 import type { TournamentTeam } from '../model/teamSchemas';
 
 export type WorkspaceStageTone = 'locked' | 'active' | 'progress' | 'done';
@@ -17,19 +17,14 @@ export function iconPlayerCount(iconPlayers: string | null | undefined): number 
     .filter(Boolean).length;
 }
 
-/** Players a squad needs to field a side: the tournament's players per side (11 when unset). */
-export function tournamentXi(defaultPlayersPerSide: number | null | undefined): number {
-  return defaultPlayersPerSide != null && defaultPlayersPerSide > 0 ? defaultPlayersPerSide : SQUAD_XI;
-}
-
-export function squadState(squadSize: number, xi = SQUAD_XI): { label: string; tone: 'empty' | 'short' | 'ready' } {
+export function squadState(squadSize: number): { label: string; tone: 'empty' | 'short' | 'ready' } {
   if (!squadSize) return { label: 'No Squad', tone: 'empty' };
-  if (squadSize < xi) return { label: `Needs ${xi - squadSize}`, tone: 'short' };
+  if (squadSize < SQUAD_MIN_PLAYERS) return { label: `Needs ${SQUAD_MIN_PLAYERS - squadSize}`, tone: 'short' };
   return { label: `${squadSize} Players`, tone: 'ready' };
 }
 
-export function squadsReadyCount(teams: TournamentTeam[], counts: Map<number, number>, xi = SQUAD_XI): number {
-  return teams.filter((t) => (counts.get(t.id) ?? 0) >= xi).length;
+export function squadsReadyCount(teams: TournamentTeam[], counts: Map<number, number>): number {
+  return teams.filter((t) => (counts.get(t.id) ?? 0) >= SQUAD_MIN_PLAYERS).length;
 }
 
 export function stageTone(

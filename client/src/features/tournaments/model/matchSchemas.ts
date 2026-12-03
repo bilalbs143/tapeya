@@ -25,6 +25,7 @@ export const tournamentMatchWireSchema = z.object({
   away_team_id: z.number().nullable().optional(),
   overs: z.number().nullable().optional(),
   players_per_side: z.number().nullable().optional(),
+  is_knockout: z.boolean().optional(),
 });
 export type TournamentMatchWire = z.infer<typeof tournamentMatchWireSchema>;
 
@@ -38,6 +39,8 @@ export type TournamentFixture = {
   awayTeamId: number | null;
   overs: number | null;
   playersPerSide: number | null;
+  /** Knockout / playoff: a tie must go to a Super Over. */
+  isKnockout: boolean;
   matchDate: string | null;
   matchTime: string | null;
   venueName: string | null;
@@ -81,6 +84,7 @@ export function matchToFixture(wire: TournamentMatchWire): TournamentFixture {
     awayTeamId: wire.away_team_id ?? wire.away_team?.id ?? null,
     overs: wire.overs ?? null,
     playersPerSide: wire.players_per_side ?? null,
+    isKnockout: wire.is_knockout ?? false,
     matchDate: wire.match_date ?? null,
     matchTime: wire.match_time ?? null,
     venueName: wire.venue_name ?? null,

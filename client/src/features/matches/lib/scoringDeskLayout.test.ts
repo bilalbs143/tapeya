@@ -37,6 +37,12 @@ function session(partial: Partial<ScoringSession> = {}): ScoringSession {
     vacantEnd: null,
     inningsId: 1,
     inningsNumber: 1,
+    isSuperOver: false,
+    maxBalls: null,
+    maxWickets: null,
+    tiePending: false,
+    tieDecision: null,
+    superOver: null,
     battingTeamId: 10,
     bowlingTeamId: 20,
     striker: { id: 1, name: 'A', runs: 0, balls: 0, fours: 0, sixes: 0 },
@@ -103,5 +109,40 @@ describe('deriveScoringDeskLayout', () => {
     });
     expect(layout.lockNote).toMatch(/sync conflict/i);
     expect(layout.canUndo).toBe(false);
+  });
+
+  it('passes the Super Over finish-as-tie rule to the action menu', () => {
+    const superOver = {
+      round: 1,
+      canFinishTie: false,
+      balls: 6,
+      wickets: 1,
+      battingFirstTeamId: 10,
+      battingXiIds: [],
+      bowlingXiIds: [],
+      bannedBatterIds: [],
+      bannedBowlerIds: [],
+    };
+    const args = {
+      fixture: fixture(),
+      tab: 'pad' as const,
+      summaryOpen: false,
+      declareOpen: false,
+      creaseOpen: false,
+      connectionState: 'online' as const,
+    };
+
+    const forced = deriveScoringDeskLayout({
+      ...args,
+      session: session({ inningsNumber: 4, isSuperOver: true, superOver }),
+    });
+    expect(forced.superOverMenu).toEqual({ canRemove: false, canFinishTie: false });
+
+    const open = deriveScoringDeskLayout({
+      ...args,
+      session: session({ inningsNumber: 3, isSuperOver: true, superOver: { ...superOver, canFinishTie: true } }),
+    });
+    expect(open.superOverMenu?.canFinishTie).toBe(true);
+    expect(deriveScoringDeskLayout({ ...args, session: session() }).superOverMenu).toBeNull();
   });
 });

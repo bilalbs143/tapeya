@@ -39,6 +39,7 @@ export type FixtureUpdateBody = {
   venue_name?: string;
   overs?: number;
   players_per_side?: number;
+  is_knockout?: boolean;
 };
 
 function mapTournamentPage(raw: unknown): Paginated<Tournament> {

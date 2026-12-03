@@ -6,7 +6,7 @@ import type { CommentaryItem } from '../lib/commentary';
 
 type CommentaryFeedProps = {
   items: CommentaryItem[];
-  /** Live pane: newest first. Overs tab: oldest → newest. */
+  /** Items arrive oldest first (innings → over → ball). Live pane: newest first. */
   newestFirst?: boolean | undefined;
   className?: string | undefined;
   limit?: number | undefined;
@@ -23,11 +23,8 @@ export function CommentaryFeed({
   limit,
   labelled = false,
 }: CommentaryFeedProps) {
-  const sorted = [...items].sort((a, b) =>
-    newestFirst
-      ? String(b.ball).localeCompare(String(a.ball), undefined, { numeric: true })
-      : String(a.ball).localeCompare(String(b.ball), undefined, { numeric: true })
-  );
+  // Ball labels ("0.6") repeat in every innings, so keep the delivery order instead of sorting by label.
+  const sorted = newestFirst ? [...items].reverse() : items;
   const rows = limit != null ? sorted.slice(0, limit) : sorted;
 
   if (!rows.length) {

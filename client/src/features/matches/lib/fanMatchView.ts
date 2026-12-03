@@ -2,6 +2,7 @@ import { plural } from '@/shared/lib/plural';
 
 import type { ScoringFixture } from '../model/scoringFixture';
 import type { ScoringSession } from '../model/scoringSession';
+import { superOverRounds, type SuperOverRoundSummary } from './superOver';
 
 export type FanPhase = 'upcoming' | 'live' | 'result';
 
@@ -33,6 +34,8 @@ export type MatchBandModel = {
   firstInnings: { label: string; value: string } | null;
   overTokens: string[];
   overNum: number | null;
+  /** Super Over rounds, once any were played. */
+  superOvers: SuperOverRoundSummary[];
 };
 
 export function fanPhase(status: string): FanPhase {
@@ -129,9 +132,9 @@ export function creaseBatters(session: ScoringSession | undefined): CreaseBatter
 }
 
 export function chaseCommentary(session: ScoringSession | undefined): string | null {
-  if (!session || session.matchComplete) return null;
+  if (!session || session.matchComplete || session.tiePending) return null;
   if (session.runsToWin != null && session.ballsRemaining != null) {
-    return `Need ${session.runsToWin} runs from ${session.ballsRemaining} balls`;
+    return `Need ${plural(session.runsToWin, 'run')} from ${plural(session.ballsRemaining, 'ball')}`;
   }
   if (session.currentRunRate) {
     return `CRR ${session.currentRunRate}${session.requiredRunRate ? ` · RRR ${session.requiredRunRate}` : ''}`;
@@ -144,6 +147,7 @@ type FaceScore = {
   wickets: number;
   overs: string;
   battingSide: 'home' | 'away' | null;
+  superOverRound?: number | null | undefined;
 };
 
 /** Score band model from fixture + live session (+ optional completed innings faces). */
@@ -153,6 +157,12 @@ export function toMatchBandModel(
   session: ScoringSession | undefined,
   faces: FaceScore[] = []
 ): MatchBandModel {
+  // Decided in a Super Over: the result card leads with the main match, not the last Super Over ball.
+  if (session?.matchComplete && session.isSuperOver) {
+    const settled = mainMatchBand(fixture, session, faces);
+    if (settled) return settled;
+  }
+
   const live = fanPhase(fixture.status) === 'live' && !session?.matchComplete;
   const battingId = session?.battingTeamId ?? null;
   const battingIsAway = battingId != null && fixture.away?.id === battingId;
@@ -160,23 +170,30 @@ export function toMatchBandModel(
   const batting = battingIsAway ? fixture.away : fixture.home;
   const fielding = battingIsAway ? fixture.home : fixture.away;
 
+  // The innings being chased: same part of the match (main, or this Super Over round), other side.
+  const round = session?.isSuperOver ? (session.superOver?.round ?? null) : null;
   const completedOther = faces.find(
-    (f) => f.battingSide != null && battingSide != null && f.battingSide !== battingSide
+    (f) =>
+      f.battingSide != null &&
+      battingSide != null &&
+      f.battingSide !== battingSide &&
+      (f.superOverRound ?? null) === round
   );
   const firstInnings =
     completedOther && batting
       ? {
           label: `${
             completedOther.battingSide === 'home' ? (fixture.home?.short ?? 'Home') : (fixture.away?.short ?? 'Away')
-          } 1st inn`,
+          } ${round ? 'Super Over' : '1st Inn'}`,
           value: `${completedOther.runs}/${completedOther.wickets}${
             completedOther.overs ? ` (${completedOther.overs.replace(/\.0$/, '')})` : ''
           }`,
         }
       : null;
 
+  // Level scores awaiting the Super Over decision have nothing left to chase.
   const chase =
-    session?.target != null && session.runsToWin != null
+    session?.target != null && session.runsToWin != null && !session.tiePending
       ? {
           target: session.target,
           need: session.runsToWin,
@@ -193,7 +210,7 @@ export function toMatchBandModel(
     battingName: batting?.name ?? 'Batting',
     battingShort: batting?.short ?? 'BAT',
     fieldingShort: fielding?.short ?? 'FLD',
-    inningsLabel: session?.inningsNumber === 2 || chase ? '2nd inn' : '1st inn',
+    inningsLabel: session?.isSuperOver ? 'Super Over' : session?.inningsNumber === 2 || chase ? '2nd Inn' : '1st Inn',
     runs: session?.runs ?? 0,
     wickets: session?.wickets ?? 0,
     overs: session?.oversDisplay ?? '—',
@@ -205,6 +222,66 @@ export function toMatchBandModel(
     firstInnings,
     overTokens: (session?.deliveries ?? []).map((d) => d.token),
     overNum: session?.overNumber ? session.overNumber : null,
+    superOvers: bandSuperOvers(fixture, faces),
+  };
+}
+
+function sideShort(fixture: ScoringFixture, side: 'home' | 'away'): string {
+  return side === 'home' ? (fixture.home?.short ?? 'Home') : (fixture.away?.short ?? 'Away');
+}
+
+function bandSuperOvers(fixture: ScoringFixture, faces: FaceScore[]): SuperOverRoundSummary[] {
+  return superOverRounds(
+    faces.flatMap((f) =>
+      f.battingSide && f.superOverRound
+        ? [
+            {
+              side: f.battingSide,
+              short: sideShort(fixture, f.battingSide),
+              runs: f.runs,
+              wickets: f.wickets,
+              superOverRound: f.superOverRound,
+            },
+          ]
+        : []
+    )
+  );
+}
+
+function faceValue(face: FaceScore): string {
+  return `${face.runs}/${face.wickets}${face.overs ? ` (${face.overs.replace(/\.0$/, '')})` : ''}`;
+}
+
+/** Final band from the main-match innings (chase side headline, first innings alongside). */
+function mainMatchBand(fixture: ScoringFixture, session: ScoringSession, faces: FaceScore[]): MatchBandModel | null {
+  const main = faces.filter((f) => !f.superOverRound && f.battingSide != null);
+  const last = main[main.length - 1];
+  if (!last?.battingSide) return null;
+  const first = main.find((f) => f !== last && f.battingSide !== last.battingSide);
+  const batting = last.battingSide === 'away' ? fixture.away : fixture.home;
+  const fielding = last.battingSide === 'away' ? fixture.home : fixture.away;
+
+  return {
+    status: fixture.status,
+    live: false,
+    battingName: batting?.name ?? 'Batting',
+    battingShort: batting?.short ?? 'BAT',
+    fieldingShort: fielding?.short ?? 'FLD',
+    inningsLabel: first ? '2nd Inn' : '1st Inn',
+    runs: last.runs,
+    wickets: last.wickets,
+    overs: last.overs,
+    result: session.resultSummary ?? fixture.resultSummary,
+    meta: [fixture.venue].filter(Boolean).join(' · ') || null,
+    venue: fixture.venue,
+    chase: null,
+    crr: null,
+    firstInnings: first?.battingSide
+      ? { label: `${sideShort(fixture, first.battingSide)} 1st Inn`, value: faceValue(first) }
+      : null,
+    overTokens: [],
+    overNum: null,
+    superOvers: bandSuperOvers(fixture, faces),
   };
 }
 

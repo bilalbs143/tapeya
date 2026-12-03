@@ -29,6 +29,10 @@ type ScoringDeskLifecycleSheetsProps = {
   settingFirstBall: boolean;
   batters: XiPlayer[];
   bowlers: XiPlayer[];
+  creaseBatters: XiPlayer[];
+  creaseBowlers: XiPlayer[];
+  bowlerRule: string | null;
+  superOverMenu: { canRemove: boolean; canFinishTie: boolean } | null;
   batting: Side | null;
   fielding: Side | null;
   stays: CreasePlayer | null;
@@ -103,6 +107,10 @@ export function ScoringDeskLifecycleSheets({
   settingFirstBall,
   batters,
   bowlers,
+  creaseBatters,
+  creaseBowlers,
+  bowlerRule,
+  superOverMenu,
   batting,
   fielding,
   stays,
@@ -142,8 +150,10 @@ export function ScoringDeskLifecycleSheets({
         key={`${creaseNeeds}-${showCreaseDialog ? 'open' : 'closed'}`}
         open={showCreaseDialog}
         needs={creaseNeeds}
-        batters={batters}
-        bowlers={bowlers}
+        batters={creaseBatters}
+        bowlers={creaseBowlers}
+        bowlerRule={bowlerRule}
+        isSuperOver={session.isSuperOver}
         battingShort={batting?.short ?? 'BAT'}
         bowlingShort={fielding?.short ?? 'BWL'}
         oversPerSide={fixture.overs}
@@ -186,7 +196,8 @@ export function ScoringDeskLifecycleSheets({
           scoreLine={`${session.runs}-${session.wickets}`}
           oversDisplay={session.oversDisplay}
           locked={session.matchComplete}
-          secondInnings={session.inningsNumber >= 2}
+          secondInnings={session.inningsNumber === 2 && !session.isSuperOver}
+          superOver={superOverMenu}
           hasSquad={session.homeXi.length > 0 && session.awayXi.length > 0}
           onAction={onAdminAction}
         />

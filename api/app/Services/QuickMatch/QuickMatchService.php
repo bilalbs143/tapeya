@@ -15,7 +15,6 @@ use App\Support\NicknameFromName;
 use App\Utils\Services\OtpService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final class QuickMatchService
@@ -493,15 +492,98 @@ final class QuickMatchService
         }
     }
 
+    /**
+     * Ad-hoc Quick Match sides get a 3-character short code (teams.code).
+     * Prefer a short from the name; if taken, walk a fixed sequence, then random.
+     */
     private function uniqueTeamCode(string $name): string
     {
-        $base = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $name) ?? '');
-        $base = substr($base !== '' ? $base : 'QM', 0, 4);
+        foreach ($this->teamCodeSequence($name) as $code) {
+            if (! Team::query()->where('code', $code)->exists()) {
+                return $code;
+            }
+        }
 
+        // Sequence exhausted (crowded stem) — random A–Z0–9 triplets until free.
         do {
-            $code = $base.strtoupper(Str::random(4));
+            $code = '';
+            for ($i = 0; $i < 3; $i++) {
+                $code .= 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'[random_int(0, 35)];
+            }
         } while (Team::query()->where('code', $code)->exists());
 
         return $code;
+    }
+
+    /**
+     * Deterministic 3-character candidates derived from the side name.
+     *
+     * @return list<string>
+     */
+    private function teamCodeSequence(string $name): array
+    {
+        $alnum = static fn (string $value): string => strtoupper(preg_replace('/[^A-Za-z0-9]/u', '', $value) ?? '');
+
+        $words = preg_split('/\s+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $letters = $alnum($name);
+        if ($letters === '') {
+            $letters = 'QM';
+        }
+
+        $candidates = [];
+        $push = function (string $raw) use (&$candidates, $letters): void {
+            $code = strtoupper(preg_replace('/[^A-Za-z0-9]/u', '', $raw) ?? '');
+            $pad = $letters.'XXX';
+            while (strlen($code) < 3) {
+                $code .= $pad[strlen($code)] ?? 'X';
+            }
+            $code = substr($code, 0, 3);
+            if ($code !== '' && ! in_array($code, $candidates, true)) {
+                $candidates[] = $code;
+            }
+        };
+
+        // 1. Word initials (CSK-style), then pad / extend from the first word.
+        $initials = '';
+        foreach ($words as $word) {
+            $clean = $alnum($word);
+            if ($clean !== '') {
+                $initials .= $clean[0];
+            }
+            if (strlen($initials) >= 3) {
+                break;
+            }
+        }
+        if ($initials !== '') {
+            $push($initials);
+            $first = $alnum($words[0] ?? '');
+            for ($i = 1; $i < strlen($first); $i++) {
+                $push($initials.substr($first, $i));
+            }
+        }
+
+        // 2. Sliding 3-letter windows through the cleaned name.
+        $len = strlen($letters);
+        if ($len <= 3) {
+            $push($letters);
+        } else {
+            for ($i = 0; $i <= $len - 3; $i++) {
+                $push(substr($letters, $i, 3));
+            }
+        }
+
+        // 3. Two-letter stem + digit (skips 1 first — looks less like "version 1").
+        $stem = substr(str_pad($letters, 2, 'X'), 0, 2);
+        foreach ([2, 3, 4, 5, 6, 7, 8, 9, 0, 1] as $digit) {
+            $push($stem.(string) $digit);
+        }
+
+        // 4. First letter + 01…99.
+        $head = $letters[0];
+        for ($n = 1; $n <= 99; $n++) {
+            $push($head.sprintf('%02d', $n));
+        }
+
+        return $candidates;
     }
 }

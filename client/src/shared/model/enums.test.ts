@@ -71,4 +71,9 @@ describe('enums helpers', () => {
     expect(resolvedExtraTypes(withExtras).map((o) => o.value)).toEqual(['wd']);
     expect(resolvedExtraTypes(undefined)).toEqual(FALLBACK_EXTRA_TYPES);
   });
+
+  it('returns the same empty list while enums load, so reference checks stay stable', () => {
+    expect(enumOptions(undefined, 'no_ball_type')).toBe(enumOptions(undefined, 'no_ball_type'));
+    expect(enumOptions(undefined, 'penalty_team')).toEqual([]);
+  });
 });

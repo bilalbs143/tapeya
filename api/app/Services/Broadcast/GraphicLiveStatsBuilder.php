@@ -10,6 +10,7 @@ use App\Services\PlayerStatsService;
 use App\Support\BallDelivery\BallDeliveryPresenter;
 use App\Support\Broadcast\BowlingFiguresFormatter;
 use App\Support\Media\MediaDisk;
+use App\Support\Scoring\InningsLimits;
 use Illuminate\Support\Collection;
 
 /**
@@ -307,10 +308,6 @@ final class GraphicLiveStatsBuilder
         array $bowler,
         string $activeScoreLine,
     ): ?array {
-        if ((int) $active->innings_number === 1) {
-            return null;
-        }
-
         if ($first === null) {
             return null;
         }
@@ -327,7 +324,7 @@ final class GraphicLiveStatsBuilder
                 'batters' => [],
                 'bowler' => ['name' => '', 'figures' => '', 'overs' => ''],
                 'current_over_deliveries' => [],
-                'innings_label' => '1st Innings',
+                'innings_label' => $first->is_super_over ? 'Super Over' : '1st Innings',
             ];
         }
 
@@ -369,7 +366,7 @@ final class GraphicLiveStatsBuilder
             'batters' => $stripMirror['batters'],
             'bowler' => $stripMirror['bowler'],
             'current_over_deliveries' => $stripMirror['current_over_deliveries'],
-            'innings_label' => '1st Innings',
+            'innings_label' => $first->is_super_over ? 'Super Over' : '1st Innings',
         ];
     }
 
@@ -489,7 +486,7 @@ final class GraphicLiveStatsBuilder
         $ballsRemaining = null;
         $requiredRR = '';
 
-        if ((int) $active->innings_number === 2 && $first !== null) {
+        if ($first !== null) {
             // Use InningsStatsService so the target matches the scorecard API exactly
             // (penalty_runs are included in total_runs but NOT in a plain ->sum('runs')).
             // S18: resolve names from DB so name fields are populated (not empty strings).
@@ -497,17 +494,17 @@ final class GraphicLiveStatsBuilder
             $firstNames = InningsStatsService::namesFromDatabase($firstBalls);
             $firstStats = $this->inningsStats->compute($firstBalls, $firstNames);
             $firstInningsRuns = $firstStats['total_runs'];
-            $target = $match->chaseTargetForSecondInnings($firstInningsRuns);
+            $target = (int) $match->chaseTargetFor($active, $firstInningsRuns);
             $runsToWin = max(0, $target - $totalRuns);
-            $maxBalls = (int) $match->overs * 6;
-            $ballsRemaining = max(0, $maxBalls - $legalBalls);
+            $ballsRemaining = InningsLimits::for($match, $active)->ballsRemaining($legalBalls);
             $requiredRR = $ballsRemaining > 0
-                ? number_format($runsToWin / ($ballsRemaining / 6), 1)
+                ? number_format($runsToWin / ($ballsRemaining / InningsLimits::BALLS_PER_OVER), 1)
                 : '';
         }
 
+        // Win probability models the main chase only, never a Super Over.
         $winProbability = null;
-        if ((int) $active->innings_number === 2 && $first !== null) {
+        if ($first !== null && ! $active->is_super_over) {
             $requiredRrFloat = ($ballsRemaining ?? 0) > 0 && $runsToWin !== null
                 ? ($runsToWin / ($ballsRemaining / 6.0))
                 : 0.0;
@@ -526,16 +523,15 @@ final class GraphicLiveStatsBuilder
 
         $currentOverDeliveries = $strip['current_over_deliveries'] ?? [];
 
-        $projectedScore = $this->projectedScore(
-            (int) $active->innings_number,
-            $totalRuns,
-            $legalBalls,
-            $balls,
-            (int) $match->overs,
-        );
+        // Projection is for the main first innings only.
+        $projectedScore = (int) $active->innings_number === 1
+            ? $this->projectedScore($totalRuns, $legalBalls, $balls, InningsLimits::for($match, $active)->maxBalls)
+            : null;
 
         return [
             'innings_number' => (int) $active->innings_number,
+            'is_super_over' => (bool) $active->is_super_over,
+            'super_over_round' => $active->super_over_round,
             'batting_team' => $battingTeamKey,
             'score' => "{$totalRuns}-{$totalWickets}",
             'wickets' => $totalWickets,
@@ -625,17 +621,11 @@ final class GraphicLiveStatsBuilder
      * @param  Collection<int, Ball>  $balls
      */
     private function projectedScore(
-        int $inningsNumber,
         int $totalRuns,
         int $legalBalls,
         Collection $balls,
-        int $matchOvers,
+        int $maxBalls,
     ): ?int {
-        if ($inningsNumber !== 1) {
-            return null;
-        }
-
-        $maxBalls = max(0, $matchOvers * 6);
         $ballsRemaining = max(0, $maxBalls - $legalBalls);
         if ($legalBalls <= 0 || $ballsRemaining <= 0) {
             return null;
@@ -847,6 +837,7 @@ final class GraphicLiveStatsBuilder
 
             $result[] = [
                 'innings_number' => (int) $inn->innings_number,
+                'is_super_over' => (bool) $inn->is_super_over,
                 'batting_team' => $battingTeamKey,
                 'batting_team_name' => $team?->name ?? '',
                 'team' => [

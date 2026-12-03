@@ -20,6 +20,7 @@ class TournamentMatchResource extends JsonResource
             'created_by' => $match->created_by !== null ? (int) $match->created_by : null,
             'tournament_id' => $match->tournament_id,
             'group_index' => $match->group_index,
+            'is_knockout' => (bool) $match->is_knockout,
             'match_date' => $match->match_date?->format('Y-m-d'),
             'match_time' => $match->match_time,
             'venue_name' => $match->venue_name,
@@ -48,6 +49,8 @@ class TournamentMatchResource extends JsonResource
             'cancel_points_awarded_each' => (bool) ($match->cancel_points_awarded_each ?? false),
 
             'declare_result_type' => $match->declare_result_type,
+            'tie_pending' => (bool) $match->tie_pending,
+            'result_type' => $match->result_type?->value,
             'declare_winner_team_id' => $match->declare_winner_team_id !== null ? (int) $match->declare_winner_team_id : null,
             'declare_result_note' => $match->declare_result_note,
             'declare_winner_team' => $this->whenLoaded('declareWinnerTeam', fn () => new TeamResource($match->declareWinnerTeam)),

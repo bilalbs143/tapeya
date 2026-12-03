@@ -7,6 +7,7 @@ use App\Enums\Event\InningsEndedByEnum;
 use App\Enums\Event\InningsEndReasonEnum;
 use App\Enums\Event\InningsStatusEnum;
 use App\Enums\Event\MatchEndReasonEnum;
+use App\Enums\Event\MatchResultTypeEnum;
 use App\Enums\Event\MatchStatusEnum;
 use App\Enums\Event\TargetRevisionActionEnum;
 use App\Models\Innings;
@@ -137,6 +138,9 @@ class MatchLifecycleService
                 'win_by_runs' => null,
                 'win_by_wickets' => null,
                 'is_no_result' => false,
+                'result_type' => $type === DeclareResultTypeEnum::AWARD
+                    ? MatchResultTypeEnum::DECLARED
+                    : MatchResultTypeEnum::DRAW,
             ]);
 
             return $match->fresh();
@@ -181,6 +185,12 @@ class MatchLifecycleService
             if (! $inn2) {
                 throw ValidationException::withMessages([
                     'match' => ['Second innings is not available for this match.'],
+                ]);
+            }
+
+            if ($match->tie_pending || $match->innings->contains(fn (Innings $i) => $i->is_super_over)) {
+                throw ValidationException::withMessages([
+                    'match' => ['The target can\'t be revised once the scores are level or a Super Over exists.'],
                 ]);
             }
 

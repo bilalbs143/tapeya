@@ -12,22 +12,20 @@ type MatchFormatFieldsProps = {
   players: number;
   onOversChange: (overs: number) => void;
   onPlayersChange: (players: number) => void;
-  oversHint?: string | undefined;
   playersHint?: string | undefined;
 };
 
-/** Overs + players per side — shared by Quick Match, Start a Match, tournament defaults and fixture edits. Stacks on phone, pairs from `tab`. */
+/** Overs + players per side — shared by Quick Match, Start a Match and fixture edits. Stacks on phone, pairs from `tab`. */
 export function MatchFormatFields({
   overs,
   players,
   onOversChange,
   onPlayersChange,
-  oversHint,
   playersHint,
 }: MatchFormatFieldsProps) {
   return (
     <FormRow>
-      <Field label="Overs" required hint={oversHint}>
+      <Field label="Overs" required>
         <NumberStepper
           value={overs}
           min={MATCH_OVERS_MIN}

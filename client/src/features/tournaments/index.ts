@@ -31,7 +31,7 @@ export {
 } from './model/schemas';
 export type { SeasonBattingRow, SeasonBowlingRow, TournamentSeasonStats } from './model/seasonStatsSchemas';
 export type { SquadOccupancy } from './model/squadSchemas';
-export { SQUAD_CAP, SQUAD_XI } from './model/squadSchemas';
+export { SQUAD_CAP, SQUAD_MIN_PLAYERS } from './model/squadSchemas';
 export type { StandingsGroup, StandingsRow, TournamentStandings } from './model/standingsSchemas';
 export {
   formatNrr,

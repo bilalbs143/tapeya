@@ -17,7 +17,6 @@ import {
   groupName,
   squadsReadyCount,
   teamsInGroup,
-  tournamentXi,
 } from '../lib/workspaceView';
 import { canAddTournamentTeams, teamsComplete, type TournamentTeam } from '../model/teamSchemas';
 
@@ -43,8 +42,7 @@ export function useTournamentWorkspace(tournamentId: number, validId: boolean) {
   const atCap = teamsComplete(teamCap, teams.length);
   const empty = teams.length === 0;
   const missing = teamCap != null ? Math.max(0, teamCap - teams.length) : 0;
-  const xi = tournamentXi(tournament?.defaultPlayersPerSide);
-  const ready = squadsReadyCount(teams, squadCounts, xi);
+  const ready = squadsReadyCount(teams, squadCounts);
   const shortSquads = teams.length - ready;
   const fixtures = tournament?.matchesCount ?? 0;
   const groupCap = hasGroups && teamCap != null ? Math.ceil(teamCap / groupCount) : (teamCap ?? teams.length);
@@ -148,7 +146,6 @@ export function useTournamentWorkspace(tournamentId: number, validId: boolean) {
     empty,
     missing,
     shortSquads,
-    xi,
     fixtures,
     groupCap,
     neediest,

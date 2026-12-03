@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Event\DismissalTypeEnum;
 use App\Enums\Event\PenaltyTeamEnum;
 use App\Models\Ball;
+use App\Models\Innings;
 use App\Models\TournamentMatch;
 use App\Models\User;
 use App\Services\Broadcast\GraphicContextBuilder;
@@ -900,21 +901,29 @@ class InningsStatsService
     /**
      * Penalty runs awarded to the bowling side during an innings are stored on that
      * innings' ball rows but credited when that team bats (same or later innings).
+     * Only innings of the same phase count: the main match, or one Super Over round,
+     * so main-innings penalties never reach a Super Over total (and vice versa).
      *
      * S14: loadMissing is skipped when both innings and balls are already loaded by
      * the caller (e.g. MatchCompletionService which has balls pre-fetched), avoiding
      * redundant I/O on every evaluate() call.
      */
-    public static function crossInningsPenaltyRunsForBattingTeam(TournamentMatch $match, int $battingTeamId): int
+    public static function crossInningsPenaltyRuns(TournamentMatch $match, Innings $battingInnings): int
     {
         // Only load if innings or their balls are not already in memory.
         if (! $match->relationLoaded('innings') || $match->innings->contains(fn ($i) => ! $i->relationLoaded('balls'))) {
             $match->loadMissing(['innings.balls']);
         }
 
+        $battingTeamId = (int) $battingInnings->batting_team_id;
+        $phase = $battingInnings->phase();
+
         $sum = 0;
         foreach ($match->innings as $inn) {
             if ((int) $inn->bowling_team_id !== $battingTeamId) {
+                continue;
+            }
+            if ($inn->phase() !== $phase) {
                 continue;
             }
             foreach ($inn->balls as $ball) {

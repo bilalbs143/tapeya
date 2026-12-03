@@ -13,9 +13,10 @@ use Illuminate\Support\Facades\DB;
  */
 class TournamentMatchSchedulingService
 {
-    public const FALLBACK_OVERS = 20;
+    /** Format a fixture gets when none is sent; tournaments carry no format of their own. */
+    public const DEFAULT_OVERS = 20;
 
-    public const FALLBACK_PLAYERS_PER_SIDE = 11;
+    public const DEFAULT_PLAYERS_PER_SIDE = 11;
 
     /**
      * @param  array<string, mixed>  $data  Validated schedule payload (no file keys)
@@ -62,13 +63,14 @@ class TournamentMatchSchedulingService
             'kind' => MatchKindEnum::TOURNAMENT,
             'tournament_id' => $tournament->id,
             'group_index' => $groupIndex,
+            'is_knockout' => (bool) ($data['is_knockout'] ?? false),
             'home_team_id' => $data['home_team_id'],
             'away_team_id' => $data['away_team_id'],
             'match_date' => $data['match_date'],
             'match_time' => $data['match_time'],
             'venue_name' => $data['venue_name'] ?? $tournament->venue_name,
-            'players_per_side' => $data['players_per_side'] ?? $tournament->default_players_per_side ?? self::FALLBACK_PLAYERS_PER_SIDE,
-            'overs' => $data['overs'] ?? $tournament->default_overs ?? self::FALLBACK_OVERS,
+            'players_per_side' => $data['players_per_side'] ?? self::DEFAULT_PLAYERS_PER_SIDE,
+            'overs' => $data['overs'] ?? self::DEFAULT_OVERS,
             'status' => 'scheduled',
         ]);
 
@@ -147,6 +149,7 @@ class TournamentMatchSchedulingService
 
         $scheduleFields = [
             'group_index',
+            'is_knockout',
             'home_team_id',
             'away_team_id',
             'match_date',

@@ -8,6 +8,7 @@ use App\Enums\Tournament\TournamentTypeEnum;
 use App\Models\Innings;
 use App\Models\TournamentMatch;
 use App\Support\Media\MediaDisk;
+use App\Support\Scoring\InningsLimits;
 use Illuminate\Support\Collection;
 
 /**
@@ -80,39 +81,29 @@ class LiveScoreFeedService
 
         /** @var Collection<int, Innings> $innings */
         $innings = $match->innings;
+        /** @var array<int, array<string, mixed>> $inningsPayload keyed by innings_number */
         $inningsPayload = [];
-        $firstInningsRuns = null;
-        $active = null;
-
         foreach ($innings as $inningsRow) {
-            $summary = $this->summariseInnings($match, $inningsRow);
-            $inningsPayload[] = $summary;
-
-            if ((int) $inningsRow->innings_number === 1
-                && $inningsRow->status === InningsStatusEnum::COMPLETED) {
-                $firstInningsRuns = (int) $summary['total_runs'];
-            }
-
-            if ($inningsRow->status === InningsStatusEnum::IN_PROGRESS) {
-                $active = $summary;
-            }
+            $inningsPayload[(int) $inningsRow->innings_number] = $this->summariseInnings($match, $inningsRow);
         }
 
-        if ($active === null) {
-            $active = collect($inningsPayload)->last();
-        }
+        /** @var Innings|null $activeRow */
+        $activeRow = $innings->firstWhere('status', InningsStatusEnum::IN_PROGRESS) ?? $innings->last();
+        $active = $activeRow ? $inningsPayload[(int) $activeRow->innings_number] : null;
 
         $target = null;
         $runsToWin = null;
         $ballsRemaining = null;
 
-        if ($active !== null
-            && (int) $active['innings_number'] === 2
-            && $firstInningsRuns !== null) {
-            $target = $match->chaseTargetForSecondInnings($firstInningsRuns);
-            $runsToWin = max(0, (int) $target - (int) $active['total_runs']);
-            $oversLimit = max(1, (int) ($match->overs ?: 20));
-            $ballsRemaining = max(0, ($oversLimit * 6) - (int) $active['legal_balls']);
+        // Any chase — the main one or a Super Over — once the innings it chases is complete.
+        $chased = $activeRow?->isChase()
+            ? $innings->firstWhere('innings_number', $activeRow->innings_number - 1)
+            : null;
+
+        if ($active !== null && $chased?->status === InningsStatusEnum::COMPLETED) {
+            $target = (int) $match->chaseTargetFor($activeRow, (int) $inningsPayload[(int) $chased->innings_number]['total_runs']);
+            $runsToWin = max(0, $target - (int) $active['total_runs']);
+            $ballsRemaining = InningsLimits::for($match, $activeRow)->ballsRemaining((int) $active['legal_balls']);
 
             $active['target'] = $target;
             $active['runs_to_win'] = $runsToWin;
@@ -134,7 +125,7 @@ class LiveScoreFeedService
                 ? $match->status->value
                 : (string) $match->status,
             'match_label' => $shortName,
-            'overs_limit' => (int) ($match->overs ?: 20),
+            'overs_limit' => InningsLimits::for($match)->oversLimit(),
             'home_team' => $this->teamSlice($match->homeTeam),
             'away_team' => $this->teamSlice($match->awayTeam),
             'tournament' => $summary === null
@@ -144,7 +135,8 @@ class LiveScoreFeedService
                     'name' => $summary['name'],
                     'short_name' => $summary['short_name'],
                 ],
-            'innings' => $inningsPayload,
+            'tie_pending' => (bool) $match->tie_pending,
+            'innings' => array_values($inningsPayload),
             'active_innings' => $active,
             'commentary' => $this->commentary(
                 active: $active,
@@ -164,14 +156,13 @@ class LiveScoreFeedService
         $balls = $innings->balls;
         $names = InningsStatsService::namesFromRelations($balls);
         $stats = $this->inningsStats->compute($balls, $names);
-        $crossPenalty = InningsStatsService::crossInningsPenaltyRunsForBattingTeam(
-            $match,
-            (int) $innings->batting_team_id,
-        );
+        $crossPenalty = InningsStatsService::crossInningsPenaltyRuns($match, $innings);
         $stats = InningsStatsService::applyCrossInningsPenalties($stats, $crossPenalty);
 
         return [
             'innings_number' => (int) $innings->innings_number,
+            'is_super_over' => (bool) $innings->is_super_over,
+            'super_over_round' => $innings->super_over_round,
             'innings_status' => $innings->status instanceof InningsStatusEnum
                 ? $innings->status->value
                 : (string) $innings->status,
@@ -233,7 +224,7 @@ class LiveScoreFeedService
         ?int $runsToWin,
         ?int $ballsRemaining,
     ): ?string {
-        if ($active !== null && (int) ($active['innings_number'] ?? 0) === 1) {
+        if ($active !== null && (int) ($active['innings_number'] ?? 0) % 2 === 1) {
             return 'Current run rate: '.($active['current_run_rate'] ?? '0.00').'.';
         }
 
@@ -245,8 +236,8 @@ class LiveScoreFeedService
             return "{$battingTeamName} need {$runsToWin} runs.";
         }
 
-        if ($ballsRemaining % 6 === 0) {
-            $overs = intdiv($ballsRemaining, 6);
+        if ($ballsRemaining % InningsLimits::BALLS_PER_OVER === 0) {
+            $overs = intdiv($ballsRemaining, InningsLimits::BALLS_PER_OVER);
 
             return "{$battingTeamName} need {$runsToWin} runs from {$overs} overs.";
         }

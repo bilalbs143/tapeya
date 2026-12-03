@@ -63,11 +63,35 @@ final class MatchPendingState
         $match->pending_crease = $merged === [] ? null : $merged;
     }
 
+    /**
+     * Drop every pending hint: picks made for one innings must not carry into the next
+     * (e.g. a Super Over that ends on its first-ball wicket leaves the not-out opener pending).
+     */
+    public static function clear(TournamentMatch $match): void
+    {
+        if ($match->pending_crease === null) {
+            return;
+        }
+
+        $match->update(['pending_crease' => null]);
+        $match->pending_crease = null;
+    }
+
+    /**
+     * @param  bool  $inningsEnded  The ball ended its innings: nothing pending applies any more.
+     */
     public static function clearCreaseAfterBall(
         TournamentMatch $match,
         bool $isWicket = false,
         ?int $outPlayerId = null,
+        bool $inningsEnded = false,
     ): void {
+        if ($inningsEnded) {
+            self::clear($match);
+
+            return;
+        }
+
         $pending = is_array($match->pending_crease) ? $match->pending_crease : [];
         if ($pending === []) {
             return;

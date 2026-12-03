@@ -1,8 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { MatchFormatFields } from '@/features/matches';
-
 import { useTournamentTypeOptions } from '@/shared/api/enumsApi';
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { PageDock } from '@/shared/layout';
@@ -41,8 +39,6 @@ type WizardState = {
   starts: string;
   ends: string;
   prize: string;
-  overs: number;
-  playersPerSide: number;
 };
 
 type CreateTournamentWizardProps = {
@@ -87,8 +83,6 @@ export function CreateTournamentWizard({
     starts: initial?.starts ?? '',
     ends: initial?.ends ?? '',
     prize: initial?.prize ?? '',
-    overs: initial?.overs ?? 20,
-    playersPerSide: initial?.playersPerSide ?? 11,
   });
 
   const resolvedType = tournamentTypes.some((o) => o.value === f.type) ? f.type : (tournamentTypes[0]?.value ?? f.type);
@@ -132,8 +126,6 @@ export function CreateTournamentWizard({
       endDate: f.ends,
       ...(f.structure === 'groups' ? { groupCount: f.groupCount } : {}),
       ...(f.prize.trim() ? { prize: f.prize.trim() } : {}),
-      defaultOvers: f.overs,
-      defaultPlayersPerSide: f.playersPerSide,
     };
     try {
       const result = await createTournament(payload).unwrap();
@@ -320,14 +312,6 @@ export function CreateTournamentWizard({
                 />
               </Field>
             ) : null}
-
-            <MatchFormatFields
-              overs={f.overs}
-              players={f.playersPerSide}
-              onOversChange={(overs) => setF((s) => ({ ...s, overs }))}
-              onPlayersChange={(playersPerSide) => setF((s) => ({ ...s, playersPerSide }))}
-              oversHint="Each fixture can still change it."
-            />
           </>
         ) : null}
 

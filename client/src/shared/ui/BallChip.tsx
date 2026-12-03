@@ -49,11 +49,20 @@ type OverTimelineProps = {
   over?: number | null | undefined;
   balls?: Array<string | number> | undefined;
   emptyHint?: string | undefined;
+  /** Empty run slots to show; 6 for a full over, fewer for a short Super Over. */
+  slots?: number | undefined;
   className?: string | undefined;
 } & Omit<ComponentPropsWithoutRef<'div'>, 'children'>;
 
 /** Current over deliveries or empty run slots — raised card, not a footer strip. */
-export function OverTimeline({ over, balls = [], className, emptyHint = 'Tap a run', ...props }: OverTimelineProps) {
+export function OverTimeline({
+  over,
+  balls = [],
+  className,
+  emptyHint = 'Tap a run',
+  slots = 6,
+  ...props
+}: OverTimelineProps) {
   const empty = !balls.length;
   const overRuns = ballTokensRuns(balls);
 
@@ -69,7 +78,7 @@ export function OverTimeline({ over, balls = [], className, emptyHint = 'Tap a r
       {empty ? (
         <>
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
-            {Array.from({ length: 6 }).map((_, i) => (
+            {Array.from({ length: Math.max(1, slots) }).map((_, i) => (
               <span
                 key={i}
                 className="border-border-subtle bg-page-deep h-7 w-7 rounded-full border border-dashed"

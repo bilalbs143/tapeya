@@ -95,13 +95,12 @@ export type ScoringFixture = {
 };
 
 /**
- * Side short code — the club's own code (as the tournament workspace shows it).
- * Quick Match sides carry generated codes ("QAFAY66H"), so those use multi-word initials.
+ * Side short code — club codes and new Quick Match codes are 3 letters.
+ * Legacy Quick Match codes were longer random strings; those still fall back to name initials.
  */
-
 export function shortCode(name: string, code: string | null | undefined, adHoc = true): string {
   const own = code?.trim();
-  if (!adHoc && own) return own.slice(0, 3).toUpperCase();
+  if (own && (!adHoc || own.length === 3)) return own.slice(0, 3).toUpperCase();
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
     const initials = words
@@ -111,8 +110,7 @@ export function shortCode(name: string, code: string | null | undefined, adHoc =
       .toUpperCase();
     if (initials) return initials;
   }
-  const trimmed = code?.trim();
-  if (trimmed) return trimmed.slice(0, 3).toUpperCase();
+  if (own) return own.slice(0, 3).toUpperCase();
   return name.trim().slice(0, 3).toUpperCase() || '—';
 }
 

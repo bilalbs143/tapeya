@@ -7,6 +7,7 @@ export {
   useResetTournamentTeamSquadMutation,
   useUpdateTournamentTeamSquadMutation,
 } from './api/matchesApi';
+export { inningsLabel } from './lib/superOver';
 export type { MatchLiveSnapshot, MatchResultDetail } from './model/liveSchemas';
 export type { Match, MatchApiStatus, MatchSection, MatchUiStatus } from './model/schemas';
 export { MATCH_SECTIONS, matchSection, toDomain, toUiStatus } from './model/schemas';

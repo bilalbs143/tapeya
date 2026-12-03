@@ -46,6 +46,12 @@ const session: ScoringSession = {
   vacantEnd: null,
   inningsId: 1,
   inningsNumber: 2,
+  isSuperOver: false,
+  maxBalls: null,
+  maxWickets: null,
+  tiePending: false,
+  tieDecision: null,
+  superOver: null,
   battingTeamId: 11,
   bowlingTeamId: 10,
   striker: { id: 1, name: 'Ali', runs: 12, balls: 8, fours: 1, sixes: 0 },
@@ -113,5 +119,31 @@ describe('fanMatchView', () => {
     expect(band.chase?.need).toBe(73);
     expect(band.firstInnings?.label).toContain('CBL');
     expect(chaseCommentary(session)).toContain('Need 73');
+  });
+
+  it('drops the chase while level scores await the Super Over decision', () => {
+    const level = { ...session, tiePending: true, runsToWin: 1, ballsRemaining: 0 };
+    const band = toMatchBandModel(fixture, level, [{ runs: 120, wickets: 8, overs: '20.0', battingSide: 'home' }]);
+    expect(band.chase).toBeNull();
+    expect(chaseCommentary(level)).toBeNull();
+  });
+
+  it('leads a match settled in a Super Over with the main-match scores', () => {
+    const band = toMatchBandModel(
+      { ...fixture, status: 'completed' },
+      { ...session, matchComplete: true, isSuperOver: true, runs: 0, wickets: 0, resultSummary: 'Match tied' },
+      [
+        { runs: 120, wickets: 8, overs: '20.0', battingSide: 'home' },
+        { runs: 120, wickets: 6, overs: '20.0', battingSide: 'away' },
+        { runs: 9, wickets: 1, overs: '1.0', battingSide: 'away', superOverRound: 1 },
+        { runs: 8, wickets: 2, overs: '1.0', battingSide: 'home', superOverRound: 1 },
+      ]
+    );
+    expect(band.live).toBe(false);
+    expect(band.battingShort).toBe('KKR');
+    expect(band.runs).toBe(120);
+    expect(band.wickets).toBe(6);
+    expect(band.firstInnings).toEqual({ label: 'CBL 1st Inn', value: '120/8 (20)' });
+    expect(band.overTokens).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import {
   getBallEditableExtra,
   getBallEditableRunsValue,
 } from './editBallPayload';
+import { abbreviateName, inningsSide, type InningsTeams } from './inningsChips';
 
 export type BallLogEntry = {
   id: number;
@@ -38,8 +39,10 @@ export type BallLogOver = {
 export type BallLogInnings = {
   id: number;
   inningsNumber: number;
+  /** Null for the main match; 1, 2… for Super Over rounds. */
+  superOverRound: number | null;
   status: string;
-  battingTeamName: string | null;
+  sideName: string | null;
   sideShort: string | null;
   overs: BallLogOver[];
   /** API + UX: only in-progress innings accept PATCH/DELETE. */
@@ -99,15 +102,6 @@ function nameOf(id: number | null | undefined, nameById: Record<string, string>)
   return nameById[String(id)] ?? null;
 }
 
-function shortName(name: string | null | undefined): string | null {
-  if (!name?.trim()) return null;
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0] ?? null;
-  const first = parts[0]?.[0];
-  const last = parts[parts.length - 1];
-  return first && last ? `${first}. ${last}` : (last ?? null);
-}
-
 function toEntry(ball: ScorecardBallWire, nameById: Record<string, string>): BallLogEntry {
   const kind = resolveKind(ball);
   const presentation = ball.presentation;
@@ -115,8 +109,8 @@ function toEntry(ball: ScorecardBallWire, nameById: Record<string, string>): Bal
   const chip = presentation?.chip_type ?? null;
   const overNumber = ball.over ?? 0;
   const ballInOver = ball.ball_in_over ?? null;
-  const by = shortName(nameOf(ball.bowler_id, nameById));
-  const on = shortName(nameOf(ball.striker_id, nameById));
+  const by = abbreviateName(nameOf(ball.bowler_id, nameById));
+  const on = abbreviateName(nameOf(ball.striker_id, nameById));
   const zone = ball.shot_position ?? null;
   const snapshot: EditableBallSnapshot = {
     kind,
@@ -199,7 +193,7 @@ function collectNames(innings: ScorecardInningsWire, extra: Record<string, strin
 export function scorecardToBallLog(
   inningsList: ScorecardInningsWire[],
   nameById: Record<string, string> = {},
-  options?: { matchComplete?: boolean | undefined }
+  options?: InningsTeams & { matchComplete?: boolean | undefined }
 ): BallLogInnings[] {
   const matchComplete = Boolean(options?.matchComplete);
 
@@ -208,14 +202,14 @@ export function scorecardToBallLog(
     const names = collectNames(inn, nameById);
     const entries = (inn.balls ?? []).map((b) => toEntry(b, names));
     const completed = status === 'completed' || matchComplete;
-    const battingName = inn.batting_team?.name ?? null;
 
     return {
       id: inn.id,
       inningsNumber: inn.innings_number,
+      superOverRound: inn.is_super_over ? (inn.super_over_round ?? 1) : null,
       status,
-      battingTeamName: battingName,
-      sideShort: shortName(battingName)?.split(' ').pop() ?? battingName,
+      sideName: inn.batting_team?.name ?? null,
+      sideShort: inningsSide(inn, options).sideShort,
       overs: groupOvers(entries, completed),
       canEdit: !matchComplete && status !== 'completed',
     };

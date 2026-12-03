@@ -3,16 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { squadEditorFillPct, squadEditorShortCount, squadEditorSubtitle } from './squadEditor';
 
 describe('squadEditor', () => {
-  it('computes fill percent against the XI floor', () => {
+  it('computes fill percent against the 2-player minimum', () => {
     expect(squadEditorFillPct(0)).toBe(0);
-    expect(squadEditorFillPct(11)).toBe(100);
-    expect(squadEditorFillPct(22)).toBe(100);
-    expect(squadEditorFillPct(6)).toBe(55);
+    expect(squadEditorFillPct(1)).toBe(50);
+    expect(squadEditorFillPct(2)).toBe(100);
   });
 
-  it('counts how many players short of XI', () => {
-    expect(squadEditorShortCount(0)).toBe(11);
-    expect(squadEditorShortCount(11)).toBe(0);
+  it('counts how many players short of the minimum', () => {
+    expect(squadEditorShortCount(0)).toBe(2);
+    expect(squadEditorShortCount(2)).toBe(0);
     expect(squadEditorShortCount(14)).toBe(0);
   });
 

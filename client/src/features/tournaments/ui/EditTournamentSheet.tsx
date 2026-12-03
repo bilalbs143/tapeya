@@ -1,7 +1,5 @@
 import { type FormEvent, useState } from 'react';
 
-import { MatchFormatFields } from '@/features/matches';
-
 import { getApiErrorMessage } from '@/shared/api/errors';
 import {
   BaseDialog,
@@ -41,12 +39,10 @@ function draftFrom(t: Tournament): TournamentEditDraft {
     prize: t.prize ?? '',
     numberOfTeams: t.teamCap ?? 2,
     groupCount: t.groupCount ?? 1,
-    defaultOvers: t.defaultOvers ?? 20,
-    defaultPlayersPerSide: t.defaultPlayersPerSide ?? 11,
   };
 }
 
-/** Organizer edit — details, dates, cap, groups (until fixtures exist) and default match format. */
+/** Organizer edit — details, dates, cap, groups (until fixtures exist). */
 export function EditTournamentSheet({ tournament, teamsCount, open, onOpenChange }: EditTournamentSheetProps) {
   const [initial] = useState(() => draftFrom(tournament));
   const [d, setD] = useState(initial);
@@ -157,15 +153,6 @@ export function EditTournamentSheet({ tournament, teamsCount, open, onOpenChange
               />
             </Field>
           ) : null}
-
-          <h3 className="type-section text-ink pt-2">Match Format</h3>
-          <MatchFormatFields
-            overs={d.defaultOvers}
-            players={d.defaultPlayersPerSide}
-            onOversChange={(defaultOvers) => setD((s) => ({ ...s, defaultOvers }))}
-            onPlayersChange={(defaultPlayersPerSide) => setD((s) => ({ ...s, defaultPlayersPerSide }))}
-            oversHint="New fixtures start with this; each can still change it."
-          />
         </DialogBody>
         <DialogFooter>
           <DialogClose asChild>

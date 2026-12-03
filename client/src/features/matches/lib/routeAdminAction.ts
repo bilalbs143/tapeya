@@ -16,7 +16,9 @@ export type RoutedMatchAdminAction =
   | 'match_rules'
   | 'end_innings'
   | 'declare_result'
-  | 'cancel_match';
+  | 'cancel_match'
+  | 'finish_tie'
+  | 'remove_super_over';
 
 const ADMIN_SHEET_ACTIONS = new Set<RoutedMatchAdminAction>([
   'change_keeper',
@@ -33,6 +35,8 @@ export type AdminActionRoute =
   | { kind: 'state_sheet'; action: 'revise_target' | 'end_innings' }
   | { kind: 'declare_result' }
   | { kind: 'cancel_match' }
+  | { kind: 'finish_tie' }
+  | { kind: 'remove_super_over' }
   | { kind: 'admin_sheet'; action: RoutedAdminSheetAction }
   | { kind: 'noop' };
 
@@ -45,6 +49,8 @@ export function routeAdminAction(code: RoutedMatchAdminAction): AdminActionRoute
   }
   if (code === 'declare_result') return { kind: 'declare_result' };
   if (code === 'cancel_match') return { kind: 'cancel_match' };
+  if (code === 'finish_tie') return { kind: 'finish_tie' };
+  if (code === 'remove_super_over') return { kind: 'remove_super_over' };
   if (ADMIN_SHEET_ACTIONS.has(code)) {
     return { kind: 'admin_sheet', action: code as RoutedAdminSheetAction };
   }

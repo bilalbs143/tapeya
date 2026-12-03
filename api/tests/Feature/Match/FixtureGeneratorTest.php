@@ -28,8 +28,6 @@ class FixtureGeneratorTest extends TestCase
             'end_date' => '2026-12-30',
             'number_of_teams' => $cap,
             'number_of_groups' => $groups,
-            'default_overs' => 6,
-            'default_players_per_side' => 8,
             'city' => 'Lahore',
         ]);
     }
@@ -94,8 +92,8 @@ class FixtureGeneratorTest extends TestCase
             $inA = in_array($m->home_team_id, $groupA, true);
             $this->assertSame($inA, in_array($m->away_team_id, $groupA, true));
             $this->assertSame($inA ? 1 : 2, (int) $m->group_index);
-            $this->assertSame(6, (int) $m->overs);
-            $this->assertSame(8, (int) $m->players_per_side);
+            $this->assertSame(20, (int) $m->overs);
+            $this->assertSame(11, (int) $m->players_per_side);
             $this->assertSame('Gen Ground', $m->venue_name);
         });
     }

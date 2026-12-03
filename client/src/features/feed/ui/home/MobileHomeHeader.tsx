@@ -118,7 +118,7 @@ function LiveScoreCard({ match }: { match: HomeLiveMatch }) {
             <span className="type-overline text-dim">Chase</span>
             <span className="text-positive-2 text-2xs font-semibold">
               {chaseNeed} off {match.chase.ballsLeft}{' '}
-              {match.chase.rrr ? <span className="text-muted font-normal">· rrr {match.chase.rrr}</span> : null}
+              {match.chase.rrr ? <span className="text-muted font-normal">· RRR {match.chase.rrr}</span> : null}
             </span>
           </div>
           <div className="border-border-subtle bg-page-deep h-1.5 overflow-hidden rounded-full border">
@@ -129,7 +129,7 @@ function LiveScoreCard({ match }: { match: HomeLiveMatch }) {
         <p className="text-dim text-2xs font-semibold">
           1st innings
           {match.ballsLeftLabel || match.rr ? (
-            <span> · {match.ballsLeftLabel || (match.rr ? `rr ${match.rr}` : null)}</span>
+            <span> · {match.ballsLeftLabel || (match.rr ? `CRR ${match.rr}` : null)}</span>
           ) : null}
         </p>
       )}

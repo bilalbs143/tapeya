@@ -101,7 +101,7 @@ No Laravel policies — gates live on `User`: `canOperateTournamentInApp` (organ
 
 ```
 Tournament ─┬─ format: league | groups_knockout | knockout      (new)
-            ├─ default_overs, default_players_per_side          (new, nullable → fixtures inherit)
+            ├─ (no format columns — overs / players per side live on each match)
             ├─ number_of_groups, number_of_teams (cap)
             └─ TournamentTeam (event_team: group_index)
                  └─ TournamentSquad  (new tournament_team_players: tournament_id, team_id, user_id)
@@ -171,7 +171,7 @@ Public page button stays in the footer.
 | 2 | **Private tournament visibility** — `canViewTournament` gate on show/teams/matches/standings/season-stats + tests. | API | Non-member gets 403 on private; open unchanged. |
 | 3 | **Organizer fixture management API** — `PATCH /matches/:id` (pre-toss reschedule), `POST /matches/:id/cancel`, `squad_count` on tournament teams; tests. | API | Tests cover staff/non-staff, pre/post toss. |
 | 4 | **Workspace rebuild** — single page, Tabs Overview·Teams·Fixtures; Fixtures list with Start/Resume/Edit/Cancel; drop occupancy-count hack; `/workspace` → `/manage` redirect. | Client | Verified 320–412px; vitest for fixture-row state logic. |
-| 5 | **Edit tournament** — `PATCH /tournaments/:id` + `EditTournamentSheet`; tournament `format`, `default_overs`, `default_players_per_side` migration; wizard gains Format + defaults. | API + Client | Create/edit round-trip; groups/cap locked once fixtures exist. |
+| 5 | **Edit tournament** — `PATCH /tournaments/:id` + `EditTournamentSheet`; tournament `format`; wizard gains Format. (Tournament default overs / players were built here, then removed before release — format is per fixture.) | API + Client | Create/edit round-trip; groups/cap locked once fixtures exist. |
 | 6 | **Fixture generator** — service + `POST …/fixtures/generate` (dry run + commit), `GenerateFixturesSheet`. | API + Client | Round-robin counts correct per group in tests. |
 | 7 | **Shared match setup** — extract `features/matches/setup/*`; Tournament Fixture start picks scheduled fixture first, prefilled defaults; Quick Match uses same fields; fix "Step 1 of 2". | Client | Both flows reach toss; existing payload tests still pass. |
 | 8 | **Quick Match reuses saved teams** — `teams.is_ad_hoc` migration (backfill quick-only teams), club search excludes ad-hoc; client `SidePicker` sends `team_id`. | API + Client | New-name sides flagged; saved team rematch works. |
@@ -208,7 +208,7 @@ Everything below is uncommitted on `develop`; the API suite (1,763+ tests) and c
 | `POST /matches/:id/toss` | 409 unless `scheduled`, or `toss_done` with no balls (correcting a toss realigns innings 1/2). |
 | Tournament reads (`show`, teams, squad-occupancy, matches, standings, season-stats, reactions) | 403 on private tournaments unless admin, staff, team owner, or on a squad (`User::canViewTournament`). |
 | `GET /matches/:id`, `GET /matches/:id/teams/:team/squad`, `…/playing-eleven` | Same rule via `canViewMatchScorecardInApp` (private fixtures hidden from outsiders; quick matches viewable by id). |
-| `PATCH /tournaments/:id` | Staff only. Cap ≥ attached teams; groups locked once fixtures exist; dates ordered (also when only one date is sent). Accepts `default_overs`, `default_players_per_side`. |
+| `PATCH /tournaments/:id` | Staff only. Cap ≥ attached teams; groups locked once fixtures exist; dates ordered (also when only one date is sent). Match format is not a tournament field (removed 2026-12-04). |
 | `POST /tournaments/:id/fixtures/generate` | `{start_date, times[1..4], dry_run?}` → `{fixtures, created, skipped_teams}`. Circle-method round robin per group; skips existing pairs, so re-running fills gaps. `skipped_teams` lists teams with no group (group stage only). |
 | `PATCH /tournaments/:id/teams/:team` | `{group_index}` — move a team to another group. Staff only; 409 once the team has a non-cancelled fixture (standings pair a team's group with each fixture's group). |
 | `PATCH /matches/:id`, `DELETE /matches/:id` | Scheduled tournament fixtures, staff only. Swapping a side drops the old side's match squad / XI. |
@@ -219,7 +219,7 @@ Everything below is uncommitted on `develop`; the API suite (1,763+ tests) and c
 | `POST /quick-matches` | Typed side names create `is_ad_hoc` teams; `home.team_id` / `away.team_id` reuse a saved team. Attaching an ad-hoc team to a tournament promotes it to a club. |
 | `GET /matches/feed` | `{items, tournaments, next_page}`. Order: live, then upcoming soonest-first (undated last), then results latest-first. Replaces `GET /tournaments?all=1&with_matches=1` in the web client (the old param stays for native). |
 
-Migrations: `2026_12_03_100000_add_match_defaults_to_tournaments_table`, `2026_12_03_110000_add_is_ad_hoc_to_teams_table` (backfills quick-only teams), `2026_12_03_120000_create_tournament_team_players_table`.
+Migrations: `2026_12_03_110000_add_is_ad_hoc_to_teams_table` (backfills quick-only teams), `2026_12_03_120000_create_tournament_team_players_table`.
 
 Match squad rule (`MatchSquadRules::rosterSubsetError`): tournament fixtures must pick from the effective tournament squad; quick matches and legacy fixtures whose sides were never attached keep the club-roster rule.
 
@@ -243,7 +243,7 @@ From the end-to-end review (P0 items are fixed above):
     - The Fixtures tab has a sticky Generate / Add Fixture footer.
     - Public Page moved into the header.
   - Pre-match card shows the kickoff date and time.
-  - One overs/players control (`MatchFormatFields`, 1–255 overs, 2–20 players) in Quick Match, Start a Match, the create wizard, Edit Tournament and Edit Fixture. Tournament `default_overs` now allows up to 255 in the API.
+  - One overs/players control (`MatchFormatFields`, 1–255 overs, 2–20 players) in Quick Match, Start a Match and Edit Fixture. (Tournament defaults were removed 2026-12-04: a fixture without a format starts at 20 overs / 11 a side.)
   - Squad editor says whether it follows the club roster and offers *Reset to Club Roster*. `DELETE /tournaments/:id/teams/:team/squad` is refused if the club roster would clash with another team.
 - **P2 (closed 2026-12-03):**
   - Done:

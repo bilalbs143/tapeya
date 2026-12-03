@@ -26,6 +26,7 @@ class StoreTournamentMatchRequest extends FormRequest
             'players_per_side' => ['sometimes', 'nullable', 'integer', 'min:2', 'max:20'],
             'overs' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:255'],
             'group_index' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:16'],
+            'is_knockout' => ['sometimes', 'boolean'],
         ];
     }
 }

@@ -38,7 +38,7 @@ export function ScreenBar({
   const bar = (
     <header
       className={cn(
-        'bg-surface flex items-center gap-1.5 px-3 py-2',
+        'bg-surface flex items-center gap-1.5 px-3 py-1.5',
         below ? null : 'border-border-subtle border-b',
         sticky && !below && 'sticky top-0 z-20',
         'tab:items-start tab:gap-3 tab:border-b-0 tab:px-4 tab:pt-5 tab:pb-4',
@@ -61,13 +61,14 @@ export function ScreenBar({
         className="min-w-0 flex-1 text-left"
       >
         {/*
-          Phone: whole-pixel lines + 4px gap (20 + 4 + 16 = 40px block) in the 56px bar — ~12px above the title's
-          capitals and below the subtitle's baseline, ~9px clear between the two lines.
+          Phone: 52px bar (40px back button + 6px each side). 20px + 3px + 16px lines = 39px block, so the title
+          and subtitle read as one group: ~11px above the capitals, ~10px between the lines, ~11.5px below the
+          subtitle. Keep the gap under the outer padding, or the bar looks loose.
         */}
         <h1 className={cn('type-page-title text-ink max-tab:leading-5', !slideTitle && 'truncate')}>
           {slideTitle ? <SlidingText text={title} /> : title}
         </h1>
-        <p className="text-muted mt-1 truncate text-2xs leading-4 font-medium tab:overflow-visible tab:text-body-sm tab:leading-relaxed tab:font-normal tab:whitespace-normal">
+        <p className="text-muted mt-0.75 truncate text-2xs leading-4 font-medium tab:mt-1 tab:overflow-visible tab:text-body-sm tab:leading-relaxed tab:font-normal tab:whitespace-normal">
           {subtitle}
         </p>
       </button>

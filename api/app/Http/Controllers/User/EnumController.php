@@ -64,7 +64,7 @@ class EnumController extends Controller
             'overthrow_delivery_type' => $this->toOverthrowDeliveryOptions(OverthrowDeliveryTypeEnum::cases()),
             'penalty_team' => $this->toOptions(PenaltyTeamEnum::cases()),
             'penalty_reason' => $this->toOptions(PenaltyReasonEnum::cases()),
-            'innings_end_reason' => $this->toOptions(InningsEndReasonEnum::cases()),
+            'innings_end_reason' => $this->toOptions(InningsEndReasonEnum::scorerChoices()),
             'match_end_reason' => $this->toOptions(MatchEndReasonEnum::cases()),
             'match_break_type' => $this->toOptions(MatchBreakTypeEnum::cases()),
             'match_overs' => $this->toOptions(MatchOversEnum::cases()),

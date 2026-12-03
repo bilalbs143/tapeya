@@ -16,7 +16,9 @@ export type MatchAdminAction =
   | 'match_rules'
   | 'end_innings'
   | 'declare_result'
-  | 'cancel_match';
+  | 'cancel_match'
+  | 'finish_tie'
+  | 'remove_super_over';
 
 type MenuItem = [MatchAdminAction, string, string | null, 'danger' | null];
 
@@ -40,7 +42,7 @@ const GROUPS: MenuGroup[] = [
     items: [
       ['penalty', 'Give Penalty Runs', null, null],
       ['additional_runs', 'Add Additional Runs', null, null],
-      ['revise_target', 'Revise Target', '2nd innings only', null],
+      ['revise_target', 'Revise Target', '2nd Innings Only', null],
     ],
   },
   {
@@ -61,6 +63,16 @@ const GROUPS: MenuGroup[] = [
     ],
   },
 ];
+
+/** Shown only while a Super Over is being played. */
+const SUPER_OVER_GROUP: MenuGroup = {
+  label: 'Super Over',
+  danger: true,
+  items: [
+    ['finish_tie', 'End Super Over', 'Finish as Tie', 'danger'],
+    ['remove_super_over', 'Remove Super Over', 'Before First Ball', 'danger'],
+  ],
+};
 
 /** Actions that open a follow-up sheet (caller closes the menu first). */
 
@@ -89,6 +101,8 @@ type MatchActionMenuProps = {
   locked: boolean;
   secondInnings: boolean;
   hasSquad: boolean;
+  /** Set while a Super Over is being played; `canRemove` until its first ball, `canFinishTie` unless round 1 is forced. */
+  superOver?: { canRemove: boolean; canFinishTie: boolean } | null | undefined;
   tournamentShort?: string | null | undefined;
   onAction: (action: MatchAdminAction) => void;
 };
@@ -105,24 +119,21 @@ export function MatchActionMenu({
   locked,
   secondInnings,
   hasSquad,
+  superOver = null,
   tournamentShort = null,
   onAction,
 }: MatchActionMenuProps) {
+  const groups = superOver ? [...GROUPS, SUPER_OVER_GROUP] : GROUPS;
   const [busy, setBusy] = useState(false);
 
   async function select(code: MatchAdminAction) {
     if (locked || busy) return;
 
-    if (code === 'cancel_match') {
+    const confirmation = CONFIRMED_ACTIONS[code]?.(oversDisplay, tournamentShort);
+    if (confirmation) {
       setBusy(true);
       try {
-        const ok = await confirm({
-          title: 'Cancel This Match?',
-          message: cancelDescription(oversDisplay, tournamentShort),
-          confirmLabel: 'Cancel Match',
-          cancelLabel: 'Keep',
-          tone: 'danger',
-        });
+        const ok = await confirm({ ...confirmation, tone: 'danger' });
         if (ok) {
           onOpenChange(false);
           onAction(code);
@@ -149,7 +160,7 @@ export function MatchActionMenu({
       </DialogHeader>
 
       <DialogBody className="min-h-0 flex-1 overflow-y-auto pb-2">
-        {GROUPS.map((g) => (
+        {groups.map((g) => (
           <div key={g.label} className="mb-2.5">
             <p className={cn('type-overline mb-1.5', g.danger ? 'text-danger-soft' : 'text-dim')}>{g.label}</p>
             <div
@@ -164,7 +175,9 @@ export function MatchActionMenu({
                   locked ||
                   (code === 'revise_target' && !secondInnings) ||
                   (code === 'change_keeper' && !hasSquad) ||
-                  (code === 'substitute' && !hasSquad);
+                  (code === 'substitute' && !hasSquad) ||
+                  (code === 'remove_super_over' && !superOver?.canRemove) ||
+                  (code === 'finish_tie' && !superOver?.canFinishTie);
                 const last = i === g.items.length - 1;
                 return (
                   <button
@@ -206,6 +219,33 @@ export function MatchActionMenu({
     </BaseDialog>
   );
 }
+
+type Confirmation = { title: string; message: string; confirmLabel: string; cancelLabel: string };
+
+/** Actions that ask before they run (no follow-up sheet). */
+const CONFIRMED_ACTIONS: Partial<
+  Record<MatchAdminAction, (oversDisplay: string | null, tournamentShort: string | null | undefined) => Confirmation>
+> = {
+  cancel_match: (oversDisplay, tournamentShort) => ({
+    title: 'Cancel This Match?',
+    message: cancelDescription(oversDisplay, tournamentShort),
+    confirmLabel: 'Cancel Match',
+    cancelLabel: 'Keep',
+  }),
+  finish_tie: () => ({
+    title: 'End the Super Over?',
+    message:
+      'The match finishes as a tie. The Super Over stays on the scorecard, marked abandoned. This cannot be undone.',
+    confirmLabel: 'Finish as Tie',
+    cancelLabel: 'Keep Playing',
+  }),
+  remove_super_over: () => ({
+    title: 'Remove the Super Over?',
+    message: 'Its setup is discarded and you go back to the tie decision.',
+    confirmLabel: 'Remove',
+    cancelLabel: 'Keep',
+  }),
+};
 
 function cancelDescription(oversDisplay: string | null, tournamentShort: string | null | undefined) {
   const overs = oversDisplay ?? '0.0';

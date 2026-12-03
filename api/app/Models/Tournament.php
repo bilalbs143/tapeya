@@ -29,8 +29,6 @@ class Tournament extends BaseModel
         'end_date',
         'number_of_teams',
         'number_of_groups',
-        'default_overs',
-        'default_players_per_side',
         'country',
         'city',
         'status',

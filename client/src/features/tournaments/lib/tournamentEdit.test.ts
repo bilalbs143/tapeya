@@ -12,8 +12,6 @@ const base: TournamentEditDraft = {
   prize: '',
   numberOfTeams: 4,
   groupCount: 2,
-  defaultOvers: 20,
-  defaultPlayersPerSide: 11,
 };
 
 describe('tournamentEditDiff', () => {
@@ -22,8 +20,8 @@ describe('tournamentEditDiff', () => {
   });
 
   it('only sends changed fields and clears prize to null', () => {
-    const diff = tournamentEditDiff({ ...base, prize: 'Trophy' }, { ...base, prize: '', defaultOvers: 8 });
-    expect(diff).toEqual({ prize: null, defaultOvers: 8 });
-    expect(updateToWireBody(diff)).toEqual({ prize: null, default_overs: 8 });
+    const diff = tournamentEditDiff({ ...base, prize: 'Trophy' }, { ...base, prize: '', numberOfTeams: 6 });
+    expect(diff).toEqual({ prize: null, numberOfTeams: 6 });
+    expect(updateToWireBody(diff)).toEqual({ prize: null, number_of_teams: 6 });
   });
 });

@@ -1,5 +1,7 @@
 import { ballTokensRuns } from '@/shared/lib/ballTokenRuns';
 
+import { isChaseInnings } from './superOver';
+
 /** Pure display derivations for the scoring desk — no React, no API. */
 
 export type ScoringChaseView = {
@@ -38,8 +40,11 @@ export function deriveChaseView(session: {
   runsToWin: number | null;
   target: number | null;
   ballsRemaining: number | null;
+  /** Scores level and awaiting a decision: nothing left to chase. */
+  tiePending?: boolean | undefined;
 }): ScoringChaseView | null {
-  if (session.inningsNumber >= 2 && session.runsToWin != null && session.target != null) {
+  if (session.tiePending) return null;
+  if (isChaseInnings(session.inningsNumber) && session.runsToWin != null && session.target != null) {
     return {
       need: session.runsToWin,
       ballsLeft: session.ballsRemaining,

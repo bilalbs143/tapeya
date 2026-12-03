@@ -11,6 +11,13 @@ import type { MatchStateAction } from './MatchStateSheet';
  * Open/close state for lifecycle sheets + ball edit/summary.
  * Admin menu apply takes `onPenalty` because pad extras owns the penalty sheet.
  */
+/** Menu actions that run straight away instead of opening a sheet. */
+export type AdminDirectActions = {
+  onPenalty: () => void;
+  onFinishTie: () => void;
+  onRemoveSuperOver: () => void;
+};
+
 export function useScoringDeskSheetsState() {
   const [summaryModel, setSummaryModel] = useState<WicketSummaryModel | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
@@ -45,14 +52,20 @@ export function useScoringDeskSheetsState() {
     setCreaseOpen(true);
   }, []);
 
-  const handleAdminAction = useCallback((code: MatchAdminAction, onPenalty: () => void) => {
+  const handleAdminAction = useCallback((code: MatchAdminAction, direct: AdminDirectActions) => {
     const route = routeAdminAction(code);
     switch (route.kind) {
       case 'declare_squad':
         setDeclareOpen(true);
         return;
       case 'penalty':
-        onPenalty();
+        direct.onPenalty();
+        return;
+      case 'finish_tie':
+        direct.onFinishTie();
+        return;
+      case 'remove_super_over':
+        direct.onRemoveSuperOver();
         return;
       case 'state_sheet':
         setStateSheet(route.action);

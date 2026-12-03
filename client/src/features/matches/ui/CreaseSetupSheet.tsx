@@ -29,6 +29,10 @@ type CreaseSetupSheetProps = {
   battingShort: string;
   bowlingShort: string;
   oversPerSide: number | null;
+  /** Replaces the per-bowler overs cap note (e.g. the Super Over consecutive-overs rule). */
+  bowlerRule?: string | null | undefined;
+  /** Super Over: lists are already narrowed to who may bat / bowl this round. */
+  isSuperOver?: boolean | undefined;
   /** Survivor at the crease when replacing a batter. */
   stays?: CreasePlayer | null | undefined;
   staysOnStrike?: boolean | undefined;
@@ -40,6 +44,9 @@ type CreaseSetupSheetProps = {
 
 type PickSlot = 'striker' | 'nonStriker' | 'bowler';
 
+/** Header rows run the full sheet width: `-mr-7` cancels the header's `pr-12` close-button gutter back to the 20px edge. */
+const HEADER_ROW = 'mt-2 -mr-7';
+
 /** Squad search, on-strike / non-striker slot chips, Pick badges. Remount via `key` on open/needs so pick state resets without an effect. */
 
 export function CreaseSetupSheet({
@@ -50,6 +57,8 @@ export function CreaseSetupSheet({
   battingShort,
   bowlingShort,
   oversPerSide,
+  bowlerRule = null,
+  isSuperOver = false,
   stays = null,
   staysOnStrike = false,
   dismissible = false,
@@ -88,10 +97,12 @@ export function CreaseSetupSheet({
 
   const subtitle =
     needs === 'batter'
-      ? `${battingShort} · Replace at the crease`
+      ? `${battingShort} · ${isSuperOver ? 'Super Over · ' : ''}Replace at the Crease`
       : needs === 'bowler'
-        ? `${bowlingShort} · Max ${plural(maxBowlerOvers, 'over')} per bowler`
-        : `${battingShort} · ${availableCount} in playing XI`;
+        ? `${bowlingShort} · ${bowlerRule ?? `Max ${plural(maxBowlerOvers, 'Over')} per Bowler`}`
+        : isSuperOver
+          ? `${battingShort} · Super Over · ${availableCount} Can Bat`
+          : `${battingShort} · ${availableCount} in Playing XI`;
 
   const ctaLabel = (() => {
     if (needs === 'openers') {
@@ -153,10 +164,10 @@ export function CreaseSetupSheet({
         <DialogDescription>{subtitle}</DialogDescription>
 
         {needs === 'batter' ? (
-          <div className="mt-2 flex gap-2.5">
+          <div className={cn(HEADER_ROW, 'grid gap-2', stays ? 'grid-cols-2' : 'grid-cols-1')}>
             <div
               className={cn(
-                'flex min-h-16 min-w-0 flex-1 flex-col justify-center rounded-field border p-2.5',
+                'flex min-h-16 min-w-0 flex-col justify-center rounded-field border p-2.5',
                 striker ? 'border-brand bg-brand/12' : 'border-brand bg-surface border-dashed'
               )}
             >
@@ -164,11 +175,11 @@ export function CreaseSetupSheet({
                 New · {stays && staysOnStrike ? 'Non-Striker' : 'On Strike'}
               </p>
               <p className={cn('truncate text-body-sm font-bold', striker ? 'text-ink' : 'text-dim')}>
-                {striker?.name || 'Tap a Name Below'}
+                {striker?.name || 'Pick Below'}
               </p>
             </div>
             {stays ? (
-              <div className="border-border bg-surface flex min-h-16 min-w-0 flex-1 flex-col justify-center rounded-field border p-2.5">
+              <div className="border-border bg-surface flex min-h-16 min-w-0 flex-col justify-center rounded-field border p-2.5">
                 <p className="type-overline text-dim truncate">{staysOnStrike ? 'On Strike' : 'Non-Striker'}</p>
                 <p className="truncate text-body-sm font-bold text-ink">
                   {stays.name}{' '}
@@ -182,7 +193,7 @@ export function CreaseSetupSheet({
         ) : null}
 
         {needs === 'openers' ? (
-          <ChoiceCardGroup label="Opening slot" className="mt-2 grid grid-cols-2 gap-2">
+          <ChoiceCardGroup label="Opening slot" className={cn(HEADER_ROW, 'grid grid-cols-2 gap-2')}>
             <SlotButton
               label="On Strike"
               name={striker?.name ?? null}
@@ -199,12 +210,19 @@ export function CreaseSetupSheet({
         ) : null}
 
         {needs === 'bowler' && bowler ? (
-          <div className="border-brand bg-brand/12 mt-2 flex min-h-14.5 items-center gap-2.5 rounded-panel border px-3">
+          <div
+            className={cn(
+              HEADER_ROW,
+              'border-brand bg-brand/12 flex min-h-14.5 items-center gap-2.5 rounded-panel border px-3'
+            )}
+          >
             <Avatar name={bowler.name} size="sm" />
             <div className="min-w-0 flex-1">
               <p className="type-overline text-brand-text">Bowling</p>
               <p className="truncate text-body-sm font-bold text-ink">{bowler.name}</p>
-              <p className="font-mono text-dim text-3xs font-medium uppercase">0 of {plural(maxBowlerOvers, 'over')}</p>
+              <p className="font-mono text-dim text-3xs font-medium uppercase">
+                {bowlerRule ? 'Super Over' : `0 of ${plural(maxBowlerOvers, 'over')}`}
+              </p>
             </div>
           </div>
         ) : null}
@@ -220,13 +238,17 @@ export function CreaseSetupSheet({
             {needs === 'bowler' ? 'Fielding Squad' : needs === 'batter' ? 'Yet to Bat' : 'Batting Order · Squad'}
           </span>
           <span className="font-semibold">
-            {needs === 'bowler' ? `Max ${plural(maxBowlerOvers, 'over')}` : `${availableCount} available`}
+            {needs === 'bowler' && !bowlerRule
+              ? `Max ${plural(maxBowlerOvers, 'over')}`
+              : `${availableCount} available`}
           </span>
         </div>
 
         {emptyXi ? (
           <p className="text-body px-5 py-6 text-body-sm" role="alert">
-            Playing XI is empty. Save the toss on a quick match, or declare the XI, before scoring.
+            {isSuperOver
+              ? `No one is left who can ${needs === 'bowler' ? 'bowl' : 'bat'} in this Super Over — players ruled out by the last round are hidden.`
+              : 'Playing XI is empty. Save the toss on a quick match, or declare the XI, before scoring.'}
           </p>
         ) : filtered.length === 0 ? (
           <EmptyState size="sm" title="No Match" description="No one in the squad matches that search." />
@@ -255,7 +277,7 @@ export function CreaseSetupSheet({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body-sm font-bold text-ink">{p.name}</span>
                       <span className="type-meta text-dim block">
-                        {needs === 'bowler' ? `0 of ${plural(maxBowlerOvers, 'over')}` : 'In XI'}
+                        {needs === 'bowler' && !bowlerRule ? `0 of ${plural(maxBowlerOvers, 'over')}` : 'In XI'}
                       </span>
                     </span>
                     {takenAs ? (
@@ -285,7 +307,9 @@ export function CreaseSetupSheet({
 
         {needs === 'bowler' ? (
           <p className="text-dim mx-5 mb-1 text-2xs leading-relaxed">
-            Pick from the fielding XI. Back-to-back overs and spell limits follow when the scorebook tracks them.
+            {isSuperOver
+              ? 'Pick from the fielding XI. No one bowls two overs in a row, and anyone ruled out by the last round is hidden.'
+              : 'Pick from the fielding XI. Back-to-back overs and spell limits follow when the scorebook tracks them.'}
           </p>
         ) : null}
       </DialogBody>
@@ -331,7 +355,7 @@ function SlotButton({
         {label}
       </span>
       <span className={cn('mt-0.5 block truncate text-body-sm font-bold', name ? 'text-ink' : 'text-dim')}>
-        {name || 'Tap a Name Below'}
+        {name || 'Pick Below'}
       </span>
     </ChoiceCard>
   );

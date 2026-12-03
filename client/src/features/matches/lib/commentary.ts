@@ -1,4 +1,5 @@
 import type { BallLogEntry, BallLogInnings } from './ballLog';
+import { inningsLabel } from './superOver';
 
 export type CommentaryItem = {
   id: string;
@@ -29,11 +30,12 @@ function commentaryText(entry: BallLogEntry): string {
   return entry.label;
 }
 
-/** Flatten ball-log overs → 15b commentary rows (same balls, forward/back presentation). */
+/** Flatten ball-log overs → 15b commentary rows, oldest first (innings → over → ball). */
 
 export function ballLogToCommentary(innings: BallLogInnings[]): CommentaryItem[] {
   const items: CommentaryItem[] = [];
   for (const inn of innings) {
+    const phase = inn.superOverRound ? `${inningsLabel(inn.inningsNumber, inn.superOverRound)} · ` : '';
     for (const over of inn.overs) {
       for (const entry of over.entries) {
         const ball = entry.ballInOver != null ? `${entry.overNumber}.${entry.ballInOver}` : `${entry.overNumber}`;
@@ -41,7 +43,7 @@ export function ballLogToCommentary(innings: BallLogInnings[]): CommentaryItem[]
           id: `${inn.id}-${entry.id}`,
           ball,
           chip: entry.token === '0' ? '·' : entry.token,
-          text: commentaryText(entry),
+          text: `${phase}${commentaryText(entry)}`,
         });
       }
     }

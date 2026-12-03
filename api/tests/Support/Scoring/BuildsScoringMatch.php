@@ -150,6 +150,35 @@ trait BuildsScoringMatch
     }
 
     /**
+     * Adds Super Over round `$round` (innings 2·round+1 and 2·round+2). The side that batted
+     * second in the match bats first, as in setup's default.
+     *
+     * @return array{0: Innings, 1: Innings}
+     */
+    protected function addSuperOverRound(int $round = 1, int $balls = 6, int $wickets = 2): array
+    {
+        $first = (int) $this->innings2->batting_team_id;
+        $second = (int) $this->innings1->batting_team_id;
+        $pair = [];
+
+        foreach ([[$first, $second], [$second, $first]] as $i => [$bat, $bowl]) {
+            $pair[] = Innings::create([
+                'match_id' => $this->scoringMatch->id,
+                'innings_number' => 2 * $round + 1 + $i,
+                'is_super_over' => true,
+                'super_over_round' => $round,
+                'max_balls' => $balls,
+                'max_wickets' => $wickets,
+                'batting_team_id' => $bat,
+                'bowling_team_id' => $bowl,
+                'status' => InningsStatusEnum::NOT_STARTED->value,
+            ]);
+        }
+
+        return $pair;
+    }
+
+    /**
      * @param  list<array<string, mixed>>  $deliveries
      */
     protected function recordSequence(Innings $innings, array $deliveries): Collection

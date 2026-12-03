@@ -71,9 +71,15 @@ export type EnumsMap = z.infer<typeof enumsWireSchema>;
 
 export type EnumKey = keyof EnumsMap;
 
+/**
+ * Shared empty list: callers compare options by reference (render-time resets in NoBallSheet / PenaltySheet),
+ * so a fresh `[]` on every render while enums load would loop forever.
+ */
+const NO_OPTIONS: EnumOption[] = [];
+
 export function enumOptions(enums: EnumsMap | undefined, key: EnumKey): EnumOption[] {
   const list = enums?.[key];
-  return Array.isArray(list) ? (list as EnumOption[]) : [];
+  return Array.isArray(list) ? (list as EnumOption[]) : NO_OPTIONS;
 }
 
 export function enumLabel(enums: EnumsMap | undefined, key: EnumKey, value: string | null | undefined): string {

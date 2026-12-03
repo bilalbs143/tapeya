@@ -8,7 +8,12 @@ describe('shortCode', () => {
     expect(shortCode('Karachi Kings', 'kng', false)).toBe('KNG');
   });
 
-  it('uses initials for Quick Match sides, whose codes are generated', () => {
+  it('uses a 3-letter Quick Match code as stored', () => {
+    expect(shortCode('QA Falcons', 'QAF', true)).toBe('QAF');
+    expect(shortCode('Street Kings', 'SKE', true)).toBe('SKE');
+  });
+
+  it('keeps initials for legacy Quick Match codes that were longer random strings', () => {
     expect(shortCode('QA Falcons', 'QAFAY66H', true)).toBe('QF');
     expect(shortCode('QA Falcons', 'QAFAY66H')).toBe('QF');
   });

@@ -109,10 +109,7 @@ final class FixtureGeneratorService
             return 0;
         }
 
-        $overs = $tournament->default_overs ?? TournamentMatchSchedulingService::FALLBACK_OVERS;
-        $players = $tournament->default_players_per_side ?? TournamentMatchSchedulingService::FALLBACK_PLAYERS_PER_SIDE;
-
-        DB::transaction(function () use ($tournament, $plan, $overs, $players) {
+        DB::transaction(function () use ($tournament, $plan) {
             foreach ($plan as $row) {
                 TournamentMatch::create([
                     'kind' => MatchKindEnum::TOURNAMENT,
@@ -123,8 +120,9 @@ final class FixtureGeneratorService
                     'match_date' => $row['match_date'],
                     'match_time' => $row['match_time'],
                     'venue_name' => $tournament->venue_name,
-                    'players_per_side' => $players,
-                    'overs' => $overs,
+                    // Standard format; each fixture can be edited before the toss.
+                    'players_per_side' => TournamentMatchSchedulingService::DEFAULT_PLAYERS_PER_SIDE,
+                    'overs' => TournamentMatchSchedulingService::DEFAULT_OVERS,
                     'status' => MatchStatusEnum::SCHEDULED->value,
                 ]);
             }

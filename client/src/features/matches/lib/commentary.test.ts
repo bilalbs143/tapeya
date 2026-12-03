@@ -7,8 +7,9 @@ const sample: BallLogInnings[] = [
   {
     id: 1,
     inningsNumber: 1,
+    superOverRound: null,
     status: 'in_progress',
-    battingTeamName: 'CBC',
+    sideName: 'CBC',
     sideShort: 'CBC',
     canEdit: false,
     overs: [
@@ -82,5 +83,18 @@ describe('ballLogToCommentary', () => {
     expect(items[0]?.ball).toBe('18.1');
     expect(items[1]?.ball).toBe('18.2');
     expect(items[1]?.text).toContain('four');
+  });
+
+  it('keeps innings order and tags Super Over balls', () => {
+    const first = sample[0] as BallLogInnings;
+    const items = ballLogToCommentary([
+      first,
+      { ...first, id: 3, inningsNumber: 3, superOverRound: 1 },
+      { ...first, id: 5, inningsNumber: 5, superOverRound: 2 },
+    ]);
+    expect(items.map((i) => i.id.split('-')[0])).toEqual(['1', '1', '3', '3', '5', '5']);
+    expect(items[0]?.text).not.toContain('Super Over');
+    expect(items[2]?.text).toMatch(/^Super Over · /);
+    expect(items[4]?.text).toMatch(/^Super Over 2 · /);
   });
 });

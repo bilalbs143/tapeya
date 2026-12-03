@@ -1,13 +1,17 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { getApiErrorMessage } from '@/shared/api/errors';
+import { plural } from '@/shared/lib/plural';
 import { IconButton } from '@/shared/ui/IconButton';
 import { MoreIcon } from '@/shared/ui/icons';
 import { ErrorState } from '@/shared/ui/states';
 import { Tabs, TabsContent } from '@/shared/ui/Tabs';
+import { toast } from '@/shared/ui/toast';
 
 import { deleteLoggedBall, saveEditedBall } from '../lib/ballLogMutations';
 import { type EditBallFormPatch } from '../lib/editBallPayload';
+import { defaultInningsIndex } from '../lib/inningsChips';
 import { isScoreTab, setScoreTab } from '../lib/scoreTabs';
 import { deriveChaseView, deriveOverView } from '../lib/scoringDeskDerived';
 import { deriveScoringDeskLayout } from '../lib/scoringDeskLayout';
@@ -24,6 +28,7 @@ import { ScoringDeskSecondaryTabs } from './ScoringDeskSecondaryTabs';
 import { ScoringDeskTabBar } from './ScoringDeskTabBar';
 import { ScoringPadExtrasSheets } from './ScoringPadExtrasSheets';
 import { ScoringPadTabContent } from './ScoringPadTabContent';
+import { SuperOverDecisionDialog } from './SuperOverDecisionDialog';
 import { usePadExtrasFlow } from './usePadExtrasFlow';
 import { useScoringDeskApi } from './useScoringDeskApi';
 import { useScoringDeskConnection } from './useScoringDeskConnection';
@@ -46,6 +51,15 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
   const fixture = api.fixtureQuery.data;
   const session = api.stateQuery.data;
 
+  // The tie sheet opens by itself whenever scores go level (and on return to the desk).
+  const tiePending = Boolean(session?.tiePending);
+  const [tieOpen, setTieOpen] = useState(tiePending);
+  const [prevTiePending, setPrevTiePending] = useState(tiePending);
+  if (tiePending !== prevTiePending) {
+    setPrevTiePending(tiePending);
+    setTieOpen(tiePending);
+  }
+
   const panels = useScoringDeskPanelData({
     fixture,
     session,
@@ -64,7 +78,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
   });
 
   const lastBallInn = Math.max(0, panels.ballLogInnings.length - 1);
-  const safeInnIndex = sheets.pickedBallInn == null ? lastBallInn : Math.min(sheets.pickedBallInn, lastBallInn);
+  const safeInnIndex = Math.min(sheets.pickedBallInn ?? defaultInningsIndex(panels.ballLogInnings), lastBallInn);
 
   const submit = useStoreBallSubmit({
     matchId,
@@ -85,6 +99,15 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
     noBallTypes: api.noBallTypes,
     noBallRunsTypes: api.noBallRunsTypes,
   });
+
+  async function runSuperOverAction(action: () => Promise<unknown>, done: string) {
+    try {
+      await action();
+      toast({ title: done, tone: 'success' });
+    } catch (error) {
+      toast({ title: getApiErrorMessage(error, 'Could not update the Super Over.'), tone: 'error' });
+    }
+  }
 
   async function handleEditSave(patch: EditBallFormPatch) {
     if (!sheets.editing) return;
@@ -129,6 +152,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
         runs: face.runs,
         wickets: face.wickets,
         overs: face.overs,
+        superOverRound: face.superOverRound,
       }));
 
     return (
@@ -143,7 +167,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
         canOperate={fixture.canOperate}
         existingMotmName={api.resultQuery.data?.motmName}
         innings={overInnings}
-        subtitle={fixture.overs != null ? `${fixture.overs} OVERS` : 'Match Over'}
+        subtitle={fixture.overs != null ? plural(fixture.overs, 'over').toUpperCase() : 'Match Over'}
       />
     );
   }
@@ -162,7 +186,12 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
   const chase = deriveChaseView(session);
 
   const onAdminAction = (code: MatchAdminAction) => {
-    sheets.handleAdminAction(code, () => extras.setPenaltyOpen(true));
+    sheets.handleAdminAction(code, {
+      onPenalty: () => extras.setPenaltyOpen(true),
+      onFinishTie: () => void runSuperOverAction(() => api.finishTie({ matchId }).unwrap(), 'Match Tied'),
+      onRemoveSuperOver: () =>
+        void runSuperOverAction(() => api.removeSuperOver({ matchId }).unwrap(), 'Super Over Removed'),
+    });
   };
 
   return (
@@ -172,6 +201,11 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
         away={fixture.away}
         batting={layout.batting}
         inningsNumber={session.inningsNumber}
+        superOver={
+          session.isSuperOver && session.superOver
+            ? { round: session.superOver.round, balls: session.superOver.balls }
+            : null
+        }
         runs={session.runs}
         wickets={session.wickets}
         oversDisplay={session.oversDisplay}
@@ -221,7 +255,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
             needDeclareXi={layout.needDeclareXi}
             creaseNeeds={layout.creaseNeeds}
             battersDone={layout.battersDone}
-            battersCount={layout.batters.length}
+            battersCount={layout.creaseBatters.length}
             playersPerSide={layout.playersPerSide}
             batting={layout.batting}
             fielding={layout.fielding}
@@ -242,6 +276,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
             deleteLastBall={api.deleteLastBall}
             onDeclareXi={() => sheets.setDeclareOpen(true)}
             onOpenCrease={() => sheets.setCreaseOpen(true)}
+            onOpenTieDecision={() => setTieOpen(true)}
             onRuns={extras.onRuns}
             onExtra={extras.onExtra}
             onWicket={() => openWicket(null)}
@@ -313,6 +348,10 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
         settingFirstBall={layout.settingFirstBall}
         batters={layout.batters}
         bowlers={layout.bowlers}
+        creaseBatters={layout.creaseBatters}
+        creaseBowlers={layout.creaseBowlers}
+        bowlerRule={layout.bowlerRule}
+        superOverMenu={layout.superOverMenu}
         batting={layout.batting}
         fielding={layout.fielding}
         stays={layout.stays}
@@ -346,6 +385,18 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
         endMatch={api.endMatch}
         onMatchCancelled={() => navigate(matchRoutes.list())}
       />
+
+      {fixture.canOperate && session.tieDecision && fixture.home && fixture.away ? (
+        <SuperOverDecisionDialog
+          open={tieOpen}
+          onOpenChange={setTieOpen}
+          matchId={matchId}
+          session={session}
+          decision={session.tieDecision}
+          home={fixture.home}
+          away={fixture.away}
+        />
+      ) : null}
     </div>
   );
 }

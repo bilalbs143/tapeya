@@ -2,6 +2,8 @@ import { cn } from '@/shared/lib/cn';
 import { BallChip } from '@/shared/ui/BallChip';
 
 import type { MatchBandModel } from '../lib/fanMatchView';
+import { splitSuperOverResult } from '../lib/superOver';
+import { SuperOverSummary } from './SuperOverSummary';
 
 type FanPublicScoreCardProps = {
   band: MatchBandModel;
@@ -22,6 +24,8 @@ export function FanPublicScoreCard({ band, className }: FanPublicScoreCardProps)
     .filter(Boolean)
     .join(' · ');
 
+  const decided = Boolean(band.result) && !band.live;
+  const superOverResult = decided ? splitSuperOverResult(band.result) : null;
   const tokens = band.overTokens.slice(0, OVER_SLOTS);
   const emptySlots = Math.max(0, OVER_SLOTS - tokens.length);
 
@@ -61,7 +65,12 @@ export function FanPublicScoreCard({ band, className }: FanPublicScoreCardProps)
             {metaLine ? <p className="type-meta text-dim mt-1">{metaLine}</p> : null}
           </div>
 
-          {band.result && !band.live ? (
+          {decided && superOverResult ? (
+            <div className="max-w-[55%] text-right">
+              <p className="type-overline text-dim">{superOverResult.eyebrow}</p>
+              <p className="text-positive mt-0.5 text-2xs font-bold">{superOverResult.headline}</p>
+            </div>
+          ) : decided ? (
             <p className="text-positive max-w-[45%] text-right text-2xs font-bold">{band.result}</p>
           ) : chase != null ? (
             <div className="shrink-0 text-right">
@@ -75,28 +84,34 @@ export function FanPublicScoreCard({ band, className }: FanPublicScoreCardProps)
           ) : null}
         </div>
 
-        <div className="border-border-subtle flex items-center gap-2 border-t pt-2.5">
-          <span className="type-overline text-dim shrink-0">This Over</span>
-          <div className="flex min-w-0 flex-wrap gap-1">
-            {tokens.map((token, i) => (
-              <BallChip
-                key={`pub-over-${i}`}
-                value={token}
-                className={cn(
-                  'h-5.5 w-5.5 min-w-0 !rounded-chip px-0 text-4xs font-bold',
-                  String(token) === '4' && 'bg-brand/20 text-brand-text border-0'
-                )}
-              />
-            ))}
-            {Array.from({ length: emptySlots }).map((_, i) => (
-              <span
-                key={`pub-empty-${i}`}
-                className="border-border-subtle box-border h-5.5 w-5.5 rounded-chip border border-dashed"
-                aria-hidden
-              />
-            ))}
+        {band.superOvers.length ? (
+          <SuperOverSummary rounds={band.superOvers} className="border-border-subtle border-t pt-2.5" />
+        ) : null}
+
+        {decided ? null : (
+          <div className="border-border-subtle flex items-center gap-2 border-t pt-2.5">
+            <span className="type-overline text-dim shrink-0">This Over</span>
+            <div className="flex min-w-0 flex-wrap gap-1">
+              {tokens.map((token, i) => (
+                <BallChip
+                  key={`pub-over-${i}`}
+                  value={token}
+                  className={cn(
+                    'h-5.5 w-5.5 min-w-0 !rounded-chip px-0 text-4xs font-bold',
+                    String(token) === '4' && 'bg-brand/20 text-brand-text border-0'
+                  )}
+                />
+              ))}
+              {Array.from({ length: emptySlots }).map((_, i) => (
+                <span
+                  key={`pub-empty-${i}`}
+                  className="border-border-subtle box-border h-5.5 w-5.5 rounded-chip border border-dashed"
+                  aria-hidden
+                />
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

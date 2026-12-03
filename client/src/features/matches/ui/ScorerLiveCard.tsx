@@ -3,6 +3,7 @@ import { plural } from '@/shared/lib/plural';
 import { Button } from '@/shared/ui/Button';
 
 import { useGetMatchLiveSnapshotQuery } from '../api/matchesApi';
+import { inningsLabel } from '../lib/superOver';
 import type { MatchLiveSnapshot } from '../model/liveSchemas';
 import type { Match } from '../model/schemas';
 
@@ -66,8 +67,9 @@ function livePill(match: Match, live: MatchLiveSnapshot | null | undefined): str
     const overs = match.overs != null ? plural(match.overs, 'over') : null;
     return ['In Progress', overs].filter(Boolean).join(' · ');
   }
+  if (live.tiePending) return 'Scores Level';
   if (live.inningsBreak) return 'Innings Break';
-  const phase = live.inningsNumber >= 2 ? '2nd Innings' : '1st Innings';
+  const phase = inningsLabel(live.inningsNumber, live.superOverRound);
   return live.oversDisplay ? `${phase} · ${live.oversDisplay}` : phase;
 }
 
@@ -76,6 +78,7 @@ function chaseLine(match: Match, live: MatchLiveSnapshot | null | undefined): st
   const chasing = live.batting === 'away' ? match.away : match.home;
   const { need, ballsLeft } = live.chase;
   if (need <= 0) return null;
-  if (ballsLeft != null) return `${chasing?.short ?? 'Side'} need ${need} runs from ${ballsLeft} balls`;
-  return `${chasing?.short ?? 'Side'} need ${need} runs`;
+  if (ballsLeft != null)
+    return `${chasing?.short ?? 'Side'} need ${plural(need, 'run')} from ${plural(ballsLeft, 'ball')}`;
+  return `${chasing?.short ?? 'Side'} need ${plural(need, 'run')}`;
 }

@@ -46,8 +46,6 @@ class TournamentResource extends JsonResource
             'end_date' => $this->end_date?->format('Y-m-d'),
             'number_of_teams' => $this->number_of_teams,
             'number_of_groups' => (int) ($this->number_of_groups ?? 1),
-            'default_overs' => $this->default_overs !== null ? (int) $this->default_overs : null,
-            'default_players_per_side' => $this->default_players_per_side !== null ? (int) $this->default_players_per_side : null,
             'country' => $this->country,
             'city' => $this->city,
             'status' => $this->status?->value,

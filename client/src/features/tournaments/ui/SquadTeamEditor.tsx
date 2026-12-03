@@ -11,7 +11,7 @@ import { EmptyState, Skeleton } from '@/shared/ui/states';
 
 import type { SquadEditorSaveState } from '../lib/squadEditor';
 import type { Tournament } from '../model/schemas';
-import { playerDisplayName, shortTeamLabel } from '../model/squadSchemas';
+import { playerDisplayName, shortTeamLabel, SQUAD_MIN_PLAYERS } from '../model/squadSchemas';
 import { teamCrest, type TournamentTeam } from '../model/teamSchemas';
 import { useSquadTeamEditor } from './useSquadTeamEditor';
 
@@ -54,7 +54,6 @@ export function SquadTeamEditor({
     groupLabel,
     subtitle,
     squadCap,
-    squadXi,
     sizeOf,
     showSquadSkeleton,
   } = useSquadTeamEditor({ tournamentId, tournament, teams, selectedTeam });
@@ -74,7 +73,12 @@ export function SquadTeamEditor({
                 onClick={() => onSelectTeam(tm.id)}
                 trailing={
                   count > 0 ? (
-                    <span className={cn('font-mono tabular-nums', count >= squadXi ? 'text-positive-2' : 'text-muted')}>
+                    <span
+                      className={cn(
+                        'font-mono tabular-nums',
+                        count >= SQUAD_MIN_PLAYERS ? 'text-positive-2' : 'text-muted'
+                      )}
+                    >
                       {count}
                     </span>
                   ) : null
@@ -101,9 +105,9 @@ export function SquadTeamEditor({
             <div className="text-right">
               <p className="font-mono text-title-sm leading-none font-bold text-muted">
                 {squad.length}
-                <span className="text-dim text-2xs font-bold"> / {squadXi}</span>
+                <span className="text-dim text-2xs font-bold"> / {SQUAD_MIN_PLAYERS}</span>
               </p>
-              <p className="type-overline text-dim mt-0.5">{squadXi === 11 ? 'Min XI' : 'Min Players'}</p>
+              <p className="type-overline text-dim mt-0.5">Min Players</p>
             </div>
           </div>
           <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-black/35">

@@ -9,8 +9,6 @@ export type TournamentEditDraft = {
   prize: string;
   numberOfTeams: number;
   groupCount: number;
-  defaultOvers: number;
-  defaultPlayersPerSide: number;
 };
 
 /** Only the fields the organizer changed — keeps PATCH small and avoids tripping locked fields (groups). */
@@ -24,9 +22,5 @@ export function tournamentEditDiff(before: TournamentEditDraft, after: Tournamen
   if (after.prize.trim() !== before.prize.trim()) diff.prize = after.prize.trim() || null;
   if (after.numberOfTeams !== before.numberOfTeams) diff.numberOfTeams = after.numberOfTeams;
   if (after.groupCount !== before.groupCount) diff.groupCount = after.groupCount;
-  if (after.defaultOvers !== before.defaultOvers) diff.defaultOvers = after.defaultOvers;
-  if (after.defaultPlayersPerSide !== before.defaultPlayersPerSide) {
-    diff.defaultPlayersPerSide = after.defaultPlayersPerSide;
-  }
   return diff;
 }

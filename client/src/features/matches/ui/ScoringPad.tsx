@@ -38,6 +38,8 @@ type ScoringPadProps = {
   strikerName?: string | null | undefined;
   locked?: boolean | undefined;
   lockNote?: string | undefined;
+  /** Keep Undo usable while the pad is locked — scores level: undo the tying ball (docs/SUPER_OVER.md §3.1). */
+  undoWhileLocked?: boolean | undefined;
   saving?: boolean | undefined;
   /** Hide Custom score on the first ball. */
   showCustom?: boolean | undefined;
@@ -60,6 +62,7 @@ export function ScoringPad({
   strikerName = null,
   locked = false,
   lockNote = 'Pad unlocks once the crease is set',
+  undoWhileLocked = false,
   saving = false,
   showCustom = true,
   savingLabel = 'Saving…',
@@ -70,6 +73,7 @@ export function ScoringPad({
   const [custom, setCustom] = useState('');
   const [overflowOpen, setOverflowOpen] = useState(false);
   const blocked = locked || saving;
+  const undoBlocked = (locked && !undoWhileLocked) || saving || !canUndo;
 
   function submitCustom() {
     const runs = Number(custom);
@@ -157,11 +161,17 @@ export function ScoringPad({
         ))}
       </div>
 
-      <div className={cn('grid grid-cols-[2fr_1fr_1fr] gap-2', blocked && 'pointer-events-none opacity-40')}>
+      {/* Locked per button, not on the row: Undo can stay live while the rest is locked. */}
+      <div className="grid grid-cols-[2fr_1fr_1fr] gap-2">
         <Button
           size="lg"
           variant="danger"
-          className={cn('gap-2 px-3 whitespace-nowrap', freeHit && 'opacity-55')}
+          className={cn(
+            'gap-2 px-3 whitespace-nowrap',
+            freeHit && 'opacity-55',
+            blocked && 'pointer-events-none opacity-40'
+          )}
+          disabled={blocked}
           onClick={onWicket}
         >
           {freeHit ? null : <StumpsIcon size="xs" />}
@@ -170,7 +180,7 @@ export function ScoringPad({
         <Button
           size="lg"
           variant="secondary"
-          className="px-0"
+          className={cn('px-0', blocked && 'pointer-events-none opacity-40')}
           aria-label="More Ball Outcomes"
           disabled={blocked}
           onClick={() => setOverflowOpen(true)}
@@ -180,8 +190,8 @@ export function ScoringPad({
         <Button
           size="lg"
           variant="secondary"
-          className="border-danger/50 text-danger-soft"
-          disabled={blocked || !canUndo}
+          className={cn('border-danger/50 text-danger-soft', undoBlocked && 'pointer-events-none opacity-40')}
+          disabled={undoBlocked}
           onClick={onUndo}
         >
           Undo

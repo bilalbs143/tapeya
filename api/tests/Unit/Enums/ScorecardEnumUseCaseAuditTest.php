@@ -210,6 +210,7 @@ class ScorecardEnumUseCaseAuditTest extends TestCase
             InningsEndReasonEnum::CAPTAIN->value => 'manual',
             InningsEndReasonEnum::REFEREE->value => 'manual',
             InningsEndReasonEnum::RAIN->value => 'manual',
+            InningsEndReasonEnum::SUPER_OVER_ABANDONED->value => 'manual',
         ];
 
         foreach (InningsEndReasonEnum::cases() as $reason) {
@@ -226,6 +227,14 @@ class ScorecardEnumUseCaseAuditTest extends TestCase
             InningsEndReasonEnum::REFEREE->endedBy(),
         );
         $this->assertNull(InningsEndReasonEnum::ALL_OUT->endedBy());
+    }
+
+    public function test_system_only_end_reasons_are_not_scorer_choices(): void
+    {
+        $choices = InningsEndReasonEnum::scorerChoices();
+
+        $this->assertNotContains(InningsEndReasonEnum::SUPER_OVER_ABANDONED, $choices);
+        $this->assertCount(count(InningsEndReasonEnum::cases()) - 1, $choices);
     }
 
     public function test_innings_ended_by_enum(): void

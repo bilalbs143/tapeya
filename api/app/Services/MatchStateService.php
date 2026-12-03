@@ -3,13 +3,16 @@
 namespace App\Services;
 
 use App\Enums\Event\DismissalTypeEnum;
-use App\Enums\Event\InningsEndReasonEnum;
 use App\Enums\Event\InningsStatusEnum;
 use App\Enums\Event\MatchStatusEnum;
 use App\Models\Ball;
 use App\Models\Innings;
 use App\Models\TournamentMatch;
+use App\Services\SuperOver\SuperOverEligibility;
+use App\Services\SuperOver\SuperOverService;
+use App\Support\Scoring\InningsLimits;
 use App\Support\Scoring\MatchPendingState;
+use App\Support\Scoring\TieRules;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +30,7 @@ class MatchStateService
 {
     public function __construct(
         private readonly InningsStatsService $inningsStats,
+        private readonly SuperOverEligibility $superOverEligibility,
     ) {}
 
     /**
@@ -49,8 +53,10 @@ class MatchStateService
         /** @var Innings|null $activeInnings First in_progress, else first not completed, else last. */
         $activeInnings = $allInnings->firstWhere('status', InningsStatusEnum::IN_PROGRESS) ?? $allInnings->first(fn (Innings $i) => $i->status !== InningsStatusEnum::COMPLETED) ?? $allInnings->last();
 
-        /** @var Innings|null $firstInnings */
-        $firstInnings = $allInnings->firstWhere('innings_number', 1);
+        /** @var Innings|null $chasedInnings The innings the active one chases (1 for 2, 3 for 4, …). */
+        $chasedInnings = $activeInnings?->isChase()
+            ? $allInnings->firstWhere('innings_number', $activeInnings->innings_number - 1)
+            : null;
 
         $activeInningsData = null;
         $needsNewBatter = false;
@@ -70,10 +76,7 @@ class MatchStateService
 
             $names = InningsStatsService::namesFromRelations($balls);
             $stats = $this->inningsStats->compute($balls, $names);
-            $crossPenalty = InningsStatsService::crossInningsPenaltyRunsForBattingTeam(
-                $match,
-                (int) $activeInnings->batting_team_id,
-            );
+            $crossPenalty = InningsStatsService::crossInningsPenaltyRuns($match, $activeInnings);
             $stats = InningsStatsService::applyCrossInningsPenalties($stats, $crossPenalty);
             $overDetails = InningsStatsService::currentOverDetails($balls);
 
@@ -89,7 +92,7 @@ class MatchStateService
                 names: $names,
                 stats: $stats,
                 overDetails: $overDetails,
-                firstInnings: $firstInnings,
+                chasedInnings: $chasedInnings,
                 inningsComplete: $activeInningsComplete,
                 pending: $pending,
             );
@@ -117,7 +120,7 @@ class MatchStateService
 
                 $needsNewBowler = $lastBall !== null
                     && $lastBall->isLegalDelivery()
-                    && ($stats['legal_balls'] % 6 === 0)
+                    && ($stats['legal_balls'] % InningsLimits::BALLS_PER_OVER === 0)
                     && empty($pending['next_bowler_id'])
                     && ! $overEndedOnWicket;
 
@@ -193,6 +196,9 @@ class MatchStateService
             'innings_just_completed' => $inningsJustCompleted,
             'match_complete' => $matchComplete,
             'match_result' => $matchComplete ? $match->resultSummary() : null,
+            'tie_pending' => (bool) $match->tie_pending,
+            'tie_decision' => $this->tieDecision($match, $allInnings),
+            'super_over' => $this->superOverState($match, $activeInnings),
             'match_cancelled' => $match->status === MatchStatusEnum::CANCELLED,
             'playing_eleven' => [
                 'home' => $buildXi((int) $match->home_team_id),
@@ -218,7 +224,7 @@ class MatchStateService
         array $names,
         array $stats,
         array $overDetails,
-        ?Innings $firstInnings,
+        ?Innings $chasedInnings,
         bool $inningsComplete,
         array $pending = [],
     ): array {
@@ -283,50 +289,45 @@ class MatchStateService
 
         $currentPartnership = $this->currentPartnership($balls);
 
-        // Second-innings target metrics
+        $limits = InningsLimits::for($match, $innings);
+
+        // Chase metrics (main chase or a Super Over chase)
         $target = null;
         $runsToWin = null;
         $ballsRemaining = null;
         $requiredRunRate = null;
 
-        $isSecondInnings = (int) $innings->innings_number === 2;
-        if ($isSecondInnings && $firstInnings?->status === InningsStatusEnum::COMPLETED) {
-            $firstRuns = $this->computeInningsRuns($match, $firstInnings);
-            $target = $match->chaseTargetForSecondInnings($firstRuns);
+        $isChase = $innings->isChase();
+        if ($isChase && $chasedInnings?->status === InningsStatusEnum::COMPLETED) {
+            $chasedRuns = $this->computeInningsRuns($match, $chasedInnings);
+            $target = $match->chaseTargetFor($innings, $chasedRuns);
             $runsToWin = max(0, $target - $stats['total_runs']);
-            $oversLimit = max(1, (int) ($match->overs ?: 20));
-            $ballsRemaining = max(0, ($oversLimit * 6) - $stats['legal_balls']);
+            $ballsRemaining = $limits->ballsRemaining($stats['legal_balls']);
             $requiredRunRate = $ballsRemaining > 0
-                ? number_format($runsToWin / ($ballsRemaining / 6), 2)
+                ? number_format($runsToWin / ($ballsRemaining / InningsLimits::BALLS_PER_OVER), 2)
                 : null;
         }
 
         // Reason why innings ended
         $inningsCompleteReason = null;
         if ($inningsComplete) {
-            $storedReason = $innings->end_reason
-                ? InningsEndReasonEnum::tryFrom($innings->end_reason)
-                : null;
+            // end_reason is cast to the enum on the model.
+            $storedReason = $innings->end_reason;
 
             if ($storedReason !== null) {
                 $inningsCompleteReason = $storedReason->matchStateReason();
             } else {
-                $pps = max(1, (int) ($match->players_per_side ?: 11));
-                $maxWickets = $pps - 1;
-                $oversLimit = max(1, (int) ($match->overs ?: 20));
-
-                if ($stats['total_wickets'] >= $maxWickets) {
+                if ($limits->isAllOut($stats['total_wickets'])) {
                     $inningsCompleteReason = 'all_out';
-                } elseif ($isSecondInnings && isset($firstRuns)) {
-                    $chaseTarget = $match->chaseTargetForSecondInnings($firstRuns);
-                    if ($chaseTarget !== null && $stats['total_runs'] >= $chaseTarget) {
+                } elseif ($target !== null) {
+                    if ($stats['total_runs'] >= $target) {
                         $inningsCompleteReason = 'target_reached';
-                    } elseif ($stats['legal_balls'] >= $oversLimit * 6) {
+                    } elseif ($limits->ballsUsedUp($stats['legal_balls'])) {
                         $inningsCompleteReason = 'overs_complete';
                     } else {
                         $inningsCompleteReason = 'manual';
                     }
-                } elseif ($stats['legal_balls'] >= $oversLimit * 6) {
+                } elseif ($limits->ballsUsedUp($stats['legal_balls'])) {
                     $inningsCompleteReason = 'overs_complete';
                 } else {
                     $inningsCompleteReason = 'manual';
@@ -338,6 +339,10 @@ class MatchStateService
             'innings_id' => $innings->id,
             'innings_number' => $innings->innings_number,
             'innings_status' => $innings->status,
+            'is_super_over' => (bool) $innings->is_super_over,
+            'super_over_round' => $innings->super_over_round,
+            'max_balls' => $limits->maxBalls,
+            'max_wickets' => $limits->maxWickets,
             'batting_team_id' => $innings->batting_team_id,
             'bowling_team_id' => $innings->bowling_team_id,
             'striker' => $striker,
@@ -361,6 +366,62 @@ class MatchStateService
             'balls_remaining' => $ballsRemaining,
             'required_run_rate' => $requiredRunRate,
             'current_run_rate' => InningsStatsService::runRate($stats['total_runs'], $stats['legal_balls']),
+        ];
+    }
+
+    /**
+     * What the scorer may do on a level match (docs/SUPER_OVER.md §3.1–3.2); null unless pending.
+     * Defaults pre-fill Super Over setup: the side that batted second in the match bats first.
+     *
+     * @param  Collection<int, Innings>  $allInnings
+     * @return array<string, mixed>|null
+     */
+    private function tieDecision(TournamentMatch $match, Collection $allInnings): ?array
+    {
+        if (! $match->tie_pending) {
+            return null;
+        }
+
+        $rules = TieRules::for($match);
+        $roundsPlayed = TieRules::roundsPlayed($allInnings);
+        $mainChase = $allInnings->firstWhere('innings_number', 2);
+        $wicketCap = InningsLimits::for($match)->maxWickets;
+
+        return [
+            'next_round' => $roundsPlayed + 1,
+            'can_finish_tie' => $rules->canFinishAsTie($roundsPlayed),
+            'default_balls' => $rules->defaultBalls(),
+            'default_wickets' => min(SuperOverService::DEFAULT_WICKETS, $wicketCap),
+            'max_wickets' => $wicketCap,
+            'default_batting_first_team_id' => $mainChase?->batting_team_id,
+        ];
+    }
+
+    /**
+     * The Super Over the scorer is in (null outside one), with the players its rules exclude
+     * so pickers can hide them; the server enforces the same lists on every ball.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function superOverState(TournamentMatch $match, ?Innings $active): ?array
+    {
+        if ($active === null || ! $active->is_super_over) {
+            return null;
+        }
+
+        $first = $match->innings->first(fn (Innings $i) => $i->phase() === $active->phase() && ! $i->isChase());
+
+        return [
+            'round' => $active->phase(),
+            // Whether "End Super Over" (finish as a tie) is allowed right now.
+            'can_finish_tie' => TieRules::for($match)->canFinishAsTie(TieRules::roundsPlayed($match->innings)),
+            'balls' => (int) $active->max_balls,
+            'wickets' => (int) $active->max_wickets,
+            'batting_first_team_id' => $first?->batting_team_id,
+            'batting_xi_ids' => $this->superOverEligibility->currentXi($match, (int) $active->batting_team_id),
+            'bowling_xi_ids' => $this->superOverEligibility->currentXi($match, (int) $active->bowling_team_id),
+            'banned_batter_ids' => $this->superOverEligibility->bannedBatters($match, $active),
+            'banned_bowler_ids' => $this->superOverEligibility->bannedBowlers($match, $active),
         ];
     }
 
@@ -452,7 +513,7 @@ class MatchStateService
         $innings->loadMissing('balls');
         $balls = $innings->balls;
         $stats = $this->inningsStats->compute($balls, InningsStatsService::namesFromRelations($balls));
-        $cross = InningsStatsService::crossInningsPenaltyRunsForBattingTeam($match, (int) $innings->batting_team_id);
+        $cross = InningsStatsService::crossInningsPenaltyRuns($match, $innings);
 
         return (int) InningsStatsService::applyCrossInningsPenalties($stats, $cross)['total_runs'];
     }

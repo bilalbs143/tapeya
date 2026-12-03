@@ -58,8 +58,6 @@ describe('toDomain', () => {
       matchesCount: 0,
       teamCap: 12,
       groupCount: 2,
-      defaultOvers: null,
-      defaultPlayersPerSide: null,
       country: 'Pakistan',
       canManage: true,
       likesCount: 0,

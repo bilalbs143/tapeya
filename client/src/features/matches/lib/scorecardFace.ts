@@ -1,4 +1,6 @@
 import { inningsStatus, type ScorecardInningsWire } from '../model/scorecardSchemas';
+import { abbreviateName, inningsSide, type InningsTeams } from './inningsChips';
+import { inningsLabel, isChaseInnings } from './superOver';
 
 export type ScorecardBatter = {
   id: number;
@@ -27,6 +29,13 @@ export type ScorecardBowler = {
 export type ScorecardFace = {
   id: number;
   inningsNumber: number;
+  /** Null for the main match; 1, 2… for Super Over rounds. */
+  superOverRound: number | null;
+  status: string;
+  /** "1st innings", "2nd innings", "Super Over", "Super Over 2". */
+  label: string;
+  /** A Super Over closed by Finish as Tie. */
+  abandoned: boolean;
   sideName: string | null;
   sideShort: string | null;
   battingSide: 'home' | 'away' | null;
@@ -57,15 +66,6 @@ function sr(value: string | number | null | undefined): string {
   return String(value);
 }
 
-function shortName(name: string | null | undefined): string | null {
-  if (!name?.trim()) return null;
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0] ?? null;
-  const first = parts[0]?.[0];
-  const last = parts[parts.length - 1];
-  return first && last ? `${first}. ${last}` : (last ?? null);
-}
-
 /** Cricket scorecard dismissal line from API batting_stats row. */
 
 export function formatBatterHow(row: {
@@ -83,8 +83,8 @@ export function formatBatterHow(row: {
   const label = (row.dismissal_label ?? type.replace(/_/g, ' ')).trim();
   if (!label) return 'out';
 
-  const bowler = shortName(row.bowler_name);
-  const fielder = shortName(row.fielder_name);
+  const bowler = abbreviateName(row.bowler_name);
+  const fielder = abbreviateName(row.fielder_name);
 
   if (type === 'caught' || type === 'caught_behind') {
     return [fielder ? `c ${fielder}` : label, bowler ? `b ${bowler}` : null].filter(Boolean).join(' ');
@@ -128,18 +128,14 @@ function fallLine(fow: ScorecardInningsWire['fall_of_wickets']): string | null {
     .map((w) => {
       const num = w.wicket_number ?? '';
       const score = w.score ?? 0;
-      const name = shortName(w.batsman_name) ?? w.batsman_name ?? '';
+      const name = abbreviateName(w.batsman_name) ?? w.batsman_name ?? '';
       const overs = w.overs ?? '';
       return `${num}-${score} (${name}${overs ? `, ${overs}` : ''})`;
     })
     .join(', ');
 }
 
-export type ScorecardFaceOptions = {
-  homeTeamId?: number | null | undefined;
-  awayTeamId?: number | null | undefined;
-  homeShort?: string | null | undefined;
-  awayShort?: string | null | undefined;
+export type ScorecardFaceOptions = InningsTeams & {
   activeBowlerId?: number | null | undefined;
   runsToWin?: number | null | undefined;
   ballsRemaining?: number | null | undefined;
@@ -150,21 +146,9 @@ export type ScorecardFaceOptions = {
 export function toScorecardFace(inn: ScorecardInningsWire, options: ScorecardFaceOptions = {}): ScorecardFace {
   const status = inningsStatus(inn);
   const live = status !== 'completed';
-  const battingTeamId = inn.batting_team_id ?? null;
-  let battingSide: 'home' | 'away' | null = null;
-  if (battingTeamId != null && options.homeTeamId != null && battingTeamId === options.homeTeamId) {
-    battingSide = 'home';
-  } else if (battingTeamId != null && options.awayTeamId != null && battingTeamId === options.awayTeamId) {
-    battingSide = 'away';
-  }
+  const { battingSide, sideShort } = inningsSide(inn, options);
 
-  const sideShort =
-    battingSide === 'away'
-      ? (options.awayShort ?? shortName(inn.batting_team?.name))
-      : battingSide === 'home'
-        ? (options.homeShort ?? shortName(inn.batting_team?.name))
-        : shortName(inn.batting_team?.name);
-
+  const superOverRound = inn.is_super_over ? (inn.super_over_round ?? 1) : null;
   const strikerId = inn.current_striker_id ?? null;
   const bat: ScorecardBatter[] = (inn.batting_stats ?? []).map((row) => {
     const id = row.id ?? row.player_id ?? 0;
@@ -209,7 +193,7 @@ export function toScorecardFace(inn: ScorecardInningsWire, options: ScorecardFac
       : 0);
 
   let need: string | null = null;
-  if (live && inn.innings_number >= 2 && options.runsToWin != null) {
+  if (live && isChaseInnings(inn.innings_number) && options.runsToWin != null) {
     need =
       options.ballsRemaining != null
         ? `need ${options.runsToWin} off ${options.ballsRemaining}`
@@ -219,6 +203,10 @@ export function toScorecardFace(inn: ScorecardInningsWire, options: ScorecardFac
   return {
     id: inn.id,
     inningsNumber: inn.innings_number,
+    superOverRound,
+    status,
+    label: inningsLabel(inn.innings_number, superOverRound),
+    abandoned: inn.end_reason === 'super_over_abandoned',
     sideName: inn.batting_team?.name ?? null,
     sideShort,
     battingSide,

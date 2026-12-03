@@ -115,6 +115,9 @@ export const scorecardInningsWireSchema = z
   .object({
     id: z.number(),
     innings_number: z.number(),
+    is_super_over: z.boolean().optional(),
+    super_over_round: z.number().nullable().optional(),
+    end_reason: z.string().nullable().optional(),
     batting_team_id: z.number().nullable().optional(),
     bowling_team_id: z.number().nullable().optional(),
     batting_team: z.object({ id: z.number(), name: z.string() }).nullable().optional(),

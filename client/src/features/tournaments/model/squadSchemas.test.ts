@@ -6,7 +6,7 @@ import {
   playerInitials,
   shortTeamLabel,
   SQUAD_CAP,
-  SQUAD_XI,
+  SQUAD_MIN_PLAYERS,
 } from './squadSchemas';
 
 describe('squadSchemas', () => {
@@ -29,7 +29,7 @@ describe('squadSchemas', () => {
     expect(shortTeamLabel('Karachi Kings XI')).toBe('Karachi Kings');
     expect(playerDisplayName({ name: null, nickname: 'sara' })).toBe('sara');
     expect(playerInitials('Sara Ali')).toBe('SA');
-    expect(SQUAD_XI).toBe(11);
+    expect(SQUAD_MIN_PLAYERS).toBe(2);
     expect(SQUAD_CAP).toBe(16);
   });
 });

@@ -61,6 +61,8 @@ export function useStartMatchForm() {
   const [playersOverride, setPlayers] = useState<number | null>(null);
   const [busy, setBusy] = useState<StartMatchBusy>(null);
   const [matchGroupKey, setMatchGroupKey] = useState<StartMatchGroupKey>('knockout');
+  // Ungrouped tournaments have no Match Type chips, so a league final is flagged by hand.
+  const [knockoutToggle, setKnockoutToggle] = useState(false);
   const [thumbFile, setThumbFile] = useState<File | null>(null);
   const thumbInput = useRef<HTMLInputElement>(null);
 
@@ -87,6 +89,7 @@ export function useStartMatchForm() {
   const numberOfGroups = selected?.groupCount ?? 1;
   const hasGroups = numberOfGroups > 1;
   const matchGroupIndex = startMatchGroupIndex(matchGroupKey);
+  const isKnockout = hasGroups ? matchGroupIndex == null : knockoutToggle;
   const teams =
     hasGroups && matchGroupIndex != null ? allTeams.filter((t) => t.groupIndex === matchGroupIndex) : allTeams;
 
@@ -97,8 +100,8 @@ export function useStartMatchForm() {
   // Derived, not synced: follows the selected tournament's venue until the
   // user types their own (or picks a different tournament, which resets it).
   const venue = venueOverride ?? selected?.venueName ?? '';
-  const overs = oversOverride ?? selected?.defaultOvers ?? START_MATCH_DEFAULT_OVERS;
-  const players = playersOverride ?? selected?.defaultPlayersPerSide ?? START_MATCH_DEFAULT_PLAYERS;
+  const overs = oversOverride ?? START_MATCH_DEFAULT_OVERS;
+  const players = playersOverride ?? START_MATCH_DEFAULT_PLAYERS;
 
   const thumbPreview = useMemo(() => (thumbFile ? URL.createObjectURL(thumbFile) : null), [thumbFile]);
   useEffect(() => {
@@ -128,6 +131,7 @@ export function useStartMatchForm() {
     setOvers(null);
     setPlayers(null);
     setMatchGroupKey('knockout');
+    setKnockoutToggle(false);
     setPickTournament(false);
   }
 
@@ -170,6 +174,7 @@ export function useStartMatchForm() {
           overs,
           playersPerSide: players,
           ...(matchGroupIndex != null ? { groupIndex: matchGroupIndex } : {}),
+          isKnockout,
         }),
       }).unwrap();
       const id = result.data?.id;
@@ -228,6 +233,8 @@ export function useStartMatchForm() {
     matchGroupKey,
     matchGroupIndex,
     setMatchGroup,
+    isKnockout,
+    setKnockoutToggle,
     home,
     away,
     resolvedHomeId,

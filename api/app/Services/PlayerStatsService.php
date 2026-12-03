@@ -170,7 +170,7 @@ class PlayerStatsService
      */
     public function computeBattingForMatch(int $matchId): array
     {
-        $inningsIds = Innings::where('match_id', $matchId)->pluck('id');
+        $inningsIds = Innings::where('match_id', $matchId)->mainMatch()->pluck('id');
         $balls = Ball::whereIn('innings_id', $inningsIds)->get();
 
         $byPlayer = [];
@@ -260,7 +260,7 @@ class PlayerStatsService
      */
     public function computeBowlingForMatch(int $matchId): array
     {
-        $inningsIds = Innings::where('match_id', $matchId)->pluck('id');
+        $inningsIds = Innings::where('match_id', $matchId)->mainMatch()->pluck('id');
         $balls = Ball::whereIn('innings_id', $inningsIds)
             ->orderBy('innings_id')
 
@@ -370,7 +370,7 @@ class PlayerStatsService
      */
     public function computeFieldingForMatch(int $matchId): array
     {
-        $inningsIds = Innings::where('match_id', $matchId)->pluck('id');
+        $inningsIds = Innings::where('match_id', $matchId)->mainMatch()->pluck('id');
         $balls = Ball::whereIn('innings_id', $inningsIds)
             ->where('is_wicket', true)
             ->whereNotNull('fielder_id')
@@ -949,7 +949,7 @@ class PlayerStatsService
         StatsBucketEnum|TournamentTypeEnum|string|null $eventType,
     ): array {
         $matchIds = $this->matchIdsForStatBucket($eventType);
-        $inningsIds = Innings::whereIn('match_id', $matchIds)->pluck('id');
+        $inningsIds = Innings::whereIn('match_id', $matchIds)->mainMatch()->pluck('id');
 
         $ballsStriker = Ball::whereIn('innings_id', $inningsIds)->where('striker_id', $playerId)->get();
         // Exclude retired_hurt: it is stored with is_wicket=true but the batsman
@@ -1029,7 +1029,7 @@ class PlayerStatsService
             ->join('innings', 'balls.innings_id', '=', 'innings.id')
             ->join('matches', 'innings.match_id', '=', 'matches.id');
 
-        $this->scopeMatchBucket($base, $eventType);
+        $this->scopeCareer($base, $eventType);
 
         $balls = $base->select('balls.*')->get();
         $runsConceded = $balls->sum(fn ($b) => self::runsConcededByBowlerOnBall($b));
@@ -1093,7 +1093,7 @@ class PlayerStatsService
             ->join('matches', 'innings.match_id', '=', 'matches.id')
             ->select('balls.*', 'innings.match_id');
 
-        $this->scopeMatchBucket($query, $eventType);
+        $this->scopeCareer($query, $eventType);
 
         $balls = $query->get();
         $catches = $balls->filter(fn ($b) => $b->dismissal_type?->value === 'caught')->count();
@@ -1119,10 +1119,16 @@ class PlayerStatsService
      * Quick: filter matches.kind.
      * Tournament / all: join tournaments and filter type (excludes quick via inner join).
      */
-    private function scopeMatchBucket(
+    /**
+     * Career scope for a query that joins `innings` and `matches`: matches in the stats bucket,
+     * main innings only (Super Overs never count towards career figures).
+     */
+    private function scopeCareer(
         Builder $query,
         StatsBucketEnum|TournamentTypeEnum|string|null $eventType,
     ): void {
+        $query->where('innings.is_super_over', false);
+
         $typeVal = $this->normalizeEventType($eventType);
 
         if ($typeVal === StatsBucketEnum::QUICK->value) {
@@ -1189,7 +1195,7 @@ class PlayerStatsService
             ->where('balls.striker_id', $playerId)
             ->distinct('matches.id');
 
-        $this->scopeMatchBucket($q, $eventType);
+        $this->scopeCareer($q, $eventType);
 
         return $q->count('matches.id');
     }
@@ -1204,7 +1210,7 @@ class PlayerStatsService
             ->where('balls.bowler_id', $playerId)
             ->distinct('matches.id');
 
-        $this->scopeMatchBucket($q, $eventType);
+        $this->scopeCareer($q, $eventType);
 
         return $q->count('matches.id');
     }
@@ -1221,7 +1227,7 @@ class PlayerStatsService
             ->join('matches', 'innings.match_id', '=', 'matches.id')
             ->select('innings.id', 'innings.match_id');
 
-        $this->scopeMatchBucket($inningsQuery, $eventType);
+        $this->scopeCareer($inningsQuery, $eventType);
 
         $inningsByMatch = $inningsQuery->get()->groupBy('match_id');
 
@@ -1279,7 +1285,7 @@ class PlayerStatsService
             ->join('matches', 'innings.match_id', '=', 'matches.id')
             ->select('innings.id', 'innings.match_id');
 
-        $this->scopeMatchBucket($inningsQuery, $eventType);
+        $this->scopeCareer($inningsQuery, $eventType);
 
         $inningsByMatch = $inningsQuery->get()->groupBy('match_id');
 
@@ -1328,7 +1334,8 @@ class PlayerStatsService
             ->join('innings', 'balls.innings_id', '=', 'innings.id')
             ->join('matches', 'innings.match_id', '=', 'matches.id')
             ->join('tournaments', 'matches.tournament_id', '=', 'tournaments.id')
-            ->where('tournaments.tournament_type', $eventType->value);
+            ->where('tournaments.tournament_type', $eventType->value)
+            ->where('innings.is_super_over', false);
 
         return match ($category) {
             StatCategoryEnum::BATTING => $base()->distinct()->pluck('balls.striker_id')->filter()->values()->all(),

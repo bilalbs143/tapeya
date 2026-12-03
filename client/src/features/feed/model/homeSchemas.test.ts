@@ -61,6 +61,52 @@ describe('homeSchemas', () => {
     });
   });
 
+  it('shows the live Super Over round and its chase, not the main innings', () => {
+    const match = toHomeLiveMatch({
+      ...sampleRow,
+      innings: [
+        ...(sampleRow.innings ?? []),
+        {
+          innings_number: 3,
+          is_super_over: true,
+          super_over_round: 1,
+          batting_team_id: 2,
+          total_runs: 9,
+          total_wickets: 1,
+        },
+        {
+          innings_number: 4,
+          is_super_over: true,
+          super_over_round: 1,
+          batting_team_id: 1,
+          total_runs: 4,
+          total_wickets: 0,
+          target: 10,
+          balls_remaining: 3,
+        },
+      ],
+      active_innings: {
+        innings_number: 4,
+        is_super_over: true,
+        super_over_round: 1,
+        batting_team_id: 1,
+        total_runs: 4,
+        total_wickets: 0,
+        target: 10,
+        balls_remaining: 3,
+      },
+    });
+    expect(match?.label).toBe('WPL · Super Over');
+    expect(match?.homeScore).toBe('4/0');
+    expect(match?.awayScore).toBe('9/1');
+    expect(match?.batting).toBe('home');
+    expect(match?.chase).toEqual({ target: 10, runs: 4, ballsLeft: 3, rrr: null });
+  });
+
+  it('drops the chase while level scores await a decision', () => {
+    expect(toHomeLiveMatch({ ...sampleRow, tie_pending: true })?.chase).toBeNull();
+  });
+
   it('formats popular products for rails', () => {
     const product = toHomeProduct({
       id: 9,

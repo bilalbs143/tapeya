@@ -16,7 +16,7 @@ Legend: ✅ pass · ❌ bug (see Bugs) · ⚠️ works, but has an issue · ⏭�
 ### A. Create tournament
 - ✅ The wizard opens from My Tournaments and from Start a Match.
 - ✅ Validation works for name, short name, dates (end before start is blocked), team cap and groups.
-- ✅ Default format (overs / players per side) carries into fixtures and Start a Match.
+- ✅ Tournaments carry no format; each fixture and Start a Match picks overs / players per side (20 / 11 by default).
 - ⚠️ Create, then the success screen, then Open Workspace. Found bugs 5 and 6, both fixed.
 
 ### B. Teams, groups, squads
@@ -71,7 +71,7 @@ Legend: ✅ pass · ❌ bug (see Bugs) · ⚠️ works, but has an issue · ⏭�
 | 3-b | High | Standings | A side is all out in 0.3 of 1 over. | NRR charges an all-out side its full quota. | The winner showed −9.000. | **Fixed**: `TournamentStandingsService`, with test `TournamentStandingsNrrTest`. |
 | 2-b | Medium | Scoring pad | Bowl a wide. | The over chip and "Last 6" include the 1-run penalty. | The penalty was missing. | **Fixed**: `ballTokenRuns` helper, used by OverTimeline, MatchBand and the desk. |
 | 1 | Medium | Groups | Add a team to a group that is already full. | Refused, and full groups can't be picked. | The team was accepted, giving "3 / 2 full" and a contradictory "Group B needs 2 more". | **Fixed**: the server refuses (422) on attach and move; the Add Team picker disables full groups ("Group A · Full"). Test added. |
-| 2 | Medium | Squads | A 2-a-side tournament. | Readiness uses players per side. | It was hard-coded to 11: "short of 11", "x / 11 Min XI", Needs N. | **Fixed**: `tournamentXi()` is used by the workspace, the squad editor and the fill bar. |
+| 2 | Medium | Squads | A 2-a-side tournament. | Readiness uses players per side. | It was hard-coded to 11: "short of 11", "x / 11 Min XI", Needs N. | **Fixed**: `tournamentXi()` is used by the workspace, the squad editor and the fill bar. Later replaced: tournaments have no players per side, so a squad is ready at `SQUAD_MIN_PLAYERS` (2). |
 | 3 | Medium | Squads page | Open Squads. | "N of M ready" and per-team chip counts. | It counted only the selected team ("1 of 4" while the workspace said 3/4), and only the selected chip had a count. | **Fixed** |
 | 4 | Low | Copy | Look at the group labels. | One naming scheme everywhere. | "Group 1/2" in Add Team, Start a Match, the squad editor, the public Teams/Schedule and the standings API; "Group A/B" elsewhere. | **Fixed**: `groupName()` everywhere; the API `group_name` is now "Group A". |
 | 5 | Low | Wizard | Success screen at 360px. | The buttons fit. | "Open Workspace" overflowed by 1.5px. | **Fixed** |

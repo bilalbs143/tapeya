@@ -30,8 +30,6 @@ class StoreUserTournamentRequest extends FormRequest
             'short_name' => ['required', 'string', 'max:64'],
             'prize' => ['sometimes', 'nullable', 'string', 'max:255'],
             'number_of_groups' => ['sometimes', 'integer', 'min:1', 'max:16'],
-            'default_overs' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:255'],
-            'default_players_per_side' => ['sometimes', 'nullable', 'integer', 'min:2', 'max:20'],
         ];
     }
 }

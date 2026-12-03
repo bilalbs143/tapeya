@@ -2,6 +2,7 @@
 
 namespace App\Services\Broadcast;
 
+use App\Enums\Event\InningsStatusEnum;
 use App\Enums\Event\MatchStatusEnum;
 use App\Models\Innings;
 use App\Models\MatchGraphicSession;
@@ -51,10 +52,13 @@ final class GraphicContextBuilder
 
         if ($innings->isNotEmpty()) {
             /** Active innings: same selection as {@see MatchStateService::build()}. */
-            $active = $innings->firstWhere('status', 'in_progress')
-                ?? $innings->first(fn (Innings $i) => $i->status !== 'completed')
+            $active = $innings->firstWhere('status', InningsStatusEnum::IN_PROGRESS)
+                ?? $innings->first(fn (Innings $i) => $i->status !== InningsStatusEnum::COMPLETED)
                 ?? $innings->last();
-            $first = $innings->firstWhere('innings_number', 1);
+            // The innings being chased (1 for 2, 3 for 4 in a Super Over); null for a first innings.
+            $first = $active->isChase()
+                ? $innings->firstWhere('innings_number', $active->innings_number - 1)
+                : null;
 
             // Bulk-load all player names (including pending players so new
             // batsmen/bowlers show their real name before their first ball).
@@ -71,7 +75,8 @@ final class GraphicContextBuilder
                 $context,
                 $this->liveStats->buildLive($match, $active, $first, $playerNames, $pending, $playerPhotos),
                 [
-                    'innings_chart' => $this->liveStats->buildInningsChart($match, $innings),
+                    // Worm / phase charts compare the main innings; Super Overs would skew them.
+                    'innings_chart' => $this->liveStats->buildInningsChart($match, $innings->reject(fn (Innings $i) => $i->is_super_over)->values()),
                     'innings_summaries' => $this->liveStats->buildCompletedInningsSummaries($match, $innings),
                 ],
             );
@@ -207,6 +212,7 @@ final class GraphicContextBuilder
             'status' => $match->status?->value ?? 'scheduled',
             'is_completed' => $match->status === MatchStatusEnum::COMPLETED,
             'result_summary' => $match->resultSummary(),
+            'tie_pending' => (bool) $match->tie_pending,
             'winning_team' => $winningTeam,
             'toss_winner_side' => $tossWinnerSide,
             'chose_to_bat_or_bowl' => $choseStr,

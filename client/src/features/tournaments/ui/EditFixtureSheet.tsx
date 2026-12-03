@@ -17,6 +17,7 @@ import { DatePicker } from '@/shared/ui/DatePicker';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { Input } from '@/shared/ui/Input';
+import { SwitchRow } from '@/shared/ui/Switch';
 import { toast } from '@/shared/ui/toast';
 
 import { type FixtureUpdateBody, useUpdateFixtureMutation } from '../api/tournamentsApi';
@@ -36,6 +37,7 @@ export function EditFixtureSheet({ tournamentId, fixture, open, onOpenChange }: 
   const [venue, setVenue] = useState(fixture.venueName ?? '');
   const [overs, setOvers] = useState(fixture.overs ?? 20);
   const [players, setPlayers] = useState(fixture.playersPerSide ?? 11);
+  const [knockout, setKnockout] = useState(fixture.isKnockout);
   const [updateFixture, { isLoading }] = useUpdateFixtureMutation();
 
   const ready = Boolean(date && /^\d{2}:\d{2}$/.test(time) && venue.trim());
@@ -49,6 +51,7 @@ export function EditFixtureSheet({ tournamentId, fixture, open, onOpenChange }: 
       venue_name: venue.trim(),
       overs,
       players_per_side: players,
+      is_knockout: knockout,
     };
     try {
       await updateFixture({ tournamentId, matchId: fixture.id, body }).unwrap();
@@ -79,6 +82,13 @@ export function EditFixtureSheet({ tournamentId, fixture, open, onOpenChange }: 
           </Field>
           <Input label="Venue" required value={venue} onChange={(e) => setVenue(e.target.value)} maxLength={255} />
           <MatchFormatFields overs={overs} players={players} onOversChange={setOvers} onPlayersChange={setPlayers} />
+          <SwitchRow
+            boxed
+            label="Knockout / Playoff"
+            description="A tie must be settled by a Super Over."
+            checked={knockout}
+            onCheckedChange={setKnockout}
+          />
         </DialogBody>
         <DialogFooter>
           <DialogClose asChild>

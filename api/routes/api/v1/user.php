@@ -57,6 +57,7 @@ use App\Http\Controllers\User\Shop\VendorApplyController;
 use App\Http\Controllers\User\Shop\VendorController as UserVendorController;
 use App\Http\Controllers\User\SignedGraphicSessionController;
 use App\Http\Controllers\User\StaticPageController;
+use App\Http\Controllers\User\SuperOverController;
 use App\Http\Controllers\User\SupportMessageController;
 use App\Http\Controllers\User\SystemSettingController;
 use App\Http\Controllers\User\TeamController;
@@ -263,6 +264,9 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::post('matches/{match}/declare-result', [MatchLifecycleController::class, 'declareResult']);
     Route::post('matches/{match}/target-revision', [MatchLifecycleController::class, 'reviseTarget']);
     Route::post('matches/{match}/innings/{innings}/end', [InningsLifecycleController::class, 'end']);
+    Route::post('matches/{match}/super-over', [SuperOverController::class, 'store']);
+    Route::delete('matches/{match}/super-over', [SuperOverController::class, 'destroy']);
+    Route::post('matches/{match}/finish-tie', [SuperOverController::class, 'finishTie']);
     Route::patch('matches/{match}/analytics-settings', [MatchAnalyticsSettingsController::class, 'update']);
     Route::get('matches/{match}/breaks', [MatchBreakController::class, 'index']);
     Route::post('matches/{match}/breaks', [MatchBreakController::class, 'store']);

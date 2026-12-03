@@ -27,6 +27,8 @@ use App\Services\InningsStatsService;
 use App\Services\MatchCompletionService;
 use App\Services\MatchStateService;
 use App\Services\PlayerStatsService;
+use App\Services\SuperOver\SuperOverEligibility;
+use App\Services\SuperOver\SuperOverService;
 use App\Support\BallDelivery\BallDeliveryPresenter;
 use App\Support\Scoring\MatchPendingState;
 use Illuminate\Database\QueryException;
@@ -46,6 +48,8 @@ class ScorecardController extends Controller
         private readonly MatchStateService $matchStateService,
         private readonly GraphicContextOrchestrator $graphicContextOrchestrator,
         private readonly SyncUserOwnedOverlayCommand $syncUserOwnedOverlayCommand,
+        private readonly SuperOverService $superOvers,
+        private readonly SuperOverEligibility $superOverEligibility,
     ) {}
 
     // ─── Mutation endpoints ───────────────────────────────────────────────────
@@ -74,6 +78,10 @@ class ScorecardController extends Controller
             return $this->conflict('Innings is already completed.');
         }
 
+        if ($locked = $this->superOvers->lockReason($match, $innings)) {
+            return $this->conflict($locked);
+        }
+
         $data = BallDeliveryNormalizer::normalize($request->validated());
 
         // Compute server-side fields from existing innings ball history.
@@ -86,6 +94,10 @@ class ScorecardController extends Controller
         $creaseError = $this->applyAuthoritativeCreaseToBallData($data, $existingBalls, $pending);
         if ($creaseError !== null) {
             return $creaseError;
+        }
+
+        if ($ineligible = $this->superOverEligibility->deliveryError($match, $innings, $data, $existingBalls)) {
+            return $this->failure($ineligible, 'VALIDATION_ERROR');
         }
 
         // Law 21.18 — on a free-hit only run_out, obstructing_the_field, and
@@ -152,6 +164,7 @@ class ScorecardController extends Controller
             outPlayerId: ($data['is_wicket'] ?? false) && ! empty($data['out_player_id'])
                 ? (int) $data['out_player_id']
                 : null,
+            inningsEnded: $innings->refresh()->status === InningsStatusEnum::COMPLETED,
         );
 
         RefreshMatchStatsJob::dispatch($match->id)->delay(now()->addSeconds(3));
@@ -190,6 +203,10 @@ class ScorecardController extends Controller
 
         if ($innings->match_id !== $match->id || $ball->innings_id !== $innings->id) {
             return $this->notFound('Ball does not belong to this innings and match.');
+        }
+
+        if ($locked = $this->superOvers->lockReason($match, $innings)) {
+            return $this->conflict($locked);
         }
 
         if ($match->status === MatchStatusEnum::COMPLETED) {
@@ -279,6 +296,10 @@ class ScorecardController extends Controller
             return $this->notFound('Ball does not belong to this innings and match.');
         }
 
+        if ($locked = $this->superOvers->lockReason($match, $innings)) {
+            return $this->conflict($locked);
+        }
+
         $this->logScoringAudit($match, $authUser, 'delete_ball', $ball->id);
 
         $ballId = $ball->id;
@@ -315,6 +336,10 @@ class ScorecardController extends Controller
 
         if ($innings->match_id !== $match->id) {
             return $this->notFound('Innings does not belong to this match.');
+        }
+
+        if ($locked = $this->superOvers->lockReason($match, $innings)) {
+            return $this->conflict($locked);
         }
 
         $ball = $innings->balls()
@@ -557,10 +582,7 @@ class ScorecardController extends Controller
 
         $names = InningsStatsService::namesFromRelations($balls);
         $stats = $this->inningsStats->compute($balls, $names);
-        $crossPenalty = InningsStatsService::crossInningsPenaltyRunsForBattingTeam(
-            $match,
-            (int) $inn->batting_team_id,
-        );
+        $crossPenalty = InningsStatsService::crossInningsPenaltyRuns($match, $inn);
         $stats = InningsStatsService::applyCrossInningsPenalties($stats, $crossPenalty);
         $extras = $stats['extras_breakdown'];
 
@@ -576,6 +598,12 @@ class ScorecardController extends Controller
         return [
             'id' => $inn->id,
             'innings_number' => $inn->innings_number,
+            'is_super_over' => (bool) $inn->is_super_over,
+            'super_over_round' => $inn->super_over_round,
+            'max_balls' => $inn->max_balls,
+            'max_wickets' => $inn->max_wickets,
+            'target' => $inn->target,
+            'end_reason' => $inn->end_reason?->value,
             'batting_team_id' => $inn->batting_team_id,
             'bowling_team_id' => $inn->bowling_team_id,
             'batting_team' => $inn->battingTeam
@@ -716,8 +744,9 @@ class ScorecardController extends Controller
         TournamentMatch $match,
         bool $isWicket = false,
         ?int $outPlayerId = null,
+        bool $inningsEnded = false,
     ): void {
-        MatchPendingState::clearCreaseAfterBall($match, $isWicket, $outPlayerId);
+        MatchPendingState::clearCreaseAfterBall($match, $isWicket, $outPlayerId, $inningsEnded);
     }
 
     private function dispatchScoringFlash(TournamentMatch $match, Ball $ball): void

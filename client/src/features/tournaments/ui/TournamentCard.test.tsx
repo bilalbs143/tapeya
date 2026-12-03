@@ -18,8 +18,6 @@ const tournament: Tournament = {
   matchesCount: 2,
   teamCap: 8,
   groupCount: null,
-  defaultOvers: null,
-  defaultPlayersPerSide: null,
   country: 'Pakistan',
   status: 'active',
   statusLabel: 'Active',

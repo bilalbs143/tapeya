@@ -1,10 +1,11 @@
 import { cn } from '@/shared/lib/cn';
-import { Chip } from '@/shared/ui/Chip';
+import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { IconButton } from '@/shared/ui/IconButton';
 import { CloseIcon, PencilIcon, TrashIcon } from '@/shared/ui/icons';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import type { BallLogEntry, BallLogInnings, BallLogOver } from '../lib/ballLog';
+import { inningsChipLabel } from '../lib/inningsChips';
 
 type BallLogProps = {
   innings: BallLogInnings[];
@@ -18,12 +19,6 @@ type BallLogProps = {
   onEdit?: ((inningsId: number, entry: BallLogEntry, overNo: number) => void) | undefined;
   onDelete?: ((inningsId: number, entry: BallLogEntry, overNo: number) => void) | undefined;
 };
-
-function chipLabel(inn: BallLogInnings, index: number): string {
-  const short = inn.sideShort || inn.battingTeamName || `Innings ${inn.inningsNumber}`;
-  const truncated = short.length > 12 ? short.split(' ')[0] : short;
-  return `${truncated} · ${index === 0 ? '1st' : '2nd'}`;
-}
 
 function LogBallChip({ entry }: { entry: BallLogEntry }) {
   if (entry.kind === 'wicket' || entry.token === 'W' || entry.token.endsWith('+W')) {
@@ -73,28 +68,16 @@ function BallRow({
         {entry.detail ? <p className="text-dim mt-px line-clamp-2 text-2xs">{entry.detail}</p> : null}
       </div>
       {editable ? (
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-2">
           {entry.editable ? (
-            <IconButton
-              label={`Edit ball ${ballRef}`}
-              size="lg"
-              variant="subtle"
-              onClick={onEdit}
-              className="bg-page-deep text-muted hover:text-ink"
-            >
-              <PencilIcon size="2xs" />
+            <IconButton label={`Edit Ball ${ballRef}`} size="sm" onClick={onEdit}>
+              <PencilIcon size="sm" />
             </IconButton>
           ) : (
-            <span className="w-11" aria-hidden />
+            <span className="w-9" aria-hidden />
           )}
-          <IconButton
-            label={`Delete ball ${ballRef}`}
-            size="lg"
-            variant="subtle"
-            onClick={onDelete}
-            className="bg-page-deep text-danger-soft hover:text-danger"
-          >
-            <TrashIcon size="2xs" />
+          <IconButton label={`Delete Ball ${ballRef}`} size="sm" variant="danger" onClick={onDelete}>
+            <TrashIcon size="sm" />
           </IconButton>
         </div>
       ) : null}
@@ -199,26 +182,30 @@ export function BallLog({
   const showClosed = canOperate && !inn.canEdit;
 
   return (
-    <div className="flex flex-col gap-4 py-1">
+    <div className="flex flex-col gap-4 py-3">
       <div className="flex items-center gap-2">
-        {[...innings]
-          .map((x, i) => ({ x, i }))
-          .reverse()
-          .map(({ x, i }) => {
-            const on = i === innIndex;
-            return (
-              <Chip key={x.id} size="sm" selected={on} onClick={() => onInnIndexChange(i)}>
-                {chipLabel(x, i)}
-              </Chip>
-            );
-          })}
+        <ChipRow className="mx-0 min-w-0 flex-1 px-0">
+          {innings.map((x, i) => (
+            <Chip
+              key={x.id}
+              size="sm"
+              selected={i === innIndex}
+              onClick={() => onInnIndexChange(i)}
+              leading={
+                x.superOverRound ? <span className="bg-warning h-1.5 w-1.5 rounded-full" aria-hidden /> : undefined
+              }
+            >
+              {inningsChipLabel(x)}
+            </Chip>
+          ))}
+        </ChipRow>
         {innEditable ? (
-          <span className="type-overline bg-positive/14 text-positive ml-auto flex min-h-8 items-center rounded-icon px-2.5">
+          <span className="type-overline bg-positive/14 text-positive flex min-h-8 shrink-0 items-center rounded-icon px-2.5">
             Editable
           </span>
         ) : null}
         {showClosed ? (
-          <span className="type-overline bg-page-deep text-dim border-border-subtle ml-auto flex min-h-8 items-center rounded-icon border px-2.5">
+          <span className="type-overline bg-page-deep text-dim border-border-subtle flex min-h-8 shrink-0 items-center rounded-icon border px-2.5">
             Closed
           </span>
         ) : null}

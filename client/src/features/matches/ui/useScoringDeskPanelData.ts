@@ -32,8 +32,12 @@ export function useScoringDeskPanelData(args: {
     if (!scorecard) return [];
     return scorecardToBallLog(scorecard.innings, nameById, {
       matchComplete: session?.matchComplete,
+      homeTeamId: fixture?.home?.id ?? null,
+      awayTeamId: fixture?.away?.id ?? null,
+      homeShort: fixture?.home?.short ?? null,
+      awayShort: fixture?.away?.short ?? null,
     });
-  }, [scorecard, nameById, session?.matchComplete]);
+  }, [scorecard, nameById, session?.matchComplete, fixture]);
 
   const scorecardFaces = useMemo(() => {
     if (!scorecard || !fixture) return [];

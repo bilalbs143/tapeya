@@ -33,4 +33,14 @@ describe('deriveChaseView', () => {
       target: 120,
     });
   });
+
+  it('has nothing to chase while scores are level and a decision is pending', () => {
+    expect(
+      deriveChaseView({ inningsNumber: 2, runsToWin: 1, target: 7, ballsRemaining: 0, tiePending: true })
+    ).toBeNull();
+  });
+
+  it('treats a Super Over chase (innings 4) as a chase', () => {
+    expect(deriveChaseView({ inningsNumber: 4, runsToWin: 7, target: 7, ballsRemaining: 6 })?.need).toBe(7);
+  });
 });

@@ -37,12 +37,40 @@ const deliverySchema = z.object({
 
 const statusSchema = z.union([z.string(), z.object({ value: z.string() })]);
 
+const idList = z.array(z.number()).optional();
+
+/** While scores are level and the scorer must choose (docs/SUPER_OVER.md §3.1). */
+const tieDecisionSchema = z.object({
+  next_round: z.number(),
+  can_finish_tie: z.boolean(),
+  default_balls: z.number(),
+  default_wickets: z.number(),
+  max_wickets: z.number(),
+  default_batting_first_team_id: z.number().nullable().optional(),
+});
+
+/** The Super Over being played, with the players its rules exclude. */
+const superOverSchema = z.object({
+  round: z.number(),
+  can_finish_tie: z.boolean().optional(),
+  balls: z.number(),
+  wickets: z.number(),
+  batting_first_team_id: z.number().nullable().optional(),
+  batting_xi_ids: idList,
+  bowling_xi_ids: idList,
+  banned_batter_ids: idList,
+  banned_bowler_ids: idList,
+});
+
 export const scoringStateWireSchema = z
   .object({
     match_id: z.number().optional(),
     match_status: z.string().optional(),
     match_complete: z.boolean().optional(),
     match_result: z.string().nullable().optional(),
+    tie_pending: z.boolean().optional(),
+    tie_decision: tieDecisionSchema.nullable().optional(),
+    super_over: superOverSchema.nullable().optional(),
     needs_new_batter: z.boolean().optional(),
     needs_new_bowler: z.boolean().optional(),
     vacant_end: z.enum(['striker', 'non_striker']).nullable().optional(),
@@ -51,6 +79,10 @@ export const scoringStateWireSchema = z
         innings_id: z.number(),
         innings_number: z.number(),
         innings_status: statusSchema.optional(),
+        is_super_over: z.boolean().optional(),
+        super_over_round: z.number().nullable().optional(),
+        max_balls: z.number().optional(),
+        max_wickets: z.number().optional(),
         batting_team_id: z.number().nullable().optional(),
         bowling_team_id: z.number().nullable().optional(),
         striker: batterSchema.optional(),
@@ -132,6 +164,29 @@ export type PartnershipLine = {
 
 export type XiPlayer = { id: number; name: string; role?: string | undefined };
 
+export type TieDecision = {
+  nextRound: number;
+  canFinishTie: boolean;
+  defaultBalls: number;
+  defaultWickets: number;
+  maxWickets: number;
+  defaultBattingFirstTeamId: number | null;
+};
+
+export type SuperOverState = {
+  round: number;
+  /** False in round 1 of a knockout fixture: the round must be played out. */
+  canFinishTie: boolean;
+  balls: number;
+  wickets: number;
+  battingFirstTeamId: number | null;
+  /** Empty when the match has no recorded XI — pickers then show everyone. */
+  battingXiIds: number[];
+  bowlingXiIds: number[];
+  bannedBatterIds: number[];
+  bannedBowlerIds: number[];
+};
+
 export type ScoringSession = {
   matchStatus: string;
   matchComplete: boolean;
@@ -141,6 +196,13 @@ export type ScoringSession = {
   vacantEnd: 'striker' | 'non_striker' | null;
   inningsId: number | null;
   inningsNumber: number;
+  isSuperOver: boolean;
+  /** Legal balls this innings may last (overs × 6, or the Super Over's balls). */
+  maxBalls: number | null;
+  maxWickets: number | null;
+  tiePending: boolean;
+  tieDecision: TieDecision | null;
+  superOver: SuperOverState | null;
   battingTeamId: number | null;
   bowlingTeamId: number | null;
   striker: CreasePlayer | null;
@@ -215,6 +277,33 @@ function extrasTotal(
   );
 }
 
+function toTieDecision(wire: z.infer<typeof tieDecisionSchema> | null | undefined): TieDecision | null {
+  if (!wire) return null;
+  return {
+    nextRound: wire.next_round,
+    canFinishTie: wire.can_finish_tie,
+    defaultBalls: wire.default_balls,
+    defaultWickets: wire.default_wickets,
+    maxWickets: wire.max_wickets,
+    defaultBattingFirstTeamId: wire.default_batting_first_team_id ?? null,
+  };
+}
+
+function toSuperOver(wire: z.infer<typeof superOverSchema> | null | undefined): SuperOverState | null {
+  if (!wire) return null;
+  return {
+    round: wire.round,
+    canFinishTie: wire.can_finish_tie ?? true,
+    balls: wire.balls,
+    wickets: wire.wickets,
+    battingFirstTeamId: wire.batting_first_team_id ?? null,
+    battingXiIds: wire.batting_xi_ids ?? [],
+    bowlingXiIds: wire.bowling_xi_ids ?? [],
+    bannedBatterIds: wire.banned_batter_ids ?? [],
+    bannedBowlerIds: wire.banned_bowler_ids ?? [],
+  };
+}
+
 export function toScoringSession(wire: ScoringStateWire): ScoringSession {
   const inn = wire.active_innings ?? null;
   const overs = inn?.bowler?.overs ?? '0.0';
@@ -228,6 +317,12 @@ export function toScoringSession(wire: ScoringStateWire): ScoringSession {
     vacantEnd: wire.vacant_end ?? null,
     inningsId: inn?.innings_id ?? null,
     inningsNumber: inn?.innings_number ?? 1,
+    isSuperOver: Boolean(inn?.is_super_over),
+    maxBalls: inn?.max_balls ?? null,
+    maxWickets: inn?.max_wickets ?? null,
+    tiePending: Boolean(wire.tie_pending),
+    tieDecision: toTieDecision(wire.tie_decision),
+    superOver: toSuperOver(wire.super_over),
     battingTeamId: inn?.batting_team_id ?? null,
     bowlingTeamId: inn?.bowling_team_id ?? null,
     striker: toBatter(inn?.striker),

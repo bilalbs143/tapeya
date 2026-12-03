@@ -8,7 +8,6 @@ import {
   squadsReadyCount,
   squadState,
   stageTone,
-  tournamentXi,
 } from './workspaceView';
 
 describe('workspaceView', () => {
@@ -22,13 +21,10 @@ describe('workspaceView', () => {
     expect(iconPlayerCount('Babar, Rizwan')).toBe(2);
   });
 
-  it('labels squad progress for XI threshold', () => {
+  it('labels squad progress against the 2-player minimum', () => {
     expect(squadState(0).label).toBe('No Squad');
-    expect(squadState(7).label).toBe('Needs 4');
-    expect(squadState(11).tone).toBe('ready');
-    // Small-sided tournaments: ready at the tournament's players per side.
-    expect(squadState(3, 2).tone).toBe('ready');
-    expect(squadState(4, 6).label).toBe('Needs 2');
+    expect(squadState(1).label).toBe('Needs 1');
+    expect(squadState(2).tone).toBe('ready');
   });
 
   it('tones stage cards like mockup 7d', () => {
@@ -70,16 +66,9 @@ describe('workspaceView', () => {
     ];
     const counts = new Map([
       [1, 11],
-      [2, 4],
+      [2, 1],
     ]);
     expect(squadsReadyCount(teams, counts)).toBe(1);
-    expect(squadsReadyCount(teams, counts, 4)).toBe(2);
-  });
-
-  it('reads the side size from the tournament, falling back to 11', () => {
-    expect(tournamentXi(6)).toBe(6);
-    expect(tournamentXi(null)).toBe(11);
-    expect(tournamentXi(undefined)).toBe(11);
   });
 
   it('builds stage card values', () => {

@@ -6,6 +6,7 @@ use App\Enums\Event\DismissalTypeEnum;
 use App\Enums\Event\InningsStatusEnum;
 use App\Enums\Event\MatchStatusEnum;
 use App\Services\MatchCompletionService;
+use App\Services\SuperOver\SuperOverService;
 use Tests\Support\Scoring\BuildsScoringMatch;
 use Tests\TestCase;
 
@@ -128,6 +129,64 @@ class MatchCompletionServiceTest extends TestCase
         $this->assertSame(InningsStatusEnum::COMPLETED, $this->innings2->fresh()->status);
     }
 
+    /**
+     * Revised target (DLS): the result is decided against the target, not raw totals.
+     * 200 in innings 1, revised target 85.
+     */
+    public function test_revised_target_reached_wins_for_chasing_side(): void
+    {
+        $this->playRevisedTargetChase([['runs' => 85, 'runs_off_bat' => 85]]);
+
+        $match = $this->scoringMatch->fresh();
+        $this->assertSame(MatchStatusEnum::COMPLETED, $match->status);
+        $this->assertSame($this->innings2->batting_team_id, $match->winning_team_id);
+        $this->assertSame(10, $match->win_by_wickets);
+        $this->assertNull($match->win_by_runs);
+    }
+
+    public function test_revised_target_par_is_a_tie(): void
+    {
+        $this->playRevisedTargetChase(array_merge(
+            [['runs' => 84, 'runs_off_bat' => 84]],
+            array_fill(0, 5, ['runs' => 0, 'runs_off_bat' => 0]),
+        ));
+
+        // Par against a revised target is a tie that goes to the Super Over decision (case 39).
+        $match = $this->scoringMatch->fresh();
+        $this->assertSame(MatchStatusEnum::IN_PROGRESS, $match->status);
+        $this->assertTrue($match->tie_pending);
+        $this->assertNull($match->winning_team_id);
+    }
+
+    public function test_revised_target_short_chase_loses_by_runs_below_par(): void
+    {
+        $this->playRevisedTargetChase(array_merge(
+            [['runs' => 80, 'runs_off_bat' => 80]],
+            array_fill(0, 5, ['runs' => 0, 'runs_off_bat' => 0]),
+        ));
+
+        $match = $this->scoringMatch->fresh();
+        $this->assertSame($this->innings1->batting_team_id, $match->winning_team_id);
+        $this->assertSame(4, $match->win_by_runs);
+    }
+
+    /**
+     * @param  list<array<string, int>>  $chase
+     */
+    private function playRevisedTargetChase(array $chase): void
+    {
+        $this->setUpScoringMatch(overs: 1, playersPerSide: 11);
+        $this->recordSequence($this->innings1, array_merge(
+            [['runs' => 200, 'runs_off_bat' => 200]],
+            array_fill(0, 5, ['runs' => 0, 'runs_off_bat' => 0]),
+        ));
+        $this->completion->evaluate($this->scoringMatch->fresh(['innings']));
+        $this->scoringMatch->update(['revised_target' => 85]);
+
+        $this->recordSequence($this->innings2, $chase);
+        $this->completion->evaluate($this->scoringMatch->fresh(['innings']));
+    }
+
     public function test_match_winner_by_runs_when_first_innings_higher(): void
     {
         $this->setUpScoringMatch(overs: 1, playersPerSide: 11);
@@ -178,7 +237,7 @@ class MatchCompletionServiceTest extends TestCase
     }
 
     /**
-     * Tie when both innings score the same — no winner.
+     * Tie when both innings score the same and the scorer finishes it as a tie — no winner.
      */
     public function test_tie_produces_no_winner(): void
     {
@@ -197,6 +256,8 @@ class MatchCompletionServiceTest extends TestCase
         $this->recordSequence($this->innings2, $inningsScore);
 
         $this->completion->evaluate($this->scoringMatch->fresh(['innings']));
+        $this->assertTrue($this->scoringMatch->fresh()->tie_pending);
+        app(SuperOverService::class)->finishTie($this->scoringMatch->fresh());
 
         $match = $this->scoringMatch->fresh();
         $this->assertSame(MatchStatusEnum::COMPLETED, $match->status);

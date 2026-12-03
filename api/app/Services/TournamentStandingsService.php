@@ -9,7 +9,7 @@ use App\Models\Innings;
 use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\TournamentMatch;
-use App\Support\MatchSquadRules;
+use App\Support\Scoring\InningsLimits;
 use Illuminate\Support\Collection;
 
 /**
@@ -134,6 +134,10 @@ final class TournamentStandingsService
             }
 
             foreach ($match->innings as $innings) {
+                // NRR counts the main match only; a Super Over only decides the winner (points above).
+                if ($innings->is_super_over) {
+                    continue;
+                }
                 $batId = (int) $innings->batting_team_id;
                 $bowlId = (int) $innings->bowling_team_id;
                 $tot = $this->inningsRunsAndLegalBalls($innings, $match);
@@ -243,10 +247,11 @@ final class TournamentStandingsService
         $runs = (int) $balls->sum(fn (Ball $b) => (int) ($b->runs ?? 0) + (int) ($b->penalty_runs ?? 0));
         $legalBalls = $balls->filter(fn (Ball $b) => $b->isLegalDelivery())->count();
 
-        $quotaBalls = (int) ($match->overs ?? 0) * 6;
+        $limits = InningsLimits::for($match, $innings);
+        $quotaBalls = $limits->maxBalls;
         $wickets = $balls->filter(fn (Ball $b) => $b->is_wicket && ! $b->isRetiredHurt())->count();
         $allOut = $innings->end_reason === InningsEndReasonEnum::ALL_OUT
-            || $wickets >= MatchSquadRules::playersPerSide($match) - 1;
+            || $limits->isAllOut($wickets);
         if ($allOut && $quotaBalls > $legalBalls) {
             $legalBalls = $quotaBalls;
         }

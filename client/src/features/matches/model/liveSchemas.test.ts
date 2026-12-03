@@ -44,6 +44,29 @@ describe('liveSchemas', () => {
     expect(snap?.chase).toEqual({ need: 81, ballsLeft: 42 });
   });
 
+  it('shows the first side’s Super Over total during a Super Over chase', () => {
+    const snap = toLiveSnapshot(
+      {
+        active_innings: {
+          innings_number: 4,
+          is_super_over: true,
+          super_over_round: 1,
+          batting_team_id: 10,
+          total_runs: 0,
+          total_wickets: 0,
+          target: 1,
+          runs_to_win: 1,
+          balls_remaining: 6,
+        },
+      },
+      { homeId: 10, awayId: 11 }
+    );
+    expect(snap?.superOverRound).toBe(1);
+    expect(snap?.homeScore).toBe('0/0');
+    expect(snap?.awayScore).toBe('0');
+    expect(snap?.chase).toEqual({ need: 1, ballsLeft: 6 });
+  });
+
   it('maps result summary and MOTM', () => {
     expect(
       toResultDetail({

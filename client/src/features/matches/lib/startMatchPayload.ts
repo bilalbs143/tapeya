@@ -12,6 +12,8 @@ export type StartMatchDraft = {
   overs: number;
   playersPerSide: number;
   groupIndex?: number | null | undefined;
+  /** Knockout / playoff fixture: a tie must go to a Super Over (docs/SUPER_OVER.md §5.3). */
+  isKnockout?: boolean | undefined;
 };
 
 export type StartMatchPayload = {
@@ -23,6 +25,7 @@ export type StartMatchPayload = {
   players_per_side: number;
   overs: number;
   group_index?: number | undefined;
+  is_knockout: boolean;
 };
 
 export const createdTournamentMatchSchema = z.object({
@@ -62,6 +65,7 @@ export function buildStartMatchPayload(draft: StartMatchDraft): StartMatchPayloa
     venue_name: draft.venue.trim(),
     players_per_side: draft.playersPerSide,
     overs: draft.overs,
+    is_knockout: Boolean(draft.isKnockout),
   };
   if (draft.groupIndex != null && draft.groupIndex > 0) {
     payload.group_index = draft.groupIndex;

@@ -19,6 +19,8 @@ enum InningsEndReasonEnum: string
     case REFEREE = 'referee';
     case RAIN = 'rain';
     case TARGET_REVISION = 'target_revision';
+    /** System only: an open Super Over innings closed by Finish as Tie. */
+    case SUPER_OVER_ABANDONED = 'super_over_abandoned';
 
     public function label(): string
     {
@@ -31,6 +33,7 @@ enum InningsEndReasonEnum: string
             self::REFEREE => 'Referee End Innings',
             self::RAIN => 'Ended Due to Rain',
             self::TARGET_REVISION => 'Target Revised (DLS)',
+            self::SUPER_OVER_ABANDONED => 'Super Over Abandoned',
         };
     }
 
@@ -64,6 +67,29 @@ enum InningsEndReasonEnum: string
             self::CAPTAIN => 'manual',
             self::REFEREE => 'manual',
             self::RAIN => 'manual',
+            self::SUPER_OVER_ABANDONED => 'manual',
         };
+    }
+
+    /**
+     * The innings ran its course (wickets, balls or target) rather than being cut short
+     * by time, weather, a captain or the referee. Only a natural end can lead to a Super Over.
+     */
+    public function endsNaturally(): bool
+    {
+        return in_array($this, [self::ALL_OUT, self::OVERS_BOWLED, self::RUNS_CHASED], true);
+    }
+
+    /**
+     * Reasons a scorer may pick when ending an innings by hand (excludes system-only ones).
+     *
+     * @return list<self>
+     */
+    public static function scorerChoices(): array
+    {
+        return array_values(array_filter(
+            self::cases(),
+            fn (self $reason) => $reason !== self::SUPER_OVER_ABANDONED,
+        ));
     }
 }

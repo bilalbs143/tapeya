@@ -19,9 +19,9 @@ import {
   squadEditorShortCount,
   squadEditorSubtitle,
 } from '../lib/squadEditor';
-import { groupName, tournamentXi } from '../lib/workspaceView';
+import { groupName } from '../lib/workspaceView';
 import type { Tournament } from '../model/schemas';
-import { playerDisplayName, SQUAD_CAP } from '../model/squadSchemas';
+import { playerDisplayName, SQUAD_CAP, SQUAD_MIN_PLAYERS } from '../model/squadSchemas';
 import type { TournamentTeam } from '../model/teamSchemas';
 
 type UseSquadTeamEditorArgs = {
@@ -70,10 +70,9 @@ export function useSquadTeamEditor({ tournamentId, tournament, teams, selectedTe
     return (lookup.data ?? []).filter((p) => !squadIds.has(p.id));
   }, [searching, lookup.data, squadIds]);
 
-  const xi = tournamentXi(tournament.defaultPlayersPerSide);
   // Live count for the team being edited, server counts for the rest.
   const sizeOf = (tm: TournamentTeam) => (tm.id === teamId ? squad.length : (tm.squadCount ?? 0));
-  const readyCount = teams.filter((tm) => sizeOf(tm) >= xi).length;
+  const readyCount = teams.filter((tm) => sizeOf(tm) >= SQUAD_MIN_PLAYERS).length;
 
   async function persist(next: TeamSquadPlayer[], previous: TeamSquadPlayer[]) {
     setSaveState('saving');
@@ -150,8 +149,8 @@ export function useSquadTeamEditor({ tournamentId, tournament, teams, selectedTe
   }
 
   const emptySquad = squad.length === 0;
-  const short = squadEditorShortCount(squad.length, xi);
-  const fillPct = squadEditorFillPct(squad.length, xi);
+  const short = squadEditorShortCount(squad.length);
+  const fillPct = squadEditorFillPct(squad.length);
   const groupLabel =
     selectedTeam.groupIndex != null && (tournament.groupCount ?? 0) > 1 ? groupName(selectedTeam.groupIndex) : null;
   const subtitle = squadEditorSubtitle({
@@ -183,7 +182,6 @@ export function useSquadTeamEditor({ tournamentId, tournament, teams, selectedTe
     groupLabel,
     subtitle,
     squadCap: SQUAD_CAP,
-    squadXi: xi,
     sizeOf,
     showSquadSkeleton: squadQuery.isLoading && draft == null && seeded == null,
   };

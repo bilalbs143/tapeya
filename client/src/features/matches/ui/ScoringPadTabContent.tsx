@@ -11,6 +11,7 @@ import { FirstBallSetup } from './FirstBallSetup';
 import { LiveInningsStrip } from './LiveInningsStrip';
 import type { OverflowAction } from './OverflowSheet';
 import { type ExtraCode, ScoringPad } from './ScoringPad';
+import { TiePendingCard } from './TiePendingCard';
 import { ViewOnlyPad } from './ViewOnlyPad';
 
 type ScoringPadTabContentProps = {
@@ -40,6 +41,7 @@ type ScoringPadTabContentProps = {
   deleteLastBall: (arg: { matchId: number; inningsId: number }) => { unwrap: () => Promise<unknown> };
   onDeclareXi: () => void;
   onOpenCrease: () => void;
+  onOpenTieDecision: () => void;
   onRuns: (runs: number) => void;
   onExtra: (code: ExtraCode) => void;
   onWicket: () => void;
@@ -74,6 +76,7 @@ export function ScoringPadTabContent({
   deleteLastBall,
   onDeclareXi,
   onOpenCrease,
+  onOpenTieDecision,
   onRuns,
   onExtra,
   onWicket,
@@ -91,6 +94,15 @@ export function ScoringPadTabContent({
               oversDisplay={session.oversDisplay}
             />
           </div>
+        ) : session.tiePending ? (
+          <div className="px-3.5 pt-1 pb-2">
+            <TiePendingCard
+              runs={session.runs}
+              again={(session.tieDecision?.nextRound ?? 1) > 1}
+              canFinishTie={session.tieDecision?.canFinishTie ?? true}
+              onChoose={onOpenTieDecision}
+            />
+          </div>
         ) : settingFirstBall ? (
           <div className="flex flex-col gap-3 px-3.5 pt-1 pb-2">
             <FirstBallSetup
@@ -98,6 +110,7 @@ export function ScoringPadTabContent({
               battingName={batting?.name ?? 'Batting Side'}
               fieldingShort={fielding?.short ?? 'fielding'}
               squadSize={battersCount || playersPerSide}
+              isSuperOver={session.isSuperOver}
               playersPerSide={playersPerSide}
               needs={creaseNeeds === 'bowler' ? 'bowler' : 'openers'}
               battersDone={battersDone && !needDeclareXi}
@@ -134,7 +147,12 @@ export function ScoringPadTabContent({
               lastSix={lastSix}
             />
             <CreaseStrip striker={session.striker} nonStriker={session.nonStriker} bowler={session.bowler} />
-            <OverTimeline over={overNum} balls={overBalls} emptyHint={overNum > 1 ? 'New Over' : 'Tap a Run'} />
+            <OverTimeline
+              over={overNum}
+              balls={overBalls}
+              slots={session.maxBalls != null ? Math.min(6, session.maxBalls - 6 * (overNum - 1)) : 6}
+              emptyHint={overNum > 1 ? 'New Over' : 'Tap a Run'}
+            />
           </div>
         )}
       </div>
@@ -144,6 +162,7 @@ export function ScoringPadTabContent({
           <ScoringPad
             locked={!ready || settingFirstBall || connectionStale}
             lockNote={lockNote}
+            undoWhileLocked={session.tiePending && !connectionStale}
             showCustom={!settingFirstBall}
             saving={saving}
             freeHit={session.freeHit}

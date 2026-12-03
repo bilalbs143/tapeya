@@ -7,6 +7,7 @@ use App\Enums\Event\InningsStatusEnum;
 use App\Enums\Event\MatchStatusEnum;
 use App\Models\Innings;
 use App\Models\TournamentMatch;
+use App\Support\Scoring\MatchPendingState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -70,6 +71,7 @@ class InningsLifecycleService
                 'end_comments' => $data['end_comments'] ?? null,
                 'points_awarded_each' => (bool) ($data['points_awarded_each'] ?? false),
             ]);
+            MatchPendingState::clear($match);
 
             $this->completionService->evaluate($match->fresh());
         });

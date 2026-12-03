@@ -2,6 +2,7 @@ import type { ScoringFixture } from '../model/scoringFixture';
 import type { CreasePlayer, ScoringSession, XiPlayer } from '../model/scoringSession';
 import { creaseReady, creaseSlot, xiForTeam } from '../model/scoringSession';
 import type { ScoreTab } from './scoreTabs';
+import { isChaseInnings, superOverEligible } from './superOver';
 
 export type ScoringConnectionState = 'online' | 'reconnecting' | 'offline' | 'stale';
 export type ScoringCreaseNeeds = 'openers' | 'batter' | 'bowler';
@@ -16,6 +17,11 @@ export type ScoringDeskLayout = {
   ready: boolean;
   batters: XiPlayer[];
   bowlers: XiPlayer[];
+  /** Crease picker lists: the XI, narrowed by Super Over rules while one is played. */
+  creaseBatters: XiPlayer[];
+  creaseBowlers: XiPlayer[];
+  /** Replaces the per-bowler overs cap in the bowler picker (Super Overs have their own rule). */
+  bowlerRule: string | null;
   batting: ScoringDeskSide | null;
   fielding: ScoringDeskSide | null;
   playersPerSide: number;
@@ -29,6 +35,8 @@ export type ScoringDeskLayout = {
   battersDone: boolean;
   lockNote: string;
   canUndo: boolean;
+  /** Set while a Super Over is being played: the action menu's Super Over group. */
+  superOverMenu: { canRemove: boolean; canFinishTie: boolean } | null;
 };
 
 /** Pure layout flags for the live scoring desk (no React). */
@@ -91,15 +99,41 @@ export function deriveScoringDeskLayout(args: {
       ? 'Pad stopped — resolve the sync conflict'
       : !fixture.canOperate
         ? 'View only — you are not scoring this match'
-        : session.inningsComplete
-          ? 'Innings Complete'
-          : 'Pad unlocks once the crease is set';
+        : session.tiePending
+          ? session.tieDecision?.canFinishTie === false
+            ? 'Scores Level — Super Over Next'
+            : 'Scores Level — Super Over or Tie'
+          : session.inningsComplete
+            ? 'Innings Complete'
+            : 'Pad unlocks once the crease is set';
   const canUndo = session.runs > 0 || session.wickets > 0 || session.deliveries.length > 0 || session.overNumber > 0;
+
+  const so = session.superOver;
+  const creaseBatters = so
+    ? superOverEligible(batters, { xiIds: so.battingXiIds, bannedIds: so.bannedBatterIds })
+    : batters;
+  // At an over change the previous over's bowler can't bowl again (server enforces it too).
+  const lastOverBowler = so && !noBallsYet && slot === 'bowler' ? (session.bowler?.id ?? null) : null;
+  const creaseBowlers = so
+    ? superOverEligible(bowlers, { xiIds: so.bowlingXiIds, bannedIds: so.bannedBowlerIds }, lastOverBowler)
+    : bowlers;
+  const bowlerRule = so ? 'No bowler bowls two overs in a row' : null;
+
+  // A round can be removed until its first ball: first innings of the round, nothing bowled.
+  const superOverMenu = session.superOver
+    ? {
+        canRemove: !isChaseInnings(session.inningsNumber) && noBallsYet,
+        canFinishTie: session.superOver.canFinishTie,
+      }
+    : null;
 
   return {
     ready,
     batters,
     bowlers,
+    creaseBatters,
+    creaseBowlers,
+    bowlerRule,
     batting,
     fielding,
     playersPerSide,
@@ -113,5 +147,6 @@ export function deriveScoringDeskLayout(args: {
     battersDone,
     lockNote,
     canUndo,
+    superOverMenu,
   };
 }

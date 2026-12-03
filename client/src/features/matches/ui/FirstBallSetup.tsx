@@ -10,6 +10,8 @@ type FirstBallSetupProps = {
   needs: 'openers' | 'bowler';
   battersDone: boolean;
   battersLabel?: string | undefined;
+  /** Super Over: `squadSize` counts who may bat this round. */
+  isSuperOver?: boolean | undefined;
   /** Tournament (or empty XI) — must declare before crease. */
   needDeclareXi?: boolean | undefined;
   onDeclareXi?: (() => void) | undefined;
@@ -28,6 +30,7 @@ export function FirstBallSetup({
   needs,
   battersDone,
   battersLabel,
+  isSuperOver = false,
   needDeclareXi = false,
   onDeclareXi,
   onSelectBatters,
@@ -80,7 +83,7 @@ export function FirstBallSetup({
       </div>
 
       <p className="text-dim px-3.5 pb-2 text-2xs leading-snug">
-        {battingName} · {squadSize} in the playing XI
+        {battingName} · {isSuperOver ? `Super Over · ${squadSize} can bat` : `${squadSize} in the playing XI`}
       </p>
 
       <div className="flex flex-col gap-2 px-2.5 pb-3">

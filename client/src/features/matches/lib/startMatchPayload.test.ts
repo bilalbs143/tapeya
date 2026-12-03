@@ -31,6 +31,7 @@ describe('startMatchPayload', () => {
         overs: 20,
         playersPerSide: 11,
         groupIndex: 2,
+        isKnockout: false,
       })
     ).toEqual({
       home_team_id: 10,
@@ -40,6 +41,7 @@ describe('startMatchPayload', () => {
       venue_name: 'Gulshan',
       players_per_side: 11,
       overs: 20,
+      is_knockout: false,
       group_index: 2,
     });
   });

@@ -19,6 +19,7 @@ use App\Services\Broadcast\SyncUserOwnedOverlayCommand;
 use App\Services\InningsStatsService;
 use App\Services\MatchCompletionService;
 use App\Services\MatchStateService;
+use App\Services\SuperOver\SuperOverService;
 use App\Support\BallDelivery\BallDeliveryPresenter;
 use App\Support\Scoring\MatchPendingState;
 use Illuminate\Database\QueryException;
@@ -34,6 +35,7 @@ class AdditionalRunsController extends Controller
         private readonly MatchStateService $matchStateService,
         private readonly SyncUserOwnedOverlayCommand $syncUserOwnedOverlayCommand,
         private readonly GraphicContextOrchestrator $graphicContextOrchestrator,
+        private readonly SuperOverService $superOvers,
     ) {}
 
     public function store(StoreAdditionalRunsRequest $request, TournamentMatch $match, Innings $innings): JsonResponse
@@ -54,6 +56,10 @@ class AdditionalRunsController extends Controller
 
         if ($innings->status === InningsStatusEnum::COMPLETED) {
             return $this->conflict('Innings is already completed.');
+        }
+
+        if ($locked = $this->superOvers->lockReason($match, $innings)) {
+            return $this->conflict($locked);
         }
 
         $match->loadMissing('graphicSession');
@@ -116,7 +122,10 @@ class AdditionalRunsController extends Controller
             throw $e;
         }
 
-        MatchPendingState::clearCreaseAfterBall($match);
+        MatchPendingState::clearCreaseAfterBall(
+            $match,
+            inningsEnded: $innings->refresh()->status === InningsStatusEnum::COMPLETED,
+        );
 
         RefreshMatchStatsJob::dispatch($match->id)->delay(now()->addSeconds(3));
         SyncMatchGraphicContextJob::dispatch($match->id);

@@ -89,7 +89,7 @@ Use **only** these roles. If you need a new step, update this table first.
 | Role                                     | Classes                      | Notes                                                                 |
 | ---------------------------------------- | ---------------------------- | --------------------------------------------------------------------- |
 | **Page body gutter**                     | `px-4`                       | All list/form/detail bodies                                           |
-| **ScreenBar phone**                      | `px-3 py-2`                  | Built into `ScreenBar` (40px back, `type-page-title`) — do not duplicate |
+| **ScreenBar phone**                      | `px-3 py-1.5` (52px)        | Built into `ScreenBar` (40px back, `type-page-title`, subtitle flush under it) — do not duplicate |
 | **ScreenBar desk**                       | `tab:px-4 tab:pt-5 tab:pb-4` | Built into `ScreenBar`                                                |
 | **Body top under ScreenBar**             | `pt-3.5`                     | Compact forms / dense hubs                                            |
 | **Body top (roomier)**                   | `pt-4`                       | Lists, multi-section forms                                            |

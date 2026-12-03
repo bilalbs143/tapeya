@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 
 import { cn } from '@/shared/lib/cn';
+import { plural } from '@/shared/lib/plural';
 import { Avatar } from '@/shared/ui/Avatar';
 import { IconButton } from '@/shared/ui/IconButton';
 import { ChevronLeftIcon } from '@/shared/ui/icons';
 
+import { inningsLabel, superOverBallsLabel } from '../lib/superOver';
 import type { ConnectionState } from './ConnectionBanner';
 
 export type ScorerHeaderSide = {
@@ -23,6 +25,8 @@ type ScorerMatchHeaderProps = {
   away: ScorerHeaderSide | null;
   batting: ScorerHeaderSide | null;
   inningsNumber: number;
+  /** Set during a Super Over: the pill reads "Super Over" and limits are in balls. */
+  superOver?: { round: number; balls: number } | null | undefined;
   runs: number;
   wickets: number;
   oversDisplay: string | null;
@@ -46,6 +50,7 @@ export function ScorerMatchHeader({
   away,
   batting,
   inningsNumber,
+  superOver = null,
   runs,
   wickets,
   oversDisplay,
@@ -60,7 +65,7 @@ export function ScorerMatchHeader({
   lastSent = null,
   className,
 }: ScorerMatchHeaderProps) {
-  const inningsPill = inningsNumber >= 2 ? '2nd innings' : '1st innings';
+  const inningsPill = inningsLabel(inningsNumber, superOver?.round);
   const healthy = !connection || connection === 'online';
   const saveMeta =
     connection === 'reconnecting'
@@ -71,7 +76,7 @@ export function ScorerMatchHeader({
   const showCrr = overTokens.length > 0 && !chase && Boolean(currentRunRate) && !saveMeta;
   const headerMeta = [
     venue,
-    oversPerSide != null ? `${oversPerSide} OVERS` : null,
+    superOver ? plural(superOver.balls, 'ball').toUpperCase() : oversPerSide != null ? `${oversPerSide} OVERS` : null,
     chase ? `TARGET ${chase.target}` : null,
   ]
     .filter(Boolean)
@@ -79,7 +84,13 @@ export function ScorerMatchHeader({
   const oversLine = (
     <>
       {oversDisplay ?? '—'}
-      {oversPerSide != null ? ` / ${oversPerSide} OVERS` : oversDisplay ? ' OV' : ''}
+      {superOver
+        ? ` / ${superOverBallsLabel(superOver.balls).toUpperCase()}`
+        : oversPerSide != null
+          ? ` / ${oversPerSide} OVERS`
+          : oversDisplay
+            ? ' OV'
+            : ''}
     </>
   );
 
@@ -88,7 +99,7 @@ export function ScorerMatchHeader({
   ) : chase ? (
     <p className="font-mono text-muted min-w-0 flex-1 truncate text-2xs font-semibold tabular-nums">
       <span className="text-positive-light font-bold">{chase.need} to win</span>
-      {chase.ballsLeft != null ? <span> from {chase.ballsLeft} balls</span> : null}
+      {chase.ballsLeft != null ? <span> from {plural(chase.ballsLeft, 'ball')}</span> : null}
     </p>
   ) : showCrr ? (
     <p className="font-mono text-muted min-w-0 flex-1 truncate text-2xs font-semibold tabular-nums">
@@ -135,7 +146,12 @@ export function ScorerMatchHeader({
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <Avatar name={batting?.short ?? batting?.name ?? 'Bat'} size="sm" crest className="ring-ink/15 ring-2" />
           <span className="truncate text-body-lg font-bold tracking-tight text-ink">{batting?.short ?? 'BAT'}</span>
-          <span className="font-mono bg-surface-raised text-muted shrink-0 rounded-chip px-2 py-0.5 text-4xs font-bold uppercase">
+          <span
+            className={cn(
+              'font-mono shrink-0 rounded-chip px-2 py-0.5 text-4xs font-bold uppercase',
+              superOver ? 'bg-warning text-page' : 'bg-surface-raised text-muted'
+            )}
+          >
             {inningsPill}
           </span>
         </div>

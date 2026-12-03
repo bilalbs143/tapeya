@@ -12,6 +12,7 @@ import { TabsContent, TabsList, TabsTrigger } from '@/shared/ui/Tabs';
 
 import { groupName, iconPlayerCount, squadState, teamsInGroup, type WorkspaceStageTone } from '../lib/workspaceView';
 import type { Tournament } from '../model/schemas';
+import { SQUAD_MIN_PLAYERS } from '../model/squadSchemas';
 import { teamCrest, type TournamentTeam } from '../model/teamSchemas';
 import { tournamentRoutes } from '../tournamentPaths';
 import { ManageTeamDialog } from './ManageTeamDialog';
@@ -107,7 +108,6 @@ export function TournamentWorkspaceBody({
     empty,
     missing,
     shortSquads,
-    xi,
     hasGroups,
     fixtures,
     groupCap,
@@ -182,7 +182,7 @@ export function TournamentWorkspaceBody({
                 }
                 description={
                   shortSquads
-                    ? `${shortSquads} squad${shortSquads > 1 ? 's are' : ' is'} still short of ${xi} players. You can schedule anyway; Tapeya will ask you to pick the playing side at the toss.`
+                    ? `${shortSquads} squad${shortSquads > 1 ? 's are' : ' is'} still short of ${SQUAD_MIN_PLAYERS} players. You can schedule anyway; Tapeya will ask you to pick the playing side at the toss.`
                     : 'All squads are ready. Add the first fixture to unlock match day.'
                 }
                 action={
@@ -244,7 +244,6 @@ export function TournamentWorkspaceBody({
                           team={team}
                           tournamentId={tournament.id}
                           squadSize={squadCounts.get(team.id) ?? 0}
-                          xi={xi}
                           grouped={hasGroups}
                           moveTargets={moveTargets(team)}
                           onMove={(target) => void handleMove(team, target)}
@@ -277,7 +276,6 @@ export function TournamentWorkspaceBody({
                       team={team}
                       tournamentId={tournament.id}
                       squadSize={squadCounts.get(team.id) ?? 0}
-                      xi={xi}
                       grouped={hasGroups}
                       moveTargets={moveTargets(team)}
                       onMove={(target) => void handleMove(team, target)}
@@ -362,7 +360,6 @@ function TeamRow({
   team,
   tournamentId,
   squadSize,
-  xi,
   grouped,
   moveTargets,
   onMove,
@@ -371,7 +368,6 @@ function TeamRow({
   team: TournamentTeam;
   tournamentId: number;
   squadSize: number;
-  xi: number;
   /** Group stage: always the ⋯ menu (Move / Remove), so rows look the same. */
   grouped: boolean;
   /** Groups this team can move into (group stage only; empty hides the menu). */
@@ -379,7 +375,7 @@ function TeamRow({
   onMove: (groupIndex: number) => void;
   onRemove: () => void;
 }) {
-  const s = squadState(squadSize, xi);
+  const s = squadState(squadSize);
   const icons = iconPlayerCount(team.iconPlayers);
   const tone =
     s.tone === 'ready'

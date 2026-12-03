@@ -19,6 +19,7 @@ import { Input } from '@/shared/ui/Input';
 import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
+import { SwitchRow } from '@/shared/ui/Switch';
 
 import { START_MATCH_THUMB_ACCEPT, type StartMatchGroupKey, type StartMatchPickSlot } from '../lib/startMatchForm';
 import { MatchFormatFields } from '../setup/MatchFormatFields';
@@ -86,6 +87,8 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
     matchGroupKey,
     matchGroupIndex,
     setMatchGroup,
+    isKnockout,
+    setKnockoutToggle,
     home,
     away,
     resolvedHomeId,
@@ -142,7 +145,11 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
         {showCreate ? (
           <>
             {hasGroups ? (
-              <Field label="Match Type" required hint="Group fixtures only list teams attached to that group.">
+              <Field
+                label="Match Type"
+                required
+                hint="Group fixtures only list teams in that group. A knockout tie must go to a Super Over."
+              >
                 {() => (
                   <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Match Type">
                     <Chip
@@ -170,7 +177,15 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
                   </div>
                 )}
               </Field>
-            ) : null}
+            ) : (
+              <SwitchRow
+                boxed
+                label="Knockout / Playoff"
+                description="A tie must be settled by a Super Over."
+                checked={isKnockout}
+                onCheckedChange={setKnockoutToggle}
+              />
+            )}
 
             <Field
               label="Teams"

@@ -14,6 +14,8 @@ import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 import { EmptyState } from '@/shared/ui/states';
 
 import type { MatchOverInnings } from '../lib/matchOver';
+import { splitSuperOverResult, superOverRounds } from '../lib/superOver';
+import { SuperOverSummary } from './SuperOverSummary';
 import type { useMatchOver } from './useMatchOver';
 
 type MatchOverFlow = ReturnType<typeof useMatchOver>;
@@ -67,8 +69,11 @@ export function MatchOverBody({
     goCard,
   } = flow;
 
-  const homeInn = innings.find((i) => i.side === 'home');
-  const awayInn = innings.find((i) => i.side === 'away');
+  const mainInnings = innings.filter((i) => !i.superOverRound);
+  const homeInn = mainInnings.find((i) => i.side === 'home');
+  const awayInn = mainInnings.find((i) => i.side === 'away');
+  const superOvers = superOverRounds(innings);
+  const superOverResult = splitSuperOverResult(resultSummary);
 
   return (
     <div className="bg-surface flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -104,9 +109,20 @@ export function MatchOverBody({
           </div>
         )}
 
+        {superOvers.length ? (
+          <SuperOverSummary rounds={superOvers} className="border-ink/10 mt-3 border-t pt-3" />
+        ) : null}
+
         {resultSummary ? (
           <div className="border-positive/50 bg-positive/14 mt-3.5 rounded-field border px-3.5 py-2.5">
-            <p className="text-body-sm leading-normal font-bold text-ink">{resultSummary}</p>
+            {superOverResult ? (
+              <>
+                <p className="type-overline text-muted">{superOverResult.eyebrow}</p>
+                <p className="mt-0.5 text-body-sm leading-normal font-bold text-ink">{superOverResult.headline}</p>
+              </>
+            ) : (
+              <p className="text-body-sm leading-normal font-bold text-ink">{resultSummary}</p>
+            )}
           </div>
         ) : null}
       </header>

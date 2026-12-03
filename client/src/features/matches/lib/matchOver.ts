@@ -6,6 +6,8 @@ export type MatchOverInnings = {
   runs: number;
   wickets: number;
   overs: string;
+  /** Null for the main match; 1, 2… for Super Over rounds. */
+  superOverRound?: number | null | undefined;
 };
 
 /** Dedupe home+away XI for MotM picker (legacy ManOfTheMatchDialog). */

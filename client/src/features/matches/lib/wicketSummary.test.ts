@@ -20,6 +20,12 @@ const session = {
   vacantEnd: 'striker',
   inningsId: 1,
   inningsNumber: 1,
+  isSuperOver: false,
+  maxBalls: null,
+  maxWickets: null,
+  tiePending: false,
+  tieDecision: null,
+  superOver: null,
   battingTeamId: 10,
   bowlingTeamId: 11,
   striker: null,
@@ -77,6 +83,25 @@ describe('wicketSummary helpers', () => {
     expect(model.batter.runs).toBe(18);
     expect(model.bowlerName).toBe('Omar');
     expect(model.fielderName).toBe('Sara');
+  });
+
+  it('uses the Super Over wicket cap in the chase line', () => {
+    const model = buildWicketSummaryModel({
+      apiBall: { is_wicket: true, dismissal_type: 'bowled', out_player_id: 5, bowler_id: 9 },
+      matchState: {
+        ...session,
+        inningsNumber: 4,
+        isSuperOver: true,
+        maxWickets: 2,
+        wickets: 1,
+        runsToWin: 1,
+        ballsRemaining: 3,
+      },
+      nameById: {},
+      battingShort: 'BLU',
+      playersPerSide: 11,
+    });
+    expect(model.chaseLine).toBe('BLU need 1 run with 1 wicket and 3 balls');
   });
 
   it('formats hero / overs / partnership display strings', () => {

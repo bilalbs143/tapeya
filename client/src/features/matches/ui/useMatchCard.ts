@@ -83,8 +83,12 @@ export function useMatchCard(matchId: number, validId: boolean) {
     if (!scorecardQuery.data) return [];
     return scorecardToBallLog(scorecardQuery.data.innings, nameById, {
       matchComplete: session?.matchComplete,
+      homeTeamId: fixture?.home?.id ?? null,
+      awayTeamId: fixture?.away?.id ?? null,
+      homeShort: fixture?.home?.short ?? null,
+      awayShort: fixture?.away?.short ?? null,
     });
-  }, [scorecardQuery.data, nameById, session?.matchComplete]);
+  }, [scorecardQuery.data, nameById, session?.matchComplete, fixture]);
 
   const commentaryItems = useMemo(() => ballLogToCommentary(ballLogInnings), [ballLogInnings]);
 

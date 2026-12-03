@@ -43,6 +43,11 @@ class QuickMatchSavedTeamTest extends TestCase
             ->postJson('/api/v1/quick-matches', $this->payload(['name' => 'Street Kings'], ['name' => 'Street Hawks']))
             ->assertCreated();
 
+        $kingsCode = Team::query()->where('name', 'Street Kings')->value('code');
+        $hawksCode = Team::query()->where('name', 'Street Hawks')->value('code');
+        $this->assertSame(3, strlen((string) $kingsCode));
+        $this->assertSame(3, strlen((string) $hawksCode));
+        $this->assertNotSame($kingsCode, $hawksCode);
         $this->assertTrue(Team::query()->where('name', 'Street Kings')->value('is_ad_hoc'));
         $this->assertFalse((bool) $club->fresh()->is_ad_hoc);
 
@@ -86,6 +91,22 @@ class QuickMatchSavedTeamTest extends TestCase
             ->postJson('/api/v1/quick-matches', $this->payload(['team_id' => $theirs->id], ['name' => 'Hawks']))
             ->assertStatus(422)
             ->assertJsonValidationErrors(['home.team_id']);
+    }
+
+    public function test_ad_hoc_short_code_retries_when_the_preferred_code_is_taken(): void
+    {
+        $owner = $this->activeUser();
+        // "Lions" prefers LIO — occupy it so the new side must take the next candidate.
+        Team::create(['name' => 'Existing Lions', 'code' => 'LIO', 'user_id' => $owner->id, 'created_by' => $owner->id]);
+
+        $this->actingAs($owner, 'api')
+            ->postJson('/api/v1/quick-matches', $this->payload(['name' => 'Lions'], ['name' => 'Hawks']))
+            ->assertCreated();
+
+        $code = (string) Team::query()->where('name', 'Lions')->value('code');
+        $this->assertSame(3, strlen($code));
+        $this->assertNotSame('LIO', $code);
+        $this->assertSame(3, strlen((string) Team::query()->where('name', 'Hawks')->value('code')));
     }
 
     public function test_attaching_an_ad_hoc_team_to_a_tournament_promotes_it_to_a_club(): void

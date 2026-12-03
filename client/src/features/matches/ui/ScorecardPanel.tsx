@@ -2,10 +2,12 @@ import { useState } from 'react';
 
 import { SectionLabel } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
+import { Badge } from '@/shared/ui/Badge';
 import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { DenseTable, DenseTableFooter, DenseTableHeader, DenseTableRow } from '@/shared/ui/DenseTable';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
+import { defaultInningsIndex, inningsChipLabel } from '../lib/inningsChips';
 import { BATTING_COLUMNS, BOWLING_COLUMNS } from '../lib/scorecardColumns';
 import type { ScorecardBatter, ScorecardFace } from '../lib/scorecardFace';
 
@@ -148,8 +150,9 @@ type ScorecardPanelProps = {
 };
 
 export function ScorecardPanel({ faces, loading, error, onRetry }: ScorecardPanelProps) {
-  const [innIndex, setInnIndex] = useState(() => Math.max(0, faces.length - 1));
-  const safeIndex = Math.min(innIndex, Math.max(0, faces.length - 1));
+  // null until the scorer picks one: follows the innings being played.
+  const [picked, setInnIndex] = useState<number | null>(null);
+  const safeIndex = Math.min(picked ?? defaultInningsIndex(faces), Math.max(0, faces.length - 1));
 
   if (loading) {
     return (
@@ -177,17 +180,32 @@ export function ScorecardPanel({ faces, loading, error, onRetry }: ScorecardPane
   return (
     <div className="flex flex-col gap-4 py-3">
       <ChipRow className="mx-0 px-0">
-        {faces.map((face, i) => {
-          const short = face.sideShort || face.sideName || `Innings ${face.inningsNumber}`;
-          const truncated = short.length > 12 ? short.split(' ')[0] : short;
-          const label = `${truncated} · ${i === 0 ? '1st' : '2nd'}`;
-          return (
-            <Chip key={face.id} size="sm" selected={i === safeIndex} onClick={() => setInnIndex(i)}>
-              {label}
-            </Chip>
-          );
-        })}
+        {faces.map((face, i) => (
+          <Chip
+            key={face.id}
+            size="sm"
+            selected={i === safeIndex}
+            onClick={() => setInnIndex(i)}
+            aria-label={`${face.sideShort || face.sideName || `Innings ${face.inningsNumber}`}, ${face.label}`}
+            leading={
+              face.superOverRound ? <span className="bg-warning h-1.5 w-1.5 rounded-full" aria-hidden /> : undefined
+            }
+          >
+            {inningsChipLabel(face)}
+          </Chip>
+        ))}
       </ChipRow>
+
+      {inn.superOverRound ? (
+        <div className="border-warning/40 bg-warning/10 flex items-center gap-2.5 rounded-field border px-3 py-2">
+          <Badge variant="warning" className="type-overline bg-warning text-page shrink-0 whitespace-nowrap">
+            {inn.label}
+          </Badge>
+          <p className="type-meta text-muted min-w-0">
+            {inn.abandoned ? 'Stopped — the match finished as a tie.' : 'Not in player or team stats.'}
+          </p>
+        </div>
+      ) : null}
 
       <InningsScorecardFace inn={inn} />
     </div>

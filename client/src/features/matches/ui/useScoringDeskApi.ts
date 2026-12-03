@@ -6,10 +6,12 @@ import {
   useDeleteLastBallMutation,
   useEndInningsMutation,
   useEndMatchMutation,
+  useFinishTieMutation,
   useGetMatchResultQuery,
   useGetScorecardQuery,
   useGetScoringFixtureQuery,
   useGetScoringStateQuery,
+  useRemoveSuperOverMutation,
   useReviseTargetMutation,
   useStoreBallMutation,
   useUpdateBallMutation,
@@ -32,6 +34,8 @@ export function useScoringDeskApi(matchId: number) {
   const [endInnings, endInningsState] = useEndInningsMutation();
   const [endMatch, endMatchState] = useEndMatchMutation();
   const [declareResult, declareResultState] = useDeclareResultMutation();
+  const [finishTie, finishTieState] = useFinishTieMutation();
+  const [removeSuperOver, removeSuperOverState] = useRemoveSuperOverMutation();
   const { typeOptions: noBallTypes, runsTypeOptions: noBallRunsTypes } = useNoBallOptions();
 
   return {
@@ -57,6 +61,10 @@ export function useScoringDeskApi(matchId: number) {
     endMatchState,
     declareResult,
     declareResultState,
+    finishTie,
+    finishTieState,
+    removeSuperOver,
+    removeSuperOverState,
     noBallTypes,
     noBallRunsTypes,
     saving: storeState.isLoading || undoState.isLoading,

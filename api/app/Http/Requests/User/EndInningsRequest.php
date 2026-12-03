@@ -19,7 +19,7 @@ class EndInningsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'end_reason' => ['required', 'string', Rule::in(InningsEndReasonEnum::values())],
+            'end_reason' => ['required', 'string', Rule::in(array_map(fn (InningsEndReasonEnum $r) => $r->value, InningsEndReasonEnum::scorerChoices()))],
             'end_comments' => ['nullable', 'string', 'max:2000'],
             'points_awarded_each' => ['sometimes', 'boolean'],
         ];

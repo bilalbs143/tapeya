@@ -13,23 +13,18 @@ use ReflectionMethod;
 
 class GraphicLiveStatsBuilderProjectedScoreTest extends TestCase
 {
-    public function test_projected_score_is_null_for_second_innings(): void
-    {
-        $this->assertNull($this->invokeProjectedScore(2, 36, 6, collect($this->sixLegalBalls(eachRuns: 6)), 20));
-    }
-
     public function test_projected_score_uses_recent_run_rate_and_remaining_overs(): void
     {
         $balls = collect($this->sixLegalBalls(eachRuns: 1));
 
-        $projected = $this->invokeProjectedScore(1, 6, 6, $balls, 20);
+        $projected = $this->invokeProjectedScore(6, 6, $balls, 120);
 
         $this->assertSame(120, $projected);
     }
 
     public function test_projected_score_is_null_when_innings_complete(): void
     {
-        $this->assertNull($this->invokeProjectedScore(1, 6, 120, collect($this->sixLegalBalls(eachRuns: 1)), 20));
+        $this->assertNull($this->invokeProjectedScore(6, 120, collect($this->sixLegalBalls(eachRuns: 1)), 120));
     }
 
     /**
@@ -49,11 +44,10 @@ class GraphicLiveStatsBuilderProjectedScoreTest extends TestCase
      * @param  Collection<int, Ball>  $balls
      */
     private function invokeProjectedScore(
-        int $inningsNumber,
         int $totalRuns,
         int $legalBalls,
         Collection $balls,
-        int $matchOvers,
+        int $maxBalls,
     ): ?int {
         $builder = new GraphicLiveStatsBuilder(
             new PlayerStatsService,
@@ -65,7 +59,7 @@ class GraphicLiveStatsBuilderProjectedScoreTest extends TestCase
         $method->setAccessible(true);
 
         /** @var int|null */
-        return $method->invoke($builder, $inningsNumber, $totalRuns, $legalBalls, $balls, $matchOvers);
+        return $method->invoke($builder, $totalRuns, $legalBalls, $balls, $maxBalls);
     }
 
     private function ball(
