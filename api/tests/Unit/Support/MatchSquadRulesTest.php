@@ -43,6 +43,9 @@ class MatchSquadRulesTest extends TestCase
             'created_by' => $organizer->id,
         ]);
 
+        // Fixture sides are always attached to their tournament.
+        $tournament->teams()->attach([$home->id, $away->id]);
+
         return TournamentMatch::create([
             'tournament_id' => $tournament->id,
             'home_team_id' => $home->id,

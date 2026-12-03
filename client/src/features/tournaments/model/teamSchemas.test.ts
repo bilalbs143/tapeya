@@ -25,6 +25,9 @@ describe('teamSchemas', () => {
       sponsor: 'Pepsi',
       iconPlayers: 'Babar',
       groupIndex: 2,
+      squadCount: null,
+      isAdHoc: false,
+      ownSquad: false,
     });
   });
 

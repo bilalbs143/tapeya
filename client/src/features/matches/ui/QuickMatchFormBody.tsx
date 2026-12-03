@@ -3,19 +3,13 @@ import type { ReactNode } from 'react';
 import { PageDock } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
-import { Field } from '@/shared/ui/Field';
-import { Form, FormRow } from '@/shared/ui/Form';
-import { NumberStepper } from '@/shared/ui/NumberStepper';
+import { Form } from '@/shared/ui/Form';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 
-import {
-  QUICK_MATCH_OVERS_MAX,
-  QUICK_MATCH_OVERS_MIN,
-  QUICK_MATCH_PLAYERS_MAX,
-  QUICK_MATCH_PLAYERS_MIN,
-} from '../lib/quickMatchForm';
+import { MatchFormatFields } from '../setup/MatchFormatFields';
 import { AddQuickMatchPlayerSheet } from './AddQuickMatchPlayerSheet';
 import { QuickMatchRoster, QuickMatchVersusCard } from './QuickMatchSetupPanels';
+import { SavedTeamPickerDialog } from './SavedTeamPickerDialog';
 import type { useQuickMatchForm } from './useQuickMatchForm';
 
 type QuickMatchFormFlow = ReturnType<typeof useQuickMatchForm>;
@@ -30,9 +24,13 @@ export function QuickMatchFormBody({ flow, header }: QuickMatchFormBodyProps) {
   const {
     isLoading,
     homeName,
-    setHomeName,
     awayName,
-    setAwayName,
+    homeTeamId,
+    awayTeamId,
+    renameSide,
+    pickingTeam,
+    setPickingTeam,
+    pickSavedTeam,
     homePlayers,
     setHomePlayers,
     awayPlayers,
@@ -93,30 +91,13 @@ export function QuickMatchFormBody({ flow, header }: QuickMatchFormBodyProps) {
         }
       >
         <Form density="compact" className="flex flex-col px-4 pt-3.5 pb-4" onSubmit={(e) => e.preventDefault()}>
-          {/* Stacks on phone; pairs from `tab` via FormRow — no mobile class changes. */}
-          <FormRow>
-            <Field label="Overs" required>
-              <NumberStepper
-                value={overs}
-                min={QUICK_MATCH_OVERS_MIN}
-                max={QUICK_MATCH_OVERS_MAX}
-                onChange={setOvers}
-                decreaseLabel="Decrease Overs"
-                increaseLabel="Increase Overs"
-              />
-            </Field>
-
-            <Field label="Players Per Side" required hint="Both rosters resize to match">
-              <NumberStepper
-                value={players}
-                min={QUICK_MATCH_PLAYERS_MIN}
-                max={QUICK_MATCH_PLAYERS_MAX}
-                onChange={setSideSize}
-                decreaseLabel="Decrease Players"
-                increaseLabel="Increase Players"
-              />
-            </Field>
-          </FormRow>
+          <MatchFormatFields
+            overs={overs}
+            players={players}
+            onOversChange={setOvers}
+            onPlayersChange={setSideSize}
+            playersHint="Both rosters resize to match"
+          />
 
           <div className="bg-border-subtle h-px" />
 
@@ -132,7 +113,9 @@ export function QuickMatchFormBody({ flow, header }: QuickMatchFormBodyProps) {
           <QuickMatchRoster
             letter="A"
             name={homeName}
-            onRename={setHomeName}
+            onRename={(value) => renameSide('home', value)}
+            savedTeam={homeTeamId != null}
+            onPickTeam={() => setPickingTeam('home')}
             players={homePlayers}
             target={players}
             onFind={() => setAdding({ side: 'home', mode: 'find' })}
@@ -142,7 +125,9 @@ export function QuickMatchFormBody({ flow, header }: QuickMatchFormBodyProps) {
           <QuickMatchRoster
             letter="B"
             name={awayName}
-            onRename={setAwayName}
+            onRename={(value) => renameSide('away', value)}
+            savedTeam={awayTeamId != null}
+            onPickTeam={() => setPickingTeam('away')}
             players={awayPlayers}
             target={players}
             onFind={() => setAdding({ side: 'away', mode: 'find' })}
@@ -151,6 +136,19 @@ export function QuickMatchFormBody({ flow, header }: QuickMatchFormBodyProps) {
           />
         </Form>
       </PageDock>
+
+      <SavedTeamPickerDialog
+        open={pickingTeam != null}
+        sideLabel={pickingTeam === 'away' ? 'Side B' : 'Side A'}
+        takenTeamId={pickingTeam === 'away' ? homeTeamId : awayTeamId}
+        selectedTeamId={pickingTeam === 'away' ? awayTeamId : homeTeamId}
+        onOpenChange={(open) => {
+          if (!open) setPickingTeam(null);
+        }}
+        onPick={(team) => {
+          if (pickingTeam) void pickSavedTeam(pickingTeam, team);
+        }}
+      />
 
       <AddQuickMatchPlayerSheet
         key={adding ? `${adding.side}-${adding.mode}` : 'closed'}

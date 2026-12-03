@@ -2,11 +2,13 @@
 
 namespace App\Events\Scoring;
 
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Broadcast on the private channel `match.{matchId}.scoring` after every ball
@@ -18,7 +20,29 @@ use Illuminate\Queue\SerializesModels;
  */
 class MatchStateUpdated implements ShouldBroadcastNow
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable {
+        dispatch as private dispatchToListeners;
+    }
+    use InteractsWithSockets, SerializesModels;
+
+    /**
+     * The ball / toss / XI write has already been saved when this fires. If the socket server
+     * is unreachable, log it instead of failing the request — a failed response makes scorers
+     * tap again and record the same ball twice. Viewers catch up on their next fetch.
+     */
+    public static function dispatch(mixed ...$arguments): mixed
+    {
+        try {
+            return static::dispatchToListeners(...$arguments);
+        } catch (BroadcastException $e) {
+            Log::warning('Match state broadcast failed', [
+                'match_id' => $arguments[0] ?? null,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
 
     public function __construct(
         public readonly int $matchId,

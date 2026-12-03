@@ -1,4 +1,10 @@
-import { teamCrest, type Tournament, type TournamentTeam } from '@/features/tournaments';
+import {
+  groupName,
+  teamCrest,
+  type Tournament,
+  type TournamentFixture,
+  type TournamentTeam,
+} from '@/features/tournaments';
 
 import { BaseDialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
@@ -10,20 +16,12 @@ import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { ChevronRightIcon, PlusIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
-import { ListRow } from '@/shared/ui/ListRow';
-import { NumberStepper } from '@/shared/ui/NumberStepper';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 
-import {
-  START_MATCH_OVERS_MAX,
-  START_MATCH_OVERS_MIN,
-  START_MATCH_PLAYERS_MAX,
-  START_MATCH_PLAYERS_MIN,
-  START_MATCH_THUMB_ACCEPT,
-  type StartMatchGroupKey,
-  type StartMatchPickSlot,
-} from '../lib/startMatchForm';
+import { START_MATCH_THUMB_ACCEPT, type StartMatchGroupKey, type StartMatchPickSlot } from '../lib/startMatchForm';
+import { MatchFormatFields } from '../setup/MatchFormatFields';
 import type { useStartMatchForm } from './useStartMatchForm';
 
 type StartMatchFormFlow = ReturnType<typeof useStartMatchForm>;
@@ -74,6 +72,11 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
     tournaments,
     selected,
     tournamentId,
+    scheduledFixtures,
+    fixturesLoading,
+    showCreate,
+    openCreate,
+    startFixture,
     teams,
     teamsLoading,
     teamsError,
@@ -125,123 +128,118 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
           </button>
         </Field>
 
-        {hasGroups ? (
-          <Field label="Match Type" required hint="Group fixtures only list teams attached to that group.">
-            {() => (
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Match Type">
-                <Chip
-                  selected={matchGroupKey === 'knockout'}
-                  onClick={() => setMatchGroup('knockout')}
-                  role="radio"
-                  aria-checked={matchGroupKey === 'knockout'}
-                >
-                  Knockout / Playoff
-                </Chip>
-                {Array.from({ length: numberOfGroups }, (_, i) => i + 1).map((idx) => {
-                  const key = String(idx) as StartMatchGroupKey;
-                  return (
-                    <Chip
-                      key={idx}
-                      selected={matchGroupKey === key}
-                      onClick={() => setMatchGroup(key)}
-                      role="radio"
-                      aria-checked={matchGroupKey === key}
-                    >
-                      Group {idx}
-                    </Chip>
-                  );
-                })}
-              </div>
-            )}
-          </Field>
+        {fixturesLoading ? (
+          <Skeleton className="h-[112px] w-full rounded-card" aria-label="Loading Fixtures" />
+        ) : scheduledFixtures.length ? (
+          <ScheduledFixtures
+            fixtures={scheduledFixtures}
+            onStart={startFixture}
+            creating={showCreate}
+            onCreate={openCreate}
+          />
         ) : null}
 
-        <Field
-          label="Teams"
-          required
-          hint={
-            !tournamentId
-              ? 'Pick a tournament first.'
-              : teams.length < 2 && !teamsLoading && !teamsError
-                ? hasGroups && matchGroupIndex != null
-                  ? 'This group needs at least two teams before you can start a fixture.'
-                  : 'This tournament needs at least two teams before you can start a fixture.'
-                : undefined
-          }
-        >
-          <div className="flex items-center gap-2.5">
-            <SideSlot team={home} placeholder="Pick Side A" onClick={() => setPickSlot('home')} />
-            <span className="font-mono text-muted text-4xs font-bold">VS</span>
-            <SideSlot team={away} placeholder="Pick Side B" dashed={!away} onClick={() => setPickSlot('away')} />
-          </div>
-          {teamsError ? (
-            <div className="mt-2">
-              <ErrorState title="Couldn’t Load Teams" onRetry={() => void refetchTeams()} />
-            </div>
-          ) : teamsLoading ? (
-            <Skeleton className="mt-2 h-10 w-full rounded-field" aria-label="Loading Teams" />
-          ) : null}
-        </Field>
-
-        <Input label="Venue" value={venue} onChange={(e) => setVenueOverride(e.target.value)} autoComplete="off" />
-
-        <Field label="Date & time">
-          <div className="grid grid-cols-2 gap-2.5">
-            <DatePicker days="any" value={date} onChange={setDate} placeholder="Date" />
-            <Input type="time" aria-label="Time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </div>
-        </Field>
-
-        <Field label="Overs" required>
-          <NumberStepper
-            value={overs}
-            min={START_MATCH_OVERS_MIN}
-            max={START_MATCH_OVERS_MAX}
-            onChange={setOvers}
-            decreaseLabel="Decrease Overs"
-            increaseLabel="Increase Overs"
-          />
-        </Field>
-
-        <Field label="Players Per Side" required>
-          <NumberStepper
-            value={players}
-            min={START_MATCH_PLAYERS_MIN}
-            max={START_MATCH_PLAYERS_MAX}
-            onChange={setPlayers}
-            decreaseLabel="Decrease Players"
-            increaseLabel="Increase Players"
-          />
-        </Field>
-
-        <Field label="Stream Thumbnail" hint="Optional. JPG, PNG, or WebP · max 5 MB. Shown on the Live hub.">
-          {() => (
-            <>
-              <button type="button" onClick={() => thumbInput.current?.click()} className={addTileClass}>
-                {thumbPreview ? (
-                  <img src={thumbPreview} alt="" className="h-8 w-14 rounded object-cover" />
-                ) : (
-                  <PlusIcon size="xs" />
+        {showCreate ? (
+          <>
+            {hasGroups ? (
+              <Field label="Match Type" required hint="Group fixtures only list teams attached to that group.">
+                {() => (
+                  <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Match Type">
+                    <Chip
+                      selected={matchGroupKey === 'knockout'}
+                      onClick={() => setMatchGroup('knockout')}
+                      role="radio"
+                      aria-checked={matchGroupKey === 'knockout'}
+                    >
+                      Knockout / Playoff
+                    </Chip>
+                    {Array.from({ length: numberOfGroups }, (_, i) => i + 1).map((idx) => {
+                      const key = String(idx) as StartMatchGroupKey;
+                      return (
+                        <Chip
+                          key={idx}
+                          selected={matchGroupKey === key}
+                          onClick={() => setMatchGroup(key)}
+                          role="radio"
+                          aria-checked={matchGroupKey === key}
+                        >
+                          {groupName(idx)}
+                        </Chip>
+                      );
+                    })}
+                  </div>
                 )}
-                {thumbPreview ? 'Replace Thumbnail' : 'Add Thumbnail'}
-              </button>
-              <input
-                ref={thumbInput}
-                type="file"
-                accept={START_MATCH_THUMB_ACCEPT}
-                className="hidden"
-                onChange={pickThumb}
-              />
-            </>
-          )}
-        </Field>
+              </Field>
+            ) : null}
 
-        <div className="border-border bg-surface rounded-field border px-3.5 py-3">
-          <p className="text-muted text-2xs leading-normal">
-            Overs and players per side set the bowling quota and the all-out rule for the whole match. The scoring pad
-            reads them — they can&apos;t be edited after the first ball.
-          </p>
-        </div>
+            <Field
+              label="Teams"
+              required
+              hint={
+                !tournamentId
+                  ? 'Pick a tournament first.'
+                  : teams.length < 2 && !teamsLoading && !teamsError
+                    ? hasGroups && matchGroupIndex != null
+                      ? 'This group needs at least two teams before you can start a fixture.'
+                      : 'This tournament needs at least two teams before you can start a fixture.'
+                    : undefined
+              }
+            >
+              <div className="flex items-center gap-2.5">
+                <SideSlot team={home} placeholder="Pick Side A" onClick={() => setPickSlot('home')} />
+                <span className="font-mono text-muted text-4xs font-bold">VS</span>
+                <SideSlot team={away} placeholder="Pick Side B" dashed={!away} onClick={() => setPickSlot('away')} />
+              </div>
+              {teamsError ? (
+                <div className="mt-2">
+                  <ErrorState title="Couldn’t Load Teams" onRetry={() => void refetchTeams()} />
+                </div>
+              ) : teamsLoading ? (
+                <Skeleton className="mt-2 h-10 w-full rounded-field" aria-label="Loading Teams" />
+              ) : null}
+            </Field>
+
+            <Input label="Venue" value={venue} onChange={(e) => setVenueOverride(e.target.value)} autoComplete="off" />
+
+            <Field label="Date & time">
+              <div className="grid grid-cols-2 gap-2.5">
+                <DatePicker days="any" value={date} onChange={setDate} placeholder="Date" />
+                <Input type="time" aria-label="Time" value={time} onChange={(e) => setTime(e.target.value)} />
+              </div>
+            </Field>
+
+            <MatchFormatFields overs={overs} players={players} onOversChange={setOvers} onPlayersChange={setPlayers} />
+
+            <Field label="Stream Thumbnail" hint="Optional. JPG, PNG, or WebP · max 5 MB. Shown on the Live hub.">
+              {() => (
+                <>
+                  <button type="button" onClick={() => thumbInput.current?.click()} className={addTileClass}>
+                    {thumbPreview ? (
+                      <img src={thumbPreview} alt="" className="h-8 w-14 rounded object-cover" />
+                    ) : (
+                      <PlusIcon size="xs" />
+                    )}
+                    {thumbPreview ? 'Replace Thumbnail' : 'Add Thumbnail'}
+                  </button>
+                  <input
+                    ref={thumbInput}
+                    type="file"
+                    accept={START_MATCH_THUMB_ACCEPT}
+                    className="hidden"
+                    onChange={pickThumb}
+                  />
+                </>
+              )}
+            </Field>
+
+            <div className="border-border bg-surface rounded-field border px-3.5 py-3">
+              <p className="text-muted text-2xs leading-normal">
+                Overs and players per side set the bowling quota and the all-out rule for the whole match. The scoring
+                pad reads them — they can&apos;t be edited after the first ball.
+              </p>
+            </div>
+          </>
+        ) : null}
       </Form>
 
       <TeamPickDialog
@@ -264,6 +262,52 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
       />
     </>
   );
+}
+
+/** Fixture-first: the organizer usually starts a fixture already on the schedule. */
+function ScheduledFixtures({
+  fixtures,
+  onStart,
+  creating,
+  onCreate,
+}: {
+  fixtures: TournamentFixture[];
+  onStart: (matchId: number) => void;
+  /** Create form is open below. */
+  creating: boolean;
+  onCreate: () => void;
+}) {
+  return (
+    <>
+      <section className="flex flex-col gap-2" aria-label="Scheduled Fixtures">
+        <h2 className="type-overline text-muted">Scheduled · Tap to Start</h2>
+        <ListGroup>
+          {fixtures.map((fx) => (
+            <ListRow key={fx.id} title={fx.title} subtitle={fixtureWhen(fx)} chevron onClick={() => onStart(fx.id)} />
+          ))}
+        </ListGroup>
+      </section>
+      {creating ? (
+        <h2 className="type-section text-ink pt-2">New Fixture</h2>
+      ) : (
+        <button type="button" className={addTileClass} onClick={onCreate}>
+          <PlusIcon size="xs" />
+          Create a New Fixture
+        </button>
+      )}
+    </>
+  );
+}
+
+function fixtureWhen(fx: TournamentFixture): string {
+  const date = fx.matchDate
+    ? new Date(`${fx.matchDate}T00:00:00`).toLocaleDateString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+      })
+    : null;
+  return [date, fx.matchTime?.slice(0, 5), fx.overs != null ? `${fx.overs} Ov` : null].filter(Boolean).join(' · ');
 }
 
 function SideSlot({

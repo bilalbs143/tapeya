@@ -20,7 +20,10 @@ export function dateParts(raw: string | null | undefined): { mon: string; day: s
 
 export function timeOf(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  if (/am|pm/i.test(raw) || /^\d{1,2}:\d{2}/.test(raw)) return raw;
+  if (/am|pm/i.test(raw)) return raw;
+  // Wall-clock "HH:MM" or "HH:MM:SS" from the API — drop the seconds.
+  const clock = /^(\d{1,2}:\d{2})(?::\d{2})?$/.exec(raw);
+  if (clock) return clock[1] ?? raw;
   const d = parseDate(raw);
   if (!d) return null;
   return d.toLocaleString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true });

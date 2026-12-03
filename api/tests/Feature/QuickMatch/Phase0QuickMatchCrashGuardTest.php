@@ -58,7 +58,8 @@ class Phase0QuickMatchCrashGuardTest extends TestCase
             ->assertJsonPath('data.can_operate', true);
     }
 
-    public function test_tournament_match_create_still_requires_venue_name(): void
+    /** Venue (and overs / players) fall back to the tournament's defaults — only the sides are invalid here. */
+    public function test_tournament_match_create_falls_back_to_tournament_venue(): void
     {
         $organizer = User::factory()->create(['type' => 'user', 'status' => 'active']);
         $tournament = Tournament::create([
@@ -83,6 +84,7 @@ class Phase0QuickMatchCrashGuardTest extends TestCase
                 'overs' => 20,
             ])
             ->assertStatus(422)
-            ->assertJsonValidationErrors(['venue_name']);
+            ->assertJsonValidationErrors(['home_team_id', 'away_team_id'])
+            ->assertJsonMissingValidationErrors(['venue_name']);
     }
 }

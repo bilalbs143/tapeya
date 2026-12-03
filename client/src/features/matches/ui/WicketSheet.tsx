@@ -318,15 +318,18 @@ export function WicketSheet({
                 </Field>
               ) : null}
 
-              <Field label="Runs Completed">
-                <div className="grid grid-cols-4 gap-2">
-                  {[0, 1, 2, 3].map((n) => (
-                    <Chip size="lg" selected={runs === n} className="font-mono" key={n} onClick={() => setRuns(n)}>
-                      {n}
-                    </Chip>
-                  ))}
-                </div>
-              </Field>
+              {/* Only a run out can complete runs before the wicket (sent as runout_extra_runs). */}
+              {dismissal === 'run_out' ? (
+                <Field label="Runs Completed">
+                  <div className="grid grid-cols-4 gap-2">
+                    {[0, 1, 2, 3].map((n) => (
+                      <Chip size="lg" selected={runs === n} className="font-mono" key={n} onClick={() => setRuns(n)}>
+                        {n}
+                      </Chip>
+                    ))}
+                  </div>
+                </Field>
+              ) : null}
 
               <SwitchRow
                 boxed

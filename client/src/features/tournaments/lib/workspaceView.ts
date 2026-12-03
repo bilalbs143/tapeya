@@ -1,4 +1,3 @@
-import type { SquadOccupancy } from '../model/squadSchemas';
 import { SQUAD_XI } from '../model/squadSchemas';
 import type { TournamentTeam } from '../model/teamSchemas';
 
@@ -18,22 +17,19 @@ export function iconPlayerCount(iconPlayers: string | null | undefined): number 
     .filter(Boolean).length;
 }
 
-export function squadCountsByTeam(occupancy: SquadOccupancy[]): Map<number, number> {
-  const map = new Map<number, number>();
-  for (const row of occupancy) {
-    map.set(row.teamId, (map.get(row.teamId) ?? 0) + 1);
-  }
-  return map;
+/** Players a squad needs to field a side: the tournament's players per side (11 when unset). */
+export function tournamentXi(defaultPlayersPerSide: number | null | undefined): number {
+  return defaultPlayersPerSide != null && defaultPlayersPerSide > 0 ? defaultPlayersPerSide : SQUAD_XI;
 }
 
-export function squadState(squadSize: number): { label: string; tone: 'empty' | 'short' | 'ready' } {
+export function squadState(squadSize: number, xi = SQUAD_XI): { label: string; tone: 'empty' | 'short' | 'ready' } {
   if (!squadSize) return { label: 'No Squad', tone: 'empty' };
-  if (squadSize < SQUAD_XI) return { label: `Needs ${SQUAD_XI - squadSize}`, tone: 'short' };
+  if (squadSize < xi) return { label: `Needs ${xi - squadSize}`, tone: 'short' };
   return { label: `${squadSize} Players`, tone: 'ready' };
 }
 
-export function squadsReadyCount(teams: TournamentTeam[], counts: Map<number, number>): number {
-  return teams.filter((t) => (counts.get(t.id) ?? 0) >= SQUAD_XI).length;
+export function squadsReadyCount(teams: TournamentTeam[], counts: Map<number, number>, xi = SQUAD_XI): number {
+  return teams.filter((t) => (counts.get(t.id) ?? 0) >= xi).length;
 }
 
 export function stageTone(
@@ -67,7 +63,7 @@ export function stageTone(
 }
 
 export function teamsInGroup(teams: TournamentTeam[], groupIndex: number): TournamentTeam[] {
-  return teams.filter((t) => (t.groupIndex ?? 1) === groupIndex);
+  return teams.filter((t) => t.groupIndex === groupIndex);
 }
 
 export type WorkspaceStage = {

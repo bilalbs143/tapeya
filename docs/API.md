@@ -241,6 +241,19 @@ Use these so the API stays minimal, clean, and consistent.
 
 ---
 
+## Feature endpoint references
+
+- **Tournaments, fixtures, squads, Quick Match, match feed:** see [TOURNAMENTS_AND_QUICK_MATCH_REVAMP.md §5.2](TOURNAMENTS_AND_QUICK_MATCH_REVAMP.md#52-api-user-authapi). That section lists each endpoint, who can call it, and its edge rules.
+- **Legacy routes kept for the native app (`app/`):**
+  - `GET` / `PATCH /quick-matches/:id`;
+  - `DELETE /quick-matches/:id/teams/:team/players/:user`;
+  - `POST /teams/:id/squad` (club roster);
+  - `GET /tournaments?with_matches=1`.
+
+  The web client doesn't use them. Remove them only after native stops calling them.
+
+---
+
 ## Summary
 
 - **Models:** `BaseModel` + `getFilters()` / `getSorts()` + Filter/Date traits.

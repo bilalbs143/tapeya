@@ -30,7 +30,7 @@ export function SetupHubCard({ tournament, className }: { tournament: Tournament
 
   return (
     <article className={cn('border-border-subtle bg-surface overflow-hidden rounded-card border', className)}>
-      <Link to={tournamentRoutes.detail(tournament.id)} className="flex gap-3 p-3.5 pb-3">
+      <Link to={tournamentRoutes.manage(tournament.id)} className="flex gap-3 p-3.5 pb-3">
         <Crest code={crest} className="h-14 w-14 text-body-sm" />
         <div className="min-w-0 flex-1">
           <h3 className="text-body-sm leading-snug font-bold tracking-tight text-ink">{tournament.name}</h3>

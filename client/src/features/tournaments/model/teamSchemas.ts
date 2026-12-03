@@ -12,6 +12,12 @@ export const tournamentTeamWireSchema = z.object({
   sponsor: z.string().nullable().optional(),
   icon_players: z.string().nullable().optional(),
   group_index: z.number().nullable().optional(),
+  /** Only on GET /tournaments/:id/teams. */
+  squad_count: z.number().nullable().optional(),
+  /** Quick Match throwaway side (typed name), not a club. */
+  is_ad_hoc: z.boolean().optional(),
+  /** Tournament team lists: has its own squad for this tournament (else club roster). */
+  own_squad: z.boolean().optional(),
 });
 export type TournamentTeamWire = z.infer<typeof tournamentTeamWireSchema>;
 
@@ -25,6 +31,12 @@ export type TournamentTeam = {
   sponsor: string | null;
   iconPlayers: string | null;
   groupIndex: number | null;
+  /** Squad size — present on tournament team lists, null elsewhere. */
+  squadCount: number | null;
+  /** Created from a typed Quick Match side name. */
+  isAdHoc: boolean;
+  /** Tournament team lists: squad saved for this tournament (false = following the club roster). */
+  ownSquad: boolean;
 };
 
 export function teamToDomain(wire: TournamentTeamWire): TournamentTeam {
@@ -38,6 +50,9 @@ export function teamToDomain(wire: TournamentTeamWire): TournamentTeam {
     sponsor: wire.sponsor ?? null,
     iconPlayers: wire.icon_players ?? null,
     groupIndex: wire.group_index ?? null,
+    squadCount: wire.squad_count ?? null,
+    isAdHoc: wire.is_ad_hoc ?? false,
+    ownSquad: wire.own_squad ?? false,
   };
 }
 

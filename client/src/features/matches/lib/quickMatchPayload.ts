@@ -18,18 +18,24 @@ export type QuickMatchDraft = {
   playersPerSide: number;
   homeName: string;
   awayName: string;
+  /** Saved team picked for the side — sent as `team_id` so no new team is created. */
+  homeTeamId?: number | null | undefined;
+  awayTeamId?: number | null | undefined;
   homePlayers: QuickMatchPlayer[];
   awayPlayers: QuickMatchPlayer[];
 };
 
 export type QuickMatchPlayerWire = { user_id: number } | { name: string; phone: string };
 
+/** A side is a saved team (`team_id`) or a new name. */
+export type QuickMatchSideWire = { name: string; team_id?: number; players: QuickMatchPlayerWire[] };
+
 /** StoreQuickMatchRequest body (overs, sides, players). */
 export type QuickMatchPayload = {
   overs: number;
   players_per_side: number;
-  home: { name: string; players: QuickMatchPlayerWire[] };
-  away: { name: string; players: QuickMatchPlayerWire[] };
+  home: QuickMatchSideWire;
+  away: QuickMatchSideWire;
 };
 
 export type QuickMatchGate = {
@@ -99,12 +105,20 @@ function toWire(player: QuickMatchPlayer): QuickMatchPlayerWire {
   return { name: player.name.trim(), phone: player.phone?.trim() ?? '' };
 }
 
+function sideToWire(name: string, teamId: number | null | undefined, players: QuickMatchPlayer[]): QuickMatchSideWire {
+  return {
+    name: name.trim(),
+    ...(teamId != null ? { team_id: teamId } : {}),
+    players: players.map(toWire),
+  };
+}
+
 export function buildQuickMatchPayload(draft: QuickMatchDraft): QuickMatchPayload {
   return {
     overs: draft.overs,
     players_per_side: draft.playersPerSide,
-    home: { name: draft.homeName.trim(), players: draft.homePlayers.map(toWire) },
-    away: { name: draft.awayName.trim(), players: draft.awayPlayers.map(toWire) },
+    home: sideToWire(draft.homeName, draft.homeTeamId, draft.homePlayers),
+    away: sideToWire(draft.awayName, draft.awayTeamId, draft.awayPlayers),
   };
 }
 

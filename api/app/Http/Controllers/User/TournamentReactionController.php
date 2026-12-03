@@ -20,6 +20,10 @@ class TournamentReactionController extends Controller
      */
     public function like(Tournament $tournament): JsonResponse
     {
+        if (! request()->user()?->canViewTournament($tournament)) {
+            return $this->forbidden('This tournament is private.');
+        }
+
         return $this->upsertReaction($tournament, ReactionEnum::LIKE);
     }
 
@@ -29,6 +33,10 @@ class TournamentReactionController extends Controller
      */
     public function dislike(Tournament $tournament): JsonResponse
     {
+        if (! request()->user()?->canViewTournament($tournament)) {
+            return $this->forbidden('This tournament is private.');
+        }
+
         return $this->upsertReaction($tournament, ReactionEnum::DISLIKE);
     }
 
@@ -89,6 +97,10 @@ class TournamentReactionController extends Controller
      */
     public function share(Tournament $tournament): JsonResponse
     {
+        if (! request()->user()?->canViewTournament($tournament)) {
+            return $this->forbidden('This tournament is private.');
+        }
+
         $tournament->increment('shares_count');
 
         return $this->success([

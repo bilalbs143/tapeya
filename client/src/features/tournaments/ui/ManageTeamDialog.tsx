@@ -26,6 +26,7 @@ import { Skeleton } from '@/shared/ui/states';
 import { toast } from '@/shared/ui/toast';
 
 import { useAttachTeamsToTournamentMutation, useCreateTeamMutation, useSearchTeamsQuery } from '../api/tournamentsApi';
+import { groupName } from '../lib/workspaceView';
 import type { Tournament } from '../model/schemas';
 import { canAddTournamentTeams, teamCrest, type TournamentTeam } from '../model/teamSchemas';
 
@@ -50,6 +51,8 @@ type ManageTeamDialogProps = {
   attachedCount: number;
   /** 1-based group when the tournament uses groups. */
   preferredGroupIndex?: number | undefined;
+  /** Groups already at their cap — shown but not pickable. */
+  fullGroups?: readonly number[] | undefined;
   onAttached?: ((team: TournamentTeam) => void) | undefined;
 };
 
@@ -80,6 +83,7 @@ export function ManageTeamDialog({
   attachedTeamIds,
   attachedCount,
   preferredGroupIndex,
+  fullGroups = [],
   onAttached,
 }: ManageTeamDialogProps) {
   const groupCount = tournament.groupCount ?? 1;
@@ -89,7 +93,7 @@ export function ManageTeamDialog({
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<TournamentTeam | null>(null);
   const [forceCreate, setForceCreate] = useState(false);
-  const [groupIndex, setGroupIndex] = useState(() => normalizeGroup(preferredGroupIndex, groupCount));
+  const [groupIndex, setGroupIndex] = useState(() => normalizeGroup(preferredGroupIndex, groupCount, fullGroups));
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -136,7 +140,7 @@ export function ManageTeamDialog({
     setFormError(null);
     setLogoFile(null);
     setLogoError(null);
-    setGroupIndex(normalizeGroup(nextGroup ?? preferredGroupIndex, groupCount));
+    setGroupIndex(normalizeGroup(nextGroup ?? preferredGroupIndex, groupCount, fullGroups));
   }
 
   function onLogoPick(e: ChangeEvent<HTMLInputElement>) {
@@ -242,7 +246,12 @@ export function ManageTeamDialog({
       <Form id="manage-team-form" density="compact" onSubmit={(e) => void submit(e)}>
         <DialogBody className="min-h-0 flex-1 gap-3.5 overflow-y-auto">
           {hasGroups && !picked ? (
-            <GroupPicker groupCount={groupCount} groupIndex={groupIndex} onChange={setGroupIndex} />
+            <GroupPicker
+              groupCount={groupCount}
+              groupIndex={groupIndex}
+              fullGroups={fullGroups}
+              onChange={setGroupIndex}
+            />
           ) : null}
 
           {!picked && !forceCreate ? (
@@ -326,7 +335,12 @@ export function ManageTeamDialog({
                 )}
               </Field>
               {hasGroups ? (
-                <GroupPicker groupCount={groupCount} groupIndex={groupIndex} onChange={setGroupIndex} />
+                <GroupPicker
+                  groupCount={groupCount}
+                  groupIndex={groupIndex}
+                  fullGroups={fullGroups}
+                  onChange={setGroupIndex}
+                />
               ) : null}
             </>
           ) : null}
@@ -445,30 +459,37 @@ export function ManageTeamDialog({
   );
 }
 
-function normalizeGroup(preferred: number | undefined, groupCount: number): number {
+/** The preferred group if it has room, else the first group with room (else group 1). */
+function normalizeGroup(preferred: number | undefined, groupCount: number, fullGroups: readonly number[] = []): number {
   const n = Number(preferred);
-  if (Number.isInteger(n) && n >= 1 && n <= groupCount) return n;
+  if (Number.isInteger(n) && n >= 1 && n <= groupCount && !fullGroups.includes(n)) return n;
+  for (let g = 1; g <= groupCount; g++) {
+    if (!fullGroups.includes(g)) return g;
+  }
   return 1;
 }
 
 function GroupPicker({
   groupCount,
   groupIndex,
+  fullGroups,
   onChange,
 }: {
   groupCount: number;
   groupIndex: number;
+  fullGroups: readonly number[];
   onChange: (n: number) => void;
 }) {
   return (
-    <Field label="Group" required hint="Only asked when the tournament has groups.">
+    <Field label="Group" required>
       {() => (
         <div className="flex flex-wrap gap-1.5">
           {Array.from({ length: groupCount }, (_, i) => i + 1).map((g) => {
             const on = groupIndex === g;
+            const full = fullGroups.includes(g);
             return (
-              <Chip key={g} size="lg" selected={on} onClick={() => onChange(g)} className="flex-1">
-                Group {g}
+              <Chip key={g} size="lg" selected={on} disabled={full} onClick={() => onChange(g)} className="flex-1">
+                {full ? `${groupName(g)} · Full` : groupName(g)}
               </Chip>
             );
           })}

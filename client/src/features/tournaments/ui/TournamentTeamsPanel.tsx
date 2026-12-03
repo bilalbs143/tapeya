@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 
-import { useGetTeamSquadQuery } from '@/features/matches';
+import { useGetSquadPoolQuery } from '@/features/matches';
 
 import { Avatar } from '@/shared/ui/Avatar';
 import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { useGetTournamentTeamsQuery } from '../api/tournamentsApi';
+import { groupName } from '../lib/workspaceView';
 import { teamCrest, type TournamentTeam } from '../model/teamSchemas';
 
 type TournamentTeamsPanelProps = {
@@ -52,7 +53,7 @@ export function TournamentTeamsPanel({ tournamentId, onOpenSquad }: TournamentTe
           <span className="min-w-0 flex-1">
             <span className="block text-body-sm font-bold text-ink">{team.name}</span>
             <span className="type-meta text-dim block">
-              {team.groupIndex != null ? `Group ${team.groupIndex}` : 'Team'}
+              {team.groupIndex != null ? groupName(team.groupIndex) : 'Team'}
             </span>
           </span>
         </button>
@@ -83,9 +84,12 @@ export function TournamentSquadsPanel({ tournamentId, teamParam, onSelect }: Tou
     isLoading: squadLoading,
     isError: squadError,
     refetch: refetchSquad,
-  } = useGetTeamSquadQuery(selected?.id ?? 0, {
-    skip: selected == null,
-  });
+  } = useGetSquadPoolQuery(
+    { teamId: selected?.id ?? 0, tournamentId },
+    {
+      skip: selected == null,
+    }
+  );
 
   if (isLoading) {
     return (

@@ -61,6 +61,16 @@ export const matchScoringApi = baseApi.injectEndpoints({
           data: result.data ? toScoringFixture(result.data) : null,
         };
       },
+      // Seed the fixture cache before the caller navigates: the score page redirects
+      // back to the toss while the cached fixture still says "no toss".
+      async onQueryStarted({ matchId }, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          if (data.data) dispatch(matchScoringApi.util.upsertQueryData('getScoringFixture', matchId, data.data));
+        } catch {
+          // The caller shows the error.
+        }
+      },
       invalidatesTags: (_r, _e, { matchId }) => [
         { type: 'Match', id: matchId },
         { type: 'Match', id: 'MY_LIST' },

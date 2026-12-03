@@ -19,6 +19,8 @@ const fixture: ScoringFixture = {
   kind: 'tournament',
   overs: 20,
   venue: 'Gaddafi Stadium',
+  matchDate: null,
+  matchTime: null,
   canOperate: false,
   playersPerSide: 11,
   home: { id: 10, name: 'City Blues', short: 'CBL' },

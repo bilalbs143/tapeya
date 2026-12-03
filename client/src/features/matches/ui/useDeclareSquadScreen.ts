@@ -6,7 +6,7 @@ import { toast } from '@/shared/ui/toast';
 import {
   useAddQuickMatchPlayerMutation,
   useGetMatchTeamSquadQuery,
-  useGetTeamSquadQuery,
+  useGetSquadPoolQuery,
   useStoreMatchSquadMutation,
   useStorePlayingElevenMutation,
   useUpdateMatchCaptainMutation,
@@ -58,8 +58,9 @@ export function useDeclareSquadScreen({
   const awayTeamId = away.id;
   const isQuick = tournamentId == null;
 
-  const homePool = useGetTeamSquadQuery(homeTeamId, { skip: !open });
-  const awayPool = useGetTeamSquadQuery(awayTeamId, { skip: !open });
+  // Tournament fixtures pick from this tournament's squad; quick matches from the club roster.
+  const homePool = useGetSquadPoolQuery({ teamId: homeTeamId, tournamentId }, { skip: !open });
+  const awayPool = useGetSquadPoolQuery({ teamId: awayTeamId, tournamentId }, { skip: !open });
   const homeMatchSquad = useGetMatchTeamSquadQuery({ matchId, teamId: homeTeamId }, { skip: !open });
   const awayMatchSquad = useGetMatchTeamSquadQuery({ matchId, teamId: awayTeamId }, { skip: !open });
 
@@ -104,6 +105,7 @@ export function useDeclareSquadScreen({
         xi: homeXi,
         captainId: homeMatchSquad.data?.captainId ?? null,
         keeperId: homeMatchSquad.data?.wicketKeeperId ?? null,
+        seedPlaying: isQuick ? undefined : playersPerSide,
       }),
       away: buildInitialRoster({
         pool: awayPool.data ?? [],
@@ -111,6 +113,7 @@ export function useDeclareSquadScreen({
         xi: awayXi,
         captainId: awayMatchSquad.data?.captainId ?? null,
         keeperId: awayMatchSquad.data?.wicketKeeperId ?? null,
+        seedPlaying: isQuick ? undefined : playersPerSide,
       }),
     });
     setSide(battingSide);

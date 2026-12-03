@@ -14,7 +14,25 @@ export function buildInitialRoster(input: {
   xi: XiPlayer[];
   captainId: number | null;
   keeperId: number | null;
+  /**
+   * Tournament fixtures: with nothing declared yet, start from the whole tournament squad —
+   * the first `seedPlaying` in the XI, the rest on the bench.
+   */
+  seedPlaying?: number | undefined;
 }): DeclareSquadPlayer[] {
+  if (input.seedPlaying != null && input.matchIds.length === 0 && input.xi.length === 0) {
+    const limit = input.seedPlaying;
+    return input.pool.map((p, i) => ({
+      id: p.id,
+      name: p.name,
+      role: p.role,
+      hand: p.hand,
+      captain: false,
+      keeper: false,
+      playing: i < limit,
+    }));
+  }
+
   const byId = new Map<number, TeamSquadPlayer>();
   for (const p of input.pool) byId.set(p.id, p);
   for (const p of input.xi) {

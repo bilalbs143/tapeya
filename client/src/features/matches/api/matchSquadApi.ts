@@ -1,7 +1,13 @@
 import { baseApi } from '@/shared/api/baseApi';
 import { unwrapMessage } from '@/shared/api/unwrap';
 
-import { type MatchSquadDetail, parseMatchSquad, parseTeamSquad, type TeamSquadPlayer } from '../model/squadSchemas';
+import {
+  type MatchSquadDetail,
+  parseMatchSquad,
+  parseTeamSquad,
+  parseTournamentTeamSquad,
+  type TeamSquadPlayer,
+} from '../model/squadSchemas';
 
 export const matchSquadApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -15,27 +21,54 @@ export const matchSquadApi = baseApi.injectEndpoints({
       ],
     }),
 
-    /** Replace team roster — POST /teams/:id/squad (`player_ids`). */
-    updateTeamSquad: builder.mutation<
+    /**
+     * Players a side can pick from: this tournament's squad for tournament fixtures,
+     * the club roster (GET /teams/:id/squad) for quick matches.
+     */
+    getSquadPool: builder.query<TeamSquadPlayer[], { teamId: number; tournamentId: number | null }>({
+      query: ({ teamId, tournamentId }) => ({
+        url: tournamentId != null ? `/tournaments/${tournamentId}/teams/${teamId}/squad` : `/teams/${teamId}/squad`,
+      }),
+      transformResponse: (raw: unknown, _meta, { tournamentId }) =>
+        tournamentId != null ? parseTournamentTeamSquad(raw) : parseTeamSquad(raw),
+      providesTags: (_r, _e, { teamId, tournamentId }) => [
+        { type: 'TeamSquad', id: tournamentId != null ? `T${tournamentId}-${teamId}` : teamId },
+        { type: 'Match', id: `TEAM_SQUAD_${teamId}` },
+      ],
+    }),
+
+    /** Replace this tournament's squad — PUT /tournaments/:id/teams/:team/squad. Club roster untouched. */
+    updateTournamentTeamSquad: builder.mutation<
       string | undefined,
-      { teamId: number; playerIds: number[]; tournamentId?: number | undefined }
+      { tournamentId: number; teamId: number; playerIds: number[] }
     >({
-      query: ({ teamId, playerIds }) => ({
-        url: `/teams/${teamId}/squad`,
-        method: 'POST',
+      query: ({ tournamentId, teamId, playerIds }) => ({
+        url: `/tournaments/${tournamentId}/teams/${teamId}/squad`,
+        method: 'PUT',
         body: { player_ids: playerIds },
       }),
       transformResponse: (raw: unknown) => unwrapMessage()(raw),
-      invalidatesTags: (_r, _e, { teamId, tournamentId }) => {
-        const tags: { type: 'TeamSquad' | 'Match' | 'TournamentSquadOccupancy'; id: number | string }[] = [
-          { type: 'TeamSquad', id: teamId },
-          { type: 'Match', id: `TEAM_SQUAD_${teamId}` },
-        ];
-        if (tournamentId != null) {
-          tags.push({ type: 'TournamentSquadOccupancy', id: tournamentId });
-        }
-        return tags;
-      },
+      invalidatesTags: (_r, _e, { tournamentId, teamId }) => [
+        { type: 'TeamSquad', id: `T${tournamentId}-${teamId}` },
+        { type: 'Match', id: `TEAM_SQUAD_${teamId}` },
+        { type: 'TournamentSquadOccupancy', id: tournamentId },
+        { type: 'Team', id: `TOURNAMENT_${tournamentId}` },
+      ],
+    }),
+
+    /** Follow the club roster again — DELETE /tournaments/:id/teams/:team/squad. */
+    resetTournamentTeamSquad: builder.mutation<string | undefined, { tournamentId: number; teamId: number }>({
+      query: ({ tournamentId, teamId }) => ({
+        url: `/tournaments/${tournamentId}/teams/${teamId}/squad`,
+        method: 'DELETE',
+      }),
+      transformResponse: (raw: unknown) => unwrapMessage()(raw),
+      invalidatesTags: (_r, _e, { tournamentId, teamId }) => [
+        { type: 'TeamSquad', id: `T${tournamentId}-${teamId}` },
+        { type: 'Match', id: `TEAM_SQUAD_${teamId}` },
+        { type: 'TournamentSquadOccupancy', id: tournamentId },
+        { type: 'Team', id: `TOURNAMENT_${tournamentId}` },
+      ],
     }),
 
     /** Announced match squad + C/WK — GET /matches/:id/teams/:teamId/squad. */
@@ -107,8 +140,10 @@ export const matchSquadApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGetTeamSquadQuery,
-  useUpdateTeamSquadMutation,
+  useGetSquadPoolQuery,
+  useLazyGetTeamSquadQuery,
+  useResetTournamentTeamSquadMutation,
+  useUpdateTournamentTeamSquadMutation,
   useGetMatchTeamSquadQuery,
   useStoreMatchSquadMutation,
   useStorePlayingElevenMutation,

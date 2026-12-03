@@ -108,7 +108,7 @@ export function PublicTournamentHeader({ tournament, flow }: PublicTournamentFlo
 
         {tournament.canManage ? (
           <Button asChild variant="secondary" size="sm" block>
-            <Link to={tournamentRoutes.detail(tournament.id)}>Open Workspace</Link>
+            <Link to={tournamentRoutes.manage(tournament.id)}>Open Workspace</Link>
           </Button>
         ) : null}
 

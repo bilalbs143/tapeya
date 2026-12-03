@@ -1,11 +1,17 @@
 import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
-import { type Tournament, useGetTournamentsQuery, useGetTournamentTeamsQuery } from '@/features/tournaments';
+import {
+  fixtureEditable,
+  type Tournament,
+  tournamentRoutes,
+  useGetTournamentMatchesQuery,
+  useGetTournamentsQuery,
+  useGetTournamentTeamsQuery,
+} from '@/features/tournaments';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { uploadMediaFile, useUploadMediaMutation } from '@/shared/api/mediaApi';
-import { APP_PATHS } from '@/shared/config/paths';
 import { toast } from '@/shared/ui/toast';
 
 import { useCreateTournamentMatchMutation } from '../api/matchesApi';
@@ -50,8 +56,9 @@ export function useStartMatchForm() {
   const [venueOverride, setVenueOverride] = useState<string | null>(null);
   const [date, setDate] = useState(startMatchTodayIso);
   const [time, setTime] = useState('17:30');
-  const [overs, setOvers] = useState(START_MATCH_DEFAULT_OVERS);
-  const [players, setPlayers] = useState(START_MATCH_DEFAULT_PLAYERS);
+  // `null` = follow the tournament's default format until the organizer changes it.
+  const [oversOverride, setOvers] = useState<number | null>(null);
+  const [playersOverride, setPlayers] = useState<number | null>(null);
   const [busy, setBusy] = useState<StartMatchBusy>(null);
   const [matchGroupKey, setMatchGroupKey] = useState<StartMatchGroupKey>('knockout');
   const [thumbFile, setThumbFile] = useState<File | null>(null);
@@ -64,6 +71,15 @@ export function useStartMatchForm() {
     isError: teamsError,
     refetch: refetchTeams,
   } = useGetTournamentTeamsQuery(tournamentId ?? 0, { skip: !tournamentId });
+
+  // Fixture-first: scheduled fixtures on the picked tournament start straight into the toss.
+  const { data: fixtures = [], isLoading: fixturesLoading } = useGetTournamentMatchesQuery(tournamentId ?? 0, {
+    skip: !tournamentId,
+  });
+  const scheduledFixtures = useMemo(() => fixtures.filter(fixtureEditable), [fixtures]);
+  // With scheduled fixtures on the tournament, the create form stays tucked away until asked for.
+  const [creating, setCreating] = useState(false);
+  const showCreate = Boolean(tournamentId) && !fixturesLoading && (creating || scheduledFixtures.length === 0);
 
   const [createMatch] = useCreateTournamentMatchMutation();
   const [uploadMedia] = useUploadMediaMutation();
@@ -81,6 +97,8 @@ export function useStartMatchForm() {
   // Derived, not synced: follows the selected tournament's venue until the
   // user types their own (or picks a different tournament, which resets it).
   const venue = venueOverride ?? selected?.venueName ?? '';
+  const overs = oversOverride ?? selected?.defaultOvers ?? START_MATCH_DEFAULT_OVERS;
+  const players = playersOverride ?? selected?.defaultPlayersPerSide ?? START_MATCH_DEFAULT_PLAYERS;
 
   const thumbPreview = useMemo(() => (thumbFile ? URL.createObjectURL(thumbFile) : null), [thumbFile]);
   useEffect(() => {
@@ -103,9 +121,12 @@ export function useStartMatchForm() {
 
   function selectTournament(next: Tournament) {
     setTournamentId(next.id);
+    setCreating(false);
     setHomeId(null);
     setAwayId(null);
     setVenueOverride(null);
+    setOvers(null);
+    setPlayers(null);
     setMatchGroupKey('knockout');
     setPickTournament(false);
   }
@@ -174,7 +195,7 @@ export function useStartMatchForm() {
         return;
       }
       toast({ title: 'Fixture saved. You can start scoring later.', tone: 'success' });
-      navigate(`${APP_PATHS.tournaments}/${tournamentId}`, { replace: true });
+      navigate(tournamentRoutes.manage(tournamentId, 'fixtures'), { replace: true });
     } catch (error) {
       toast({
         title: getApiErrorMessage(error, kind === 'start' ? 'Could not start the match.' : 'Could not save fixture.'),
@@ -193,6 +214,11 @@ export function useStartMatchForm() {
     refetchTournaments,
     selected,
     tournamentId,
+    scheduledFixtures,
+    fixturesLoading,
+    showCreate,
+    openCreate: () => setCreating(true),
+    startFixture: (matchId: number) => navigate(matchRoutes.toss(matchId)),
     teams,
     teamsLoading,
     teamsError,

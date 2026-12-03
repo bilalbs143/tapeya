@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { unwrapList } from '@/shared/api/unwrap';
+import { unwrapData, unwrapList } from '@/shared/api/unwrap';
 
 const teamBriefWireSchema = z.object({
   id: z.number(),
@@ -23,6 +23,8 @@ export const tournamentMatchWireSchema = z.object({
   away_team: teamBriefWireSchema.nullable().optional(),
   home_team_id: z.number().nullable().optional(),
   away_team_id: z.number().nullable().optional(),
+  overs: z.number().nullable().optional(),
+  players_per_side: z.number().nullable().optional(),
 });
 export type TournamentMatchWire = z.infer<typeof tournamentMatchWireSchema>;
 
@@ -30,6 +32,12 @@ export type FixtureStatus = 'upcoming' | 'live' | 'result';
 
 export type TournamentFixture = {
   id: number;
+  /** Raw `MatchStatusEnum` value — `scheduled` fixtures are still editable. */
+  apiStatus: string;
+  homeTeamId: number | null;
+  awayTeamId: number | null;
+  overs: number | null;
+  playersPerSide: number | null;
   matchDate: string | null;
   matchTime: string | null;
   venueName: string | null;
@@ -68,6 +76,11 @@ export function matchToFixture(wire: TournamentMatchWire): TournamentFixture {
 
   return {
     id: wire.id,
+    apiStatus: (wire.status ?? 'scheduled').toLowerCase(),
+    homeTeamId: wire.home_team_id ?? wire.home_team?.id ?? null,
+    awayTeamId: wire.away_team_id ?? wire.away_team?.id ?? null,
+    overs: wire.overs ?? null,
+    playersPerSide: wire.players_per_side ?? null,
     matchDate: wire.match_date ?? null,
     matchTime: wire.match_time ?? null,
     venueName: wire.venue_name ?? null,
@@ -100,40 +113,32 @@ export type ScorecardHub = {
   matches: ScorecardHubMatch[];
 };
 
-const STATUS_ORDER: Record<FixtureStatus, number> = {
-  live: 0,
-  upcoming: 1,
-  result: 2,
-};
+const matchFeedWireSchema = z.object({
+  items: z.array(
+    tournamentMatchWireSchema.extend({
+      tournament_id: z.number(),
+      tournament: z.object({ id: z.number(), name: z.string() }).passthrough().nullable().optional(),
+    })
+  ),
+  tournaments: z.array(z.object({ id: z.number(), name: z.string() })),
+  next_page: z.number().nullable(),
+});
 
-/** Flatten `GET /tournaments?all=1&with_matches=1` into a fan scorecard list. */
+export type MatchFeedPage = ScorecardHub & { nextPage: number | null };
 
-export function parseScorecardHub(
-  tournaments: Array<{ id: number; name: string; matches?: TournamentMatchWire[] | undefined }>
-): ScorecardHub {
-  const hubTournaments: ScorecardHubTournament[] = [];
-  const matches: ScorecardHubMatch[] = [];
-
-  for (const t of tournaments) {
-    const fixtures = t.matches ?? [];
-    if (!fixtures.length) continue;
-    hubTournaments.push({ id: t.id, name: t.name });
-    for (const wire of fixtures) {
-      matches.push({
-        ...matchToFixture(wire),
-        tournamentId: t.id,
-        tournamentName: t.name,
-      });
-    }
-  }
-
-  matches.sort((a, b) => {
-    const byStatus = STATUS_ORDER[a.status] - STATUS_ORDER[b.status];
-    if (byStatus !== 0) return byStatus;
-    return String(b.matchDate ?? '').localeCompare(String(a.matchDate ?? ''));
-  });
-
-  return { tournaments: hubTournaments, matches };
+/** GET /matches/feed — open-tournament fixtures, server-sorted (live → upcoming → results). */
+export function parseMatchFeed(raw: unknown): MatchFeedPage {
+  const wire = unwrapData(matchFeedWireSchema)(raw);
+  const names = new Map(wire.tournaments.map((t) => [t.id, t.name]));
+  return {
+    tournaments: wire.tournaments,
+    matches: wire.items.map((item) => ({
+      ...matchToFixture(item),
+      tournamentId: item.tournament_id,
+      tournamentName: item.tournament?.name ?? names.get(item.tournament_id) ?? '',
+    })),
+    nextPage: wire.next_page,
+  };
 }
 
 export type TournamentReactionCounts = {

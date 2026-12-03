@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { tournamentRoutes } from '@/features/tournaments';
+
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { shareLink } from '@/shared/native/share';
 import { toast } from '@/shared/ui/toast';
@@ -11,6 +13,7 @@ import { matchRoutes } from '../routes';
 
 type UseMatchOverArgs = {
   matchId: number;
+  tournamentId?: number | null | undefined;
   resultSummary: string | null;
   homeShort: string;
   awayShort: string;
@@ -23,6 +26,7 @@ type UseMatchOverArgs = {
 /** MotM picker state, save, and share for MatchOverScreen. */
 export function useMatchOver({
   matchId,
+  tournamentId = null,
   resultSummary,
   homeShort,
   awayShort,
@@ -66,8 +70,11 @@ export function useMatchOver({
     if (result === 'copied') toast({ title: 'Link Copied', tone: 'success' });
   }
 
+  const backLabel = tournamentId != null ? 'Back to Fixtures' : 'Back to Matches';
+
   function goList(replace = false) {
-    navigate(matchRoutes.list(), replace ? { replace: true } : undefined);
+    const to = tournamentId != null ? tournamentRoutes.manage(tournamentId, 'fixtures') : matchRoutes.list();
+    navigate(to, replace ? { replace: true } : undefined);
   }
 
   function goCard() {
@@ -85,6 +92,7 @@ export function useMatchOver({
     saveMotm,
     share,
     goList,
+    backLabel,
     goCard,
   };
 }

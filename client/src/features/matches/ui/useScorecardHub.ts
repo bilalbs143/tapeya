@@ -1,23 +1,33 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import { useGetScorecardHubQuery } from '@/features/tournaments';
+import { useGetMatchFeedQuery } from '@/features/tournaments';
 
-import {
-  filterScorecardHubMatches,
-  scorecardHubShowsTournamentChips,
-  type ScorecardHubTournamentFilter,
-} from '../lib/scorecardHub';
+import { scorecardHubShowsTournamentChips, type ScorecardHubTournamentFilter } from '../lib/scorecardHub';
 
-/** Open-tournament scorecard hub query + tournament chip filter. */
+/** Public scorecard feed (open tournaments) — server-filtered by tournament, paged with Load More. */
 export function useScorecardHub() {
   const navigate = useNavigate();
-  const { data, isLoading, isError, refetch } = useGetScorecardHubQuery();
-  const [tournamentId, setTournamentId] = useState<ScorecardHubTournamentFilter>('all');
+  const [tournamentId, setTournamentFilter] = useState<ScorecardHubTournamentFilter>('all');
+  const [page, setPage] = useState(1);
+  const { data, isLoading, isFetching, isError, refetch } = useGetMatchFeedQuery({
+    tournamentId: tournamentId === 'all' ? null : tournamentId,
+    page,
+  });
 
-  const matches = useMemo(() => filterScorecardHubMatches(data?.matches, tournamentId), [data?.matches, tournamentId]);
+  const matches = data?.matches ?? [];
   const tournaments = data?.tournaments ?? [];
   const showTournamentChips = scorecardHubShowsTournamentChips(tournaments.length);
+  const hasMore = data?.nextPage != null;
+
+  function setTournamentId(next: ScorecardHubTournamentFilter) {
+    setTournamentFilter(next);
+    setPage(1);
+  }
+
+  function loadMore() {
+    if (data?.nextPage != null && !isFetching) setPage(data.nextPage);
+  }
 
   function goBack() {
     navigate(-1);
@@ -32,6 +42,9 @@ export function useScorecardHub() {
     isLoading,
     isError,
     refetch,
+    hasMore,
+    loadingMore: isFetching && page > 1,
+    loadMore,
     goBack,
   };
 }

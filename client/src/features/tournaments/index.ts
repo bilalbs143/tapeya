@@ -4,7 +4,8 @@ export {
   useCreateTournamentMutation,
   useDislikeTournamentMutation,
   useGetDiscoverTournamentsQuery,
-  useGetScorecardHubQuery,
+  useGetMatchFeedQuery,
+  useGetMyTeamsQuery,
   useGetTournamentMatchesQuery,
   useGetTournamentQuery,
   useGetTournamentSeasonStatsQuery,
@@ -17,7 +18,9 @@ export {
   useSearchTeamsQuery,
   useShareTournamentMutation,
 } from './api/tournamentsApi';
-export type { ScorecardHubMatch } from './model/matchSchemas';
+export { fixtureEditable } from './lib/fixtureActions';
+export { groupName } from './lib/workspaceView';
+export type { ScorecardHubMatch, TournamentFixture } from './model/matchSchemas';
 export type { CreateTournamentInput, Tournament, TournamentHubSection } from './model/schemas';
 export {
   formatTournamentDateRange,

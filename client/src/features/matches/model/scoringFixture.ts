@@ -7,6 +7,7 @@ const sideSchema = z
     id: z.number(),
     name: z.string(),
     code: z.string().nullable().optional(),
+    is_ad_hoc: z.boolean().optional(),
   })
   .nullable();
 
@@ -26,6 +27,8 @@ export const scoringFixtureWireSchema = z.object({
   tournament_id: z.number().nullable().optional(),
   overs: z.number().nullable().optional(),
   venue_name: z.string().nullable().optional(),
+  match_date: z.string().nullable().optional(),
+  match_time: z.string().nullable().optional(),
   players_per_side: z.number().nullable().optional(),
   can_operate: z.boolean().optional(),
   home_team_id: z.number().nullable().optional(),
@@ -76,6 +79,9 @@ export type ScoringFixture = {
   kind: string | null;
   overs: number | null;
   venue: string | null;
+  /** Kickoff (`YYYY-MM-DD`, `HH:MM[:SS]`) — shown on the pre-match card. */
+  matchDate: string | null;
+  matchTime: string | null;
   canOperate: boolean;
   playersPerSide: number | null;
   home: ScoringSide | null;
@@ -88,9 +94,14 @@ export type ScoringFixture = {
   stream: ScoringFixtureStream | null;
 };
 
-/** Side short code — prefer multi-word initials so generated codes do not collide. */
+/**
+ * Side short code — the club's own code (as the tournament workspace shows it).
+ * Quick Match sides carry generated codes ("QAFAY66H"), so those use multi-word initials.
+ */
 
-function shortCode(name: string, code: string | null | undefined): string {
+export function shortCode(name: string, code: string | null | undefined, adHoc = true): string {
+  const own = code?.trim();
+  if (!adHoc && own) return own.slice(0, 3).toUpperCase();
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length >= 2) {
     const initials = words
@@ -107,7 +118,7 @@ function shortCode(name: string, code: string | null | undefined): string {
 
 function toSide(wire: z.infer<typeof sideSchema> | undefined): ScoringSide | null {
   if (!wire) return null;
-  return { id: wire.id, name: wire.name, short: shortCode(wire.name, wire.code) };
+  return { id: wire.id, name: wire.name, short: shortCode(wire.name, wire.code, wire.is_ad_hoc ?? true) };
 }
 
 export function toAnalyticsSettings(
@@ -131,6 +142,8 @@ export function toScoringFixture(wire: ScoringFixtureWire): ScoringFixture {
     kind: wire.kind?.trim() || null,
     overs: wire.overs ?? null,
     venue: wire.venue_name?.trim() || null,
+    matchDate: wire.match_date?.slice(0, 10) || null,
+    matchTime: wire.match_time?.slice(0, 5) || null,
     canOperate: Boolean(wire.can_operate),
     playersPerSide: wire.players_per_side ?? null,
     home:

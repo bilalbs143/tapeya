@@ -55,6 +55,9 @@ class MatchSquadSizeValidationTest extends TestCase
             'created_by' => $this->organizer->id,
         ]);
 
+        // Fixture sides are always attached to their tournament.
+        $tournament->teams()->attach([$this->homeTeam->id, $awayTeam->id]);
+
         $this->homePlayers = User::factory()->count(11)->create()->all();
         $this->homeTeam->players()->sync(collect($this->homePlayers)->pluck('id')->all());
 

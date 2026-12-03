@@ -1,3 +1,5 @@
+import { plural } from '@/shared/lib/plural';
+
 import type { ScoringFixture } from '../model/scoringFixture';
 import type { ScoringSession } from '../model/scoringSession';
 
@@ -222,7 +224,7 @@ export function faceChrome(tab: FanTabId, fixture: ScoringFixture): { title: str
     return {
       title: 'Match info',
       subtitle:
-        [fixture.venue, fixture.overs != null ? `${fixture.overs} overs` : null].filter(Boolean).join(' · ') || vs,
+        [fixture.venue, fixture.overs != null ? plural(fixture.overs, 'over') : null].filter(Boolean).join(' · ') || vs,
     };
   }
   if (tab === 'commentary') return { title: 'Overs', subtitle: vs };

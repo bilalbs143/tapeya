@@ -1,9 +1,15 @@
 import { useMemo, useState } from 'react';
 
-import { type TeamSquadPlayer, useGetTeamSquadQuery, useUpdateTeamSquadMutation } from '@/features/matches';
+import {
+  type TeamSquadPlayer,
+  useGetSquadPoolQuery,
+  useResetTournamentTeamSquadMutation,
+  useUpdateTournamentTeamSquadMutation,
+} from '@/features/matches';
 import { useLookupUsersQuery } from '@/features/profile';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
+import { confirm } from '@/shared/dialogs';
 import { toast } from '@/shared/ui/toast';
 
 import { useGetTournamentSquadOccupancyQuery } from '../api/tournamentsApi';
@@ -13,8 +19,9 @@ import {
   squadEditorShortCount,
   squadEditorSubtitle,
 } from '../lib/squadEditor';
+import { groupName, tournamentXi } from '../lib/workspaceView';
 import type { Tournament } from '../model/schemas';
-import { playerDisplayName, SQUAD_CAP, SQUAD_XI } from '../model/squadSchemas';
+import { playerDisplayName, SQUAD_CAP } from '../model/squadSchemas';
 import type { TournamentTeam } from '../model/teamSchemas';
 
 type UseSquadTeamEditorArgs = {
@@ -27,12 +34,14 @@ type UseSquadTeamEditorArgs = {
 /** Autosave squad draft for one team; occupancy blocks cross-team adds. */
 export function useSquadTeamEditor({ tournamentId, tournament, teams, selectedTeam }: UseSquadTeamEditorArgs) {
   const teamId = selectedTeam.id;
-  const squadQuery = useGetTeamSquadQuery(teamId);
+  // Tournament-scoped: edits here never change other tournaments or the club roster.
+  const squadQuery = useGetSquadPoolQuery({ teamId, tournamentId });
   const occupancyQuery = useGetTournamentSquadOccupancyQuery({
     tournamentId,
     excludeTeamId: teamId,
   });
-  const [updateSquad] = useUpdateTeamSquadMutation();
+  const [updateSquad] = useUpdateTournamentTeamSquadMutation();
+  const [resetSquad, { isLoading: resetting }] = useResetTournamentTeamSquadMutation();
 
   const seeded = squadQuery.data;
   const [draft, setDraft] = useState<TeamSquadPlayer[] | null>(null);
@@ -61,7 +70,10 @@ export function useSquadTeamEditor({ tournamentId, tournament, teams, selectedTe
     return (lookup.data ?? []).filter((p) => !squadIds.has(p.id));
   }, [searching, lookup.data, squadIds]);
 
-  const readyCount = squad.length >= SQUAD_XI ? 1 : 0;
+  const xi = tournamentXi(tournament.defaultPlayersPerSide);
+  // Live count for the team being edited, server counts for the rest.
+  const sizeOf = (tm: TournamentTeam) => (tm.id === teamId ? squad.length : (tm.squadCount ?? 0));
+  const readyCount = teams.filter((tm) => sizeOf(tm) >= xi).length;
 
   async function persist(next: TeamSquadPlayer[], previous: TeamSquadPlayer[]) {
     setSaveState('saving');
@@ -117,11 +129,31 @@ export function useSquadTeamEditor({ tournamentId, tournament, teams, selectedTe
     void persist(squad, squad);
   }
 
+  /** Drop the tournament-only squad; the team follows its club roster again. */
+  async function resetToClubRoster() {
+    const ok = await confirm({
+      title: 'Reset to Club Roster?',
+      message: `${selectedTeam.name}'s squad for this tournament will be replaced by its club roster.`,
+      confirmLabel: 'Reset Squad',
+      cancelLabel: 'Keep Squad',
+    });
+    if (!ok) return;
+    try {
+      await resetSquad({ tournamentId, teamId }).unwrap();
+      setDraft(null);
+      setSaveState('saved');
+      setSaveError(null);
+      toast({ title: 'Squad Reset', tone: 'success' });
+    } catch (err) {
+      toast({ title: "Couldn't Reset Squad", description: getApiErrorMessage(err, 'Try again.'), tone: 'error' });
+    }
+  }
+
   const emptySquad = squad.length === 0;
-  const short = squadEditorShortCount(squad.length);
-  const fillPct = squadEditorFillPct(squad.length);
+  const short = squadEditorShortCount(squad.length, xi);
+  const fillPct = squadEditorFillPct(squad.length, xi);
   const groupLabel =
-    selectedTeam.groupIndex != null && (tournament.groupCount ?? 0) > 1 ? `Group ${selectedTeam.groupIndex}` : null;
+    selectedTeam.groupIndex != null && (tournament.groupCount ?? 0) > 1 ? groupName(selectedTeam.groupIndex) : null;
   const subtitle = squadEditorSubtitle({
     emptySquad,
     teamName: selectedTeam.name,
@@ -143,12 +175,16 @@ export function useSquadTeamEditor({ tournamentId, tournament, teams, selectedTe
     addPlayer,
     removePlayer,
     retrySave,
+    ownSquad: selectedTeam.ownSquad || draft != null,
+    resetting,
+    resetToClubRoster,
     short,
     fillPct,
     groupLabel,
     subtitle,
     squadCap: SQUAD_CAP,
-    squadXi: SQUAD_XI,
+    squadXi: xi,
+    sizeOf,
     showSquadSkeleton: squadQuery.isLoading && draft == null && seeded == null,
   };
 }

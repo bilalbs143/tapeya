@@ -7,6 +7,7 @@ use App\Enums\Tournament\TournamentTypeEnum;
 use App\Http\Controllers\BaseControllerTrait;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\StoreUserTournamentRequest;
+use App\Http\Requests\User\UpdateUserTournamentRequest;
 use App\Http\Resources\User\TournamentResource;
 use App\Models\Tournament;
 use App\Models\TournamentInterestCampaign;
@@ -102,6 +103,10 @@ class TournamentController extends Controller
      */
     public function show(Tournament $tournament): JsonResponse
     {
+        if (! request()->user()?->canViewTournament($tournament)) {
+            return $this->forbidden('This tournament is private.');
+        }
+
         $with = [];
         if (request()->boolean('with_matches')) {
             $with[] = 'matches.homeTeam';
@@ -131,5 +136,20 @@ class TournamentController extends Controller
         $tournament->setAttribute('interest_campaign_slug', $campaignSlug);
 
         return $this->success(new TournamentResource($tournament));
+    }
+
+    /**
+     * Organizer edits details, dates, cap, groups and default match format.
+     */
+    public function update(UpdateUserTournamentRequest $request, Tournament $tournament): JsonResponse
+    {
+        if (! $request->user()->canOperateTournamentInApp($tournament)) {
+            return $this->forbidden('You cannot edit this tournament.');
+        }
+
+        $tournament = $this->tournamentCreation->updateForOrganizer($tournament, $request->validated());
+        $tournament->loadCount(['teams', 'matches']);
+
+        return $this->success(new TournamentResource($tournament), 'Tournament updated.');
     }
 }

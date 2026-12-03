@@ -12,6 +12,8 @@ function fixture(partial: Partial<ScoringFixture> = {}): ScoringFixture {
     kind: null,
     overs: 20,
     venue: null,
+    matchDate: null,
+    matchTime: null,
     canOperate: true,
     playersPerSide: 11,
     home: { id: 10, name: 'Home', short: 'HOM' },

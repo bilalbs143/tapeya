@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import type { ScorecardHubMatch } from '@/features/tournaments';
 
 import { PageDock, ScreenBar } from '@/shared/layout';
+import { Button } from '@/shared/ui/Button';
 import { Chip, ChipRow } from '@/shared/ui/Chip';
 import { LiveBadge } from '@/shared/ui/LiveBadge';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
@@ -49,6 +50,9 @@ export function ScorecardHubBody({ flow }: ScorecardHubBodyProps) {
     isLoading,
     isError,
     refetch,
+    hasMore,
+    loadingMore,
+    loadMore,
     goBack,
   } = flow;
 
@@ -89,7 +93,16 @@ export function ScorecardHubBody({ flow }: ScorecardHubBodyProps) {
         ) : isError ? (
           <ErrorState className="my-8" title="Could Not Load Scorecards" onRetry={() => void refetch()} />
         ) : matches.length ? (
-          matches.map((m) => <ScorecardMatchRow key={m.id} match={m} />)
+          <>
+            {matches.map((m) => (
+              <ScorecardMatchRow key={m.id} match={m} />
+            ))}
+            {hasMore ? (
+              <Button variant="secondary" block loading={loadingMore} onClick={loadMore}>
+                Load More
+              </Button>
+            ) : null}
+          </>
         ) : (
           <EmptyState
             size="lg"

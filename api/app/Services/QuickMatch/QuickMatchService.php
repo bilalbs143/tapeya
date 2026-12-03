@@ -351,6 +351,8 @@ final class QuickMatchService
             'code' => $this->uniqueTeamCode($name),
             'user_id' => $creator->id,
             'created_by' => $creator->id,
+            // Typed side name → throwaway side; hidden from club search, kept in "my teams" for rematches.
+            'is_ad_hoc' => true,
         ]);
     }
 

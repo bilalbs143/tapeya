@@ -51,6 +51,7 @@ export function MatchCardBody({ flow, fixture }: MatchCardBodyProps) {
             home={fixture.home?.name ?? 'Home'}
             away={fixture.away?.name ?? 'Away'}
             venue={fixture.venue}
+            kickoff={kickoffLabel(fixture.matchDate, fixture.matchTime)}
             status={fixture.status}
           />
         ) : null}
@@ -153,15 +154,28 @@ export function MatchCardBody({ flow, fixture }: MatchCardBodyProps) {
   );
 }
 
+/** "Thu 3 Dec · 14:00" — null when the fixture has no date yet. */
+function kickoffLabel(date: string | null, time: string | null): string | null {
+  if (!date) return null;
+  const day = new Date(`${date}T00:00:00`).toLocaleDateString(undefined, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  return time ? `${day} · ${time}` : day;
+}
+
 function ScheduledHero({
   home,
   away,
   venue,
+  kickoff,
   status,
 }: {
   home: string;
   away: string;
   venue: string | null;
+  kickoff: string | null;
   status: string;
 }) {
   return (
@@ -172,6 +186,7 @@ function ScheduledHero({
         <span className="text-dim text-2xs font-bold">vs</span>
         <p className="min-w-0 flex-1 truncate text-right text-body-lg leading-normal font-bold text-ink">{away}</p>
       </div>
+      {kickoff ? <p className="text-ink mt-2.5 text-body-sm font-semibold">{kickoff}</p> : null}
       <p className="text-muted mt-2.5 text-2xs leading-snug">
         {status === 'no_toss'
           ? 'Toss not saved yet. Live scoring appears here when it starts.'

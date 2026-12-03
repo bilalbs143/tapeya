@@ -25,6 +25,7 @@ use App\Http\Controllers\User\MatchAnalyticsSettingsController;
 use App\Http\Controllers\User\MatchBreakController;
 use App\Http\Controllers\User\MatchCaptainController;
 use App\Http\Controllers\User\MatchCreaseController;
+use App\Http\Controllers\User\MatchFeedController;
 use App\Http\Controllers\User\MatchGraphicSessionController;
 use App\Http\Controllers\User\MatchLifecycleController;
 use App\Http\Controllers\User\MatchNoteController;
@@ -217,6 +218,7 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::get('tournaments', [TournamentController::class, 'index']);
     Route::post('tournaments', [TournamentController::class, 'store']);
     Route::get('tournaments/{tournament}', [TournamentController::class, 'show']);
+    Route::patch('tournaments/{tournament}', [TournamentController::class, 'update']);
     Route::post('tournaments/{tournament}/like', [TournamentReactionController::class, 'like']);
     Route::post('tournaments/{tournament}/dislike', [TournamentReactionController::class, 'dislike']);
     Route::post('tournaments/{tournament}/share', [TournamentReactionController::class, 'share']);
@@ -225,10 +227,14 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::post('tournaments/{tournament}/teams', [TournamentTeamController::class, 'store']);
     Route::patch('tournaments/{tournament}/teams/{team}', [TournamentTeamController::class, 'update']);
     Route::delete('tournaments/{tournament}/teams/{team}', [TournamentTeamController::class, 'destroy']);
+    Route::get('tournaments/{tournament}/teams/{team}/squad', [TournamentTeamController::class, 'showSquad']);
+    Route::put('tournaments/{tournament}/teams/{team}/squad', [TournamentTeamController::class, 'updateSquad']);
+    Route::delete('tournaments/{tournament}/teams/{team}/squad', [TournamentTeamController::class, 'resetSquad']);
     Route::get('tournaments/{tournament}/standings', [TournamentStatsController::class, 'standings']);
     Route::get('tournaments/{tournament}/season-stats', [TournamentStatsController::class, 'seasonStats']);
     Route::get('tournaments/{tournament}/matches', [TournamentMatchController::class, 'index']);
     Route::post('tournaments/{tournament}/matches', [TournamentMatchController::class, 'store']);
+    Route::post('tournaments/{tournament}/fixtures/generate', [TournamentMatchController::class, 'generate']);
 
     Route::get('quick-matches', [QuickMatchController::class, 'index']);
     Route::post('quick-matches', [QuickMatchController::class, 'store']);
@@ -241,7 +247,11 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     /** Scorer hub — quick owned ∪ tournament staff fixtures (Score Match Day / My Matches). */
     Route::get('my-matches', [MyMatchController::class, 'index']);
 
+    /** Public scorecard feed (open tournaments), paginated. Declared before matches/{match}. */
+    Route::get('matches/feed', [MatchFeedController::class, 'index']);
     Route::get('matches/{match}', [TournamentMatchController::class, 'show']);
+    Route::patch('matches/{match}', [TournamentMatchController::class, 'update']);
+    Route::delete('matches/{match}', [TournamentMatchController::class, 'destroy']);
     Route::get('graphic-themes', [GraphicThemeController::class, 'index']);
     Route::get('matches/{match}/graphic-session', [MatchGraphicSessionController::class, 'show']);
     Route::match(['put', 'patch'], 'matches/{match}/graphic-session', [MatchGraphicSessionController::class, 'upsert']);

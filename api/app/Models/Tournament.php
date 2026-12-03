@@ -29,6 +29,8 @@ class Tournament extends BaseModel
         'end_date',
         'number_of_teams',
         'number_of_groups',
+        'default_overs',
+        'default_players_per_side',
         'country',
         'city',
         'status',
@@ -199,8 +201,28 @@ class Tournament extends BaseModel
         return $this->belongsToMany(Team::class, 'tournament_team')
             ->orderBy('teams.name')
             ->orderBy('teams.code')
-            ->withPivot('group_index')
+            ->withPivot('group_index', 'has_own_squad')
             ->withTimestamps();
+    }
+
+    /**
+     * Most teams one group can hold: the team cap split evenly across groups (rounded up).
+     * Null when the tournament has no groups or no team cap.
+     */
+    public function groupCapacity(): ?int
+    {
+        $groups = (int) $this->number_of_groups;
+        if ($groups <= 1 || $this->number_of_teams === null) {
+            return null;
+        }
+
+        return (int) ceil((int) $this->number_of_teams / $groups);
+    }
+
+    /** Teams currently in the given group. */
+    public function teamsInGroupCount(int $groupIndex): int
+    {
+        return $this->teams()->wherePivot('group_index', $groupIndex)->count();
     }
 
     /**
@@ -257,16 +279,36 @@ class Tournament extends BaseModel
     }
 
     /**
-     * Eager-load count of distinct roster users for each tournament (see {@see self::squadPlayers()}).
+     * Eager-load `squad_player_count`: distinct players across this tournament's effective squads —
+     * the tournament-only squad where a team has one (`has_own_squad`), else its club roster.
      */
     public function scopeWithSquadPlayerCount(Builder $query): void
     {
-        $qualifiedUserKey = (new User)->getQualifiedKeyName();
+        if ($query->getQuery()->columns === null) {
+            $query->select($query->qualifyColumn('*'));
+        }
 
-        $query->withAggregate(
-            'squadPlayers as squad_player_count',
-            DB::raw('distinct '.$qualifiedUserKey),
-            'count',
+        $tournaments = $query->getModel()->getTable();
+
+        $query->selectSub(
+            DB::table('users')
+                ->selectRaw('count(distinct users.id)')
+                ->where(function ($q) use ($tournaments): void {
+                    $q->whereExists(fn ($club) => $club->from('tournament_team')
+                        ->join('team_user', 'team_user.team_id', '=', 'tournament_team.team_id')
+                        ->whereColumn('tournament_team.tournament_id', $tournaments.'.id')
+                        ->where('tournament_team.has_own_squad', false)
+                        ->whereColumn('team_user.user_id', 'users.id'))
+                        ->orWhereExists(fn ($own) => $own->from('tournament_team_players')
+                            ->join('tournament_team', function ($j): void {
+                                $j->on('tournament_team.tournament_id', '=', 'tournament_team_players.tournament_id')
+                                    ->on('tournament_team.team_id', '=', 'tournament_team_players.team_id');
+                            })
+                            ->whereColumn('tournament_team_players.tournament_id', $tournaments.'.id')
+                            ->where('tournament_team.has_own_squad', true)
+                            ->whereColumn('tournament_team_players.user_id', 'users.id'));
+                }),
+            'squad_player_count',
         );
     }
 }

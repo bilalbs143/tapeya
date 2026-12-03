@@ -19,14 +19,24 @@ export type TeamSquadPlayer = {
   hand: string | null;
 };
 
-export function parseTeamSquad(raw: unknown): TeamSquadPlayer[] {
-  const rows = unwrapList(teamPlayerWireSchema)(raw);
-  return rows.map((row) => ({
+function teamPlayerToDomain(row: z.infer<typeof teamPlayerWireSchema>): TeamSquadPlayer {
+  return {
     id: row.id,
     name: row.name?.trim() || row.nickname?.trim() || 'Player',
     role: row.playing_role?.trim() || null,
     hand: row.batting_style?.trim() || null,
-  }));
+  };
+}
+
+/** GET /teams/:id/squad — club roster. */
+export function parseTeamSquad(raw: unknown): TeamSquadPlayer[] {
+  return unwrapList(teamPlayerWireSchema)(raw).map(teamPlayerToDomain);
+}
+
+/** GET /tournaments/:id/teams/:team/squad — this tournament's squad (own, else club roster). */
+export function parseTournamentTeamSquad(raw: unknown): TeamSquadPlayer[] {
+  const wire = unwrapData(z.object({ players: z.array(teamPlayerWireSchema) }).passthrough())(raw);
+  return wire.players.map(teamPlayerToDomain);
 }
 
 const matchSquadWireSchema = z

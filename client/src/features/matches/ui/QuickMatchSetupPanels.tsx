@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
-import { CloseIcon, PencilIcon, PlusIcon, ProgressRingIcon, SearchIcon } from '@/shared/ui/icons';
+import { CloseIcon, PencilIcon, PlusIcon, ProgressRingIcon, SearchIcon, UsersIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
 import { EmptyState } from '@/shared/ui/states';
 
@@ -93,6 +93,8 @@ export function QuickMatchRoster({
   letter,
   name,
   onRename,
+  savedTeam,
+  onPickTeam,
   players,
   target,
   onFind,
@@ -102,6 +104,9 @@ export function QuickMatchRoster({
   letter: string;
   name: string;
   onRename: (value: string) => void;
+  /** Side is a saved team (rematch) rather than a new name. */
+  savedTeam: boolean;
+  onPickTeam: () => void;
   players: QuickMatchPlayer[];
   target: number;
   onFind: () => void;
@@ -144,6 +149,13 @@ export function QuickMatchRoster({
         >
           <PencilIcon size="2xs" />
         </button>
+      </div>
+      <div className="flex items-center justify-between gap-2 px-3.5 pb-2">
+        <span className="text-muted min-w-0 truncate text-2xs">{savedTeam ? 'Saved team' : null}</span>
+        <Button size="sm" variant="tertiary" className="shrink-0" onClick={onPickTeam}>
+          <UsersIcon size="2xs" />
+          {savedTeam ? 'Change Team' : 'Use Saved Team'}
+        </Button>
       </div>
 
       <div className="px-3.5 pb-3">

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { ballTokensRuns } from '@/shared/lib/ballTokenRuns';
 import { cn } from '@/shared/lib/cn';
 import { BallChip } from '@/shared/ui/BallChip';
 import { Button } from '@/shared/ui/Button';
@@ -31,10 +32,7 @@ function MiniStat({ label, value, live }: { label: string; value: string; live: 
 
 export function MatchBand({ band, className }: MatchBandProps) {
   const [followed, setFollowed] = useState(false);
-  const overRuns = band.overTokens.reduce((sum, token) => {
-    const n = Number(String(token).replace(/\D/g, ''));
-    return sum + (Number.isFinite(n) ? n : 0);
-  }, 0);
+  const overRuns = ballTokensRuns(band.overTokens);
 
   return (
     <section

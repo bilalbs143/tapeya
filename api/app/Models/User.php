@@ -30,6 +30,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\QueryBuilder\AllowedFilter;
 
@@ -207,6 +208,40 @@ class User extends Authenticatable
     }
 
     /**
+     * Read access to a tournament hub (details, teams, fixtures, standings, stats).
+     * Open → any signed-in account. Private → admins, staff, and owners/players of its teams.
+     */
+    public function canViewTournament(Tournament $tournament): bool
+    {
+        if ($tournament->tournament_type?->isPublic()) {
+            return true;
+        }
+
+        if ($this->isSystem()) {
+            return false;
+        }
+
+        if ($this->isAdmin() || $this->isTournamentStaff($tournament)) {
+            return true;
+        }
+
+        $uid = (int) $this->id;
+
+        $onClubRosterOrOwner = $tournament->teams()
+            ->where(function ($team) use ($uid) {
+                $team->where('teams.user_id', $uid)
+                    ->orWhereHas('players', fn ($players) => $players->whereKey($uid));
+            })
+            ->exists();
+
+        // Also members of a tournament-scoped squad (tournament_team_players).
+        return $onClubRosterOrOwner || DB::table('tournament_team_players')
+            ->where('tournament_id', $tournament->id)
+            ->where('user_id', $uid)
+            ->exists();
+    }
+
+    /**
      * App (Sanctum app user): same tournament ops + scoring as organizer when on pivot or organizer_id.
      */
     public function canOperateTournamentInApp(Tournament $tournament): bool
@@ -286,7 +321,7 @@ class User extends Authenticatable
 
         $match->loadMissing('tournament');
 
-        return $match->tournament?->tournament_type?->isPublic() ?? false;
+        return $match->tournament !== null && $this->canViewTournament($match->tournament);
     }
 
     /**

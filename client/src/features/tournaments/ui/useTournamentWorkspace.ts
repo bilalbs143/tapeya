@@ -7,17 +7,17 @@ import { toast } from '@/shared/ui/toast';
 
 import {
   useGetTournamentQuery,
-  useGetTournamentSquadOccupancyQuery,
   useGetTournamentTeamsQuery,
+  useMoveTournamentTeamMutation,
   useRemoveTeamFromTournamentMutation,
 } from '../api/tournamentsApi';
 import {
   buildWorkspaceStages,
   findNeediestGroup,
   groupName,
-  squadCountsByTeam,
   squadsReadyCount,
   teamsInGroup,
+  tournamentXi,
 } from '../lib/workspaceView';
 import { canAddTournamentTeams, teamsComplete, type TournamentTeam } from '../model/teamSchemas';
 
@@ -27,17 +27,14 @@ type AttachDialog = { open: boolean; groupIndex?: number };
 export function useTournamentWorkspace(tournamentId: number, validId: boolean) {
   const tournamentQuery = useGetTournamentQuery(tournamentId, { skip: !validId });
   const teamsQuery = useGetTournamentTeamsQuery(tournamentId, { skip: !validId });
-  const occupancyQuery = useGetTournamentSquadOccupancyQuery(
-    { tournamentId },
-    { skip: !validId || !teamsQuery.data?.length }
-  );
   const [removeTeam] = useRemoveTeamFromTournamentMutation();
+  const [moveTeam] = useMoveTournamentTeamMutation();
 
   const [dialog, setDialog] = useState<AttachDialog>({ open: false });
 
   const tournament = tournamentQuery.data;
   const teams = useMemo(() => teamsQuery.data ?? [], [teamsQuery.data]);
-  const squadCounts = useMemo(() => squadCountsByTeam(occupancyQuery.data ?? []), [occupancyQuery.data]);
+  const squadCounts = useMemo(() => new Map(teams.map((t) => [t.id, t.squadCount ?? 0])), [teams]);
 
   const groupCount = tournament?.groupCount ?? 1;
   const hasGroups = groupCount > 1;
@@ -46,8 +43,9 @@ export function useTournamentWorkspace(tournamentId: number, validId: boolean) {
   const atCap = teamsComplete(teamCap, teams.length);
   const empty = teams.length === 0;
   const missing = teamCap != null ? Math.max(0, teamCap - teams.length) : 0;
-  const ready = squadsReadyCount(teams, squadCounts);
-  const shortSquads = teams.filter((t) => (squadCounts.get(t.id) ?? 0) < 11).length;
+  const xi = tournamentXi(tournament?.defaultPlayersPerSide);
+  const ready = squadsReadyCount(teams, squadCounts, xi);
+  const shortSquads = teams.length - ready;
   const fixtures = tournament?.matchesCount ?? 0;
   const groupCap = hasGroups && teamCap != null ? Math.ceil(teamCap / groupCount) : (teamCap ?? teams.length);
 
@@ -69,6 +67,34 @@ export function useTournamentWorkspace(tournamentId: number, validId: boolean) {
   );
 
   const groups = hasGroups ? Array.from({ length: groupCount }, (_, i) => i + 1) : [null];
+  /** Group stage only — teams with no group are left out of generated fixtures until moved. */
+  const ungrouped = useMemo(
+    () => (hasGroups ? teams.filter((t) => t.groupIndex == null || t.groupIndex < 1) : []),
+    [hasGroups, teams]
+  );
+
+  /** Groups a team can move into: any other group with a free slot. */
+  function moveTargets(team: TournamentTeam): number[] {
+    if (!hasGroups) return [];
+    return groups.filter(
+      (g): g is number =>
+        g != null && g !== team.groupIndex && (teamCap == null || teamsInGroup(teams, g).length < groupCap)
+    );
+  }
+
+  async function handleMove(team: TournamentTeam, groupIndex: number) {
+    if (!validId) return;
+    try {
+      await moveTeam({ tournamentId, teamId: team.id, groupIndex }).unwrap();
+      toast({ title: `${team.name} Moved to ${groupName(groupIndex)}`, tone: 'success' });
+    } catch (err) {
+      toast({
+        title: "Couldn't Move Team",
+        description: getApiErrorMessage(err, 'Try again.'),
+        tone: 'error',
+      });
+    }
+  }
   const fixtureHref = tournament ? `${APP_PATHS.startMatch}?tournamentId=${tournament.id}` : APP_PATHS.startMatch;
 
   async function handleRemove(team: TournamentTeam) {
@@ -122,6 +148,7 @@ export function useTournamentWorkspace(tournamentId: number, validId: boolean) {
     empty,
     missing,
     shortSquads,
+    xi,
     fixtures,
     groupCap,
     neediest,
@@ -132,5 +159,8 @@ export function useTournamentWorkspace(tournamentId: number, validId: boolean) {
     setDialog,
     openAttach,
     handleRemove,
+    ungrouped,
+    moveTargets,
+    handleMove,
   };
 }

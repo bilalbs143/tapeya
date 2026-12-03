@@ -134,6 +134,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
     return (
       <MatchOverScreen
         matchId={matchId}
+        tournamentId={fixture.tournamentId}
         resultSummary={session.resultSummary ?? fixture.resultSummary ?? api.resultQuery.data?.resultSummary ?? null}
         homeShort={fixture.home?.short ?? 'Home'}
         awayShort={fixture.away?.short ?? 'Away'}

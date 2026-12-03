@@ -11,7 +11,7 @@ import { EmptyState, Skeleton } from '@/shared/ui/states';
 
 import type { SquadEditorSaveState } from '../lib/squadEditor';
 import type { Tournament } from '../model/schemas';
-import { playerDisplayName, shortTeamLabel, SQUAD_XI } from '../model/squadSchemas';
+import { playerDisplayName, shortTeamLabel } from '../model/squadSchemas';
 import { teamCrest, type TournamentTeam } from '../model/teamSchemas';
 import { useSquadTeamEditor } from './useSquadTeamEditor';
 
@@ -46,11 +46,16 @@ export function SquadTeamEditor({
     addPlayer,
     removePlayer,
     retrySave,
+    ownSquad,
+    resetting,
+    resetToClubRoster,
     short,
     fillPct,
     groupLabel,
     subtitle,
     squadCap,
+    squadXi,
+    sizeOf,
     showSquadSkeleton,
   } = useSquadTeamEditor({ tournamentId, tournament, teams, selectedTeam });
 
@@ -60,7 +65,7 @@ export function SquadTeamEditor({
         <ChipRow>
           {teams.map((tm) => {
             const on = tm.id === selectedTeam.id;
-            const count = on ? squad.length : null;
+            const count = sizeOf(tm);
             return (
               <Chip
                 key={tm.id}
@@ -68,13 +73,8 @@ export function SquadTeamEditor({
                 selected={on}
                 onClick={() => onSelectTeam(tm.id)}
                 trailing={
-                  count != null ? (
-                    <span
-                      className={cn(
-                        'font-mono tabular-nums',
-                        count >= SQUAD_XI ? 'text-positive-2' : count ? 'text-muted' : 'text-dim'
-                      )}
-                    >
+                  count > 0 ? (
+                    <span className={cn('font-mono tabular-nums', count >= squadXi ? 'text-positive-2' : 'text-muted')}>
                       {count}
                     </span>
                   ) : null
@@ -101,9 +101,9 @@ export function SquadTeamEditor({
             <div className="text-right">
               <p className="font-mono text-title-sm leading-none font-bold text-muted">
                 {squad.length}
-                <span className="text-dim text-2xs font-bold"> / {SQUAD_XI}</span>
+                <span className="text-dim text-2xs font-bold"> / {squadXi}</span>
               </p>
-              <p className="type-overline text-dim mt-0.5">Min XI</p>
+              <p className="type-overline text-dim mt-0.5">{squadXi === 11 ? 'Min XI' : 'Min Players'}</p>
             </div>
           </div>
           <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-black/35">
@@ -172,6 +172,24 @@ export function SquadTeamEditor({
             <h2 className="type-overline text-muted">Squad · {squad.length}</h2>
             {squad.length > 0 && saveState === 'saved' ? (
               <span className="type-overline text-dim">Saves as You Go</span>
+            ) : null}
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-muted min-w-0 text-2xs leading-snug">
+              {ownSquad
+                ? 'Squad for this tournament only — club roster unchanged.'
+                : 'Using the club roster. Edits here apply to this tournament only.'}
+            </p>
+            {ownSquad ? (
+              <Button
+                size="sm"
+                variant="tertiary"
+                className="shrink-0"
+                loading={resetting}
+                onClick={() => void resetToClubRoster()}
+              >
+                Reset to Club Roster
+              </Button>
             ) : null}
           </div>
 

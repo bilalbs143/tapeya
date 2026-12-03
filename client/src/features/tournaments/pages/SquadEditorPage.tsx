@@ -55,7 +55,7 @@ export default function SquadEditorPage() {
     );
   }
 
-  const detailBack = () => navigate(tournamentRoutes.detail(tournamentId));
+  const detailBack = () => navigate(tournamentRoutes.manage(tournamentId));
   const listBack = () => navigate(tournamentRoutes.list());
 
   if (
@@ -96,8 +96,8 @@ export default function SquadEditorPage() {
         <EmptyState
           size="lg"
           title="No Team to Edit"
-          description="Attach a team to this tournament first — the squad belongs to the team, not the tournament."
-          primaryAction={{ label: 'Add Teams', to: tournamentRoutes.detail(tournamentId) }}
+          description="Add a team to this tournament first, then build its squad for this tournament."
+          primaryAction={{ label: 'Add Teams', to: tournamentRoutes.manage(tournamentId) }}
         />
       ) : null}
     </DockScreen>

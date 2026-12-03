@@ -32,7 +32,7 @@ function ScoreRow({ inn }: { inn: MatchOverInnings }) {
   return (
     <div className="flex items-center gap-2.5">
       <span className="bg-surface-raised font-mono text-ink grid h-7 w-7 shrink-0 place-items-center rounded-nest text-4xs font-bold">
-        {inn.short.slice(0, 2)}
+        {inn.short.slice(0, 3)}
       </span>
       <span className="min-w-0 flex-1 truncate text-body-sm leading-normal font-bold text-ink">{inn.short}</span>
       <span className="font-mono text-title-sm font-bold tabular-nums text-ink">
@@ -63,6 +63,7 @@ export function MatchOverBody({
     saveMotm,
     share,
     goList,
+    backLabel,
     goCard,
   } = flow;
 
@@ -132,10 +133,10 @@ export function MatchOverBody({
 
         <div className="flex flex-col gap-2">
           <Button variant="secondary" className="justify-between" size="lg" block onClick={goCard}>
-            Full scorecard <ChevronRightIcon size="xs" aria-hidden />
+            Full Scorecard <ChevronRightIcon size="xs" aria-hidden />
           </Button>
           <Button variant="secondary" className="justify-between" size="lg" block onClick={() => void share()}>
-            Share the result <ChevronRightIcon size="xs" aria-hidden />
+            Share the Result <ChevronRightIcon size="xs" aria-hidden />
           </Button>
         </div>
 
@@ -144,7 +145,7 @@ export function MatchOverBody({
             Scoring closed · Action locked
           </p>
           <Button variant="secondary" size="lg" block onClick={() => goList(true)}>
-            Back to fixtures
+            {backLabel}
           </Button>
         </div>
       </div>

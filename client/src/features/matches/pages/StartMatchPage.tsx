@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom';
 
+import { tournamentRoutes } from '@/features/tournaments';
+
 import { APP_PATHS } from '@/shared/config/paths';
 import { DockScreen } from '@/shared/layout';
 import { Button } from '@/shared/ui/Button';
@@ -15,7 +17,7 @@ export default function StartMatchPage() {
   const { navigate, tournaments, tournamentsLoading, tournamentsError, refetchTournaments, selected } = flow;
 
   const listBack = () => navigate(matchRoutes.list());
-  const formBack = () => navigate(selected ? `${APP_PATHS.tournaments}/${selected.id}` : matchRoutes.list());
+  const formBack = () => navigate(selected ? tournamentRoutes.manage(selected.id, 'fixtures') : matchRoutes.list());
 
   const ready = !tournamentsLoading && !tournamentsError && tournaments.length > 0;
   const emptyTournaments = !tournamentsLoading && !tournamentsError && tournaments.length === 0;
@@ -25,13 +27,17 @@ export default function StartMatchPage() {
       title="Start a Match"
       subtitle={
         ready
-          ? 'Everything here is fixed once ball 1 is scored'
+          ? !flow.tournamentId
+            ? 'Pick a Tournament'
+            : flow.showCreate
+              ? 'Everything here is fixed once ball 1 is scored'
+              : 'Tap a Scheduled Fixture to Start'
           : emptyTournaments
             ? 'No Tournament Ready'
             : 'Pick Tournament and Sides'
       }
       onBack={ready ? formBack : listBack}
-      footer={ready ? <StartMatchFormFooter flow={flow} /> : undefined}
+      footer={ready && flow.showCreate ? <StartMatchFormFooter flow={flow} /> : undefined}
     >
       {tournamentsLoading && tournaments.length === 0 ? (
         <div className="flex flex-col gap-3 px-4 pt-4">

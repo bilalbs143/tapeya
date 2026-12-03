@@ -59,6 +59,12 @@ describe('buildQuickMatchPayload', () => {
     ]);
   });
 
+  it('sends team_id only for a saved team', () => {
+    const payload = buildQuickMatchPayload({ ...draft(), homeTeamId: 41, awayTeamId: null });
+    expect(payload.home.team_id).toBe(41);
+    expect(payload.away).not.toHaveProperty('team_id');
+  });
+
   it('does not send cricket_format', () => {
     expect(buildQuickMatchPayload(draft())).not.toHaveProperty('cricket_format');
   });

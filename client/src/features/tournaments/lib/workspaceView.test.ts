@@ -5,10 +5,10 @@ import {
   findNeediestGroup,
   groupName,
   iconPlayerCount,
-  squadCountsByTeam,
   squadsReadyCount,
   squadState,
   stageTone,
+  tournamentXi,
 } from './workspaceView';
 
 describe('workspaceView', () => {
@@ -22,20 +22,13 @@ describe('workspaceView', () => {
     expect(iconPlayerCount('Babar, Rizwan')).toBe(2);
   });
 
-  it('aggregates occupancy into per-team squad sizes', () => {
-    const map = squadCountsByTeam([
-      { playerId: 1, playerName: 'A', teamId: 10, teamName: 'X' },
-      { playerId: 2, playerName: 'B', teamId: 10, teamName: 'X' },
-      { playerId: 3, playerName: 'C', teamId: 11, teamName: 'Y' },
-    ]);
-    expect(map.get(10)).toBe(2);
-    expect(map.get(11)).toBe(1);
-  });
-
   it('labels squad progress for XI threshold', () => {
     expect(squadState(0).label).toBe('No Squad');
     expect(squadState(7).label).toBe('Needs 4');
     expect(squadState(11).tone).toBe('ready');
+    // Small-sided tournaments: ready at the tournament's players per side.
+    expect(squadState(3, 2).tone).toBe('ready');
+    expect(squadState(4, 6).label).toBe('Needs 2');
   });
 
   it('tones stage cards like mockup 7d', () => {
@@ -56,6 +49,9 @@ describe('workspaceView', () => {
         sponsor: null,
         iconPlayers: null,
         groupIndex: 1,
+        squadCount: null,
+        isAdHoc: false,
+        ownSquad: false,
       },
       {
         id: 2,
@@ -67,6 +63,9 @@ describe('workspaceView', () => {
         sponsor: null,
         iconPlayers: null,
         groupIndex: 1,
+        squadCount: null,
+        isAdHoc: false,
+        ownSquad: false,
       },
     ];
     const counts = new Map([
@@ -74,6 +73,13 @@ describe('workspaceView', () => {
       [2, 4],
     ]);
     expect(squadsReadyCount(teams, counts)).toBe(1);
+    expect(squadsReadyCount(teams, counts, 4)).toBe(2);
+  });
+
+  it('reads the side size from the tournament, falling back to 11', () => {
+    expect(tournamentXi(6)).toBe(6);
+    expect(tournamentXi(null)).toBe(11);
+    expect(tournamentXi(undefined)).toBe(11);
   });
 
   it('builds stage card values', () => {
@@ -102,6 +108,9 @@ describe('workspaceView', () => {
         sponsor: null,
         iconPlayers: null,
         groupIndex: 1,
+        squadCount: null,
+        isAdHoc: false,
+        ownSquad: false,
       },
       {
         id: 2,
@@ -113,6 +122,9 @@ describe('workspaceView', () => {
         sponsor: null,
         iconPlayers: null,
         groupIndex: 1,
+        squadCount: null,
+        isAdHoc: false,
+        ownSquad: false,
       },
     ];
     expect(findNeediestGroup(teams, 2, 4, true, 8)?.g).toBe(2);

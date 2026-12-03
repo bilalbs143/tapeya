@@ -5,6 +5,7 @@ namespace App\Services\Tournament;
 use App\Enums\Event\MatchKindEnum;
 use App\Models\Tournament;
 use App\Models\TournamentMatch;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Shared rules for scheduling a tournament fixture (admin + user APIs).
@@ -12,6 +13,10 @@ use App\Models\TournamentMatch;
  */
 class TournamentMatchSchedulingService
 {
+    public const FALLBACK_OVERS = 20;
+
+    public const FALLBACK_PLAYERS_PER_SIDE = 11;
+
     /**
      * @param  array<string, mixed>  $data  Validated schedule payload (no file keys)
      * @return array{ok: true, match: TournamentMatch}|array{ok: false, reason: 'forbidden'|'validation', message: string}
@@ -61,9 +66,9 @@ class TournamentMatchSchedulingService
             'away_team_id' => $data['away_team_id'],
             'match_date' => $data['match_date'],
             'match_time' => $data['match_time'],
-            'venue_name' => $data['venue_name'],
-            'players_per_side' => $data['players_per_side'],
-            'overs' => $data['overs'],
+            'venue_name' => $data['venue_name'] ?? $tournament->venue_name,
+            'players_per_side' => $data['players_per_side'] ?? $tournament->default_players_per_side ?? self::FALLBACK_PLAYERS_PER_SIDE,
+            'overs' => $data['overs'] ?? $tournament->default_overs ?? self::FALLBACK_OVERS,
             'status' => 'scheduled',
         ]);
 
@@ -158,9 +163,21 @@ class TournamentMatchSchedulingService
             }
         }
 
-        if ($updates !== []) {
-            $match->update($updates);
-        }
+        // A side that leaves the fixture takes its announced squad / XI with it.
+        $leaving = array_values(array_diff(
+            [(int) $match->home_team_id, (int) $match->away_team_id],
+            [$homeTeamId, $awayTeamId],
+        ));
+
+        DB::transaction(function () use ($match, $updates, $leaving) {
+            if ($leaving !== []) {
+                DB::table('match_squads')->where('match_id', $match->id)->whereIn('team_id', $leaving)->delete();
+                DB::table('match_players')->where('match_id', $match->id)->whereIn('team_id', $leaving)->delete();
+            }
+            if ($updates !== []) {
+                $match->update($updates);
+            }
+        });
 
         $match->load(['homeTeam', 'awayTeam']);
 

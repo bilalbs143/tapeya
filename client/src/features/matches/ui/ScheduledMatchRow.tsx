@@ -1,4 +1,5 @@
 import { cn } from '@/shared/lib/cn';
+import { plural } from '@/shared/lib/plural';
 import { Button } from '@/shared/ui/Button';
 import { ChevronRightIcon } from '@/shared/ui/icons';
 
@@ -19,7 +20,7 @@ export function ScheduledMatchRow({ match, onScore }: ScheduledMatchRowProps) {
   const away = match.away?.short ?? match.away?.name ?? 'AWAY';
   const meta = [
     timeOf(match.matchTime) || null,
-    match.overs != null ? `${match.overs} overs` : null,
+    match.overs != null ? plural(match.overs, 'over') : null,
     match.tournamentShort ?? 'Quick Match',
   ]
     .filter(Boolean)

@@ -36,4 +36,41 @@ describe('buildInitialRoster', () => {
       { id: 9, name: 'Only', role: null, hand: null, captain: false, keeper: false, playing: true },
     ]);
   });
+
+  it('starts a tournament fixture from the whole squad, extras benched', () => {
+    const rows = buildInitialRoster({
+      pool: [
+        { id: 1, name: 'Ali', role: null, hand: null },
+        { id: 2, name: 'Bilal', role: null, hand: null },
+        { id: 3, name: 'Chris', role: null, hand: null },
+      ],
+      matchIds: [],
+      xi: [],
+      captainId: null,
+      keeperId: null,
+      seedPlaying: 2,
+    });
+
+    expect(rows.map((r) => [r.id, r.playing])).toEqual([
+      [1, true],
+      [2, true],
+      [3, false],
+    ]);
+  });
+
+  it('keeps a declared squad over the tournament squad', () => {
+    const rows = buildInitialRoster({
+      pool: [
+        { id: 1, name: 'Ali', role: null, hand: null },
+        { id: 2, name: 'Bilal', role: null, hand: null },
+      ],
+      matchIds: [2],
+      xi: [],
+      captainId: null,
+      keeperId: null,
+      seedPlaying: 11,
+    });
+
+    expect(rows.map((r) => r.id)).toEqual([2]);
+  });
 });

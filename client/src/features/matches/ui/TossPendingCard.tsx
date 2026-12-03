@@ -1,3 +1,4 @@
+import { plural } from '@/shared/lib/plural';
 import { Button } from '@/shared/ui/Button';
 
 import { timeOf } from '../lib/format';
@@ -12,7 +13,7 @@ export function TossPendingCard({ match, onSaveToss }: TossPendingCardProps) {
   const home = match.home?.short ?? 'HOME';
   const away = match.away?.short ?? 'AWAY';
   const when = timeOf(match.matchTime) || (match.matchDate ? match.matchDate : null) || 'Toss Not Saved';
-  const meta = [when, match.overs != null ? `${match.overs} overs` : null, match.tournamentShort ?? 'Quick Match']
+  const meta = [when, match.overs != null ? plural(match.overs, 'over') : null, match.tournamentShort ?? 'Quick Match']
     .filter(Boolean)
     .join(' · ');
 

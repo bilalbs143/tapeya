@@ -9,6 +9,7 @@ import {
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
+import { plural } from '@/shared/lib/plural';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
@@ -89,7 +90,7 @@ export function CreaseSetupSheet({
     needs === 'batter'
       ? `${battingShort} · Replace at the crease`
       : needs === 'bowler'
-        ? `${bowlingShort} · Max ${maxBowlerOvers} overs per bowler`
+        ? `${bowlingShort} · Max ${plural(maxBowlerOvers, 'over')} per bowler`
         : `${battingShort} · ${availableCount} in playing XI`;
 
   const ctaLabel = (() => {
@@ -203,7 +204,7 @@ export function CreaseSetupSheet({
             <div className="min-w-0 flex-1">
               <p className="type-overline text-brand-text">Bowling</p>
               <p className="truncate text-body-sm font-bold text-ink">{bowler.name}</p>
-              <p className="font-mono text-dim text-3xs font-medium uppercase">0 of {maxBowlerOvers} overs</p>
+              <p className="font-mono text-dim text-3xs font-medium uppercase">0 of {plural(maxBowlerOvers, 'over')}</p>
             </div>
           </div>
         ) : null}
@@ -219,7 +220,7 @@ export function CreaseSetupSheet({
             {needs === 'bowler' ? 'Fielding Squad' : needs === 'batter' ? 'Yet to Bat' : 'Batting Order · Squad'}
           </span>
           <span className="font-semibold">
-            {needs === 'bowler' ? `Max ${maxBowlerOvers} overs` : `${availableCount} available`}
+            {needs === 'bowler' ? `Max ${plural(maxBowlerOvers, 'over')}` : `${availableCount} available`}
           </span>
         </div>
 
@@ -254,7 +255,7 @@ export function CreaseSetupSheet({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body-sm font-bold text-ink">{p.name}</span>
                       <span className="type-meta text-dim block">
-                        {needs === 'bowler' ? `0 of ${maxBowlerOvers} overs` : 'In XI'}
+                        {needs === 'bowler' ? `0 of ${plural(maxBowlerOvers, 'over')}` : 'In XI'}
                       </span>
                     </span>
                     {takenAs ? (

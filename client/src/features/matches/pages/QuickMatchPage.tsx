@@ -14,7 +14,7 @@ export default function QuickMatchPage() {
       header={
         <ScreenBar
           title="Quick Match"
-          subtitle="Step 1 of 2 · Setup"
+          subtitle="Sides, format and players"
           onBack={() => flow.navigate(matchRoutes.list())}
           action={
             <button type="button" onClick={flow.reset} className="text-brand-text px-1 text-2xs font-semibold">

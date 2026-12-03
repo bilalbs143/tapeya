@@ -7,6 +7,7 @@ import { LiveBadge } from '@/shared/ui/LiveBadge';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
 
 import { useGetTournamentMatchesQuery } from '../api/tournamentsApi';
+import { groupName } from '../lib/workspaceView';
 import type { TournamentFixture } from '../model/matchSchemas';
 
 type TournamentFixturesPanelProps = {
@@ -51,7 +52,7 @@ export function TournamentFixturesPanel({ tournamentId, groupCount }: Tournament
         <div key={day.key} className="flex flex-col gap-2.5">
           <h3 className="type-overline text-muted">{day.label}</h3>
           {day.items.map((fx) => {
-            const linkable = fx.status === 'live' || fx.status === 'result';
+            // Every fixture opens its match card — upcoming ones show the pre-match info.
             const inner = (
               <>
                 <StatusChip status={fx.status} />
@@ -59,21 +60,19 @@ export function TournamentFixturesPanel({ tournamentId, groupCount }: Tournament
                   <span className="truncate text-body-sm font-bold text-ink">{fx.title}</span>
                   <span className="type-meta text-dim tabular-nums">
                     {fx.meta}
-                    {hasGroups && fx.groupIndex != null ? ` · Group ${fx.groupIndex}` : ''}
+                    {hasGroups && fx.groupIndex != null ? ` · ${groupName(fx.groupIndex)}` : ''}
                   </span>
                 </span>
               </>
             );
-            const className =
-              'border-border-subtle bg-surface flex items-center gap-2.5 rounded-card border px-3.5 py-3';
-            return linkable ? (
-              <Link key={fx.id} to={matchRoutes.card(fx.id)} className={className}>
+            return (
+              <Link
+                key={fx.id}
+                to={matchRoutes.card(fx.id)}
+                className="border-border-subtle bg-surface hover:border-border flex items-center gap-2.5 rounded-card border px-3.5 py-3"
+              >
                 {inner}
               </Link>
-            ) : (
-              <div key={fx.id} className={className}>
-                {inner}
-              </div>
             );
           })}
         </div>

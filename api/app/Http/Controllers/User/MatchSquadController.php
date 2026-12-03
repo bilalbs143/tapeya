@@ -21,6 +21,9 @@ class MatchSquadController extends Controller
      */
     public function show(TournamentMatch $match, Team $team): JsonResponse
     {
+        if (! request()->user()?->canViewMatchScorecardInApp($match)) {
+            return $this->forbidden('This match is private.');
+        }
         if (! in_array($team->id, [$match->home_team_id, $match->away_team_id], true)) {
             return $this->forbidden('Team does not belong to this match.');
         }

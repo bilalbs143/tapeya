@@ -12,6 +12,8 @@ export const QUICK_MATCH_PLAYERS_MAX = 20;
 
 export type QuickMatchSetupStatus = { alert: boolean; text: string };
 
+const NAME_BOTH_SIDES = 'Name both sides, then add players.';
+
 /** Sticky-bar copy from gate + roster counts. */
 export function quickMatchSetupStatus(
   gate: QuickMatchGate,
@@ -36,7 +38,9 @@ export function quickMatchSetupStatus(
       text: `${total} of ${need} players added — ${side} needs ${missing} more.`,
     };
   }
-  return { alert: true, text: gate.note ?? 'Name both sides, then add players.' };
+  const note = gate.note ?? NAME_BOTH_SIDES;
+  // Unnamed sides is the starting state — a hint, not an error.
+  return { alert: note !== NAME_BOTH_SIDES, text: note };
 }
 
 export function quickMatchInitials(name: string, fallback: string): string {

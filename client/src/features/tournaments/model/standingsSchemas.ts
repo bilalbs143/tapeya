@@ -100,7 +100,7 @@ export function nrrToneClass(nrr: number | null): string {
 export function toTournamentStandings(wire: z.infer<typeof standingsPayloadWireSchema>): TournamentStandings {
   const groups = (wire.groups ?? []).map((g) => ({
     groupIndex: g.group_index,
-    groupName: g.group_name?.trim() || `Group ${g.group_index}`,
+    groupName: g.group_name?.trim() || `Group ${String.fromCharCode(64 + g.group_index)}`,
     standings: g.standings.map(toRow),
   }));
 

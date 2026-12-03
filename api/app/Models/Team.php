@@ -18,9 +18,16 @@ class Team extends BaseModel
         'city',
         'sponsor',
         'icon_players',
+        'is_ad_hoc',
         'user_id',
         'created_by',
     ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return ['is_ad_hoc' => 'boolean'];
+    }
 
     /**
      * App user who owns/manages this team (capability), not the free-text sponsor.
@@ -52,6 +59,7 @@ class Team extends BaseModel
     public function tournaments(): BelongsToMany
     {
         return $this->belongsToMany(Tournament::class, 'tournament_team')
+            ->withPivot('group_index', 'has_own_squad')
             ->withTimestamps();
     }
 

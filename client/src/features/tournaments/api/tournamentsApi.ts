@@ -1,17 +1,14 @@
-import { z } from 'zod';
-
 import { baseApi } from '@/shared/api/baseApi';
 import type { MutationResult, Paginated } from '@/shared/api/types';
 import { unwrapData, unwrapList, unwrapMessage, unwrapMutation, unwrapPaginated } from '@/shared/api/unwrap';
 
+import { type GeneratedFixturesResult, parseGeneratedFixtures } from '../model/generatorSchemas';
 import {
+  type MatchFeedPage,
+  parseMatchFeed,
   parseReactionCounts,
-  parseScorecardHub,
   parseTournamentMatches,
-  type ScorecardHub,
   type TournamentFixture,
-  type TournamentMatchWire,
-  tournamentMatchWireSchema,
   type TournamentReactionCounts,
 } from '../model/matchSchemas';
 import {
@@ -21,6 +18,8 @@ import {
   type TournamentWire,
   tournamentWireSchema,
   toWireBody,
+  type UpdateTournamentInput,
+  updateToWireBody,
 } from '../model/schemas';
 import { parseTournamentSeasonStats, type TournamentSeasonStats } from '../model/seasonStatsSchemas';
 import { parseSquadOccupancy, type SquadOccupancy } from '../model/squadSchemas';
@@ -32,6 +31,15 @@ import {
   type TournamentTeam,
   tournamentTeamWireSchema,
 } from '../model/teamSchemas';
+
+/** PATCH /matches/:id body — any subset; `match_time` is `HH:mm`. */
+export type FixtureUpdateBody = {
+  match_date?: string;
+  match_time?: string;
+  venue_name?: string;
+  overs?: number;
+  players_per_side?: number;
+};
 
 function mapTournamentPage(raw: unknown): Paginated<Tournament> {
   const page = unwrapPaginated(tournamentWireSchema)(raw);
@@ -110,26 +118,28 @@ export const tournamentsApi = baseApi.injectEndpoints({
     }),
 
     /** Scorecard hub — GET /tournaments?all=1&with_matches=1. */
-    // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- RTK Query no-arg query
-    getScorecardHub: builder.query<ScorecardHub, void>({
-      query: () => ({
-        url: '/tournaments',
-        params: { all: 1, with_matches: 1 },
+
+    /**
+     * Public scorecard feed — GET /matches/feed. Pages merge into one list per tournament filter;
+     * page 1 replaces it (filter change / refetch).
+     */
+    getMatchFeed: builder.query<MatchFeedPage, { tournamentId: number | null; page: number }>({
+      query: ({ tournamentId, page }) => ({
+        url: '/matches/feed',
+        params: { page, ...(tournamentId != null ? { tournament_id: tournamentId } : {}) },
       }),
-      transformResponse: (raw: unknown): ScorecardHub => {
-        const page = unwrapPaginated(
-          tournamentWireSchema.extend({
-            matches: z.array(tournamentMatchWireSchema).optional(),
-          })
-        )(raw);
-        return parseScorecardHub(
-          page.items.map((wire) => ({
-            id: wire.id,
-            name: wire.tournament_name,
-            matches: (wire.matches ?? []) as TournamentMatchWire[],
-          }))
-        );
+      transformResponse: (raw: unknown) => parseMatchFeed(raw),
+      serializeQueryArgs: ({ queryArgs }) => `matchFeed-${queryArgs.tournamentId ?? 'all'}`,
+      merge: (cache, incoming, { arg }) => {
+        if (arg.page === 1) return incoming;
+        const seen = new Set(cache.matches.map((m) => m.id));
+        cache.matches.push(...incoming.matches.filter((m) => !seen.has(m.id)));
+        cache.tournaments = incoming.tournaments;
+        cache.nextPage = incoming.nextPage;
+        return cache;
       },
+      forceRefetch: ({ currentArg, previousArg }) =>
+        currentArg?.page !== previousArg?.page || currentArg?.tournamentId !== previousArg?.tournamentId,
       providesTags: [{ type: 'Tournament', id: 'SCORECARD_HUB' }],
     }),
 
@@ -143,6 +153,54 @@ export const tournamentsApi = baseApi.injectEndpoints({
       providesTags: (_r, _e, tournamentId) => [
         { type: 'Match', id: `TOURNAMENT_${tournamentId}` },
         { type: 'Tournament', id: tournamentId },
+      ],
+    }),
+
+    /** Round-robin generator — POST /tournaments/:id/fixtures/generate (`dryRun` previews only). */
+    generateFixtures: builder.mutation<
+      GeneratedFixturesResult,
+      { tournamentId: number; startDate: string; times: string[]; dryRun: boolean }
+    >({
+      query: ({ tournamentId, startDate, times, dryRun }) => ({
+        url: `/tournaments/${tournamentId}/fixtures/generate`,
+        method: 'POST',
+        body: { start_date: startDate, times, dry_run: dryRun },
+      }),
+      transformResponse: parseGeneratedFixtures,
+      invalidatesTags: (_r, _e, { tournamentId, dryRun }) =>
+        dryRun
+          ? []
+          : [
+              { type: 'Match', id: `TOURNAMENT_${tournamentId}` },
+              { type: 'Match', id: 'MY_LIST' },
+              { type: 'Tournament', id: tournamentId },
+              { type: 'Tournament', id: 'LIST' },
+            ],
+    }),
+
+    /** Organizer reschedule — PATCH /matches/:id (pre-toss only). */
+    updateFixture: builder.mutation<
+      string | undefined,
+      { tournamentId: number; matchId: number; body: FixtureUpdateBody }
+    >({
+      query: ({ matchId, body }) => ({ url: `/matches/${matchId}`, method: 'PATCH', body }),
+      transformResponse: (raw: unknown) => unwrapMessage()(raw),
+      invalidatesTags: (_r, _e, { tournamentId, matchId }) => [
+        { type: 'Match', id: `TOURNAMENT_${tournamentId}` },
+        { type: 'Match', id: matchId },
+        { type: 'Match', id: 'MY_LIST' },
+      ],
+    }),
+
+    /** Organizer removes an unstarted fixture — DELETE /matches/:id. */
+    removeFixture: builder.mutation<string | undefined, { tournamentId: number; matchId: number }>({
+      query: ({ matchId }) => ({ url: `/matches/${matchId}`, method: 'DELETE' }),
+      transformResponse: (raw: unknown) => unwrapMessage()(raw),
+      invalidatesTags: (_r, _e, { tournamentId }) => [
+        { type: 'Match', id: `TOURNAMENT_${tournamentId}` },
+        { type: 'Match', id: 'MY_LIST' },
+        { type: 'Tournament', id: tournamentId },
+        { type: 'Tournament', id: 'LIST' },
       ],
     }),
 
@@ -203,11 +261,40 @@ export const tournamentsApi = baseApi.injectEndpoints({
       ],
     }),
 
+    /** Organizer edit — PATCH /tournaments/:id. */
+    updateTournament: builder.mutation<
+      MutationResult<Tournament>,
+      { tournamentId: number; input: UpdateTournamentInput }
+    >({
+      query: ({ tournamentId, input }) => ({
+        url: `/tournaments/${tournamentId}`,
+        method: 'PATCH',
+        body: updateToWireBody(input),
+      }),
+      transformResponse: mapTournamentMutation,
+      invalidatesTags: (_r, _e, { tournamentId }) => [
+        { type: 'Tournament', id: tournamentId },
+        { type: 'Tournament', id: 'LIST' },
+        { type: 'Tournament', id: 'DISCOVER' },
+        { type: 'TournamentStandings', id: tournamentId },
+      ],
+    }),
+
     /** Search clubs — GET /teams?search=… (attach typeahead). */
     searchTeams: builder.query<TournamentTeam[], string>({
       query: (search) => ({
         url: '/teams',
         params: search.trim() ? { search: search.trim() } : {},
+      }),
+      transformResponse: mapTournamentTeams,
+      providesTags: [{ type: 'Team', id: 'LIST' }],
+    }),
+
+    /** Teams I own (clubs + Quick Match sides) — GET /teams?mine=1. */
+    getMyTeams: builder.query<TournamentTeam[], string>({
+      query: (search) => ({
+        url: '/teams',
+        params: { mine: 1, ...(search.trim() ? { search: search.trim() } : {}) },
       }),
       transformResponse: mapTournamentTeams,
       providesTags: [{ type: 'Team', id: 'LIST' }],
@@ -256,6 +343,23 @@ export const tournamentsApi = baseApi.injectEndpoints({
       ],
     }),
 
+    /** Move a club to another group — PATCH /tournaments/:id/teams/:teamId (only before it has fixtures). */
+    moveTournamentTeam: builder.mutation<
+      string | undefined,
+      { tournamentId: number; teamId: number; groupIndex: number }
+    >({
+      query: ({ tournamentId, teamId, groupIndex }) => ({
+        url: `/tournaments/${tournamentId}/teams/${teamId}`,
+        method: 'PATCH',
+        body: { group_index: groupIndex },
+      }),
+      transformResponse: (raw: unknown) => unwrapMessage()(raw),
+      invalidatesTags: (_r, _e, { tournamentId }) => [
+        { type: 'Team', id: `TOURNAMENT_${tournamentId}` },
+        { type: 'TournamentStandings', id: tournamentId },
+      ],
+    }),
+
     /** Points table — GET /tournaments/:id/standings (flat or groups). */
     getTournamentStandings: builder.query<TournamentStandings, number>({
       query: (tournamentId) => `/tournaments/${tournamentId}/standings`,
@@ -275,21 +379,27 @@ export const tournamentsApi = baseApi.injectEndpoints({
 export const {
   useGetTournamentsQuery,
   useGetDiscoverTournamentsQuery,
-  useGetScorecardHubQuery,
+  useGetMatchFeedQuery,
   useGetTournamentQuery,
   useGetTournamentTeamsQuery,
   useGetTournamentMatchesQuery,
   useGetTournamentSquadOccupancyQuery,
   useCreateTournamentMutation,
+  useGetMyTeamsQuery,
   useSearchTeamsQuery,
   useCreateTeamMutation,
   useAttachTeamsToTournamentMutation,
   useRemoveTeamFromTournamentMutation,
+  useMoveTournamentTeamMutation,
   useLikeTournamentMutation,
   useDislikeTournamentMutation,
   useShareTournamentMutation,
   useGetTournamentStandingsQuery,
   useGetTournamentSeasonStatsQuery,
+  useUpdateFixtureMutation,
+  useGenerateFixturesMutation,
+  useUpdateTournamentMutation,
+  useRemoveFixtureMutation,
 } = tournamentsApi;
 
 /** Re-export for tests that assert wire parsing. */

@@ -30,8 +30,10 @@ describe('quickMatchForm', () => {
     });
   });
 
-  it('alerts when sides still need names', () => {
-    expect(quickMatchSetupStatus(nameGate, '', '', 0, 0, 11).alert).toBe(true);
+  it('hints (no alert) while sides are unnamed, alerts on real conflicts', () => {
+    expect(quickMatchSetupStatus(nameGate, '', '', 0, 0, 11).alert).toBe(false);
+    const clash: QuickMatchGate = { canSave: false, canToss: false, note: 'A player cannot appear on both sides.' };
+    expect(quickMatchSetupStatus(clash, 'Aces', 'Blues', 11, 1, 1).alert).toBe(true);
   });
 
   it('builds crest initials', () => {

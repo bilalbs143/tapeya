@@ -1,3 +1,5 @@
+import { plural } from '@/shared/lib/plural';
+
 export const FALLBACK_TOSS = [
   { value: 'bat', label: 'Bat' },
   { value: 'bowl', label: 'Bowl' },
@@ -21,7 +23,9 @@ export function matchTossSubtitle(
   overs: number | string | null | undefined,
   venue: string | null | undefined
 ): string {
-  return [`${homeShort} vs ${awayShort}`, overs ? `${overs} overs` : null, venue].filter(Boolean).join(' · ');
+  return [`${homeShort} vs ${awayShort}`, overs ? plural(Number(overs), 'over') : null, venue]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 export function tossSummaryLine(winnerShort: string, decisionLabel: string): string {

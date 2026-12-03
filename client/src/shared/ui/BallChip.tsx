@@ -1,5 +1,6 @@
 import { type ComponentPropsWithoutRef } from 'react';
 
+import { ballTokensRuns } from '@/shared/lib/ballTokenRuns';
 import { cn } from '@/shared/lib/cn';
 
 type BallChipProps = {
@@ -54,11 +55,7 @@ type OverTimelineProps = {
 /** Current over deliveries or empty run slots — raised card, not a footer strip. */
 export function OverTimeline({ over, balls = [], className, emptyHint = 'Tap a run', ...props }: OverTimelineProps) {
   const empty = !balls.length;
-  const overRuns = balls.reduce((sum: number, ball) => {
-    if (typeof ball === 'number') return sum + ball;
-    const n = Number(String(ball).replace(/\D/g, ''));
-    return sum + (Number.isFinite(n) ? n : 0);
-  }, 0);
+  const overRuns = ballTokensRuns(balls);
 
   return (
     <div

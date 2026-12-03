@@ -81,7 +81,7 @@ export function ScoringDeskBallSheets({
         nonStriker={nonStriker}
         fielders={fielders}
         bowlerName={bowlerName}
-        overNumber={overNumber}
+        overNumber={overNumber + 1}
         ballInOver={ballsInOver + 1}
         onConfirm={(choice) => confirmWicket(choice, submit)}
       />

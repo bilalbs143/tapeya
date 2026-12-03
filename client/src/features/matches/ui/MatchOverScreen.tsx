@@ -6,6 +6,8 @@ export type { MatchOverInnings, MotmCandidate } from '../lib/matchOver';
 
 type MatchOverScreenProps = {
   matchId: number;
+  /** Tournament fixtures go back to the tournament's fixtures; quick matches to Matches. */
+  tournamentId?: number | null | undefined;
   resultSummary: string | null;
   homeShort: string;
   awayShort: string;
@@ -20,6 +22,7 @@ type MatchOverScreenProps = {
 /** Candidates from either XI (legacy `ManOfTheMatchDialog` / app scoringUtils). */
 export function MatchOverScreen({
   matchId,
+  tournamentId = null,
   resultSummary,
   homeShort,
   awayShort,
@@ -32,6 +35,7 @@ export function MatchOverScreen({
 }: MatchOverScreenProps) {
   const flow = useMatchOver({
     matchId,
+    tournamentId,
     resultSummary,
     homeShort,
     awayShort,

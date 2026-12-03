@@ -18,14 +18,14 @@ export function tournamentNextAction(t: Tournament): TournamentNextAction {
 
   const cap = t.teamCap;
   if (cap != null && t.teamsCount === 0) {
-    return { kind: 'teams', label: 'Add the First Team', to: tournamentRoutes.detail(t.id) };
+    return { kind: 'teams', label: 'Add the First Team', to: tournamentRoutes.manage(t.id) };
   }
   if (cap != null && t.teamsCount < cap) {
     const missing = cap - t.teamsCount;
     return {
       kind: 'teams',
       label: `Add ${missing} More Team${missing > 1 ? 's' : ''}`,
-      to: tournamentRoutes.detail(t.id),
+      to: tournamentRoutes.manage(t.id),
     };
   }
   if (t.matchesCount === 0) {
@@ -35,5 +35,5 @@ export function tournamentNextAction(t: Tournament): TournamentNextAction {
       to: `${APP_PATHS.startMatch}?tournamentId=${t.id}`,
     };
   }
-  return { kind: 'scoring', label: 'Score Match Day', to: APP_PATHS.matches };
+  return { kind: 'scoring', label: 'Score Match Day', to: tournamentRoutes.manage(t.id, 'fixtures') };
 }

@@ -1,4 +1,5 @@
 import { cn } from '@/shared/lib/cn';
+import { plural } from '@/shared/lib/plural';
 import { Button } from '@/shared/ui/Button';
 
 import { useGetMatchLiveSnapshotQuery } from '../api/matchesApi';
@@ -62,7 +63,7 @@ export function ScorerLiveCard({ match, onResume }: ScorerLiveCardProps) {
 
 function livePill(match: Match, live: MatchLiveSnapshot | null | undefined): string {
   if (!live) {
-    const overs = match.overs != null ? `${match.overs} overs` : null;
+    const overs = match.overs != null ? plural(match.overs, 'over') : null;
     return ['In Progress', overs].filter(Boolean).join(' · ');
   }
   if (live.inningsBreak) return 'Innings Break';

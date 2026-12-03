@@ -13,7 +13,7 @@ describe('deriveOverView', () => {
     expect(view.overBalls).toEqual(['1', 'wd', '4', 'nb+1']);
     expect(view.legalBallsInOver).toBe(2);
     expect(view.freeHitBall).toBe(3);
-    expect(view.lastSix).toBe(6);
+    expect(view.lastSix).toBe(8); // wides and no-balls carry a 1-run penalty
   });
 
   it('floors over number at 1 and clears lastSix when empty', () => {

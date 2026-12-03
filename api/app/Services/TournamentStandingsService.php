@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\Event\InningsEndReasonEnum;
 use App\Enums\Event\MatchStatusEnum;
 use App\Models\Ball;
 use App\Models\Innings;
 use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\TournamentMatch;
+use App\Support\MatchSquadRules;
 use Illuminate\Support\Collection;
 
 /**
@@ -134,7 +136,7 @@ final class TournamentStandingsService
             foreach ($match->innings as $innings) {
                 $batId = (int) $innings->batting_team_id;
                 $bowlId = (int) $innings->bowling_team_id;
-                $tot = $this->inningsRunsAndLegalBalls($innings);
+                $tot = $this->inningsRunsAndLegalBalls($innings, $match);
                 if ($tot['legal_balls'] === 0) {
                     continue;
                 }
@@ -226,9 +228,13 @@ final class TournamentStandingsService
     }
 
     /**
+     * Runs and the balls charged for NRR. A side bowled out is charged its full quota of
+     * overs (ICC playing conditions), not the balls it actually faced — otherwise a team
+     * that wins by bowling the opposition out early ends up with a negative NRR.
+     *
      * @return array{runs: int, legal_balls: int}
      */
-    private function inningsRunsAndLegalBalls(Innings $innings): array
+    private function inningsRunsAndLegalBalls(Innings $innings, TournamentMatch $match): array
     {
         $balls = $innings->relationLoaded('balls')
             ? $innings->balls
@@ -236,6 +242,14 @@ final class TournamentStandingsService
 
         $runs = (int) $balls->sum(fn (Ball $b) => (int) ($b->runs ?? 0) + (int) ($b->penalty_runs ?? 0));
         $legalBalls = $balls->filter(fn (Ball $b) => $b->isLegalDelivery())->count();
+
+        $quotaBalls = (int) ($match->overs ?? 0) * 6;
+        $wickets = $balls->filter(fn (Ball $b) => $b->is_wicket && ! $b->isRetiredHurt())->count();
+        $allOut = $innings->end_reason === InningsEndReasonEnum::ALL_OUT
+            || $wickets >= MatchSquadRules::playersPerSide($match) - 1;
+        if ($allOut && $quotaBalls > $legalBalls) {
+            $legalBalls = $quotaBalls;
+        }
 
         return ['runs' => $runs, 'legal_balls' => $legalBalls];
     }

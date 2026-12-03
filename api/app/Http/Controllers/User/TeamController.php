@@ -40,6 +40,9 @@ class TeamController extends Controller
                 return $this->forbidden('Authentication required.');
             }
             $query->where('user_id', $userId);
+        } else {
+            // Club search: Quick Match throwaway sides are not clubs.
+            $query->where('is_ad_hoc', false);
         }
 
         if ($search->isNotEmpty()) {

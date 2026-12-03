@@ -1,13 +1,14 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
-import { APP_PATHS } from '@/shared/config/paths';
 import { cn } from '@/shared/lib/cn';
 import { addTileClass } from '@/shared/ui/addTile';
 import { Alert } from '@/shared/ui/Alert';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
-import { CloseIcon, PlusIcon, UsersIcon } from '@/shared/ui/icons';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/DropdownMenu';
+import { CloseIcon, MoreIcon, PlusIcon, UsersIcon } from '@/shared/ui/icons';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
+import { TabsContent, TabsList, TabsTrigger } from '@/shared/ui/Tabs';
 
 import { groupName, iconPlayerCount, squadState, teamsInGroup, type WorkspaceStageTone } from '../lib/workspaceView';
 import type { Tournament } from '../model/schemas';
@@ -15,17 +16,31 @@ import { teamCrest, type TournamentTeam } from '../model/teamSchemas';
 import { tournamentRoutes } from '../tournamentPaths';
 import { ManageTeamDialog } from './ManageTeamDialog';
 import type { useTournamentWorkspace } from './useTournamentWorkspace';
+import { WorkspaceFixturesPanel } from './WorkspaceFixturesPanel';
 
 type WorkspaceFlow = ReturnType<typeof useTournamentWorkspace>;
+
+export type WorkspaceTab = 'teams' | 'fixtures';
 
 type TournamentWorkspaceBodyProps = {
   flow: WorkspaceFlow;
   tournament: Tournament;
 };
 
-/** Sticky actions — page owns DockScreen. */
-export function TournamentWorkspaceFooter({ flow, tournament }: TournamentWorkspaceBodyProps) {
-  const { empty, canAdd, hasGroups, neediest, openAttach } = flow;
+type WorkspaceBodyProps = TournamentWorkspaceBodyProps & {
+  onTabChange: (tab: WorkspaceTab) => void;
+  generating: boolean;
+  onGeneratingChange: (open: boolean) => void;
+};
+
+type WorkspaceFooterProps = TournamentWorkspaceBodyProps & {
+  tab: WorkspaceTab;
+  onGenerate: () => void;
+};
+
+/** Sticky actions per tab — page owns DockScreen. */
+export function TournamentWorkspaceFooter({ flow, tournament, tab, onGenerate }: WorkspaceFooterProps) {
+  const { empty, canAdd, hasGroups, neediest, openAttach, teams, fixtureHref, fixtures } = flow;
 
   if (empty) {
     return (
@@ -33,6 +48,23 @@ export function TournamentWorkspaceFooter({ flow, tournament }: TournamentWorksp
         <Button block onClick={() => openAttach(hasGroups ? 1 : undefined)}>
           Add First Team
         </Button>
+      </StickyActionBar>
+    );
+  }
+
+  if (tab === 'fixtures') {
+    // Empty fixtures list carries its own Generate / Add actions.
+    if (teams.length < 2 || !fixtures) return null;
+    return (
+      <StickyActionBar>
+        <div className="flex gap-2">
+          <Button variant="secondary" className="flex-1" onClick={onGenerate}>
+            Generate
+          </Button>
+          <Button asChild className="flex-1">
+            <Link to={fixtureHref}>Add Fixture</Link>
+          </Button>
+        </div>
       </StickyActionBar>
     );
   }
@@ -56,8 +88,15 @@ export function TournamentWorkspaceFooter({ flow, tournament }: TournamentWorksp
   );
 }
 
-/** Stages, team lists, and attach dialog for TournamentWorkspacePage. */
-export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspaceBodyProps) {
+/** Stages, then Teams · Fixtures panes. The page owns the `Tabs` root (tab lives in the URL). */
+export function TournamentWorkspaceBody({
+  flow,
+  tournament,
+  onTabChange,
+  generating,
+  onGeneratingChange,
+}: WorkspaceBodyProps) {
+  const navigate = useNavigate();
   const {
     teamsQuery,
     teams,
@@ -68,6 +107,8 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
     empty,
     missing,
     shortSquads,
+    xi,
+    hasGroups,
     fixtures,
     groupCap,
     neediest,
@@ -78,13 +119,26 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
     setDialog,
     openAttach,
     handleRemove,
+    ungrouped,
+    moveTargets,
+    handleMove,
   } = flow;
 
   return (
     <>
       <div className="border-border-subtle flex gap-2 border-b px-4 py-3.5">
         {stages.map((s) => (
-          <StageCard key={s.key} label={s.label} value={s.value} tone={s.tone} />
+          <StageCard
+            key={s.key}
+            label={s.label}
+            value={s.value}
+            tone={s.tone}
+            onClick={
+              s.key === 'squads'
+                ? () => navigate(tournamentRoutes.squad(tournament.id))
+                : () => onTabChange(s.key === 'teams' ? 'teams' : 'fixtures')
+            }
+          />
         ))}
       </div>
 
@@ -102,98 +156,139 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-4 px-4 pt-3.5 pb-6">
-          {atCap && !fixtures ? (
-            <Alert
-              tone="info"
-              title={
-                <>
-                  <span className="type-overline text-brand-text mb-1 block">Next best action</span>
-                  Roster is full — schedule match day
-                </>
-              }
-              description={
-                shortSquads
-                  ? `${shortSquads} squad${shortSquads > 1 ? 's are' : ' is'} still short of 11. You can schedule anyway; Tapeya will ask you to declare the XI at the first ball.`
-                  : 'All squads are ready. Add the first fixture to unlock match day.'
-              }
-              action={
-                <div className="flex flex-wrap gap-2">
-                  <Button asChild size="sm">
-                    <Link to={fixtureHref}>Add Fixture</Link>
-                  </Button>
-                  <Button asChild size="sm" variant="secondary">
-                    <Link to={tournamentRoutes.squad(tournament.id)}>Finish Squads</Link>
-                  </Button>
-                </div>
-              }
+        <>
+          <TabsList variant="underline">
+            <TabsTrigger value="teams">Teams</TabsTrigger>
+            <TabsTrigger value="fixtures">Fixtures{fixtures ? ` · ${fixtures}` : ''}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="fixtures" className="mt-0 px-4 pt-3.5 pb-6">
+            <WorkspaceFixturesPanel
+              tournament={tournament}
+              addFixtureHref={fixtureHref}
+              canAddFixture={teams.length >= 2}
+              generating={generating}
+              onGeneratingChange={onGeneratingChange}
             />
-          ) : missing > 0 ? (
-            <Alert
-              tone="info"
-              description={`${missing} team${missing > 1 ? 's' : ''} left${
-                neediest
-                  ? ` — ${groupName(neediest.g)} needs ${neediest.left} more before fixtures unlock.`
-                  : ` — Add ${missing} more to unlock fixtures.`
-              }`}
-            />
-          ) : fixtures > 0 ? (
-            <Link
-              to={APP_PATHS.matches}
-              className="border-brand/40 bg-brand/12 hover:bg-brand/18 flex min-h-12 items-center gap-3 rounded-card border px-3.5"
-            >
-              <span className="text-brand-text text-body-sm font-bold">Score Match Day</span>
-            </Link>
-          ) : null}
-
-          {atCap ? (
-            <p className="text-dim text-2xs leading-relaxed">
-              All {teamCap} slots filled — remove a team to add a different one.
-            </p>
-          ) : null}
-
-          {groups.map((g) => {
-            const rows = g === null ? teams : teamsInGroup(teams, g);
-            const cap = g === null ? (teamCap ?? rows.length) : groupCap;
-            const full = teamCap != null && rows.length >= cap;
-            return (
-              <section key={String(g)} className="flex flex-col gap-2">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h2 className="type-overline text-muted">{g === null ? 'Teams' : groupName(g)}</h2>
-                  {teamCap != null ? (
-                    <span className={cn('font-mono text-3xs font-bold', full ? 'text-positive-2' : 'text-dim')}>
-                      {rows.length} / {cap}
-                      {full ? ' full' : ''}
-                    </span>
-                  ) : null}
-                </div>
-                {rows.length ? (
-                  <div className="border-border-subtle bg-surface divide-y divide-border overflow-hidden rounded-card border">
-                    {rows.map((team) => (
-                      <TeamRow
-                        key={team.id}
-                        team={team}
-                        tournamentId={tournament.id}
-                        squadSize={squadCounts.get(team.id) ?? 0}
-                        onRemove={() => void handleRemove(team)}
-                      />
-                    ))}
+          </TabsContent>
+          <TabsContent value="teams" className="mt-0 flex flex-col gap-4 px-4 pt-3.5 pb-6">
+            {atCap && !fixtures ? (
+              <Alert
+                tone="info"
+                title={
+                  <>
+                    <span className="type-overline text-brand-text mb-1 block">Next best action</span>
+                    Roster is full — schedule match day
+                  </>
+                }
+                description={
+                  shortSquads
+                    ? `${shortSquads} squad${shortSquads > 1 ? 's are' : ' is'} still short of ${xi} players. You can schedule anyway; Tapeya will ask you to pick the playing side at the toss.`
+                    : 'All squads are ready. Add the first fixture to unlock match day.'
+                }
+                action={
+                  <div className="flex flex-wrap gap-2">
+                    <Button asChild size="sm">
+                      <Link to={fixtureHref}>Add Fixture</Link>
+                    </Button>
+                    <Button asChild size="sm" variant="secondary">
+                      <Link to={tournamentRoutes.squad(tournament.id)}>Finish Squads</Link>
+                    </Button>
                   </div>
-                ) : null}
-                {!full && canAdd ? (
-                  <button type="button" onClick={() => openAttach(g ?? undefined)} className={addTileClass}>
-                    <PlusIcon size="xs" />
-                    {g === null ? 'Add Team' : `Add Team to ${groupName(g)}`}
-                  </button>
-                ) : null}
-              </section>
-            );
-          })}
+                }
+              />
+            ) : missing > 0 ? (
+              <Alert
+                tone="info"
+                description={`${missing} team${missing > 1 ? 's' : ''} left${
+                  neediest
+                    ? ` — ${groupName(neediest.g)} needs ${neediest.left} more before fixtures unlock.`
+                    : ` — Add ${missing} more to unlock fixtures.`
+                }`}
+              />
+            ) : fixtures > 0 ? (
+              <button
+                type="button"
+                onClick={() => onTabChange('fixtures')}
+                className="border-brand/40 bg-brand/12 hover:bg-brand/18 flex min-h-12 items-center gap-3 rounded-card border px-3.5 text-left"
+              >
+                <span className="text-brand-text text-body-sm font-bold">Score Match Day</span>
+              </button>
+            ) : null}
 
-          <Button variant="secondary" asChild>
-            <Link to={tournamentRoutes.public(tournament.id)}>Public Page</Link>
-          </Button>
-        </div>
+            {atCap ? (
+              <p className="text-dim text-2xs leading-relaxed">
+                All {teamCap} slots filled — remove a team to add a different one.
+              </p>
+            ) : null}
+
+            {groups.map((g) => {
+              const rows = g === null ? teams : teamsInGroup(teams, g);
+              const cap = g === null ? (teamCap ?? rows.length) : groupCap;
+              const full = teamCap != null && rows.length >= cap;
+              return (
+                <section key={String(g)} className="flex flex-col gap-2">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h2 className="type-overline text-muted">{g === null ? 'Teams' : groupName(g)}</h2>
+                    {teamCap != null ? (
+                      <span className={cn('font-mono text-3xs font-bold', full ? 'text-positive-2' : 'text-dim')}>
+                        {rows.length} / {cap}
+                        {full ? ' full' : ''}
+                      </span>
+                    ) : null}
+                  </div>
+                  {rows.length ? (
+                    <div className="border-border-subtle bg-surface divide-y divide-border overflow-hidden rounded-card border">
+                      {rows.map((team) => (
+                        <TeamRow
+                          key={team.id}
+                          team={team}
+                          tournamentId={tournament.id}
+                          squadSize={squadCounts.get(team.id) ?? 0}
+                          xi={xi}
+                          grouped={hasGroups}
+                          moveTargets={moveTargets(team)}
+                          onMove={(target) => void handleMove(team, target)}
+                          onRemove={() => void handleRemove(team)}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                  {!full && canAdd ? (
+                    <button type="button" onClick={() => openAttach(g ?? undefined)} className={addTileClass}>
+                      <PlusIcon size="xs" />
+                      {g === null ? 'Add Team' : `Add Team to ${groupName(g)}`}
+                    </button>
+                  ) : null}
+                </section>
+              );
+            })}
+
+            {ungrouped.length ? (
+              <section className="flex flex-col gap-2">
+                <h2 className="type-overline text-muted">No Group</h2>
+                <Alert
+                  tone="warning"
+                  description="These teams aren't in a group, so generated fixtures leave them out. Move each one into a group."
+                />
+                <div className="border-border-subtle bg-surface divide-y divide-border overflow-hidden rounded-card border">
+                  {ungrouped.map((team) => (
+                    <TeamRow
+                      key={team.id}
+                      team={team}
+                      tournamentId={tournament.id}
+                      squadSize={squadCounts.get(team.id) ?? 0}
+                      xi={xi}
+                      grouped={hasGroups}
+                      moveTargets={moveTargets(team)}
+                      onMove={(target) => void handleMove(team, target)}
+                      onRemove={() => void handleRemove(team)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </TabsContent>
+        </>
       )}
 
       {dialog.open ? (
@@ -205,6 +300,9 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
           attachedTeamIds={teams.map((t) => t.id)}
           attachedCount={teams.length}
           preferredGroupIndex={dialog.groupIndex}
+          fullGroups={groups.filter(
+            (g): g is number => g !== null && teamCap != null && teamsInGroup(teams, g).length >= groupCap
+          )}
           onAttached={() => void teamsQuery.refetch()}
         />
       ) : null}
@@ -212,11 +310,24 @@ export function TournamentWorkspaceBody({ flow, tournament }: TournamentWorkspac
   );
 }
 
-function StageCard({ label, value, tone }: { label: string; value: string; tone: WorkspaceStageTone }) {
+function StageCard({
+  label,
+  value,
+  tone,
+  onClick,
+}: {
+  label: string;
+  value: string;
+  tone: WorkspaceStageTone;
+  onClick: () => void;
+}) {
   return (
-    <div
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={tone === 'locked'}
       className={cn(
-        'flex-1 rounded-card border px-2.5 py-2.5',
+        'flex-1 rounded-card border px-2.5 py-2.5 text-left transition-colors hover:border-brand/60 disabled:pointer-events-none',
         tone === 'active' && 'border-brand bg-brand/12',
         tone === 'progress' && 'border-brand/40 bg-brand/12',
         tone === 'done' && 'border-positive/35 bg-positive/10',
@@ -243,7 +354,7 @@ function StageCard({ label, value, tone }: { label: string; value: string; tone:
       >
         {value}
       </div>
-    </div>
+    </button>
   );
 }
 
@@ -251,14 +362,24 @@ function TeamRow({
   team,
   tournamentId,
   squadSize,
+  xi,
+  grouped,
+  moveTargets,
+  onMove,
   onRemove,
 }: {
   team: TournamentTeam;
   tournamentId: number;
   squadSize: number;
+  xi: number;
+  /** Group stage: always the ⋯ menu (Move / Remove), so rows look the same. */
+  grouped: boolean;
+  /** Groups this team can move into (group stage only; empty hides the menu). */
+  moveTargets: number[];
+  onMove: (groupIndex: number) => void;
   onRemove: () => void;
 }) {
-  const s = squadState(squadSize);
+  const s = squadState(squadSize, xi);
   const icons = iconPlayerCount(team.iconPlayers);
   const tone =
     s.tone === 'ready'
@@ -288,14 +409,35 @@ function TeamRow({
       >
         {s.label}
       </Link>
-      <button
-        type="button"
-        aria-label={`Remove ${team.name}`}
-        onClick={onRemove}
-        className="text-dim hover:text-danger-soft -mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-icon transition-colors"
-      >
-        <CloseIcon size="xs" />
-      </button>
+      {grouped || moveTargets.length ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={`Team Options for ${team.name}`}
+            className="text-dim hover:bg-surface-raised hover:text-ink -mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-icon transition-colors"
+          >
+            <MoreIcon size="sm" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            {moveTargets.map((g) => (
+              <DropdownMenuItem key={g} onSelect={() => onMove(g)}>
+                Move to {groupName(g)}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem destructive onSelect={onRemove}>
+              Remove Team
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <button
+          type="button"
+          aria-label={`Remove ${team.name}`}
+          onClick={onRemove}
+          className="text-dim hover:text-danger-soft -mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-icon transition-colors"
+        >
+          <CloseIcon size="xs" />
+        </button>
+      )}
     </div>
   );
 }

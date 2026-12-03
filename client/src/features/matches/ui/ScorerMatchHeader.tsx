@@ -133,7 +133,7 @@ export function ScorerMatchHeader({
 
       <div className="mt-3 flex items-start gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <Avatar name={batting?.name ?? batting?.short ?? 'Bat'} size="sm" crest className="ring-ink/15 ring-2" />
+          <Avatar name={batting?.short ?? batting?.name ?? 'Bat'} size="sm" crest className="ring-ink/15 ring-2" />
           <span className="truncate text-body-lg font-bold tracking-tight text-ink">{batting?.short ?? 'BAT'}</span>
           <span className="font-mono bg-surface-raised text-muted shrink-0 rounded-chip px-2 py-0.5 text-4xs font-bold uppercase">
             {inningsPill}

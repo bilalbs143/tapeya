@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class TournamentTeamSquadValidator
 {
+    public function __construct(private readonly TournamentSquadService $squads) {}
+
     /**
      * Players from $playerIds who already belong to a different team in this tournament.
      *
@@ -21,13 +23,12 @@ class TournamentTeamSquadValidator
             return collect();
         }
 
-        return DB::table('team_user')
-            ->join('tournament_team', 'team_user.team_id', '=', 'tournament_team.team_id')
-            ->join('teams', 'teams.id', '=', 'team_user.team_id')
-            ->join('users', 'users.id', '=', 'team_user.user_id')
-            ->where('tournament_team.tournament_id', $tournament->id)
-            ->where('team_user.team_id', '!=', $excludeTeamId)
-            ->whereIn('team_user.user_id', $playerIds)
+        return $this->squads->effectiveRosterQuery()
+            ->join('teams', 'teams.id', '=', 'roster.team_id')
+            ->join('users', 'users.id', '=', 'roster.user_id')
+            ->where('roster.tournament_id', $tournament->id)
+            ->where('roster.team_id', '!=', $excludeTeamId)
+            ->whereIn('roster.user_id', $playerIds)
             ->select([
                 'users.id as player_id',
                 DB::raw("COALESCE(NULLIF(users.name, ''), NULLIF(users.nickname, ''), CONCAT('Player #', users.id)) as player_name"),
@@ -46,11 +47,10 @@ class TournamentTeamSquadValidator
      */
     public function tournamentOccupancy(Tournament $tournament, ?int $excludeTeamId = null): array
     {
-        $query = DB::table('team_user')
-            ->join('tournament_team', 'team_user.team_id', '=', 'tournament_team.team_id')
-            ->join('teams', 'teams.id', '=', 'team_user.team_id')
-            ->join('users', 'users.id', '=', 'team_user.user_id')
-            ->where('tournament_team.tournament_id', $tournament->id)
+        $query = $this->squads->effectiveRosterQuery()
+            ->join('teams', 'teams.id', '=', 'roster.team_id')
+            ->join('users', 'users.id', '=', 'roster.user_id')
+            ->where('roster.tournament_id', $tournament->id)
             ->select([
                 'users.id as player_id',
                 DB::raw("COALESCE(NULLIF(users.name, ''), NULLIF(users.nickname, ''), CONCAT('Player #', users.id)) as player_name"),
@@ -61,7 +61,7 @@ class TournamentTeamSquadValidator
             ->orderBy('player_name');
 
         if ($excludeTeamId !== null) {
-            $query->where('team_user.team_id', '!=', $excludeTeamId);
+            $query->where('roster.team_id', '!=', $excludeTeamId);
         }
 
         return $query->get()
@@ -102,13 +102,18 @@ class TournamentTeamSquadValidator
     }
 
     /**
-     * Squad sync validation across every tournament the team participates in.
+     * Club roster sync validation across every tournament that still uses the club roster
+     * (tournaments where the team saved its own squad are unaffected by club edits).
      */
     public function conflictMessageForTeam(Team $team, array $requestedPlayerIds): ?string
     {
         $currentPlayerIds = $team->players()->pluck('users.id')->all();
 
-        foreach ($team->tournaments()->get(['tournaments.id', 'tournaments.tournament_name']) as $tournament) {
+        $tournaments = $team->tournaments()
+            ->wherePivot('has_own_squad', false)
+            ->get(['tournaments.id', 'tournaments.tournament_name']);
+
+        foreach ($tournaments as $tournament) {
             $message = $this->conflictMessage($tournament, $team->id, $requestedPlayerIds, $currentPlayerIds);
             if ($message !== null) {
                 return $message;

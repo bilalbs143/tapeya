@@ -2,7 +2,7 @@ import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { tournamentRoutes } from './tournamentPaths';
 
-/** Old `/tournaments/:id/teams` → workspace. */
+/** Old `/tournaments/:id/teams` and `/workspace` → manage. */
 
 export function TeamsToWorkspaceRedirect() {
   const { id } = useParams<{ id: string }>();
@@ -10,7 +10,7 @@ export function TeamsToWorkspaceRedirect() {
   if (!Number.isFinite(tournamentId) || tournamentId <= 0) {
     return <Navigate to={tournamentRoutes.list()} replace />;
   }
-  return <Navigate to={tournamentRoutes.detail(tournamentId)} replace />;
+  return <Navigate to={tournamentRoutes.manage(tournamentId)} replace />;
 }
 
 /** Old `/upcoming-tournaments/:id` → public hub (`?tab=fixtures` → `schedule`). */

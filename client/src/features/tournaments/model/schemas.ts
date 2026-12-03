@@ -21,6 +21,8 @@ export const tournamentWireSchema = z.object({
   prize: z.string().nullable().optional(),
   number_of_teams: z.number().nullable().optional(),
   number_of_groups: z.number().nullable().optional(),
+  default_overs: z.number().nullable().optional(),
+  default_players_per_side: z.number().nullable().optional(),
   country: z.string().nullable().optional(),
   champion: z.string().nullable().optional(),
   likes_count: z.number().optional(),
@@ -49,6 +51,9 @@ export type Tournament = {
   matchesCount: number;
   teamCap: number | null;
   groupCount: number | null;
+  /** Format new fixtures inherit (null → organizer picks per fixture). */
+  defaultOvers: number | null;
+  defaultPlayersPerSide: number | null;
   country: string | null;
   canManage?: boolean;
   status: string | null;
@@ -111,6 +116,8 @@ export function toDomain(wire: TournamentWire): Tournament {
     matchesCount: wire.matches_count,
     teamCap: wire.number_of_teams ?? null,
     groupCount: wire.number_of_groups ?? null,
+    defaultOvers: wire.default_overs ?? null,
+    defaultPlayersPerSide: wire.default_players_per_side ?? null,
     country: wire.country ?? null,
     ...(wire.can_manage !== undefined ? { canManage: wire.can_manage } : {}),
     status,
@@ -162,6 +169,8 @@ export const createTournamentInputSchema = z
     startDate: z.string().min(1, 'Start date is required'),
     endDate: z.string().min(1, 'End date is required'),
     prize: z.string().max(255).optional(),
+    defaultOvers: z.number().int().min(1).max(50).optional(),
+    defaultPlayersPerSide: z.number().int().min(2).max(20).optional(),
   })
   .superRefine((data, ctx) => {
     if (data.structure === 'groups' && (data.groupCount == null || data.groupCount < 2)) {
@@ -195,8 +204,39 @@ export function toWireBody(input: CreateTournamentInput) {
     start_date: input.startDate,
     end_date: input.endDate,
     ...(prize ? { prize: prize.startsWith('PKR') ? prize : `PKR ${prize}` } : {}),
+    ...(input.defaultOvers != null ? { default_overs: input.defaultOvers } : {}),
+    ...(input.defaultPlayersPerSide != null ? { default_players_per_side: input.defaultPlayersPerSide } : {}),
     ...(input.structure === 'groups' && input.groupCount != null
       ? { number_of_groups: input.groupCount }
       : { number_of_groups: 1 }),
   };
+}
+
+/** Organizer edit — PATCH /tournaments/:id. Only changed fields are sent. */
+export type UpdateTournamentInput = Partial<{
+  name: string;
+  shortName: string;
+  venueName: string;
+  startDate: string;
+  endDate: string;
+  prize: string | null;
+  numberOfTeams: number;
+  groupCount: number;
+  defaultOvers: number | null;
+  defaultPlayersPerSide: number | null;
+}>;
+
+export function updateToWireBody(input: UpdateTournamentInput): Record<string, string | number | null> {
+  const body: Record<string, string | number | null> = {};
+  if (input.name !== undefined) body.tournament_name = input.name.trim();
+  if (input.shortName !== undefined) body.short_name = input.shortName.trim();
+  if (input.venueName !== undefined) body.venue_name = input.venueName.trim();
+  if (input.startDate !== undefined) body.start_date = input.startDate;
+  if (input.endDate !== undefined) body.end_date = input.endDate;
+  if (input.prize !== undefined) body.prize = input.prize?.trim() ? input.prize.trim() : null;
+  if (input.numberOfTeams !== undefined) body.number_of_teams = input.numberOfTeams;
+  if (input.groupCount !== undefined) body.number_of_groups = input.groupCount;
+  if (input.defaultOvers !== undefined) body.default_overs = input.defaultOvers;
+  if (input.defaultPlayersPerSide !== undefined) body.default_players_per_side = input.defaultPlayersPerSide;
+  return body;
 }

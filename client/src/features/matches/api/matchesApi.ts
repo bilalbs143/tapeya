@@ -57,12 +57,13 @@ export {
 } from './matchScoringApi';
 export {
   useGetMatchTeamSquadQuery,
-  useGetTeamSquadQuery,
+  useGetSquadPoolQuery,
+  useResetTournamentTeamSquadMutation,
   useStoreMatchSquadMutation,
   useStorePlayingElevenMutation,
   useUpdateMatchCaptainMutation,
   useUpdateMatchWicketKeeperMutation,
-  useUpdateTeamSquadMutation,
+  useUpdateTournamentTeamSquadMutation,
 } from './matchSquadApi';
 
 /** Re-export for tests that assert wire parsing. */

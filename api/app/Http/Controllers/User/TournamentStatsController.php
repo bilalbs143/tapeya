@@ -34,6 +34,10 @@ class TournamentStatsController extends Controller
      */
     public function standings(Tournament $tournament): JsonResponse
     {
+        if (! request()->user()?->canViewTournament($tournament)) {
+            return $this->forbidden('This tournament is private.');
+        }
+
         $numberOfGroups = max(1, (int) ($tournament->number_of_groups ?? 1));
 
         if ($numberOfGroups <= 1) {
@@ -53,7 +57,7 @@ class TournamentStatsController extends Controller
 
             $groups[] = [
                 'group_index' => $groupIndex,
-                'group_name' => 'Group '.$groupIndex,
+                'group_name' => 'Group '.chr(64 + $groupIndex),
                 'standings' => $this->standingsService->computeStandingsForTeamsAndMatches($teamsInGroup->values(), $matchesInGroup->values()),
             ];
         }
@@ -75,6 +79,10 @@ class TournamentStatsController extends Controller
      */
     public function seasonStats(Tournament $tournament): JsonResponse
     {
+        if (! request()->user()?->canViewTournament($tournament)) {
+            return $this->forbidden('This tournament is private.');
+        }
+
         $matchIds = TournamentMatch::where('tournament_id', $tournament->id)
             ->pluck('id');
 

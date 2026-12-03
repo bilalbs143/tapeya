@@ -1,5 +1,7 @@
-import { type ReactNode, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+
+import { MatchFormatFields } from '@/features/matches';
 
 import { useTournamentTypeOptions } from '@/shared/api/enumsApi';
 import { getApiErrorMessage } from '@/shared/api/errors';
@@ -21,10 +23,11 @@ import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 import { toast } from '@/shared/ui/toast';
 
 import { useCreateTournamentMutation } from '../api/tournamentsApi';
+import { CREATE_TOURNAMENT_STEPS } from '../lib/createTournamentSteps';
 import type { CreateTournamentInput } from '../model/schemas';
 import { tournamentRoutes } from '../tournamentPaths';
 
-/** Fields match legacy create + StoreUserTournamentRequest (no ball/format/timings). */
+/** Fields match StoreUserTournamentRequest, incl. the default match format fixtures inherit. */
 type WizardState = {
   name: string;
   shortName: string;
@@ -38,15 +41,17 @@ type WizardState = {
   starts: string;
   ends: string;
   prize: string;
+  overs: number;
+  playersPerSide: number;
 };
 
 type CreateTournamentWizardProps = {
   header: ReactNode;
   onCreated: (id: number) => void;
-  /** Controlled step from the page ScreenBar (avoids double chrome). */
+  /** Controlled step — page owns ScreenBar subtitle; progress bars live in this body. */
   step: number;
   onStepChange: (step: number) => void;
-  /** Lets the page swap subtitle / hide step progress on the success face. */
+  /** Lets the page swap the ScreenBar subtitle on the success face. */
   onSentChange?: ((sent: boolean) => void) | undefined;
   initial?: Partial<WizardState> | undefined;
 };
@@ -82,6 +87,8 @@ export function CreateTournamentWizard({
     starts: initial?.starts ?? '',
     ends: initial?.ends ?? '',
     prize: initial?.prize ?? '',
+    overs: initial?.overs ?? 20,
+    playersPerSide: initial?.playersPerSide ?? 11,
   });
 
   const resolvedType = tournamentTypes.some((o) => o.value === f.type) ? f.type : (tournamentTypes[0]?.value ?? f.type);
@@ -105,6 +112,12 @@ export function CreateTournamentWizard({
     );
   }, [step, f, dateError]);
 
+  // Each step starts at its first field, not wherever the last step was scrolled to.
+  const topRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (step > 0) topRef.current?.scrollIntoView({ block: 'start' });
+  }, [step]);
+
   async function submit() {
     const payload: CreateTournamentInput = {
       name: f.name.trim(),
@@ -119,6 +132,8 @@ export function CreateTournamentWizard({
       endDate: f.ends,
       ...(f.structure === 'groups' ? { groupCount: f.groupCount } : {}),
       ...(f.prize.trim() ? { prize: f.prize.trim() } : {}),
+      defaultOvers: f.overs,
+      defaultPlayersPerSide: f.playersPerSide,
     };
     try {
       const result = await createTournament(payload).unwrap();
@@ -147,7 +162,6 @@ export function CreateTournamentWizard({
               <Button
                 variant="secondary"
                 className="flex-1"
-                size="lg"
                 onClick={() => {
                   setSent(false);
                   onSentChange?.(false);
@@ -159,7 +173,6 @@ export function CreateTournamentWizard({
               </Button>
               <Button
                 className="flex-1"
-                size="lg"
                 onClick={() => {
                   if (createdId != null) onCreated(createdId);
                 }}
@@ -209,6 +222,20 @@ export function CreateTournamentWizard({
       }
     >
       <Form density="compact" className="flex flex-col px-4 pt-3.5 pb-4" onSubmit={(e) => e.preventDefault()}>
+        <div
+          ref={topRef}
+          className="flex scroll-mt-20 gap-1.5"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={CREATE_TOURNAMENT_STEPS.length}
+          aria-valuenow={step + 1}
+          aria-label={`Step ${step + 1} of ${CREATE_TOURNAMENT_STEPS.length}: ${CREATE_TOURNAMENT_STEPS[step]?.label ?? ''}`}
+        >
+          {CREATE_TOURNAMENT_STEPS.map((s, i) => (
+            <span key={s.id} className={cn('h-1 flex-1 rounded-full', i <= step ? 'bg-brand' : 'bg-surface-raised')} />
+          ))}
+        </div>
+
         {step === 0 ? (
           <>
             <FormRow>
@@ -293,6 +320,14 @@ export function CreateTournamentWizard({
                 />
               </Field>
             ) : null}
+
+            <MatchFormatFields
+              overs={f.overs}
+              players={f.playersPerSide}
+              onOversChange={(overs) => setF((s) => ({ ...s, overs }))}
+              onPlayersChange={(playersPerSide) => setF((s) => ({ ...s, playersPerSide }))}
+              oversHint="Each fixture can still change it."
+            />
           </>
         ) : null}
 

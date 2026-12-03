@@ -4,7 +4,9 @@ namespace App\Support;
 
 use App\Enums\Event\MatchStatusEnum;
 use App\Models\Team;
+use App\Models\Tournament;
 use App\Models\TournamentMatch;
+use App\Services\Tournament\TournamentSquadService;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -69,7 +71,8 @@ final class MatchSquadRules
     }
 
     /**
-     * All player ids must already be on the team's roster (`team_user`).
+     * All player ids must already be on the side's roster: the tournament squad for tournament
+     * fixtures (see TournamentSquadService), the club roster (`team_user`) for quick matches.
      * Quick Match create upserts walk-ups onto `team_user` first, so the same rule applies.
      *
      * @param  list<int>  $playerIds
@@ -78,6 +81,17 @@ final class MatchSquadRules
     {
         if ($playerIds === []) {
             return null;
+        }
+
+        // Fixture sides are always attached to the tournament (create, edit and team removal enforce it).
+        $tournament = $match->tournament_id ? Tournament::query()->find($match->tournament_id) : null;
+        if ($tournament !== null) {
+            $roster = app(TournamentSquadService::class)->playerIds($tournament, $team);
+            $missing = array_diff(array_map('intval', $playerIds), $roster);
+
+            return $missing === []
+                ? null
+                : 'All players must be on this team\'s tournament squad before being added to the match squad.';
         }
 
         $squadCount = $team->players()

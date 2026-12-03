@@ -1,3 +1,5 @@
+import { ballTokensRuns } from '@/shared/lib/ballTokenRuns';
+
 /** Pure display derivations for the scoring desk — no React, no API. */
 
 export type ScoringChaseView = {
@@ -26,13 +28,7 @@ export function deriveOverView(session: {
     return !t.includes('wd') && !t.includes('nb');
   }).length;
   const freeHitBall = session.freeHit ? legalBallsInOver + 1 : null;
-  const lastSix =
-    overBalls.length > 0
-      ? overBalls.reduce((sum, token) => {
-          const n = Number(String(token).replace(/\D/g, ''));
-          return sum + (Number.isFinite(n) ? n : 0);
-        }, 0)
-      : null;
+  const lastSix = overBalls.length > 0 ? ballTokensRuns(overBalls) : null;
 
   return { overBalls, overNum, legalBallsInOver, freeHitBall, lastSix };
 }
