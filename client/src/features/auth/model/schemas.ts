@@ -12,8 +12,12 @@ export const phoneSchema = z
 
 export const requestOtpInputSchema = z.object({
   phone: phoneSchema,
+  captcha_token: z.string().optional(),
 });
-export type RequestOtpInput = z.infer<typeof requestOtpInputSchema>;
+export type RequestOtpInput = {
+  phone: string;
+  captcha_token?: string | undefined;
+};
 
 export const otpCodeSchema = z
   .string()
@@ -30,8 +34,14 @@ export const registerInputSchema = z.object({
   name: z.string().min(1).max(255),
   nickname: z.string().min(1).max(50),
   phone: phoneSchema,
+  captcha_token: z.string().optional(),
 });
-export type RegisterInput = z.infer<typeof registerInputSchema>;
+export type RegisterInput = {
+  name: string;
+  nickname: string;
+  phone: string;
+  captcha_token?: string | undefined;
+};
 
 /** Verify OTP wire — `{ user, auth: { access_token, token_type } }`. */
 export const verifyOtpResultWireSchema = z.object({

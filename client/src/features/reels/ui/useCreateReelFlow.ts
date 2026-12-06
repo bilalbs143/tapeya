@@ -22,9 +22,8 @@ import {
   settingInt,
 } from '../lib/createReelFlow';
 import { captureHtmlVideoFrameJpeg } from '../lib/extractReelPoster';
-import { isVideoFileReadable, UNREADABLE_VIDEO_MESSAGE } from '../lib/publishReel';
 import { getReelUploadSession, startReelUpload, useReelUploadSession } from '../lib/reelUploadSession';
-import { formatReelMaxUploadLabel, probeReelVideoDuration, validateReelVideoForUpload } from '../lib/reelVideoFormats';
+import { formatReelMaxUploadLabel, validateReelVideoForUpload } from '../lib/reelVideoFormats';
 
 /** Pick → preview → details → multipart upload (session survives navigation). */
 export function useCreateReelFlow() {
@@ -61,7 +60,7 @@ export function useCreateReelFlow() {
 
   const [step, setStep] = useState<CreateReelStep>(CREATE_REEL_STEPS.EMPTY);
   const [caption, setCaption] = useState(() => (typeof state.caption === 'string' ? state.caption : state.body) || '');
-  const [hashtags, setHashtags] = useState('');
+  const [hashtags, setHashtags] = useState(() => (typeof state.hashtags === 'string' ? state.hashtags : ''));
   const [hashEditing, setHashEditing] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -70,6 +69,7 @@ export function useCreateReelFlow() {
   const [isValidatingFile, setIsValidatingFile] = useState(false);
   const [isCapturing, setIsCapturing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [seenRestoreKey, setSeenRestoreKey] = useState<string | null>(null);
   const fromPost = Boolean(state.body || state.caption || state.fromCompose);
 
   const isBusyPublishing = isStarting || uploadSession.status === 'uploading';
@@ -138,6 +138,22 @@ export function useCreateReelFlow() {
     if (hashEditing) hashRef.current?.focus();
   }, [hashEditing]);
 
+  // Change Video after a scan reject: create page may already be mounted — re-apply draft from nav
+  // state during render (not useEffect) so we don't trip react-hooks/set-state-in-effect.
+  const draft = (location.state ?? {}) as CreateReelLocationState;
+  if (draft.restoreDraft && location.key !== seenRestoreKey) {
+    setSeenRestoreKey(location.key);
+    setCaption(typeof draft.caption === 'string' ? draft.caption : '');
+    setHashtags(typeof draft.hashtags === 'string' ? draft.hashtags : '');
+    setError(null);
+    setStep(CREATE_REEL_STEPS.EMPTY);
+  }
+
+  useEffect(() => {
+    if (!(location.state as CreateReelLocationState | null)?.restoreDraft) return;
+    navigate(APP_PATHS.createReel, { replace: true, state: {} });
+  }, [location.state, navigate]);
+
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !previewUrl || step !== CREATE_REEL_STEPS.PREVIEW) return undefined;
@@ -174,10 +190,6 @@ export function useCreateReelFlow() {
           setError(result.error);
           return;
         }
-        if (!(await isVideoFileReadable(file))) {
-          setError(UNREADABLE_VIDEO_MESSAGE);
-          return;
-        }
         commitSelectedFile(file);
       } finally {
         setIsValidatingFile(false);
@@ -199,12 +211,16 @@ export function useCreateReelFlow() {
             /* play() optional before frame capture */
           }
         }
-        const blob = await captureHtmlVideoFrameJpeg(video);
-        if (blob) {
-          if (posterUrlRef.current) URL.revokeObjectURL(posterUrlRef.current);
-          const url = URL.createObjectURL(blob);
-          posterUrlRef.current = url;
-          setPosterUrl(url);
+        try {
+          const blob = await captureHtmlVideoFrameJpeg(video);
+          if (blob) {
+            if (posterUrlRef.current) URL.revokeObjectURL(posterUrlRef.current);
+            const url = URL.createObjectURL(blob);
+            posterUrlRef.current = url;
+            setPosterUrl(url);
+          }
+        } catch {
+          /* Poster is optional — tainted canvas / decode failures must not block details. */
         }
       }
       setError(null);
@@ -233,66 +249,42 @@ export function useCreateReelFlow() {
     const sessionPosterUrl = posterUrl;
     const postCaption = mergeCaptionWithHashtags(caption, hashtags) || undefined;
 
-    try {
-      const precheck = await validateReelVideoForUpload(file, uploadLimits);
-      if (!precheck.ok) {
-        setError(precheck.error);
-        return;
-      }
-      if (!(await isVideoFileReadable(file))) {
-        setError(UNREADABLE_VIDEO_MESSAGE);
-        return;
-      }
+    const started = startReelUpload({
+      file,
+      caption: postCaption,
+      draft: { caption, hashtags },
+      limits: uploadLimits,
+      posterUrl: sessionPosterUrl,
+      mutations: {
+        createReel,
+        initMultipart,
+        completeMultipart,
+        getUploadStatus,
+        abortMultipart,
+        deleteReel,
+      },
+    });
 
-      let clientDurationMs: number | undefined;
-      try {
-        const duration = precheck.durationSec != null ? precheck.durationSec : await probeReelVideoDuration(file);
-        if (duration != null) clientDurationMs = Math.round(duration * 1000);
-      } catch {
-        /* duration probe optional */
-      }
+    setIsStarting(false);
 
-      const started = startReelUpload({
-        file,
-        caption: postCaption,
-        clientDurationMs,
-        posterUrl: sessionPosterUrl,
-        mutations: {
-          createReel,
-          initMultipart,
-          completeMultipart,
-          getUploadStatus,
-          abortMultipart,
-          deleteReel,
-        },
+    if (!started) {
+      toast({
+        title: 'Another Reel Is Still Uploading…',
+        description: 'Wait for it to finish, then post this one.',
+        tone: 'error',
       });
-
-      if (!started) {
-        toast({
-          title: 'Another Reel Is Still Uploading…',
-          description: 'Wait for it to finish, then post this one.',
-          tone: 'error',
-        });
-        return;
-      }
-
-      revokePreviewUrl();
-      posterUrlRef.current = null;
-      setSelectedFile(null);
-      setPreviewUrl(null);
-      setPosterUrl(null);
-      setCaption('');
-      setHashtags('');
-      setStep(CREATE_REEL_STEPS.EMPTY);
-    } catch (err) {
-      const message =
-        err && typeof err === 'object' && 'data' in err
-          ? String((err as { data?: { message?: string } }).data?.message ?? '')
-          : '';
-      setError(message || 'Could not publish reel. Please try again.');
-    } finally {
-      setIsStarting(false);
+      return;
     }
+
+    // Upload continues in the session dialog; clear the create form so the user can leave.
+    revokePreviewUrl();
+    posterUrlRef.current = null;
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setPosterUrl(null);
+    setCaption('');
+    setHashtags('');
+    setStep(CREATE_REEL_STEPS.EMPTY);
   };
 
   const onBack =

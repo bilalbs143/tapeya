@@ -21,9 +21,7 @@ export function AppUpdateDialog({ storeUrl = '', storeName = '' }: AppUpdateDial
     <>
       <DialogHeader>
         <DialogTitle>Update Available</DialogTitle>
-        <DialogDescription>
-          A new version of Tapeya is available on the {displayStoreName}. Please update the app for a better experience.
-        </DialogDescription>
+        <DialogDescription>A new version of Tapeya is on the {displayStoreName}.</DialogDescription>
       </DialogHeader>
       <DialogFooter>
         <Button type="button" onClick={handleUpdate} disabled={!storeUrl}>

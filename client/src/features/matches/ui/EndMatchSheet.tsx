@@ -6,13 +6,13 @@ import {
   DialogBody,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
 import { enumOptions } from '@/shared/model/enums';
 import { Button } from '@/shared/ui/Button';
 import { Field } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { Textarea } from '@/shared/ui/Input';
 import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
@@ -58,14 +58,10 @@ export function EndMatchSheet({ open, onOpenChange, oversDisplay, saving = false
     <BaseDialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
         <DialogTitle>Cancel Match</DialogTitle>
-        <DialogDescription>
-          {oversDisplay ?? '0.0'} overs and the ball log are discarded. Pick why, then confirm.
-        </DialogDescription>
+        <DialogDescription>{oversDisplay ?? '0.0'} overs and the ball log will be discarded.</DialogDescription>
       </DialogHeader>
 
-      <Form
-        id="end-match-form"
-        density="compact"
+      <DialogForm
         onSubmit={(e) => {
           e.preventDefault();
           if (!reason) return;
@@ -96,7 +92,7 @@ export function EndMatchSheet({ open, onOpenChange, oversDisplay, saving = false
           <SwitchRow
             boxed
             id={pointsEachId}
-            label="Award 1 point each"
+            label="Award 1 Point Each"
             description={<>When the league needs a points split</>}
             checked={pointsEach}
             onCheckedChange={setPointsEach}
@@ -110,16 +106,15 @@ export function EndMatchSheet({ open, onOpenChange, oversDisplay, saving = false
             className="min-h-15.5"
           />
         </DialogBody>
-      </Form>
-
-      <DialogFooter>
-        <Button variant="secondary" size="md" disabled={saving} onClick={() => onOpenChange(false)}>
-          Keep Scoring
-        </Button>
-        <Button type="submit" form="end-match-form" variant="danger" size="md" loading={saving} disabled={!reason}>
-          Cancel Match
-        </Button>
-      </DialogFooter>
+        <DialogFooter>
+          <Button type="button" variant="secondary" size="md" disabled={saving} onClick={() => onOpenChange(false)}>
+            Keep Scoring
+          </Button>
+          <Button type="submit" variant="danger" size="md" loading={saving} disabled={!reason}>
+            Cancel Match
+          </Button>
+        </DialogFooter>
+      </DialogForm>
     </BaseDialog>
   );
 }

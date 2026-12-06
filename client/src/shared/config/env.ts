@@ -16,6 +16,8 @@ const envSchema = z.object({
   VITE_REVERB_HOST: z.preprocess(emptyToUndefined, z.string().optional()),
   VITE_REVERB_PORT: z.preprocess(emptyToUndefined, z.string().optional()),
   VITE_REVERB_SCHEME: z.preprocess(emptyToUndefined, z.enum(['http', 'https']).optional()),
+  // Optional — unset locally; required in staging/prod when API TURNSTILE_SECRET_KEY is set.
+  VITE_TURNSTILE_SITE_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
 });
 
 const parsed = envSchema.safeParse(import.meta.env);

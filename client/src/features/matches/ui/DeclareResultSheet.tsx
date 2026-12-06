@@ -5,13 +5,13 @@ import {
   DialogBody,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
 import { Button } from '@/shared/ui/Button';
 import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
 import { Field } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { Textarea } from '@/shared/ui/Input';
 import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
 
@@ -59,14 +59,10 @@ export function DeclareResultSheet({
     <BaseDialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
         <DialogTitle>Declare Result</DialogTitle>
-        <DialogDescription>
-          For results scoring can&apos;t produce — a walkover, an awarded match, a washout with no play.
-        </DialogDescription>
+        <DialogDescription>For walkovers, awarded matches and washouts.</DialogDescription>
       </DialogHeader>
 
-      <Form
-        id="declare-result-form"
-        density="compact"
+      <DialogForm
         onSubmit={(e) => {
           e.preventDefault();
           if (!type || !canApply) return;
@@ -78,8 +74,8 @@ export function DeclareResultSheet({
         }}
       >
         <DialogBody>
-          <Field label="How You Want to Proceed" required>
-            <ChoiceCardGroup label="How you want to proceed" className="flex gap-2">
+          <Field label="Result" required>
+            <ChoiceCardGroup label="Result" className="flex gap-2">
               <ChoiceCard
                 selected={type === 'award'}
                 className="flex flex-1 flex-col items-center justify-center text-center"
@@ -139,20 +135,15 @@ export function DeclareResultSheet({
             />
           ) : null}
         </DialogBody>
-      </Form>
-
-      <DialogFooter>
-        <Button
-          type="submit"
-          form="declare-result-form"
-          variant="danger"
-          size="md"
-          disabled={!canApply}
-          loading={saving}
-        >
-          Declare &amp; Close Match
-        </Button>
-      </DialogFooter>
+        <DialogFooter>
+          <Button type="button" variant="secondary" size="md" onClick={() => onOpenChange(false)} disabled={saving}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="danger" size="md" disabled={!canApply} loading={saving}>
+            Declare &amp; Close Match
+          </Button>
+        </DialogFooter>
+      </DialogForm>
     </BaseDialog>
   );
 }

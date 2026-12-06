@@ -15,11 +15,9 @@ import {
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { confirm } from '@/shared/dialogs';
-import { BaseDialog, DialogTitle } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
+import { BaseDialog, DialogBody, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
 import { selectUserId } from '@/shared/store/authSlice';
 import { useAppDispatch, useAppSelector } from '@/shared/store/hooks';
-import { CloseIcon } from '@/shared/ui/icons';
 import { CommentRowSkeleton, EmptyState, ErrorState } from '@/shared/ui/states';
 import { toast } from '@/shared/ui/toast';
 
@@ -139,25 +137,14 @@ export function ReelCommentSheet({ reelId, open, onOpenChange, commentsCount = 0
   }
 
   return (
-    <BaseDialog
-      open={open}
-      onOpenChange={close}
-      showClose={false}
-      contentClassName={cn('flex h-[56dvh] max-h-[560px] flex-col p-0')}
-    >
-      <div className="border-border-subtle relative flex min-h-[46px] items-center border-b px-4">
-        <DialogTitle className="flex-1">Comments ({total.toLocaleString()})</DialogTitle>
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={() => close(false)}
-          className="text-muted hover:text-ink grid h-8 w-8 place-items-center"
-        >
-          <CloseIcon size="xs" />
-        </button>
-      </div>
+    // Fixed half height over the playing reel, so the sheet doesn't jump as comments load. On the shell:
+    // the inner column is flex-1, which would ignore a height.
+    <BaseDialog open={open} onOpenChange={close} shellClassName="h-[min(56dvh,560px)] tab:h-[min(56dvh,560px)]">
+      <DialogHeader>
+        <DialogTitle>Comments ({total.toLocaleString()})</DialogTitle>
+      </DialogHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4">
+      <DialogBody className="gap-0 pb-3">
         {!enabled ? null : isLoading ? (
           <div className="flex flex-col gap-3.5 py-3" aria-busy="true" aria-label="Loading Comments">
             {[0, 1, 2, 3, 4].map((i) => (
@@ -169,11 +156,7 @@ export function ReelCommentSheet({ reelId, open, onOpenChange, commentsCount = 0
             <ErrorState title="Couldn't Load Comments" onRetry={() => void refetch()} />
           </div>
         ) : comments.length === 0 ? (
-          <EmptyState
-            title="No Comments Yet"
-            description="Be the first — composer stays focused and ready."
-            className="py-10"
-          />
+          <EmptyState title="No Comments Yet" description="Be the first to comment." className="py-10" />
         ) : (
           <>
             <h2 className="type-overline text-dim flex min-h-[30px] items-center">Top Comments</h2>
@@ -190,7 +173,7 @@ export function ReelCommentSheet({ reelId, open, onOpenChange, commentsCount = 0
             />
           </>
         )}
-      </div>
+      </DialogBody>
 
       {enabled ? (
         <CommentComposer

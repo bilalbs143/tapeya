@@ -107,9 +107,14 @@ Route::prefix('shop')->group(function () {
 });
 
 Route::prefix('auth')->group(function () {
-    Route::post('/register', [UserAuthController::class, 'register'])->middleware('throttle:5,1');
-    Route::post('/request-otp', [UserAuthController::class, 'requestOtp'])->middleware('throttle:5,1');
-    Route::post('/verify-otp', [UserAuthController::class, 'verifyOtp'])->middleware('throttle:10,1');
+    // IP throttle → Turnstile → global (custom middleware; not throttle:* — priority would reorder it).
+    Route::post('/register', [UserAuthController::class, 'register'])->middleware([
+        'throttle:auth-register-ip',
+        'turnstile',
+        'auth-register-global',
+    ]);
+    Route::post('/request-otp', [UserAuthController::class, 'requestOtp'])->middleware(['throttle:auth-otp', 'turnstile']);
+    Route::post('/verify-otp', [UserAuthController::class, 'verifyOtp'])->middleware('throttle:auth-verify');
     Route::post('/logout', [UserAuthController::class, 'logout'])->middleware('auth:api');
 });
 

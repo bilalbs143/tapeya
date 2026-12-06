@@ -177,7 +177,9 @@ export function PostCard({
                   <MoreIcon size="sm" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <DropdownMenuItem onSelect={() => setReportOpen(true)}>Report Post</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setReportOpen(true)}>
+                    {kind === 'video' ? 'Report Reel' : 'Report Post'}
+                  </DropdownMenuItem>
                   <DropdownMenuItem destructive onSelect={() => void blockAuthor()}>
                     Block {author.name?.trim() || 'User'}
                   </DropdownMenuItem>

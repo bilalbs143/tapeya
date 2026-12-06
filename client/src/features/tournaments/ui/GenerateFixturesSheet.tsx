@@ -87,18 +87,14 @@ export function GenerateFixturesSheet({ tournament, open, onOpenChange }: Genera
   const days = preview ? groupFixturesByDay(preview) : [];
 
   return (
-    <BaseDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      contentClassName="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0"
-    >
+    <BaseDialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
         <DialogTitle>Generate Fixtures</DialogTitle>
         <DialogDescription>
           {hasGroups ? 'Every team plays each team in its group once.' : 'Every team plays every other team once.'}
         </DialogDescription>
       </DialogHeader>
-      <DialogBody className="min-h-0 flex-1 overflow-y-auto">
+      <DialogBody>
         <DatePicker
           label="First Match Day"
           required

@@ -34,19 +34,22 @@ export function NoBallSheet({ open, onOpenChange, onConfirm }: NoBallSheetProps)
   const [noBallRunsType, setNoBallRunsType] = useState<string | null>(null);
   const [extraRuns, setExtraRuns] = useState(0);
 
-  // Reset on open or when enum options load — render-time sync, not useEffect.
+  // Reset on open only — never key off option array identity (unstable refs loop).
+  // Defaults fill in when enums arrive while open.
   const [prevOpen, setPrevOpen] = useState(open);
-  const [prevTypeOptions, setPrevTypeOptions] = useState(typeOptions);
-  const [prevRunsTypeOptions, setPrevRunsTypeOptions] = useState(runsTypeOptions);
-  if (open !== prevOpen || typeOptions !== prevTypeOptions || runsTypeOptions !== prevRunsTypeOptions) {
+  if (open !== prevOpen) {
     setPrevOpen(open);
-    setPrevTypeOptions(typeOptions);
-    setPrevRunsTypeOptions(runsTypeOptions);
     if (open) {
       setExtraRuns(0);
       setNoBallType(typeOptions[0]?.value ?? null);
       setNoBallRunsType(runsTypeOptions[0]?.value ?? null);
     }
+  }
+  if (open && noBallType == null && typeOptions[0]) {
+    setNoBallType(typeOptions[0].value);
+  }
+  if (open && noBallRunsType == null && runsTypeOptions[0]) {
+    setNoBallRunsType(runsTypeOptions[0].value);
   }
 
   const equation = computeNoBallEquation(extraRuns);
@@ -69,7 +72,7 @@ export function NoBallSheet({ open, onOpenChange, onConfirm }: NoBallSheetProps)
     >
       <DialogHeader>
         <DialogTitle>No Ball</DialogTitle>
-        <DialogDescription>Type and runs are prefilled — change only if you need to.</DialogDescription>
+        <DialogDescription>Type and runs are prefilled. Change them if needed.</DialogDescription>
       </DialogHeader>
 
       <DialogBody>

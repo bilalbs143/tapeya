@@ -35,7 +35,7 @@ export function useOfflineBallQueue(
   { enabled = true }: { enabled?: boolean | undefined } = {}
 ): OfflineBallQueue {
   // Snapshot must be referentially stable when unchanged — fresh `[]` / JSON.parse
-  // every read caused Maximum update depth on ScoringDesk mount (TAPEYA-APP-G).
+  // every read caused Maximum update depth on ScoringDesk mount.
   const items = useSyncExternalStore(
     subscribeBallQueue,
     () => (enabled && matchId > 0 ? listQueuedBalls(matchId) : EMPTY_BALL_QUEUE),

@@ -69,12 +69,7 @@ export function AdminActionSheetBody({
     return (
       <>
         <Field label="Type" required>
-          <RadioGroup
-            value={breakType}
-            onValueChange={setBreakType}
-            aria-label="Break type"
-            className="max-h-52 gap-1.5 overflow-y-auto"
-          >
+          <RadioGroup value={breakType} onValueChange={setBreakType} aria-label="Break type" className="gap-1.5">
             {breakOptions.map((opt) => (
               <RadioItem key={opt.value} value={opt.value}>
                 {opt.label}
@@ -137,7 +132,7 @@ export function AdminActionSheetBody({
               description="Everyone in the XI is already on or out."
             />
           ) : (
-            <div className="border-border-subtle divide-border-subtle max-h-40 overflow-y-auto divide-y rounded-icon border">
+            <div className="border-border-subtle divide-border-subtle divide-y overflow-hidden rounded-icon border">
               {eligibleSubstitutes.map((p) => (
                 <AdminActionPlayerPickRow
                   key={p.id}
@@ -153,7 +148,7 @@ export function AdminActionSheetBody({
         </Field>
         {fieldingPlayers.length > 0 ? (
           <Field label="Fielder">
-            <div className="border-border-subtle divide-border-subtle max-h-32 overflow-y-auto divide-y rounded-icon border">
+            <div className="border-border-subtle divide-border-subtle divide-y overflow-hidden rounded-icon border">
               {fieldingPlayers.map((p) => (
                 <AdminActionPlayerPickRow
                   key={p.id}
@@ -236,7 +231,7 @@ export function AdminActionSheetBody({
         ) : (notesQuery.data ?? []).length === 0 ? (
           <EmptyState size="sm" framed title="No Notes Yet" />
         ) : (
-          <div className="flex max-h-52 flex-col gap-2 overflow-y-auto">
+          <div className="flex flex-col gap-2">
             {(notesQuery.data ?? []).map((n) => (
               <div key={n.id} className="border-border-subtle rounded-field border px-3 py-2.5">
                 <div className="flex items-start justify-between gap-2">

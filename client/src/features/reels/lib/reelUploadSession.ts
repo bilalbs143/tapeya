@@ -14,6 +14,7 @@ import {
   ReelUploadError,
   uploadErrorMessage,
 } from './publishReel';
+import type { ReelUploadLimits } from './reelVideoFormats';
 
 export type ReelUploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
@@ -25,23 +26,33 @@ export type ReelUploadSession = {
   error: string | null;
   /** Error state only: Try Again can resume from where the upload stopped. */
   retryable: boolean;
+  /** Error state only: scan refused the file — Change Video is the right CTA. */
+  needsVideoChange: boolean;
   reelId: number | null;
+};
+
+export type ReelUploadDraft = {
+  caption: string;
+  hashtags: string;
 };
 
 const IDLE: ReelUploadSession = {
   status: 'idle',
   percent: 0,
-  stage: 'preparing',
+  stage: 'scanning',
   posterUrl: null,
   error: null,
   retryable: false,
+  needsVideoChange: false,
   reelId: null,
 };
 
 type ActiveUpload = {
   file: File;
   caption: string | undefined;
+  draft: ReelUploadDraft | undefined;
   clientDurationMs: number | undefined;
+  limits: ReelUploadLimits | undefined;
   mutations: PublishReelMutations;
   checkpoint: ReelUploadCheckpoint;
   attempt: number;
@@ -153,10 +164,11 @@ function run(upload: ActiveUpload) {
   setSession({
     status: 'uploading',
     percent: 0,
-    stage: 'preparing',
+    stage: 'scanning',
     posterUrl: ownedPosterUrl,
     error: null,
     retryable: false,
+    needsVideoChange: false,
     reelId: null,
   });
   attachBeforeUnload();
@@ -169,6 +181,7 @@ function run(upload: ActiveUpload) {
         file: upload.file,
         caption: upload.caption,
         clientDurationMs: upload.clientDurationMs,
+        limits: upload.limits,
         checkpoint: upload.checkpoint,
         onProgress: ({ stage, percent }) => {
           if (!isCurrentGeneration(generation) || session.status !== 'uploading') return;
@@ -207,14 +220,22 @@ function run(upload: ActiveUpload) {
       }, REEL_UPLOAD_SUCCESS_CLEAR_MS);
     } catch (err) {
       if (!isCurrentGeneration(generation)) return;
-      reportUploadFailure(err, upload);
+      // Scan/format refusals are expected UX — don't flood Sentry.
+      const isScanReject = err instanceof ReelUploadError && err.kind === 'rejected' && err.step === 'scan';
+      if (!isScanReject) reportUploadFailure(err, upload);
       const retryable = !(err instanceof ReelUploadError) || err.retryable;
       if (!retryable) {
-        // Server refused this video — nothing to resume; drop the unfinished reel.
+        // Nothing to resume; drop any unfinished reel shell if one was created.
         void discardUnfinishedReel(upload.mutations, upload.checkpoint);
-        active = null;
+        // Keep `active` when the user may Change Video — draft lives there until dismiss.
+        if (!isScanReject) active = null;
       }
-      setSession({ status: 'error', error: uploadErrorMessage(err), retryable });
+      setSession({
+        status: 'error',
+        error: uploadErrorMessage(err),
+        retryable,
+        needsVideoChange: isScanReject,
+      });
       detachBeforeUnload();
     } finally {
       void releaseKeepAwake();
@@ -225,13 +246,16 @@ function run(upload: ActiveUpload) {
 export function startReelUpload(opts: {
   file: File;
   caption?: string | undefined;
+  /** Form fields to restore if the scan rejects and the user taps Change Video. */
+  draft?: ReelUploadDraft | undefined;
   clientDurationMs?: number | undefined;
+  limits?: ReelUploadLimits | undefined;
   posterUrl?: string | null | undefined;
   mutations: PublishReelMutations;
 }): boolean {
   if (session.status === 'uploading') return false;
 
-  const { file, caption, clientDurationMs, posterUrl, mutations } = opts;
+  const { file, caption, draft, clientDurationMs, limits, posterUrl, mutations } = opts;
   if (!file || !mutations?.createReel) return false;
 
   // A failed upload still on screen is replaced by this one: clean it up first.
@@ -239,9 +263,24 @@ export function startReelUpload(opts: {
 
   revokeOwnedPoster();
   ownedPosterUrl = posterUrl || null;
-  active = { file, caption, clientDurationMs, mutations, checkpoint: newUploadCheckpoint(), attempt: 0 };
+  active = {
+    file,
+    caption,
+    draft,
+    clientDurationMs,
+    limits,
+    mutations,
+    checkpoint: newUploadCheckpoint(),
+    attempt: 0,
+  };
   run(active);
   return true;
+}
+
+/** Pull the create-form draft before clearing a scan-reject session (Change Video). */
+export function takeReelUploadDraft(): ReelUploadDraft | null {
+  const draft = active?.draft ?? null;
+  return draft ? { caption: draft.caption, hashtags: draft.hashtags } : null;
 }
 
 /** Try Again: resume the failed upload (same reel, only missing parts). */

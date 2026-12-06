@@ -1,19 +1,11 @@
 import { useState } from 'react';
 
 import { useExtraTypeOptions } from '@/shared/api/enumsApi';
-import {
-  BaseDialog,
-  DialogBody,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
 import { LockIcon, StumpsIcon } from '@/shared/ui/icons';
-import { Input } from '@/shared/ui/Input';
 
+import { CustomRunsDialog } from './CustomRunsDialog';
 import { type OverflowAction, OverflowSheet } from './OverflowSheet';
 
 const RUNS = [0, 1, 2, 3, 4, 6] as const;
@@ -41,7 +33,7 @@ type ScoringPadProps = {
   /** Keep Undo usable while the pad is locked — scores level: undo the tying ball (docs/SUPER_OVER.md §3.1). */
   undoWhileLocked?: boolean | undefined;
   saving?: boolean | undefined;
-  /** Hide Custom score on the first ball. */
+  /** Hide Custom Runs on the first ball. */
   showCustom?: boolean | undefined;
   savingLabel?: string | undefined;
   className?: string | undefined;
@@ -70,18 +62,9 @@ export function ScoringPad({
 }: ScoringPadProps) {
   const { options: extras } = useExtraTypeOptions();
   const [customOpen, setCustomOpen] = useState(false);
-  const [custom, setCustom] = useState('');
   const [overflowOpen, setOverflowOpen] = useState(false);
   const blocked = locked || saving;
   const undoBlocked = (locked && !undoWhileLocked) || saving || !canUndo;
-
-  function submitCustom() {
-    const runs = Number(custom);
-    if (!Number.isInteger(runs) || runs < 0 || runs > 255) return;
-    setCustomOpen(false);
-    setCustom('');
-    onRuns(runs);
-  }
 
   return (
     <div className={cn('relative flex flex-col gap-2', className)}>
@@ -140,7 +123,7 @@ export function ScoringPad({
             blocked && 'pointer-events-none opacity-40'
           )}
         >
-          + Custom score
+          + Custom Runs
         </button>
       ) : null}
 
@@ -198,30 +181,12 @@ export function ScoringPad({
         </Button>
       </div>
 
-      <BaseDialog open={customOpen} onOpenChange={setCustomOpen}>
-        <DialogHeader>
-          <DialogTitle>Custom Score</DialogTitle>
-          <DialogDescription>Enter any run value from 0 to 255.</DialogDescription>
-        </DialogHeader>
-        <DialogBody>
-          <Input
-            label="Runs off the Bat"
-            required
-            inputMode="numeric"
-            value={custom}
-            onChange={(event) => setCustom(event.target.value.replace(/\D/g, '').slice(0, 3))}
-            className="font-mono min-h-12 text-title font-bold"
-          />
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="secondary" onClick={() => setCustomOpen(false)}>
-            Cancel
-          </Button>
-          <Button disabled={custom === ''} onClick={submitCustom}>
-            Save {custom || 'runs'}
-          </Button>
-        </DialogFooter>
-      </BaseDialog>
+      <CustomRunsDialog
+        open={customOpen}
+        onOpenChange={setCustomOpen}
+        confirmLabel={(runs) => (runs == null ? 'Save' : `Save ${runs}`)}
+        onConfirm={onRuns}
+      />
 
       <OverflowSheet
         open={overflowOpen}

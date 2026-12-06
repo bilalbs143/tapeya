@@ -82,10 +82,10 @@ export function useStoreBallSubmit({
             for (const p of [...result.matchState.homeXi, ...result.matchState.awayXi]) {
               names[String(p.id)] = p.name;
             }
+            // The side that lost the wicket — the pre-ball session, since a last wicket flips match_state over.
+            const battingTeamId = session.battingTeamId ?? result.matchState.battingTeamId;
             const battingSide =
-              result.matchState.battingTeamId != null && fixture.away?.id === result.matchState.battingTeamId
-                ? fixture.away
-                : fixture.home;
+              battingTeamId != null && fixture.away?.id === battingTeamId ? fixture.away : fixture.home;
             onWicketSummary(
               buildWicketSummaryModel({
                 apiBall: result.ball,
@@ -94,6 +94,7 @@ export function useStoreBallSubmit({
                 battingShort: battingSide?.short ?? 'BAT',
                 oversPerSide: fixture.overs,
                 playersPerSide: fixture.playersPerSide ?? 11,
+                inningsId: session.inningsId,
               })
             );
           }

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getApiErrorMessage, parseApiError } from '@/shared/api/errors';
 import { APP_PATHS } from '@/shared/config/paths';
 import { safeInternalPath } from '@/shared/lib/safeInternalPath';
+import { getCaptchaToken } from '@/shared/lib/turnstile';
 import { persistAuthSession } from '@/shared/store/authSession';
 import { useAppDispatch } from '@/shared/store/hooks';
 
@@ -51,7 +52,8 @@ export function useLoginForm() {
   const description = loginShellDescription(savedMode);
 
   async function requestAndGo(phone: string, extra: Record<string, unknown> = {}) {
-    const result = await requestOtp({ phone }).unwrap();
+    const captcha_token = await getCaptchaToken();
+    const result = await requestOtp({ phone, captcha_token }).unwrap();
     startCooldown(phone);
     if (result.otp) setOtpPreview(phone, result.otp);
     navigate(authRoutes.otp(), {
@@ -126,6 +128,10 @@ export function useLoginForm() {
       const parsed = parseApiError(err);
       if (parsed.type === 'unknown' && parsed.status === 404) {
         setNotFound(phone);
+      } else if (parsed.type === 'unknown' && parsed.status === 429) {
+        setError(parsed.message ?? 'Too many attempts. Wait a minute and try again.');
+      } else if (err instanceof Error && !('status' in err)) {
+        setError(err.message);
       } else {
         setError(getApiErrorMessage(err, "We couldn't send the code. Check your signal and try again."));
       }

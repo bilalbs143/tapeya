@@ -52,8 +52,6 @@ export function OverthrowSheet({ open, onOpenChange, initialDeliveryType = null,
     setDeliveryType(deliveryOptions[0].value);
   }
 
-  const selectedLabel = deliveryOptions.find((o) => o.value === deliveryType)?.label ?? deliveryType;
-
   function reset() {
     setDeliveryType(initialDeliveryType);
     setRuns(0);
@@ -70,9 +68,7 @@ export function OverthrowSheet({ open, onOpenChange, initialDeliveryType = null,
       <DialogHeader>
         <DialogTitle>{overthrowDialogTitle(initialDeliveryType)}</DialogTitle>
         <DialogDescription>
-          {locked
-            ? `Delivery: ${selectedLabel ?? initialDeliveryType}. Pick overthrow runs.`
-            : 'Choose the delivery context, then how many overthrow runs.'}
+          {locked ? 'Pick the overthrow runs.' : 'Pick the delivery, then the overthrow runs.'}
         </DialogDescription>
       </DialogHeader>
 

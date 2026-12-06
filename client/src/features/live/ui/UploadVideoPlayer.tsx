@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import { type PlaybackSuppressMode, startHtmlVideoSuppress } from '@/shared/lib/playbackSuppress';
 
 import { useStreamVideoLoading } from '../lib/useStreamVideoLoading';
 import { StreamVideoLoading } from './StreamVideoLoading';
@@ -8,14 +10,32 @@ type UploadVideoPlayerProps = {
   src: string;
   posterUrl?: string | null | undefined;
   className?: string | undefined;
+  /**
+   * Cover the player under a mid-roll wall.
+   * Defaults to `pause` — upload clips are VOD (highlights / episode).
+   */
+  suppressed?: boolean | undefined;
+  suppressMode?: PlaybackSuppressMode | undefined;
 };
 
 /** CMS upload video with the same connecting / retry chrome as stream players. */
-export function UploadVideoPlayer({ src, posterUrl = null, className }: UploadVideoPlayerProps) {
+export function UploadVideoPlayer({
+  src,
+  posterUrl = null,
+  className,
+  suppressed = false,
+  suppressMode = 'pause',
+}: UploadVideoPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [sessionKey, setSessionKey] = useState(0);
   const [failed, setFailed] = useState(false);
   const [isLoading, markReady] = useStreamVideoLoading(failed ? null : src, { sessionKey });
   const showCover = isLoading && !failed;
+
+  useEffect(() => {
+    if (!suppressed) return undefined;
+    return startHtmlVideoSuppress(() => videoRef.current, suppressMode);
+  }, [suppressed, suppressMode, sessionKey]);
 
   return (
     <>
@@ -23,9 +43,10 @@ export function UploadVideoPlayer({ src, posterUrl = null, className }: UploadVi
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <video
         key={sessionKey}
+        ref={videoRef}
         src={src}
         className={`${className ?? 'absolute inset-0 h-full w-full object-contain'} ${showCover || failed ? 'invisible' : 'visible'}`}
-        controls
+        controls={!suppressed}
         autoPlay
         playsInline
         onCanPlay={markReady}

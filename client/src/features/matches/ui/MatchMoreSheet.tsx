@@ -1,6 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 
-import { BaseDialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
+import {
+  BaseDialog,
+  DialogBody,
+  DialogDescription,
+  DialogHeader,
+  DialogSection,
+  DialogTitle,
+} from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
 import { BarChartIcon, BroadcastIcon, InfoIcon, ListIcon, SettingsIcon } from '@/shared/ui/icons';
 import { ListGroup, ListRow } from '@/shared/ui/ListRow';
@@ -56,8 +63,7 @@ export function MatchMoreSheet({ open, onOpenChange, matchId, canOperate = false
         </ListGroup>
 
         {canOperate ? (
-          <div className="mt-5">
-            <p className="type-overline text-dim mb-2">Operator</p>
+          <DialogSection label="Operator">
             <ListGroup>
               <MoreRow
                 title="Broadcast Graphics"
@@ -80,7 +86,7 @@ export function MatchMoreSheet({ open, onOpenChange, matchId, canOperate = false
                 }}
               />
             </ListGroup>
-          </div>
+          </DialogSection>
         ) : null}
       </DialogBody>
     </BaseDialog>

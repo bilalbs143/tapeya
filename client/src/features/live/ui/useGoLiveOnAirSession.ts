@@ -65,10 +65,15 @@ export function useGoLiveOnAirSession(streamId: number, valid: boolean) {
   const sessionFinished = phase === 'ending' || phase === 'ended';
   useKeepAwake(valid && !sessionFinished);
 
-  const broadcastQuery = useGetBroadcastQuery(streamId, { skip: !valid || sessionFinished });
+  const broadcastQuery = useGetBroadcastQuery(streamId, {
+    skip: !valid || sessionFinished,
+    // Retry after end re-subscribes with skip=false; force a network fetch instead of
+    // reusing a cache entry still inside keepUnusedDataFor.
+    refetchOnMountOrArgChange: true,
+  });
   const publicQuery = useGetLiveStreamQuery(
     { streamId, authed: true },
-    { skip: !valid || sessionFinished, pollingInterval: 30_000 }
+    { skip: !valid || sessionFinished, pollingInterval: 30_000, refetchOnMountOrArgChange: true }
   );
   const [startSession, startState] = useStartBroadcastSessionMutation();
   const [endSession, endState] = useEndBroadcastMutation();
@@ -499,8 +504,6 @@ export function useGoLiveOnAirSession(streamId: number, valid: boolean) {
     setPeakViewers(0);
     await resetSession();
     setPreviewGeneration((n) => n + 1);
-    void broadcastQuery.refetch();
-    void publicQuery.refetch();
   }
 
   return {

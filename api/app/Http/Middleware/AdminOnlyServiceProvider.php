@@ -13,6 +13,8 @@ class AdminOnlyServiceProvider
             'admin.permission' => EnsureAdminPermission::class,
             'vendor' => EnsureVendor::class,
             'touch.last_active' => TouchLastActive::class,
+            'turnstile' => VerifyTurnstileCaptcha::class,
+            'auth-register-global' => ThrottleAuthRegisterGlobal::class,
         ]);
     }
 }

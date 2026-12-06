@@ -126,7 +126,7 @@ export function PostDetailBody({ flow }: PostDetailBodyProps) {
 
             {!commentsLoading && !commentsError && comments.length === 0 ? (
               <div className="py-2">
-                <EmptyState title="No Comments Yet" description="Be the first — composer stays focused and ready." />
+                <EmptyState title="No Comments Yet" description="Be the first to comment." />
               </div>
             ) : null}
 

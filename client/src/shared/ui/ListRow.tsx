@@ -19,6 +19,8 @@ export type ListRowProps = Omit<ComponentProps<'button'>, 'children' | 'title'> 
   /** Pass for pick lists — adds the brand wash + tick and announces as pressed (button rows). */
   selected?: boolean | undefined;
   chevron?: boolean | undefined;
+  /** `danger` for destructive menu rows (title in danger tone). */
+  tone?: 'default' | 'danger' | undefined;
   as?: ElementType | undefined;
   /** Route to open — renders a router `Link` row (nav lists, settings menus). */
   to?: string | undefined;
@@ -32,6 +34,7 @@ export function ListRow({
   trailing,
   selected,
   chevron = false,
+  tone = 'default',
   onClick,
   className,
   as,
@@ -53,6 +56,7 @@ export function ListRow({
         selected && 'bg-brand/12',
         interactive &&
           'hover:bg-surface-raised/80 transition-colors focus-visible:outline-brand focus-visible:outline-2 focus-visible:-outline-offset-2',
+        'disabled:pointer-events-none disabled:opacity-40',
         className
       )}
       {...props}
@@ -60,7 +64,11 @@ export function ListRow({
     >
       {leading ? <span className="shrink-0">{leading}</span> : null}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-body-sm font-bold text-ink">{title}</span>
+        <span
+          className={cn('block truncate text-body-sm font-bold', tone === 'danger' ? 'text-danger-soft' : 'text-ink')}
+        >
+          {title}
+        </span>
         {subtitle ? <span className="type-meta text-dim mt-0.5 block truncate">{subtitle}</span> : null}
       </span>
       {meta ? <span className="type-overline text-dim shrink-0">{meta}</span> : null}

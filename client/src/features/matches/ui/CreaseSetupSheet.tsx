@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 
 import {
   BaseDialog,
+  DIALOG_HEADER_ROW,
   DialogBody,
   DialogDescription,
   DialogFooter,
@@ -13,7 +14,7 @@ import { plural } from '@/shared/lib/plural';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
-import { CheckIcon, InfoIcon } from '@/shared/ui/icons';
+import { CheckIcon } from '@/shared/ui/icons';
 import { SearchBar } from '@/shared/ui/SearchBar';
 import { EmptyState } from '@/shared/ui/states';
 
@@ -44,8 +45,7 @@ type CreaseSetupSheetProps = {
 
 type PickSlot = 'striker' | 'nonStriker' | 'bowler';
 
-/** Header rows run the full sheet width: `-mr-7` cancels the header's `pr-12` close-button gutter back to the 20px edge. */
-const HEADER_ROW = 'mt-2 -mr-7';
+/** Cancels DialogHeader's close gutter (`pr-14` → 20px edge). Skip when close is hidden (`pr-5`). */
 
 /** Squad search, on-strike / non-striker slot chips, Pick badges. Remount via `key` on open/needs so pick state resets without an effect. */
 
@@ -73,7 +73,8 @@ export function CreaseSetupSheet({
   const [query, setQuery] = useState('');
 
   const maxBowlerOvers = Math.max(1, Math.floor((oversPerSide ?? 20) / 5));
-  const squad = needs === 'bowler' ? bowlers : batters;
+  // The batter who stays at the crease can't also be the replacement.
+  const squad = needs === 'bowler' ? bowlers : stays ? batters.filter((p) => p.id !== stays.id) : batters;
   const availableCount = squad.length;
 
   const filtered = useMemo(() => {
@@ -93,11 +94,11 @@ export function CreaseSetupSheet({
         ? strikerId != null
         : bowlerId != null;
 
-  const title = needs === 'openers' ? 'Select Batsman' : needs === 'batter' ? 'Replace Batsman' : 'Select Bowler';
+  const title = needs === 'openers' ? 'Select Openers' : needs === 'batter' ? 'New Batsman' : 'Select Bowler';
 
   const subtitle =
     needs === 'batter'
-      ? `${battingShort} · ${isSuperOver ? 'Super Over · ' : ''}Replace at the Crease`
+      ? `${battingShort}${isSuperOver ? ' · Super Over' : ''} · Pick Who Comes In`
       : needs === 'bowler'
         ? `${bowlingShort} · ${bowlerRule ?? `Max ${plural(maxBowlerOvers, 'Over')} per Bowler`}`
         : isSuperOver
@@ -157,14 +158,13 @@ export function CreaseSetupSheet({
       }}
       showClose={dismissible}
       dismissible={dismissible}
-      contentClassName="flex max-h-[88vh] flex-col gap-0 p-0"
     >
-      <DialogHeader className="border-border-subtle shrink-0 border-b pb-3.5">
+      <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{subtitle}</DialogDescription>
 
         {needs === 'batter' ? (
-          <div className={cn(HEADER_ROW, 'grid gap-2', stays ? 'grid-cols-2' : 'grid-cols-1')}>
+          <div className={cn(DIALOG_HEADER_ROW, 'grid gap-2', stays ? 'grid-cols-2' : 'grid-cols-1')}>
             <div
               className={cn(
                 'flex min-h-16 min-w-0 flex-col justify-center rounded-field border p-2.5',
@@ -193,7 +193,7 @@ export function CreaseSetupSheet({
         ) : null}
 
         {needs === 'openers' ? (
-          <ChoiceCardGroup label="Opening slot" className={cn(HEADER_ROW, 'grid grid-cols-2 gap-2')}>
+          <ChoiceCardGroup label="Opening slot" className={cn(DIALOG_HEADER_ROW, 'grid grid-cols-2 gap-2')}>
             <SlotButton
               label="On Strike"
               name={striker?.name ?? null}
@@ -212,7 +212,7 @@ export function CreaseSetupSheet({
         {needs === 'bowler' && bowler ? (
           <div
             className={cn(
-              HEADER_ROW,
+              DIALOG_HEADER_ROW,
               'border-brand bg-brand/12 flex min-h-14.5 items-center gap-2.5 rounded-panel border px-3'
             )}
           >
@@ -226,14 +226,15 @@ export function CreaseSetupSheet({
             </div>
           </div>
         ) : null}
-      </DialogHeader>
 
-      <DialogBody className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden px-0 pb-0 pt-2">
-        <div className="px-5">
+        {/* Pinned with the slots: the list below is what scrolls. */}
+        <div className={DIALOG_HEADER_ROW}>
           <SearchBar value={query} onValueChange={setQuery} placeholder="Search the Squad" label="Search the Squad" />
         </div>
+      </DialogHeader>
 
-        <div className="type-overline text-dim flex items-center justify-between px-5 pt-3">
+      <DialogBody className="gap-2">
+        <div className="type-overline text-muted flex items-center justify-between">
           <span>
             {needs === 'bowler' ? 'Fielding Squad' : needs === 'batter' ? 'Yet to Bat' : 'Batting Order · Squad'}
           </span>
@@ -245,15 +246,15 @@ export function CreaseSetupSheet({
         </div>
 
         {emptyXi ? (
-          <p className="text-body px-5 py-6 text-body-sm" role="alert">
+          <p className="text-body py-4 text-body-sm" role="alert">
             {isSuperOver
-              ? `No one is left who can ${needs === 'bowler' ? 'bowl' : 'bat'} in this Super Over — players ruled out by the last round are hidden.`
-              : 'Playing XI is empty. Save the toss on a quick match, or declare the XI, before scoring.'}
+              ? `No one is left who can ${needs === 'bowler' ? 'bowl' : 'bat'} in this Super Over.`
+              : 'The Playing XI is empty. Save the toss or declare the XI first.'}
           </p>
         ) : filtered.length === 0 ? (
           <EmptyState size="sm" title="No Match" description="No one in the squad matches that search." />
         ) : (
-          <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+          <ul className="-mx-2">
             {filtered.map((p) => {
               const takenAs =
                 strikerId === p.id
@@ -295,22 +296,8 @@ export function CreaseSetupSheet({
           </ul>
         )}
 
-        {needs === 'batter' ? (
-          <div className="text-muted mx-5 mb-1 flex gap-2 rounded-field px-3 py-3 text-2xs leading-relaxed">
-            <InfoIcon size="2xs" className="text-dim mt-0.5 shrink-0" />
-            <span>
-              If the wicket fell on the last ball of the over, Select Bowler follows this sheet automatically — two
-              prompts, never two dead ends.
-            </span>
-          </div>
-        ) : null}
-
-        {needs === 'bowler' ? (
-          <p className="text-dim mx-5 mb-1 text-2xs leading-relaxed">
-            {isSuperOver
-              ? 'Pick from the fielding XI. No one bowls two overs in a row, and anyone ruled out by the last round is hidden.'
-              : 'Pick from the fielding XI. Back-to-back overs and spell limits follow when the scorebook tracks them.'}
-          </p>
+        {isSuperOver && !emptyXi ? (
+          <p className="text-dim text-2xs leading-relaxed">Players ruled out by the last round are hidden.</p>
         ) : null}
       </DialogBody>
 

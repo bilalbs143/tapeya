@@ -6,6 +6,7 @@ import {
   DialogBody,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
@@ -15,7 +16,6 @@ import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { ChoiceCard, ChoiceCardGroup } from '@/shared/ui/ChoiceCard';
 import { Field } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { InfoIcon } from '@/shared/ui/icons';
 import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 import { EmptyState, ErrorState, Skeleton } from '@/shared/ui/states';
@@ -181,7 +181,7 @@ export function WicketSheet({
       {step === 'how' ? (
         <>
           <DialogHeader>
-            <DialogTitle>How Was He Out?</DialogTitle>
+            <DialogTitle>How Out?</DialogTitle>
             <DialogDescription>{subtitleHow}</DialogDescription>
           </DialogHeader>
 
@@ -219,7 +219,7 @@ export function WicketSheet({
                       disabled={blocked || isLoading}
                       onClick={() => pickHow(item.value)}
                     >
-                      {formatDismissalLabel(item.label)}
+                      {item.label}
                     </Chip>
                   );
                 })}
@@ -228,10 +228,7 @@ export function WicketSheet({
 
             <div className="text-dim flex gap-2 text-2xs leading-relaxed">
               <InfoIcon size="2xs" className="text-dim mt-0.5 shrink-0" />
-              <span>
-                On a free hit or an illegal ball the grid dims everything the laws don&apos;t allow — the scorer
-                can&apos;t record an impossible dismissal.
-              </span>
+              <span>On a free hit or illegal ball, only dismissals the laws allow stay active.</span>
             </div>
           </DialogBody>
 
@@ -248,7 +245,12 @@ export function WicketSheet({
             <DialogDescription>{detailMeta}</DialogDescription>
           </DialogHeader>
 
-          <Form density="compact" onSubmit={(e) => e.preventDefault()}>
+          <DialogForm
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit();
+            }}
+          >
             <DialogBody>
               <Field label="Who Is Out" required>
                 <ChoiceCardGroup label="Who is out" className="flex gap-2">
@@ -302,7 +304,7 @@ export function WicketSheet({
                       description="The catch or run out cannot be filed yet."
                     />
                   ) : (
-                    <ListGroup className="max-h-55 overflow-y-auto">
+                    <ListGroup>
                       {fielders.map((p) => (
                         <ListRow
                           key={p.id}
@@ -340,16 +342,15 @@ export function WicketSheet({
                 onCheckedChange={setCountBall}
               />
             </DialogBody>
-          </Form>
-
-          <DialogFooter>
-            <Button variant="secondary" size="md" onClick={() => setStep('how')}>
-              Back
-            </Button>
-            <Button variant="danger" size="md" disabled={!canRecord} onClick={commit}>
-              Record the Wicket
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button type="button" variant="secondary" size="md" onClick={() => setStep('how')}>
+                Back
+              </Button>
+              <Button type="submit" variant="danger" size="md" disabled={!canRecord}>
+                Record the Wicket
+              </Button>
+            </DialogFooter>
+          </DialogForm>
         </>
       )}
     </BaseDialog>
@@ -373,17 +374,4 @@ function fielderHeading(dismissal: string | null): string {
   if (dismissal === 'stumped') return 'Stumped By';
   if (dismissal === 'mankad') return 'Run Out By';
   return 'Fielder';
-}
-
-function formatDismissalLabel(label: string) {
-  if (/retired\s*out/i.test(label)) {
-    return (
-      <span className="leading-tight">
-        Retired
-        <br />
-        out
-      </span>
-    );
-  }
-  return label;
 }

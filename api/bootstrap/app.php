@@ -25,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         AdminOnlyServiceProvider::register($middleware);
+
+        // Named limiter `api` in AppServiceProvider. Uses CACHE_STORE (redis in prod, array in PHPUnit).
+        $middleware->throttleApi('api');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (ValidationException $e, $request) {

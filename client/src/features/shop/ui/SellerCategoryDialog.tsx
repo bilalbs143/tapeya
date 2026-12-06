@@ -44,11 +44,7 @@ export function SellerCategoryDialog({
   canEdit = true,
 }: SellerCategoryDialogProps) {
   return (
-    <BaseDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      contentClassName="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0"
-    >
+    <BaseDialog open={open} onOpenChange={onOpenChange}>
       {open ? (
         <CategoryDialogBody
           key={category?.id ?? 'new'}
@@ -163,7 +159,7 @@ function CategoryDialogBody({
         <DialogDescription>What buyers filter by</DialogDescription>
       </DialogHeader>
 
-      <DialogBody className="min-h-0 flex-1 overflow-y-auto">
+      <DialogBody>
         <Form id="seller-category-form" density="compact" onSubmit={(ev) => void onSubmit(ev)}>
           <Input
             label="Name"

@@ -3,16 +3,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReelUploadStatus } from '../api/reelsApi';
 import {
   discardUnfinishedReel,
-  isVideoFileReadable,
   newUploadCheckpoint,
   publishReel,
   type PublishReelMutations,
   ReelUploadError,
   uploadErrorMessage,
 } from './publishReel';
+import { UNREADABLE_VIDEO_MESSAGE } from './reelVideoFormats';
 
 const uploadPart = vi.hoisted(() => vi.fn());
+const probe = vi.hoisted(() => vi.fn(async (_file?: Blob): Promise<number | null> => 12));
 vi.mock('./uploadReelPart', () => ({ uploadReelPartWithProgress: uploadPart }));
+vi.mock('./reelVideoProbe', () => ({
+  probeReelVideoDuration: (file: File | Blob) => probe(file),
+}));
 vi.mock('@/shared/store/store', () => ({ store: { getState: () => ({}) } }));
 vi.mock('@/shared/store/authSlice', () => ({ selectAccessToken: () => 'token' }));
 
@@ -46,8 +50,8 @@ function makeMutations(overrides: Partial<Record<keyof PublishReelMutations, Ret
   return m as typeof m & PublishReelMutations;
 }
 
-/** 10 bytes at part size 4 → 3 parts. */
-const video = () => new File([new Uint8Array(10).fill(7)], 'clip.mp4', { type: 'video/mp4' });
+/** 12 bytes at part size 4 → 3 parts (also clears the scan min-bytes floor). */
+const video = () => new File([new Uint8Array(12).fill(7)], 'clip.mp4', { type: 'video/mp4' });
 
 async function settle<T>(promise: Promise<T>): Promise<T> {
   const guarded = promise.then(
@@ -67,8 +71,28 @@ describe('publishReel', () => {
     vi.useFakeTimers();
     uploadPart.mockReset();
     uploadPart.mockResolvedValue({});
+    probe.mockReset();
+    probe.mockResolvedValue(12);
   });
   afterEach(() => vi.useRealTimers());
+
+  it('scans before create and never creates when the scan fails', async () => {
+    const m = makeMutations();
+    const file = new File([new Uint8Array(128)], 'clip.avi', { type: 'video/x-msvideo' });
+    const stages: string[] = [];
+
+    const err = (await settle(publishReel(m, { file, onProgress: (p) => stages.push(p.stage) })).catch(
+      (e: unknown) => e
+    )) as ReelUploadError;
+
+    expect(err.kind).toBe('rejected');
+    expect(err.step).toBe('scan');
+    expect(err.retryable).toBe(false);
+    expect(uploadErrorMessage(err)).toMatch(/MP4, MOV/);
+    expect(m.createReel).not.toHaveBeenCalled();
+    expect(uploadPart).not.toHaveBeenCalled();
+    expect(stages[0]).toBe('scanning');
+  });
 
   it('uploads every part, completes, and never deletes', async () => {
     const m = makeMutations();
@@ -210,16 +234,19 @@ describe('publishReel', () => {
     expect(uploadErrorMessage(err)).toBe('File does not look like a video.');
   });
 
-  it('reports an unreadable file as a file-read failure before any bytes are sent', async () => {
+  it('rejects an unreadable file during scan before createReel', async () => {
     const file = video();
     vi.spyOn(file, 'slice').mockReturnValue({
       arrayBuffer: () => Promise.reject(new DOMException('NotReadableError')),
     } as unknown as Blob);
 
-    const err = (await settle(publishReel(makeMutations(), { file })).catch((e: unknown) => e)) as ReelUploadError;
-    expect(err.kind).toBe('file_read');
-    expect(err.partNumber).toBe(1);
-    expect(err.retryable).toBe(true);
+    const m = makeMutations();
+    const err = (await settle(publishReel(m, { file })).catch((e: unknown) => e)) as ReelUploadError;
+    expect(err.kind).toBe('rejected');
+    expect(err.step).toBe('scan');
+    expect(err.retryable).toBe(false);
+    expect(uploadErrorMessage(err)).toBe(UNREADABLE_VIDEO_MESSAGE);
+    expect(m.createReel).not.toHaveBeenCalled();
     expect(uploadPart).not.toHaveBeenCalled();
   });
 
@@ -262,17 +289,5 @@ describe('discardUnfinishedReel', () => {
     const m = makeMutations({ getUploadStatus: vi.fn(() => fail(NETWORK)) });
     await discardUnfinishedReel(m, { reelId: REEL_ID, uploadId: 'up', partSize: PART_SIZE });
     expect(m.deleteReel).not.toHaveBeenCalled();
-  });
-});
-
-describe('isVideoFileReadable', () => {
-  it('accepts a readable file and rejects one whose bytes cannot be read', async () => {
-    expect(await isVideoFileReadable(video())).toBe(true);
-
-    const broken = video();
-    vi.spyOn(broken, 'slice').mockReturnValue({
-      arrayBuffer: () => Promise.reject(new Error('content:// read failed')),
-    } as unknown as Blob);
-    expect(await isVideoFileReadable(broken)).toBe(false);
   });
 });

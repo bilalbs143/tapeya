@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
 
 import { cn } from '@/shared/lib/cn';
+import { startHtmlVideoSuppress } from '@/shared/lib/playbackSuppress';
 import { useKeepAwake } from '@/shared/native/useKeepAwake';
 
 import {
@@ -25,7 +26,7 @@ type StreamPlayerProps = {
   title?: string | undefined;
   /** Immersive Full — native YouTube immersive + embed rotate/cover on iOS. */
   landscape?: boolean | undefined;
-  /** Mute live A/V while a mid-roll break covers the player (keeps buffering). */
+  /** Mute live A/V while a mid-roll break covers the player (keeps playing — mute mode). */
   suppressed?: boolean | undefined;
 };
 
@@ -94,7 +95,8 @@ export function StreamPlayer({
             title={title}
             posterUrl={posterUrl}
             landscape={landscape}
-            muted={suppressed}
+            suppressed={suppressed}
+            suppressMode="mute"
           />
         ) : (
           <GenericIframePlayer key={src} src={src} title={title} posterUrl={posterUrl} />
@@ -225,16 +227,10 @@ function HlsPlayer({
     };
   }, [destroyPlayer, failed, session, url]);
 
-  // Mute under a break; restore the viewer's own choice afterwards (live starts muted for autoplay).
-  const mutedBeforeBreak = useRef(true);
+  // Mute under a break; stream keeps playing (live watch mode).
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !suppressed) return undefined;
-    mutedBeforeBreak.current = video.muted;
-    video.muted = true;
-    return () => {
-      video.muted = mutedBeforeBreak.current;
-    };
+    if (!suppressed) return undefined;
+    return startHtmlVideoSuppress(() => videoRef.current, 'mute');
   }, [suppressed, session]);
 
   return (

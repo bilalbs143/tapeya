@@ -137,6 +137,8 @@ export function resolveOutBatterStats(
 }
 
 export type WicketSummaryModel = {
+  /** Innings the wicket fell in — Undo deletes from here, even when this wicket ended it. */
+  inningsId: number | null;
   chipLabel: string;
   scoreDisplay: string;
   oversDisplay: string;
@@ -198,6 +200,7 @@ export function buildWicketSummaryModel({
   oversPerSide = null,
   playersPerSide = 11,
   wicketKeeperId = null,
+  inningsId = null,
 }: {
   apiBall: StoredBallWire;
   matchState: ScoringSession;
@@ -206,6 +209,8 @@ export function buildWicketSummaryModel({
   oversPerSide?: number | null | undefined;
   playersPerSide?: number | null | undefined;
   wicketKeeperId?: number | null | undefined;
+  /** Innings the ball was scored in (the request's), used when the API sends no snapshot. */
+  inningsId?: number | null | undefined;
 }): WicketSummaryModel {
   const dismissalType = apiBall.dismissal_type ?? null;
   const visible = new Set(wicketSummaryVisibleFields(dismissalType));
@@ -221,8 +226,13 @@ export function buildWicketSummaryModel({
     creaseTimeSeconds: null,
   };
 
+  // When this wicket ended the innings, match_state is already the next one: score from the snapshot
+  // and drop the chase line, which would describe the other side.
+  const snap = apiBall.innings_snapshot ?? null;
+  const inningsMovedOn = snap != null && matchState.inningsId != null && snap.innings_id !== matchState.inningsId;
+
   let chaseLine: string | null = null;
-  if (isChaseInnings(matchState.inningsNumber) && matchState.runsToWin != null) {
+  if (!inningsMovedOn && isChaseInnings(matchState.inningsNumber) && matchState.runsToWin != null) {
     // A Super Over has its own wicket cap; otherwise the side's batters minus one.
     const maxWickets = matchState.maxWickets ?? Math.max(1, (playersPerSide ?? 11) - 1);
     const wicketsRemaining = Math.max(0, maxWickets - matchState.wickets);
@@ -247,13 +257,14 @@ export function buildWicketSummaryModel({
     });
 
   return {
+    inningsId: snap?.innings_id ?? inningsId ?? matchState.inningsId,
     chipLabel: wicketSummaryChipLabel(dismissalType, apiBall.dismissal_type_label ?? '', {
       fielderId: apiBall.fielder_id,
       bowlerId: apiBall.bowler_id,
       wicketKeeperId,
     }),
-    scoreDisplay: `${matchState.runs}/${matchState.wickets}`,
-    oversDisplay: matchState.oversDisplay ?? '0.0',
+    scoreDisplay: snap ? `${snap.total_runs}/${snap.total_wickets}` : `${matchState.runs}/${matchState.wickets}`,
+    oversDisplay: snap?.overs_display ?? matchState.oversDisplay ?? '0.0',
     battingShort,
     chaseLine,
     batter: {
@@ -274,8 +285,13 @@ export function buildWicketSummaryModel({
     showSixes: visible.has('sixes'),
     showStrikeRate: visible.has('strikeRate'),
     howLine,
-    partnership: matchState.partnership,
-    currentRunRate: matchState.currentRunRate,
+    partnership: inningsMovedOn ? null : matchState.partnership,
+    currentRunRate:
+      snap?.current_run_rate != null
+        ? String(snap.current_run_rate)
+        : inningsMovedOn
+          ? null
+          : matchState.currentRunRate,
     oversPerSide,
   };
 }

@@ -6,6 +6,7 @@ import { Alert } from '@/shared/ui/Alert';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/DropdownMenu';
+import { IconButton } from '@/shared/ui/IconButton';
 import { CloseIcon, MoreIcon, PlusIcon, UsersIcon } from '@/shared/ui/icons';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 import { TabsContent, TabsList, TabsTrigger } from '@/shared/ui/Tabs';
@@ -108,7 +109,6 @@ export function TournamentWorkspaceBody({
     empty,
     missing,
     shortSquads,
-    hasGroups,
     fixtures,
     groupCap,
     neediest,
@@ -244,7 +244,6 @@ export function TournamentWorkspaceBody({
                           team={team}
                           tournamentId={tournament.id}
                           squadSize={squadCounts.get(team.id) ?? 0}
-                          grouped={hasGroups}
                           moveTargets={moveTargets(team)}
                           onMove={(target) => void handleMove(team, target)}
                           onRemove={() => void handleRemove(team)}
@@ -276,7 +275,6 @@ export function TournamentWorkspaceBody({
                       team={team}
                       tournamentId={tournament.id}
                       squadSize={squadCounts.get(team.id) ?? 0}
-                      grouped={hasGroups}
                       moveTargets={moveTargets(team)}
                       onMove={(target) => void handleMove(team, target)}
                       onRemove={() => void handleRemove(team)}
@@ -360,7 +358,6 @@ function TeamRow({
   team,
   tournamentId,
   squadSize,
-  grouped,
   moveTargets,
   onMove,
   onRemove,
@@ -368,9 +365,7 @@ function TeamRow({
   team: TournamentTeam;
   tournamentId: number;
   squadSize: number;
-  /** Group stage: always the ⋯ menu (Move / Remove), so rows look the same. */
-  grouped: boolean;
-  /** Groups this team can move into (group stage only; empty hides the menu). */
+  /** Groups this team can move into. With none, Remove is the only action, so it's a direct button, not a menu. */
   moveTargets: number[];
   onMove: (groupIndex: number) => void;
   onRemove: () => void;
@@ -405,13 +400,12 @@ function TeamRow({
       >
         {s.label}
       </Link>
-      {grouped || moveTargets.length ? (
+      {moveTargets.length ? (
         <DropdownMenu>
-          <DropdownMenuTrigger
-            aria-label={`Team Options for ${team.name}`}
-            className="text-dim hover:bg-surface-raised hover:text-ink -mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-icon transition-colors"
-          >
-            <MoreIcon size="sm" />
+          <DropdownMenuTrigger asChild>
+            <IconButton label={`Team Options for ${team.name}`} size="sm" className="shrink-0">
+              <MoreIcon size="sm" />
+            </IconButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
             {moveTargets.map((g) => (
@@ -425,14 +419,9 @@ function TeamRow({
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
-        <button
-          type="button"
-          aria-label={`Remove ${team.name}`}
-          onClick={onRemove}
-          className="text-dim hover:text-danger-soft -mr-1 grid h-10 w-10 shrink-0 place-items-center rounded-icon transition-colors"
-        >
-          <CloseIcon size="xs" />
-        </button>
+        <IconButton label={`Remove ${team.name}`} size="sm" variant="danger" className="shrink-0" onClick={onRemove}>
+          <CloseIcon size="sm" />
+        </IconButton>
       )}
     </div>
   );

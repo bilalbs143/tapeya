@@ -1,4 +1,8 @@
-/** Reel upload — allowed extensions/MIME and client validation. */
+/** Reel upload — allowed extensions/MIME, client validation, and pre-upload scan. */
+
+import { probeReelVideoDuration } from './reelVideoProbe';
+
+export { probeReelVideoDuration } from './reelVideoProbe';
 
 export const REEL_VIDEO_EXTENSIONS = Object.freeze(['mp4', 'mov', 'm4v', 'webm', '3gp', '3gpp'] as const);
 
@@ -24,6 +28,18 @@ export const REEL_VIDEO_ACCEPT = [
   '.3gpp',
   ...REEL_VIDEO_MIMES,
 ].join(',');
+
+/** Matches server `PostVideoFormats::assertLooksLikeVideo` floor. */
+const MIN_VIDEO_BYTES = 12;
+
+const SCAN_STEPS = 6;
+
+const PROBE_BYTES = 64 * 1024;
+
+export const UNREADABLE_VIDEO_MESSAGE =
+  'We could not read this video from your phone. Pick it again, or save it to your gallery first.';
+
+const UNREADABLE_METADATA_MESSAGE = "Could not read this video's details. Try another export from your gallery.";
 
 export function reelVideoExtension(filename: string | null | undefined): string {
   if (!filename || typeof filename !== 'string') return '';
@@ -54,33 +70,20 @@ export function formatReelMaxUploadLabel(maxUploadMb: number): string | null {
   return mb % 1 === 0 ? `${mb} MB` : `${mb.toFixed(1)} MB`;
 }
 
-export function probeReelVideoDuration(file: File | Blob): Promise<number | null> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const video = document.createElement('video');
-    video.preload = 'metadata';
-    video.muted = true;
-    video.playsInline = true;
-
-    const release = () => {
-      video.onloadedmetadata = null;
-      video.onerror = null;
-      video.removeAttribute('src');
-      video.load();
-      URL.revokeObjectURL(url);
-    };
-
-    video.onloadedmetadata = () => {
-      const { duration } = video;
-      release();
-      resolve(Number.isFinite(duration) ? duration : null);
-    };
-    video.onerror = () => {
-      release();
-      reject(new Error('Could not read video metadata.'));
-    };
-    video.src = url;
-  });
+/**
+ * Cheap check that the picked video can actually be read (start and end). Catches gallery
+ * files the phone cannot hand over before the user writes a caption and starts uploading.
+ */
+export async function isVideoFileReadable(file: Blob): Promise<boolean> {
+  try {
+    // slice().arrayBuffer() throws on unreadable gallery URIs; a short buffer is not expected.
+    await file.slice(0, Math.min(PROBE_BYTES, file.size)).arrayBuffer();
+    const tailStart = Math.max(0, file.size - PROBE_BYTES);
+    await file.slice(tailStart, file.size).arrayBuffer();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export type ReelUploadLimits = {
@@ -93,16 +96,33 @@ export type ReelValidateOk = { ok: true; durationSec: number | null };
 export type ReelValidateFail = { ok: false; error: string };
 export type ReelValidateResult = ReelValidateOk | ReelValidateFail;
 
-export async function validateReelVideoForUpload(
+/**
+ * Fast client scan of checks that commonly fail upload. Reports 0–100 within the scan
+ * phase so the progress dialog can show a Scanning stage before createReel.
+ */
+export async function scanReelVideo(
   file: File,
-  limits: ReelUploadLimits = {}
+  limits: ReelUploadLimits = {},
+  onProgress?: ((percent: number) => void) | undefined
 ): Promise<ReelValidateResult> {
+  let completed = 0;
+  const tick = () => {
+    completed += 1;
+    onProgress?.(Math.min(100, Math.round((completed / SCAN_STEPS) * 100)));
+  };
+
+  if (!file || file.size < MIN_VIDEO_BYTES) {
+    return { ok: false, error: 'This video looks empty or corrupted. Choose another clip.' };
+  }
+  tick();
+
   if (!isAllowedReelVideoFile(file)) {
     return {
       ok: false,
       error: 'Please choose a phone video (MP4, MOV, M4V, WebM, or 3GP).',
     };
   }
+  tick();
 
   const maxUploadMb = Number(limits.maxUploadMb) || 0;
   if (maxUploadMb > 0 && file.size > maxUploadMb * 1024 * 1024) {
@@ -112,33 +132,46 @@ export async function validateReelVideoForUpload(
       error: label ? `Video is too large. Max size is ${label}.` : 'Video is too large.',
     };
   }
+  tick();
+
+  if (!(await isVideoFileReadable(file))) {
+    return { ok: false, error: UNREADABLE_VIDEO_MESSAGE };
+  }
+  tick();
 
   const maxDurationSeconds = Number(limits.maxDurationSeconds) || 0;
   const minDurationSeconds = Number(limits.minDurationSeconds) || 0;
-  let durationSec: number | null = null;
+  const needsDuration = maxDurationSeconds > 0 || minDurationSeconds > 0;
+  const durationSec = await probeReelVideoDuration(file);
+  tick();
 
-  if (maxDurationSeconds > 0 || minDurationSeconds > 0) {
-    try {
-      durationSec = await probeReelVideoDuration(file);
-    } catch {
-      return { ok: true, durationSec: null };
-    }
-
-    if (durationSec != null) {
-      if (minDurationSeconds > 0 && durationSec < minDurationSeconds) {
-        return {
-          ok: false,
-          error: `Video is too short. Minimum length is ${minDurationSeconds}s.`,
-        };
-      }
-      if (maxDurationSeconds > 0 && durationSec > maxDurationSeconds + 0.5) {
-        return {
-          ok: false,
-          error: `Video is too long. Maximum length is ${maxDurationSeconds}s.`,
-        };
-      }
-    }
+  if (needsDuration && durationSec == null) {
+    return { ok: false, error: UNREADABLE_METADATA_MESSAGE };
   }
 
+  if (durationSec != null) {
+    if (minDurationSeconds > 0 && durationSec < minDurationSeconds) {
+      return {
+        ok: false,
+        error: `Video is too short. Minimum length is ${minDurationSeconds}s.`,
+      };
+    }
+    if (maxDurationSeconds > 0 && durationSec > maxDurationSeconds + 0.5) {
+      return {
+        ok: false,
+        error: `Video is too long. Maximum length is ${maxDurationSeconds}s.`,
+      };
+    }
+  }
+  tick();
+
   return { ok: true, durationSec };
+}
+
+/** Quiet pick-time gate — same checks as publish scan, without progress UI. */
+export async function validateReelVideoForUpload(
+  file: File,
+  limits: ReelUploadLimits = {}
+): Promise<ReelValidateResult> {
+  return scanReelVideo(file, limits);
 }

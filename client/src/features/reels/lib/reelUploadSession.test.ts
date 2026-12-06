@@ -7,13 +7,18 @@ import {
   getReelUploadSession,
   retryReelUpload,
   startReelUpload,
+  takeReelUploadDraft,
 } from './reelUploadSession';
 
 const uploadPart = vi.hoisted(() => vi.fn());
+const probe = vi.hoisted(() => vi.fn(async (_file?: Blob): Promise<number | null> => 12));
 const keepAwake = vi.hoisted(() => ({ acquire: vi.fn(), release: vi.fn() }));
 const captureException = vi.hoisted(() => vi.fn());
 
 vi.mock('./uploadReelPart', () => ({ uploadReelPartWithProgress: uploadPart }));
+vi.mock('./reelVideoProbe', () => ({
+  probeReelVideoDuration: (file: File | Blob) => probe(file),
+}));
 vi.mock('@/shared/native/keepAwake', () => ({
   acquireKeepAwake: keepAwake.acquire,
   releaseKeepAwake: keepAwake.release,
@@ -35,13 +40,15 @@ function mutations() {
   return m as typeof m & PublishReelMutations;
 }
 
-const file = () => new File([new Uint8Array(8)], 'clip.mp4', { type: 'video/mp4' });
+const file = () => new File([new Uint8Array(12).fill(7)], 'clip.mp4', { type: 'video/mp4' });
 const sentParts = () => uploadPart.mock.calls.map(([o]) => (o as { partNumber: number }).partNumber);
 
 describe('reel upload session', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     uploadPart.mockReset();
+    probe.mockReset();
+    probe.mockResolvedValue(12);
     keepAwake.acquire.mockClear();
     keepAwake.release.mockClear();
     captureException.mockClear();
@@ -50,6 +57,30 @@ describe('reel upload session', () => {
   afterEach(() => {
     clearReelUploadSession();
     vi.useRealTimers();
+  });
+
+  it('fails the scan without creating a reel or reporting to Sentry', async () => {
+    const m = mutations();
+    const bad = new File([new Uint8Array(128)], 'clip.avi', { type: 'video/x-msvideo' });
+
+    startReelUpload({
+      file: bad,
+      draft: { caption: 'Keep me', hashtags: 'cricket' },
+      mutations: m,
+    });
+    await vi.runAllTimersAsync();
+
+    expect(getReelUploadSession()).toMatchObject({
+      status: 'error',
+      retryable: false,
+      needsVideoChange: true,
+      reelId: null,
+    });
+    expect(getReelUploadSession().error).toMatch(/MP4, MOV/);
+    expect(m.createReel).not.toHaveBeenCalled();
+    expect(m.deleteReel).not.toHaveBeenCalled();
+    expect(captureException).not.toHaveBeenCalled();
+    expect(takeReelUploadDraft()).toEqual({ caption: 'Keep me', hashtags: 'cricket' });
   });
 
   it('pauses on a lasting drop, reports it, and Try Again resumes the missing part', async () => {
@@ -76,7 +107,7 @@ describe('reel upload session', () => {
     await vi.advanceTimersByTimeAsync(0);
     await vi.waitFor(() => expect(getReelUploadSession().status).toBe('success'));
 
-    expect(sentParts()).toEqual([2]);
+    expect(sentParts()).toEqual([2, 3]);
     expect(m.createReel).toHaveBeenCalledTimes(1);
     expect(getReelUploadSession().reelId).toBe(5);
   });

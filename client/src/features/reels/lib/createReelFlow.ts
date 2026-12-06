@@ -20,6 +20,9 @@ export type CreateReelTipIcon = (typeof CREATE_REEL_TIPS)[number]['icon'];
 export type CreateReelLocationState = {
   body?: string;
   caption?: string;
+  hashtags?: string;
+  /** Restored after a scan reject via Change Video. */
+  restoreDraft?: boolean;
   fromCompose?: boolean;
 };
 

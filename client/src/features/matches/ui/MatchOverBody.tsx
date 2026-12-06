@@ -169,7 +169,7 @@ export function MatchOverBody({
       <BaseDialog open={picking} onOpenChange={setPicking} showClose>
         <DialogHeader>
           <DialogTitle>Man of the Match</DialogTitle>
-          <DialogDescription>Anyone from either playing XI</DialogDescription>
+          <DialogDescription>Anyone from either XI.</DialogDescription>
         </DialogHeader>
         <DialogBody>
           {candidates.length === 0 ? (
@@ -180,7 +180,7 @@ export function MatchOverBody({
               description="You can set Man of the Match later from the match card."
             />
           ) : (
-            <ListGroup className="max-h-[42vh] overflow-y-auto">
+            <ListGroup>
               {candidates.map((player) => (
                 <ListRow
                   key={player.id}

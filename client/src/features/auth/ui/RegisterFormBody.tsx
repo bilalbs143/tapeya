@@ -66,6 +66,11 @@ export function RegisterFormBody({ flow }: RegisterFormBodyProps) {
       }
     >
       <Form id="register-form" density="compact" noValidate onSubmit={submit} className="flex flex-1 flex-col">
+        {errors.form ? (
+          <p role="alert" className="text-sm text-danger">
+            {errors.form}
+          </p>
+        ) : null}
         <PhoneField
           label="Phone Number"
           required

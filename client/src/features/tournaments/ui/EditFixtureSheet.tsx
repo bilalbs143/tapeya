@@ -9,13 +9,13 @@ import {
   DialogClose,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
 import { Button } from '@/shared/ui/Button';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { Field } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { Input } from '@/shared/ui/Input';
 import { SwitchRow } from '@/shared/ui/Switch';
 import { toast } from '@/shared/ui/toast';
@@ -63,17 +63,13 @@ export function EditFixtureSheet({ tournamentId, fixture, open, onOpenChange }: 
   }
 
   return (
-    <BaseDialog
-      open={open}
-      onOpenChange={onOpenChange}
-      contentClassName="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0"
-    >
+    <BaseDialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
         <DialogTitle>Edit Fixture</DialogTitle>
         <DialogDescription>{fixture.title}</DialogDescription>
       </DialogHeader>
-      <Form onSubmit={(e) => void submit(e)} className="flex min-h-0 flex-1 flex-col">
-        <DialogBody className="min-h-0 flex-1 overflow-y-auto">
+      <DialogForm onSubmit={(e) => void submit(e)}>
+        <DialogBody>
           <Field label="Date & Time" required>
             <div className="grid grid-cols-2 gap-2.5">
               <DatePicker days="any" value={date} onChange={setDate} placeholder="Date" />
@@ -98,7 +94,7 @@ export function EditFixtureSheet({ tournamentId, fixture, open, onOpenChange }: 
             Save Changes
           </Button>
         </DialogFooter>
-      </Form>
+      </DialogForm>
     </BaseDialog>
   );
 }

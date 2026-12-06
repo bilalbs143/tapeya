@@ -1,8 +1,16 @@
 import { useState } from 'react';
 
-import { BaseDialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
+import {
+  BaseDialog,
+  DialogBody,
+  DialogDescription,
+  DialogHeader,
+  DialogSection,
+  DialogTitle,
+} from '@/shared/dialogs/BaseDialog';
 import { confirm } from '@/shared/dialogs/helpers';
 import { cn } from '@/shared/lib/cn';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 
 export type MatchAdminAction =
   | 'change_squad'
@@ -151,26 +159,19 @@ export function MatchActionMenu({
   }
 
   return (
-    <BaseDialog open={open} onOpenChange={onOpenChange} contentClassName="flex max-h-[88vh] flex-col gap-0 p-0">
-      <DialogHeader className="border-border-subtle shrink-0 border-b">
-        <DialogTitle>Action</DialogTitle>
+    <BaseDialog open={open} onOpenChange={onOpenChange}>
+      <DialogHeader>
+        <DialogTitle>Match Actions</DialogTitle>
         <DialogDescription>
-          {homeShort} vs {awayShort} · {scoreLine || '—'} · {oversDisplay ?? '0.0'} OVERS · you are the operator
+          {homeShort} vs {awayShort} · {scoreLine || '—'} · {oversDisplay ?? '0.0'} ov
         </DialogDescription>
       </DialogHeader>
 
-      <DialogBody className="min-h-0 flex-1 overflow-y-auto pb-2">
+      <DialogBody>
         {groups.map((g) => (
-          <div key={g.label} className="mb-2.5">
-            <p className={cn('type-overline mb-1.5', g.danger ? 'text-danger-soft' : 'text-dim')}>{g.label}</p>
-            <div
-              className={cn(
-                'border-border-subtle bg-surface overflow-hidden rounded-panel border',
-                g.danger && 'border-danger/40',
-                locked && 'opacity-40'
-              )}
-            >
-              {g.items.map(([code, label, note, tone], i) => {
+          <DialogSection key={g.label} label={g.label} tone={g.danger ? 'danger' : 'default'}>
+            <ListGroup className={cn(g.danger && 'border-danger/40')}>
+              {g.items.map(([code, label, note, tone]) => {
                 const disabled =
                   locked ||
                   (code === 'revise_target' && !secondInnings) ||
@@ -178,44 +179,21 @@ export function MatchActionMenu({
                   (code === 'substitute' && !hasSquad) ||
                   (code === 'remove_super_over' && !superOver?.canRemove) ||
                   (code === 'finish_tie' && !superOver?.canFinishTie);
-                const last = i === g.items.length - 1;
                 return (
-                  <button
+                  <ListRow
                     key={code}
-                    type="button"
+                    title={label}
+                    meta={note}
+                    tone={tone === 'danger' ? 'danger' : 'default'}
                     disabled={disabled}
                     onClick={() => void select(code)}
-                    className={cn(
-                      'focus-visible:outline-brand flex min-h-11 w-full items-center px-3.5 text-left hover:bg-surface-raised focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:opacity-50 disabled:hover:bg-transparent',
-                      !last && 'border-border-subtle border-b'
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        'flex-1 text-2xs leading-normal',
-                        tone === 'danger' ? 'font-bold text-danger-soft' : 'font-semibold text-ink',
-                        disabled && code === 'revise_target' && 'text-muted'
-                      )}
-                    >
-                      {label}
-                    </span>
-                    {note ? (
-                      <span className="type-overline bg-page-deep text-dim shrink-0 rounded-chip px-1.5 py-0.5">
-                        {note}
-                      </span>
-                    ) : null}
-                  </button>
+                  />
                 );
               })}
-            </div>
-          </div>
+            </ListGroup>
+          </DialogSection>
         ))}
       </DialogBody>
-
-      <p className="text-dim shrink-0 px-5 pb-5 text-2xs leading-relaxed">
-        Every item here greys out the moment the match is complete, and the whole menu is hidden for anyone who
-        can&apos;t operate.
-      </p>
     </BaseDialog>
   );
 }

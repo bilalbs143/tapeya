@@ -32,6 +32,38 @@ function imageBreak(presentation: Record<string, unknown> | null = null): LiveAd
   return take;
 }
 
+function videoBreak(presentation: Record<string, unknown> | null = null): LiveAdTake {
+  const take = toLiveAdTake({
+    id: 888,
+    mode: 'break',
+    presentation,
+    sponsorship: {
+      is_sponsored: true,
+      campaign_id: 12,
+      creative_id: 55,
+      disclosure_label: 'Sponsored',
+      title: 'Mid-roll',
+      cta: null,
+      brand: { name: 'Brand', logo_url: null, partner_id: null },
+    },
+    creative: {
+      id: 55,
+      type: 'video',
+      cover_url: 'https://cdn.example/poster.jpg',
+      media: [],
+      playback: {
+        type: 'video',
+        url: 'https://cdn.example/ad.mp4',
+        poster_url: 'https://cdn.example/poster.jpg',
+        hls_url: null,
+        is_processed: true,
+      },
+    },
+  });
+  if (!take) throw new Error('fixture did not parse');
+  return take;
+}
+
 const eventTypes = () => enqueueAdEvent.mock.calls.map(([event]) => (event as { type: string }).type);
 
 describe('LiveBreakAd', () => {
@@ -40,7 +72,15 @@ describe('LiveBreakAd', () => {
     enqueueAdEvent.mockClear();
     resetAdMetricsSessionForTests();
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it('shows a visible Sponsored disclosure', () => {
+    renderWithProviders(<LiveBreakAd take={imageBreak()} onFinished={vi.fn()} />);
+    expect(screen.getByText('Sponsored')).toBeInTheDocument();
+  });
 
   it('survives StrictMode effect replay and logs one impression', () => {
     const onFinished = vi.fn();
@@ -83,5 +123,82 @@ describe('LiveBreakAd', () => {
 
     expect(onFinished).toHaveBeenCalledWith(777);
     expect(eventTypes()).toEqual(['impression', 'skip']);
+  });
+
+  it('falls back to muted Tap for Sound when unmuted autoplay is blocked', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play')
+      .mockRejectedValueOnce(new Error('autoplay'))
+      .mockResolvedValue(undefined);
+
+    renderWithProviders(<LiveBreakAd take={videoBreak()} onFinished={vi.fn()} />);
+
+    await act(async () => {
+      await vi.runOnlyPendingTimersAsync();
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('button', { name: /Tap for Sound/i })).toBeInTheDocument();
+    const video = document.querySelector('video');
+    expect(video?.muted).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: /Tap for Sound/i }));
+    expect(screen.queryByRole('button', { name: /Tap for Sound/i })).not.toBeInTheDocument();
+    expect(video?.muted).toBe(false);
+    expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
+  });
+
+  it('records complete when the video ends', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const onFinished = vi.fn();
+    renderWithProviders(<LiveBreakAd take={videoBreak()} onFinished={onFinished} />);
+
+    await act(async () => {
+      await vi.runOnlyPendingTimersAsync();
+      await Promise.resolve();
+    });
+
+    const video = document.querySelector('video');
+    if (!(video instanceof HTMLVideoElement)) throw new Error('expected video element');
+    fireEvent.ended(video);
+
+    expect(onFinished).toHaveBeenCalledWith(888);
+    expect(eventTypes()).toEqual(['impression', 'complete']);
+  });
+
+  it('falls back to the still image when video playback fails', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('fail'));
+    renderWithProviders(<LiveBreakAd take={videoBreak()} onFinished={vi.fn()} />);
+
+    await act(async () => {
+      await vi.runOnlyPendingTimersAsync();
+      await Promise.resolve();
+    });
+
+    const video = document.querySelector('video');
+    if (video) fireEvent.error(video);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(document.querySelector('video')).toBeNull();
+    expect(document.querySelector('img')?.getAttribute('src')).toBe('https://cdn.example/poster.jpg');
+  });
+
+  it('records a view after 3s watched', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    renderWithProviders(<LiveBreakAd take={videoBreak()} onFinished={vi.fn()} />);
+
+    await act(async () => {
+      await vi.runOnlyPendingTimersAsync();
+      await Promise.resolve();
+    });
+
+    const video = document.querySelector('video') as HTMLVideoElement;
+    Object.defineProperty(video, 'currentTime', { configurable: true, get: () => 3.2 });
+    Object.defineProperty(video, 'duration', { configurable: true, get: () => 30 });
+    fireEvent.timeUpdate(video);
+
+    expect(eventTypes()).toEqual(['impression', 'view']);
   });
 });

@@ -284,6 +284,23 @@ export const reelsApi = baseApi.injectEndpoints({
   }),
 });
 
+/** Optimistic engagement patch for list pages — no-op when cache draft has no `items` yet. */
+export function patchReelInPage(
+  draft: { items: Reel[] } | null | undefined,
+  id: number,
+  updater: (reel: Reel) => Reel
+) {
+  const items = draft?.items;
+  if (!items) return;
+  const hit = items.find((r) => r.id === id);
+  if (hit) Object.assign(hit, updater(hit));
+}
+
+export function patchReelDetail(draft: Reel | null | undefined, updater: (reel: Reel) => Reel) {
+  if (!draft) return;
+  Object.assign(draft, updater(draft));
+}
+
 function patchReelEngagement(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RTK dispatch
   dispatch: any,
@@ -293,18 +310,9 @@ function patchReelEngagement(
   const tabs: ReelTab[] = ['explore', 'following', 'mine', 'saved'];
   return [
     ...tabs.map((tab) =>
-      dispatch(
-        reelsApi.util.updateQueryData('getReels', { tab }, (draft) => {
-          const hit = draft.items.find((r) => r.id === id);
-          if (hit) Object.assign(hit, updater(hit));
-        })
-      )
+      dispatch(reelsApi.util.updateQueryData('getReels', { tab }, (draft) => patchReelInPage(draft, id, updater)))
     ),
-    dispatch(
-      reelsApi.util.updateQueryData('getReel', id, (draft) => {
-        Object.assign(draft, updater(draft));
-      })
-    ),
+    dispatch(reelsApi.util.updateQueryData('getReel', id, (draft) => patchReelDetail(draft, updater))),
   ];
 }
 

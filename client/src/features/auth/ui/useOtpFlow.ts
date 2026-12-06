@@ -6,6 +6,7 @@ import { settingsByKey, useGetPublicSystemSettingsQuery } from '@/shared/api/sys
 import { APP_PATHS } from '@/shared/config/paths';
 import { AppEventParams, AppEvents, logEvent } from '@/shared/lib/analytics/facebook';
 import { safeInternalPath } from '@/shared/lib/safeInternalPath';
+import { getCaptchaToken } from '@/shared/lib/turnstile';
 import { persistAuthSession } from '@/shared/store/authSession';
 import { useAppDispatch } from '@/shared/store/hooks';
 
@@ -139,7 +140,8 @@ export function useOtpFlow() {
     if (!phone || left > 0 || resending || autoSigningIn) return;
     setResending(true);
     try {
-      const result = await requestOtp({ phone }).unwrap();
+      const captcha_token = await getCaptchaToken();
+      const result = await requestOtp({ phone, captcha_token }).unwrap();
       startCooldown(phone);
       setLeft(cooldownRemaining(phone));
       setCode('');

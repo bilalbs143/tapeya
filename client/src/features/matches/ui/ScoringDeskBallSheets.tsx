@@ -93,7 +93,8 @@ export function ScoringDeskBallSheets({
         onUndo={() => {
           void undoLastScoredBall({
             matchId,
-            inningsId,
+            // The wicket's innings — the desk may already show the next one when this wicket ended it.
+            inningsId: summaryModel?.inningsId ?? inningsId,
             savingRef,
             deleteLastBall,
             onSuccess: onSummaryClosed,

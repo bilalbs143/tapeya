@@ -8,6 +8,7 @@ import {
   DialogClose,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
@@ -17,7 +18,6 @@ import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { CountryCityFields } from '@/shared/ui/CountryCityFields';
 import { Field, FieldMessage } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { CloseIcon, PlusIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
 import { ListGroup, ListRow } from '@/shared/ui/ListRow';
@@ -233,18 +233,14 @@ export function ManageTeamDialog({
   }
 
   return (
-    <BaseDialog
-      open={open}
-      onOpenChange={handleOpenChange}
-      contentClassName="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0"
-    >
+    <BaseDialog open={open} onOpenChange={handleOpenChange}>
       <DialogHeader>
         <DialogTitle>Add Team to Tournament</DialogTitle>
         <DialogDescription>{picked ? 'Existing Team Picked' : tournament.name}</DialogDescription>
       </DialogHeader>
 
-      <Form id="manage-team-form" density="compact" onSubmit={(e) => void submit(e)}>
-        <DialogBody className="min-h-0 flex-1 gap-3.5 overflow-y-auto">
+      <DialogForm onSubmit={(e) => void submit(e)}>
+        <DialogBody className="gap-3.5">
           {hasGroups && !picked ? (
             <GroupPicker
               groupCount={groupCount}
@@ -443,18 +439,17 @@ export function ManageTeamDialog({
 
           <FieldMessage error={formError ?? undefined} />
         </DialogBody>
-      </Form>
-
-      <DialogFooter>
-        <DialogClose asChild>
-          <Button variant="secondary" size="md" className="shrink-0 px-4" disabled={busy}>
-            Cancel
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="secondary" size="md" className="shrink-0 px-4" disabled={busy}>
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button type="submit" size="md" disabled={!valid || busy}>
+            {busy ? busyLabel : saveLabel}
           </Button>
-        </DialogClose>
-        <Button type="submit" form="manage-team-form" size="md" disabled={!valid || busy}>
-          {busy ? busyLabel : saveLabel}
-        </Button>
-      </DialogFooter>
+        </DialogFooter>
+      </DialogForm>
     </BaseDialog>
   );
 }

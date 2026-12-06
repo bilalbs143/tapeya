@@ -2,6 +2,8 @@ import { PageDock, ScreenBar } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { isIosNativeYoutubeLandscape } from '@/shared/native/youtubeStreamOverlay';
 import { Button } from '@/shared/ui/Button';
+import { IconButton } from '@/shared/ui/IconButton';
+import { RotateIcon, ShareIcon } from '@/shared/ui/icons';
 import { ImmersiveLandscapeStage } from '@/shared/ui/ImmersiveLandscapeStage';
 import { LiveBadge } from '@/shared/ui/LiveBadge';
 
@@ -11,10 +13,10 @@ import { ChatDock } from './ChatDock';
 import { FloatingHeartsOverlay } from './FloatingHeartsOverlay';
 import { LiveBreakAd } from './LiveBreakAd';
 import { LiveOverlayAd } from './LiveOverlayAd';
-import { StreamActionRow } from './StreamActionRow';
 import { StreamHostRow } from './StreamHostRow';
 import { StreamPlayer } from './StreamPlayer';
 import type { useWatchPage } from './useWatchPage';
+import { WatchPortraitBanner } from './WatchPortraitBanner';
 
 type WatchPageFlow = ReturnType<typeof useWatchPage>;
 
@@ -23,7 +25,7 @@ type WatchPageBodyProps = {
   stream: LiveStream;
 };
 
-/** Player stage, host row, actions, and chat dock for WatchPage. */
+/** Player stage, host row, banner strip, and chat dock for WatchPage. */
 export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
   const {
     isAuthed,
@@ -46,6 +48,7 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
     viewerCount,
     overlayTake,
     breakTake,
+    overlayShowCount,
     dismissTake,
     goLiveList,
     goLoginToWatch,
@@ -98,8 +101,15 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
             overlay={
               <>
                 {statusOverlay}
-                {!breakTake && overlayTake ? (
-                  <LiveOverlayAd key={overlayTake.id} take={overlayTake} onDismiss={dismissTake} />
+                {/* Landscape: top-of-player full-width banner when a paid overlay take is live — no house fallback. */}
+                {landscape && overlayTake ? (
+                  <LiveOverlayAd
+                    key={`${overlayTake.id}:${overlayShowCount}`}
+                    take={overlayTake}
+                    onDismiss={dismissTake}
+                    layout="landscape"
+                    showCount={overlayShowCount}
+                  />
                 ) : null}
                 {breakTake ? <LiveBreakAd key={breakTake.id} take={breakTake} onFinished={dismissTake} /> : null}
               </>
@@ -131,27 +141,42 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
         {!landscape ? (
           <>
             {/* Opaque under iOS YouTube underlay — page-dock is punched transparent. */}
-            <div className="bg-surface border-border-subtle shrink-0 border-b px-4 py-3">
-              <StreamHostRow
-                host={stream.host}
-                isLive={isLive}
-                title={stream.title}
-                description={stream.description || undefined}
-                linkProfile
-              />
-              <StreamActionRow
-                className="mt-3"
-                onShare={() => void handleShare(stream)}
-                onHeart={heart}
-                onRotate={allowRotate ? enterLandscape : undefined}
-              />
+            <div className="bg-surface border-border-subtle flex shrink-0 items-center gap-1 border-b px-3 py-1.5">
+              <div className="min-w-0 flex-1">
+                {/* Title lives in ScreenBar — host row stays name + live only. */}
+                <StreamHostRow host={stream.host} isLive={isLive} linkProfile compact />
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                <IconButton size="sm" variant="ghost" label="Share" onClick={() => void handleShare(stream)}>
+                  <ShareIcon size="sm" />
+                </IconButton>
+                {allowRotate ? (
+                  <IconButton
+                    size="sm"
+                    variant="ghost"
+                    label="Rotate to Landscape"
+                    onClick={enterLandscape}
+                    className="tab:hidden"
+                  >
+                    <RotateIcon size="sm" />
+                  </IconButton>
+                ) : null}
+              </div>
             </div>
+
+            <WatchPortraitBanner
+              take={overlayTake}
+              onDismiss={dismissTake}
+              showCount={overlayShowCount}
+              reserveEmpty={Boolean(breakTake)}
+            />
 
             <ChatDock
               comments={comments}
               draft={draft}
               onDraft={setDraft}
               onSend={() => void send()}
+              onHeart={heart}
               canChat={canChat}
               user={{
                 id: me?.id,

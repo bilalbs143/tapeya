@@ -220,7 +220,7 @@ export function ImmersiveLandscapeStage({
       style={landscapeStyle}
     >
       <MediaContainFrame enabled={landscape}>{children}</MediaContainFrame>
-      {/* Always mount overlay chrome so watch ads survive portrait ↔ landscape without remount. */}
+      {/* Overlay slot (status, ads, breaks) — watch remounts layout-specific ads by orientation. */}
       {overlay}
       {landscape && !iosNativeLandscape ? (
         <MediaRotateButton onClick={onExit} aria-label={exitLabel} className="absolute top-3 right-4 z-50" />

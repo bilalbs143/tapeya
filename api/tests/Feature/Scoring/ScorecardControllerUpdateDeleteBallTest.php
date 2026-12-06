@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Scoring;
 
+use App\Enums\Event\DismissalTypeEnum;
+use App\Enums\Event\InningsStatusEnum;
 use App\Models\Ball;
 use App\Models\User;
 use Tests\Support\Scoring\BuildsScoringMatch;
@@ -89,6 +91,38 @@ class ScorecardControllerUpdateDeleteBallTest extends TestCase
 
         $response->assertNotFound();
         $response->assertJsonPath('type', 'NOT_FOUND');
+    }
+
+    public function test_last_wicket_reports_its_own_innings_and_undo_reopens_it(): void
+    {
+        // Three a side: two wickets bowl the side out and match_state moves on to innings 2.
+        $this->postBall($this->baseBallPayload(['runs_off_bat' => 2]))->assertCreated();
+        $this->postBall($this->baseBallPayload([
+            'is_wicket' => true,
+            'dismissal_type' => DismissalTypeEnum::BOWLED->value,
+            'out_player_id' => $this->player(0)->id,
+        ]))->assertCreated();
+        $this->seedPendingCrease(2, 1, 6);
+
+        $response = $this->postBall($this->baseBallPayload([
+            'striker_id' => $this->player(2)->id,
+            'is_wicket' => true,
+            'dismissal_type' => DismissalTypeEnum::BOWLED->value,
+            'out_player_id' => $this->player(2)->id,
+        ]));
+
+        $response->assertCreated();
+        $response->assertJsonPath('data.ball.innings_snapshot.innings_id', $this->innings1->id);
+        $response->assertJsonPath('data.ball.innings_snapshot.total_runs', 2);
+        $response->assertJsonPath('data.ball.innings_snapshot.total_wickets', 2);
+        $response->assertJsonPath('data.ball.innings_snapshot.overs_display', '0.3');
+        $this->assertSame(InningsStatusEnum::COMPLETED, $this->innings1->fresh()->status);
+
+        // The wicket summary's Undo targets the snapshot's innings, not the one match_state moved to.
+        $this->deleteLastBall($this->innings1)->assertOk();
+
+        $this->assertSame(InningsStatusEnum::IN_PROGRESS, $this->innings1->fresh()->status);
+        $this->assertSame(2, Ball::query()->where('innings_id', $this->innings1->id)->count());
     }
 
     private function storeDotBall(): Ball

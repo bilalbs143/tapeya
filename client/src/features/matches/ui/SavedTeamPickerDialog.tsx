@@ -35,7 +35,7 @@ export function SavedTeamPickerDialog({
     <BaseDialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
         <DialogTitle>Saved Teams</DialogTitle>
-        <DialogDescription>Pick a team for {sideLabel}. Its players load into the roster.</DialogDescription>
+        <DialogDescription>Pick a team for {sideLabel}. Its players fill the roster.</DialogDescription>
       </DialogHeader>
       <DialogBody>
         <Input
@@ -57,7 +57,7 @@ export function SavedTeamPickerDialog({
             description="Sides you name in a Quick Match are saved here after the match is created."
           />
         ) : (
-          <ListGroup className="max-h-[50vh] overflow-y-auto">
+          <ListGroup>
             {teams.map((team) => (
               <ListRow
                 key={team.id}

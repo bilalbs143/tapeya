@@ -552,6 +552,17 @@ class ScorecardController extends Controller
         $outId = (int) $ball->out_player_id;
         $outRow = $stats['batting_by_id'][$outId] ?? null;
 
+        // The dismissal's own innings as it stood after this ball — match_state may already have moved on
+        // to the next innings when this wicket ended it, so the summary and its Undo need this instead.
+        $legalBalls = (int) ($stats['legal_balls'] ?? 0);
+        $formatted['innings_snapshot'] = [
+            'innings_id' => $innings->id,
+            'total_runs' => (int) ($stats['total_runs'] ?? 0),
+            'total_wickets' => (int) ($stats['total_wickets'] ?? 0),
+            'overs_display' => InningsStatsService::oversDisplay($legalBalls),
+            'current_run_rate' => InningsStatsService::runRate((int) ($stats['total_runs'] ?? 0), $legalBalls),
+        ];
+
         $formatted['out_player_crease_time_seconds'] = $outRow['crease_time_seconds'] ?? null;
         $formatted['out_player_name'] = $ball->outPlayer?->name ?? ($names[$outId] ?? null);
 

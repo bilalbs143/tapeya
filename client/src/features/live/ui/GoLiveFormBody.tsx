@@ -170,7 +170,7 @@ export function GoLiveFormBody({ flow, header }: GoLiveFormBodyProps) {
       <BaseDialog open={!termsOk} onOpenChange={() => {}} showClose={false} dismissible={false}>
         <DialogHeader>
           <DialogTitle>Before You Go Live</DialogTitle>
-          <DialogDescription>Broadcasting on Tapeya carries a few rules. They apply to every stream.</DialogDescription>
+          <DialogDescription>These rules apply to every stream.</DialogDescription>
         </DialogHeader>
         <DialogBody>
           <ol className="flex flex-col">

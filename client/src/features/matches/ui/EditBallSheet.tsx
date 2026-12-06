@@ -6,6 +6,7 @@ import {
   DialogBody,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
@@ -13,13 +14,12 @@ import { enumOptions } from '@/shared/model/enums';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { Field } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { ChevronRightIcon } from '@/shared/ui/icons';
-import { Input } from '@/shared/ui/Input';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 
 import type { BallLogEntry } from '../lib/ballLog';
 import type { EditBallExtra, EditBallFormPatch } from '../lib/editBallPayload';
+import { CustomRunsDialog } from './CustomRunsDialog';
 
 const RUNS = [0, 1, 2, 3, 4, 6] as const;
 
@@ -70,7 +70,6 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
   const [extra, setExtra] = useState<EditBallExtra>(entry.extra);
   const [zone, setZone] = useState<string | null>(entry.zone);
   const [customOpen, setCustomOpen] = useState(false);
-  const [customValue, setCustomValue] = useState('5');
   const [pickingZone, setPickingZone] = useState(false);
   const { data: enums, isLoading, isError, refetch } = useGetEnumsQuery();
   const { options: extraTypes } = useExtraTypeOptions();
@@ -103,14 +102,11 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
         <DialogHeader>
           <DialogTitle>Edit Ball</DialogTitle>
           <DialogDescription>
-            {entry.by ? `${entry.by}${entry.on ? ` to ${entry.on}` : ''}. ` : ''}
-            Ball {ballRef}. Saving re-runs the innings totals from this ball forward.
+            {entry.by ? `${entry.by}${entry.on ? ` to ${entry.on}` : ''} · ` : ''}Ball {ballRef}
           </DialogDescription>
         </DialogHeader>
 
-        <Form
-          id="edit-ball-form"
-          density="compact"
+        <DialogForm
           onSubmit={(e) => {
             e.preventDefault();
             commit();
@@ -144,7 +140,6 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
                   selected={customSelected}
                   className="font-mono"
                   onClick={() => {
-                    setCustomValue(String(customSelected ? runs : 5));
                     setCustomOpen(true);
                   }}
                 >
@@ -219,57 +214,30 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
                   onClick={() => setPickingZone(true)}
                   className="border-border-subtle bg-surface text-body focus-visible:outline-brand flex min-h-11 w-full items-center rounded-icon border px-3.5 text-2xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
-                  <span className="capitalize">{zoneLabel}</span>
+                  <span className="flex-1 text-left capitalize">{zoneLabel}</span>
                   <ChevronRightIcon size="xs" className="text-dim shrink-0" aria-hidden />
                 </button>
               )}
             </Field>
           </DialogBody>
-        </Form>
-
-        <DialogFooter>
-          <Button variant="secondary" size="md" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancel
-          </Button>
-          <Button type="submit" form="edit-ball-form" size="md" disabled={saving}>
-            Save Ball
-          </Button>
-        </DialogFooter>
+          <DialogFooter>
+            <Button type="button" variant="secondary" size="md" onClick={() => onOpenChange(false)} disabled={saving}>
+              Cancel
+            </Button>
+            <Button type="submit" size="md" disabled={saving}>
+              Save Ball
+            </Button>
+          </DialogFooter>
+        </DialogForm>
       </BaseDialog>
 
-      <BaseDialog open={customOpen} onOpenChange={setCustomOpen}>
-        <DialogHeader>
-          <DialogTitle>Custom Runs</DialogTitle>
-          <DialogDescription>Enter any run value from 0 to 255.</DialogDescription>
-        </DialogHeader>
-        <DialogBody>
-          <Input
-            label="Runs"
-            required
-            type="number"
-            min={0}
-            max={255}
-            value={customValue}
-            onChange={(e) => setCustomValue(e.target.value)}
-            inputMode="numeric"
-          />
-        </DialogBody>
-        <DialogFooter>
-          <Button variant="secondary" size="md" onClick={() => setCustomOpen(false)}>
-            Cancel
-          </Button>
-          <Button
-            size="md"
-            onClick={() => {
-              const n = Math.max(0, Math.min(255, Number(customValue) || 0));
-              setRuns(n);
-              setCustomOpen(false);
-            }}
-          >
-            Apply
-          </Button>
-        </DialogFooter>
-      </BaseDialog>
+      <CustomRunsDialog
+        open={customOpen}
+        onOpenChange={setCustomOpen}
+        initialRuns={customSelected ? runs : null}
+        confirmLabel={() => 'Apply'}
+        onConfirm={setRuns}
+      />
     </>
   );
 }

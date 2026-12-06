@@ -1,6 +1,11 @@
-import type { ReactNode } from 'react';
-
-import { BaseDialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
+import {
+  BaseDialog,
+  DialogBody,
+  DialogDescription,
+  DialogHeader,
+  DialogSection,
+  DialogTitle,
+} from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
 import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 
@@ -39,29 +44,24 @@ export function OverflowSheet({
         <DialogDescription>{meta}</DialogDescription>
       </DialogHeader>
 
-      <DialogBody className="max-h-[70vh] overflow-y-auto">
-        <Section label="Overthrows">
+      <DialogBody>
+        <DialogSection label="Overthrows">
           <div className="grid grid-cols-2 gap-2">
             <GridRow label="Overthrow on a Wide" onClick={() => pick('overthrow_wide')} />
             <GridRow label="Overthrow on a No-Ball" onClick={() => pick('overthrow_nb')} />
           </div>
-        </Section>
+        </DialogSection>
 
-        <Section label="Wicket on an Illegal Ball">
+        <DialogSection label="Wicket on an Illegal Ball">
           <div className="grid grid-cols-2 gap-2">
             <GridRow label="Wicket off a Wide" tone="danger" onClick={() => pick('wicket_wide')} />
             <GridRow label="Wicket off a No-Ball" tone="danger" onClick={() => pick('wicket_nb')} />
           </div>
-        </Section>
+        </DialogSection>
 
-        <Section label="Off the Ball">
+        <DialogSection label="Off the Ball">
           <ListGroup>
             <ListRow
-              leading={
-                <span className="bg-page-deep type-stat text-body grid h-8 w-8 place-items-center rounded-icon text-2xs">
-                  +5
-                </span>
-              }
               title="Penalty Runs"
               subtitle="Either side, no ball bowled"
               chevron
@@ -74,22 +74,9 @@ export function OverflowSheet({
               onClick={() => pick('retire')}
             />
           </ListGroup>
-        </Section>
-
-        <p className="text-dim text-2xs leading-relaxed">
-          Rare events belong behind one tap, not in the way of every ball.
-        </p>
+        </DialogSection>
       </DialogBody>
     </BaseDialog>
-  );
-}
-
-function Section({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <p className="type-overline text-dim mb-2.5">{label}</p>
-      {children}
-    </div>
   );
 }
 

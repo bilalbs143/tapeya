@@ -85,6 +85,41 @@ describe('wicketSummary helpers', () => {
     expect(model.fielderName).toBe('Sara');
   });
 
+  it('scores the innings the wicket ended, not the next one match_state moved to', () => {
+    const model = buildWicketSummaryModel({
+      apiBall: {
+        is_wicket: true,
+        dismissal_type: 'bowled',
+        out_player_id: 5,
+        bowler_id: 9,
+        innings_snapshot: {
+          innings_id: 1,
+          total_runs: 2,
+          total_wickets: 1,
+          overs_display: '0.2',
+          current_run_rate: '6.00',
+        },
+      },
+      matchState: {
+        ...session,
+        inningsId: 2,
+        inningsNumber: 2,
+        runs: 0,
+        wickets: 0,
+        runsToWin: 3,
+        ballsRemaining: 12,
+      },
+      nameById: { '9': 'Omar' },
+      battingShort: 'BLU',
+    });
+    expect(model.inningsId).toBe(1);
+    expect(model.scoreDisplay).toBe('2/1');
+    expect(model.oversDisplay).toBe('0.2');
+    expect(model.currentRunRate).toBe('6.00');
+    expect(model.chaseLine).toBeNull();
+    expect(model.partnership).toBeNull();
+  });
+
   it('uses the Super Over wicket cap in the chase line', () => {
     const model = buildWicketSummaryModel({
       apiBall: { is_wicket: true, dismissal_type: 'bowled', out_player_id: 5, bowler_id: 9 },

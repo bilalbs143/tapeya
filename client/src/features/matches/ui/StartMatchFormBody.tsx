@@ -37,31 +37,25 @@ export function StartMatchFormFooter({ flow }: StartMatchFormBodyProps) {
 
   return (
     <StickyActionBar>
-      <div className="flex w-full flex-col gap-2.5">
+      {/* Same row as Quick Match: secondary left, primary fills the rest. */}
+      <div className="flex w-full gap-2">
         <Button
-          variant="positive"
-          block
+          variant="secondary"
+          className="shrink-0 px-4"
+          disabled={!ready || Boolean(busy)}
+          loading={busy === 'save'}
+          onClick={() => void submit('save')}
+        >
+          Save Fixture
+        </Button>
+        <Button
+          className="flex-1"
           disabled={!ready || Boolean(busy)}
           loading={busy === 'start'}
           onClick={() => void submit('start')}
         >
           Start Match
         </Button>
-        <div className="flex items-center gap-2.5">
-          <Button
-            variant="secondary"
-            className="shrink-0 px-4"
-            disabled={!ready || Boolean(busy)}
-            loading={busy === 'save'}
-            onClick={() => void submit('save')}
-          >
-            Save Fixture
-          </Button>
-          <p className="text-muted min-w-0 flex-1 text-2xs leading-snug">
-            <span className="text-ink font-bold">Start Match</span> opens the toss now.{' '}
-            <span className="text-ink font-bold">Save Fixture</span> files it for later.
-          </p>
-        </div>
       </div>
     </StickyActionBar>
   );
@@ -249,8 +243,8 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
 
             <div className="border-border bg-surface rounded-field border px-3.5 py-3">
               <p className="text-muted text-2xs leading-normal">
-                Overs and players per side set the bowling quota and the all-out rule for the whole match. The scoring
-                pad reads them — they can&apos;t be edited after the first ball.
+                <span className="text-ink font-bold">Start Match</span> opens the toss now.{' '}
+                <span className="text-ink font-bold">Save Fixture</span> keeps it for later.
               </p>
             </div>
           </>
@@ -385,7 +379,7 @@ function TeamPickDialog({
         <DialogDescription>{tournamentName}. Pick a team for this fixture.</DialogDescription>
       </DialogHeader>
       <DialogBody>
-        <div className="border-border-subtle divide-border-subtle max-h-[50vh] divide-y overflow-y-auto rounded-card border">
+        <div className="border-border-subtle divide-border-subtle divide-y rounded-card border">
           {teams.map((team) => {
             const taken =
               (team.id === resolvedHomeId || team.id === resolvedAwayId) &&
@@ -429,10 +423,10 @@ function TournamentPickDialog({
     <BaseDialog open={open} onOpenChange={onOpenChange}>
       <DialogHeader>
         <DialogTitle>Tournament</DialogTitle>
-        <DialogDescription>Fixtures land on the tournament you pick here.</DialogDescription>
+        <DialogDescription>Fixtures go to the tournament you pick.</DialogDescription>
       </DialogHeader>
       <DialogBody>
-        <div className="border-border-subtle divide-border-subtle max-h-[50vh] divide-y overflow-y-auto rounded-card border">
+        <div className="border-border-subtle divide-border-subtle divide-y rounded-card border">
           {tournaments.map((row) => (
             <ListRow
               key={row.id}

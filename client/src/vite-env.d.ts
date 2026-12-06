@@ -19,6 +19,7 @@ interface ImportMetaEnv {
   readonly VITE_REVERB_HOST?: string;
   readonly VITE_REVERB_PORT?: string;
   readonly VITE_REVERB_SCHEME?: 'http' | 'https';
+  readonly VITE_TURNSTILE_SITE_KEY?: string;
 }
 
 interface ImportMeta {

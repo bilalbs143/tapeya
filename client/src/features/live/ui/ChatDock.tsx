@@ -83,7 +83,7 @@ type ChatDockProps = {
   draft: string;
   onDraft: (value: string) => void;
   onSend: () => void;
-  /** Optional heart action — shown on go-live overlay compose. */
+  /** Optional heart action — beside Send on watch sheet and go-live overlay. */
   onHeart?: (() => void) | undefined;
   canChat: boolean;
   /** Viewer face for the compose row — same as post-detail CommentComposer. */
@@ -178,17 +178,23 @@ export function ChatDock({
               )}
             />
           </div>
-          {overlay && onHeart ? (
-            <IconButton
-              label="Send Heart"
-              variant="media"
-              round
-              size="md"
-              onClick={onHeart}
-              className="h-[38px] w-[38px]"
-            >
-              <HeartIcon size="xs" className="text-like" filled />
-            </IconButton>
+          {onHeart ? (
+            overlay ? (
+              <IconButton
+                label="Send Heart"
+                variant="media"
+                round
+                size="md"
+                onClick={onHeart}
+                className="h-[38px] w-[38px]"
+              >
+                <HeartIcon size="xs" className="text-like" filled />
+              </IconButton>
+            ) : (
+              <button type="button" onClick={onHeart} aria-label="Send Heart" className={COMMENT_COMPOSE_ACTION}>
+                <HeartIcon size="xs" className="text-like" filled />
+              </button>
+            )
           ) : null}
           <button
             type="button"

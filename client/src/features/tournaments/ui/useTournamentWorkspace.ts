@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { APP_PATHS } from '@/shared/config/paths';
 import { confirm } from '@/shared/dialogs';
+import { plural } from '@/shared/lib/plural';
 import { toast } from '@/shared/ui/toast';
 
 import {
@@ -106,9 +107,10 @@ export function useTournamentWorkspace(tournamentId: number, validId: boolean) {
         : '';
     const ok = await confirm({
       title: `Remove ${team.name}?`,
-      message: `This removes the team from the tournament${
-        squadSize ? ` and clears ${squadSize} squad player${squadSize === 1 ? '' : 's'}` : ''
-      }.${groupDrop} A team can't be removed once one of its matches has had the toss.`,
+      message:
+        [squadSize ? `Clears ${plural(squadSize, 'squad player')}.` : null, groupDrop.trim() || null]
+          .filter(Boolean)
+          .join(' ') || 'It leaves the tournament.',
       confirmLabel: 'Remove Team',
       cancelLabel: 'Keep Team',
       tone: 'danger',

@@ -8,12 +8,12 @@ import {
   DialogBody,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
 import { Button } from '@/shared/ui/Button';
 import { Field, FieldMessage } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { CheckIcon } from '@/shared/ui/icons';
 import { Textarea } from '@/shared/ui/Input';
 import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
@@ -93,15 +93,10 @@ export function ReportSheet({ open, onOpenChange, subject = 'post', postId = nul
   }
 
   return (
-    <BaseDialog
-      open={open}
-      onOpenChange={close}
-      showClose={!done}
-      contentClassName="flex max-h-[min(92dvh,640px)] flex-col p-0"
-    >
+    <BaseDialog open={open} onOpenChange={close} showClose={!done}>
       {done ? (
         <>
-          <DialogHeader className="items-center pr-5 text-center">
+          <DialogHeader className="items-center text-center">
             <span
               className="bg-brand/15 text-brand-text mb-1 grid h-14 w-14 place-items-center rounded-full"
               aria-hidden
@@ -109,9 +104,7 @@ export function ReportSheet({ open, onOpenChange, subject = 'post', postId = nul
               <CheckIcon size="xl" />
             </span>
             <DialogTitle>Thanks for Reporting</DialogTitle>
-            <DialogDescription>
-              Our team aims to review this {noun} within 24 hours and take action if needed.
-            </DialogDescription>
+            <DialogDescription>We aim to review this {noun} within 24 hours.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button type="button" onClick={() => close(false)}>
@@ -121,13 +114,13 @@ export function ReportSheet({ open, onOpenChange, subject = 'post', postId = nul
         </>
       ) : (
         <>
-          <DialogHeader className="pr-5">
+          <DialogHeader>
             <DialogTitle>Report {titleNoun}</DialogTitle>
             <DialogDescription>Tell us what’s wrong. Reports are anonymous.</DialogDescription>
           </DialogHeader>
 
-          <Form id="report-form" density="compact" onSubmit={(e) => void submit(e)}>
-            <DialogBody className="gap-3.5 overflow-y-auto">
+          <DialogForm onSubmit={(e) => void submit(e)}>
+            <DialogBody className="gap-3.5">
               <Field label="Reason" required>
                 {() => (
                   <RadioGroup
@@ -157,13 +150,12 @@ export function ReportSheet({ open, onOpenChange, subject = 'post', postId = nul
 
               <FieldMessage error={error ?? undefined} />
             </DialogBody>
-          </Form>
-
-          <DialogFooter>
-            <Button type="submit" form="report-form" loading={isLoading} disabled={!enabled}>
-              Submit Report
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button type="submit" loading={isLoading} disabled={!enabled}>
+                Submit Report
+              </Button>
+            </DialogFooter>
+          </DialogForm>
         </>
       )}
     </BaseDialog>

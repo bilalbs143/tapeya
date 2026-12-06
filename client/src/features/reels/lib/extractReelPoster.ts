@@ -21,6 +21,10 @@ export function fitReelPosterDimensions(
   };
 }
 
+/**
+ * Never rejects — tainted canvases / missing frames return `null` so create-reel
+ * can continue without a poster.
+ */
 export function captureHtmlVideoFrameJpeg(video: HTMLVideoElement | null | undefined): Promise<Blob | null> {
   if (typeof document === 'undefined' || !video) {
     return Promise.resolve(null);
@@ -40,8 +44,15 @@ export function captureHtmlVideoFrameJpeg(video: HTMLVideoElement | null | undef
     const ctx = canvas.getContext('2d');
     if (!ctx) return Promise.resolve(null);
     ctx.drawImage(video, 0, 0, width, height);
+
     return new Promise((resolve) => {
-      canvas.toBlob((blob) => resolve(blob && blob.size > 0 ? blob : null), 'image/jpeg', JPEG_QUALITY);
+      try {
+        // SecurityError on tainted canvases throws synchronously here; that must
+        // not escape as a Promise rejection (outer try only covers sync setup).
+        canvas.toBlob((blob) => resolve(blob && blob.size > 0 ? blob : null), 'image/jpeg', JPEG_QUALITY);
+      } catch {
+        resolve(null);
+      }
     });
   } catch {
     return Promise.resolve(null);

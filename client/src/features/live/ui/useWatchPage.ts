@@ -15,6 +15,7 @@ import { useGetLiveStreamQuery, useSendLiveCommentMutation, useSendLiveHeartMuta
 import { sanitizeLiveCommentBody } from '../lib/appendLiveComment';
 import { displayInitials } from '../lib/displayInitials';
 import { STATUS_BADGE } from '../lib/playback';
+import { useDismissedLiveTake } from '../lib/useDismissedLiveTake';
 import { useFloatingHearts } from '../lib/useFloatingHearts';
 import { useLiveStreamChannel } from '../lib/useLiveStreamChannel';
 import { type HeartEventPayload } from '../lib/useStreamChatChannel';
@@ -52,7 +53,6 @@ export function useWatchPage(streamId: number, valid: boolean) {
     Boolean(stream) && allowRotate
   );
   const [draft, setDraft] = useState('');
-  const [dismissedTakeId, setDismissedTakeId] = useState<number | null>(null);
   const lastSend = useRef(0);
   const { hearts: floatingHearts, spawnBurst, removeHeart, clearHearts } = useFloatingHearts();
 
@@ -65,6 +65,7 @@ export function useWatchPage(streamId: number, valid: boolean) {
   const activeTake = adsLive ? (stream?.activeTake ?? null) : null;
   const overlayTake = activeTake?.mode === 'overlay' ? activeTake : null;
   const breakTake = activeTake?.mode === 'break' ? activeTake : null;
+  const { dismissedTakeId, dismissTake, overlayShowCount } = useDismissedLiveTake(overlayTake?.id ?? null);
   // Dismiss / complete is local per take id — a later take with a new id shows again.
   const showOverlayTake = Boolean(overlayTake && overlayTake.id !== dismissedTakeId);
   const showBreakTake = Boolean(breakTake && breakTake.id !== dismissedTakeId);
@@ -208,7 +209,8 @@ export function useWatchPage(streamId: number, valid: boolean) {
     presenceEnabled,
     overlayTake: showOverlayTake ? overlayTake : null,
     breakTake: showBreakTake ? breakTake : null,
-    dismissTake: setDismissedTakeId,
+    overlayShowCount,
+    dismissTake,
     goLiveList,
     goLoginToWatch,
     send,

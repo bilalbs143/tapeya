@@ -302,6 +302,34 @@ Don't hand-roll a bordered rounded box that is really a `Card`, a header that is
 
 ---
 
+### 6.1 Dialogs and bottom sheets
+
+`BaseDialog` is a bottom sheet on phones and a centred dialog from `tab`. Every dialog is built from the same parts, in this order:
+
+| Part | Role |
+| --- | --- |
+| `DialogHeader` | Title + one-line description. Pinned; gets a hairline once the body scrolls. Pinned controls (search, chips) go here, each with `DIALOG_HEADER_ROW` so it spans the close button's gutter only when that button shows. |
+| `DialogForm` | Wrap body **and** footer when the sheet submits, so Enter submits and the footer button is a plain `type="submit"` (no `form=`). A footer outside the form leaves the body as the form's last child, and both pad the home indicator. |
+| `DialogBody` | The **only** scroller. `gap-4` between blocks; bottom padding clears the home indicator when it is the last part. |
+| `DialogSection` | Overline-labelled group inside the body (`tone="danger"` for destructive groups). Use with `ListGroup` + `ListRow` for menus. |
+| `DialogFooter` | Docked actions: Cancel (`secondary`) left, one primary right. |
+
+Types, so a new dialog copies the closest one:
+
+| Type | Shape | Examples |
+| --- | --- | --- |
+| Confirm | Header + Footer, no body | `ConfirmDialog`, App Update, Super Over choose |
+| Choice | Header + Body of `Chip size="lg"` + Footer | No Ball, Wide, Penalty, Zone, `CustomRunsDialog` |
+| Form | Header + `DialogForm`(Body + Footer) | Edit Ball, End Match, Wicket, Edit Fixture |
+| Menu / picker | Header + Body of `DialogSection`s / `ListGroup`; no footer | Match Actions, More, Overflow, Crease Setup |
+| Summary | Hero inside the body, then Footer | Wicket Summary |
+| Full height | `<BaseDialog fullHeight>` | Declare Squad |
+
+Rules:
+- No `max-h-*`, `overflow-y-auto` or `contentClassName` sizing inside a dialog. The sheet caps itself at 92dvh and the body scrolls. (Reel comments keep a fixed half height on purpose, over the video.)
+- Description: one short sentence, sentence case, under ~60 characters. No "Pick X, then Y, then confirm." walkthroughs; the controls say that.
+- Shared dialogs live once: custom runs = `CustomRunsDialog` (pad + Edit Ball).
+
 ## 7. Do / don't
 
 | Do | Don't |

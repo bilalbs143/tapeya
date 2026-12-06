@@ -11,6 +11,8 @@ export type RegisterFieldErrors = {
   phone?: string;
   name?: string;
   nickname?: string;
+  /** Form-level (CAPTCHA / rate limit) — not tied to a field. */
+  form?: string;
 };
 
 export function validateRegisterForm(

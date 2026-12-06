@@ -3,6 +3,8 @@ import { store } from '@/shared/store/store';
 
 import type { ReelUploadStatus } from '../api/reelsApi';
 import type { Reel } from '../model/schemas';
+import { REEL_UPLOAD_PROGRESS } from './reelUploadProgress';
+import { type ReelUploadLimits, scanReelVideo } from './reelVideoFormats';
 import { uploadReelPartWithProgress } from './uploadReelPart';
 
 type MutationTrigger<Arg, Result> = {
@@ -48,7 +50,7 @@ export function newUploadCheckpoint(): ReelUploadCheckpoint {
  */
 export type ReelUploadErrorKind = 'network' | 'server' | 'file_read' | 'rejected';
 
-export type ReelUploadStep = 'create' | 'init' | 'status' | 'read' | 'part' | 'complete';
+export type ReelUploadStep = 'scan' | 'create' | 'init' | 'status' | 'read' | 'part' | 'complete';
 
 export class ReelUploadError extends Error {
   readonly kind: ReelUploadErrorKind;
@@ -193,26 +195,6 @@ async function readPart(file: File, start: number, end: number, ctx: { partNumbe
   throw new ReelUploadError('file_read', 'Could not read the video file.', { step: 'read', ...ctx, cause: lastErr });
 }
 
-const PROBE_BYTES = 64 * 1024;
-
-/**
- * Cheap check that the picked video can actually be read (start and end). Catches gallery
- * files the phone cannot hand over before the user writes a caption and starts uploading.
- */
-export async function isVideoFileReadable(file: Blob): Promise<boolean> {
-  try {
-    const head = await file.slice(0, Math.min(PROBE_BYTES, file.size)).arrayBuffer();
-    const tailStart = Math.max(0, file.size - PROBE_BYTES);
-    const tail = await file.slice(tailStart, file.size).arrayBuffer();
-    return head.byteLength === Math.min(PROBE_BYTES, file.size) && tail.byteLength === file.size - tailStart;
-  } catch {
-    return false;
-  }
-}
-
-export const UNREADABLE_VIDEO_MESSAGE =
-  'We could not read this video from your phone. Pick it again, or save it to your gallery first.';
-
 function classify(err: unknown): ReelUploadErrorKind {
   if (isNetworkError(err)) return 'network';
   if (isTransientUploadError(err)) return 'server';
@@ -236,21 +218,30 @@ export async function publishReel(
     file,
     caption,
     clientDurationMs,
+    limits,
     onProgress,
     checkpoint = newUploadCheckpoint(),
   }: {
     file: File;
     caption?: string | undefined;
     clientDurationMs?: number | undefined;
+    limits?: ReelUploadLimits | undefined;
     onProgress?: ((p: PublishProgress) => void) | undefined;
     checkpoint?: ReelUploadCheckpoint | undefined;
   }
 ): Promise<number> {
   const { createReel, initMultipart, getUploadStatus, completeMultipart } = mutations;
   const cp = checkpoint;
-  let step: ReelUploadStep = 'create';
-  let partNumber: number | null = null;
-  let totalParts: number | null = null;
+  // Object bag so nested assignments stay visible to TypeScript control-flow analysis.
+  const track = {
+    step: 'scan' as ReelUploadStep,
+    partNumber: null as number | null,
+    totalParts: null as number | null,
+  };
+  let durationMs = clientDurationMs;
+
+  const { scanEnd, prepareEnd, uploadEnd } = REEL_UPLOAD_PROGRESS;
+  const uploadSpan = uploadEnd - prepareEnd;
 
   let lastPercent = -1;
   const report = (stage: string, percent: number) => {
@@ -260,16 +251,16 @@ export async function publishReel(
     onProgress?.({ stage, percent: next });
   };
   const reportBytes = (bytesUploaded: number) => {
-    report('uploading', 10 + (bytesUploaded / Math.max(file.size, 1)) * 82);
+    report('uploading', prepareEnd + (bytesUploaded / Math.max(file.size, 1)) * uploadSpan);
   };
 
   async function ensureReel(): Promise<number> {
     if (cp.reelId != null) return cp.reelId;
-    step = 'create';
+    track.step = 'create';
     const created = await withRetry(() =>
       createReel({
         caption: caption || undefined,
-        client_duration_ms: clientDurationMs || undefined,
+        client_duration_ms: durationMs || undefined,
       }).unwrap()
     );
     cp.reelId = created.id;
@@ -284,7 +275,7 @@ export async function publishReel(
     let received = new Set<number>();
 
     if (cp.uploadId) {
-      step = 'status';
+      track.step = 'status';
       const status = await serverStatus(reelId, cp.uploadId);
       if (status.completed) return 'done';
       if (status.sessionValid) received = new Set(status.receivedParts);
@@ -292,7 +283,7 @@ export async function publishReel(
     }
 
     if (!cp.uploadId) {
-      step = 'init';
+      track.step = 'init';
       try {
         const init = await withRetry(() => initMultipart(reelId).unwrap());
         cp.uploadId = init.upload_id;
@@ -306,8 +297,8 @@ export async function publishReel(
 
     const uploadId = cp.uploadId;
     const partSize = cp.partSize || DEFAULT_PART_SIZE;
-    totalParts = Math.max(1, Math.ceil(file.size / partSize));
-    const parts = totalParts;
+    track.totalParts = Math.max(1, Math.ceil(file.size / partSize));
+    const parts = track.totalParts;
     const partBytes = (n: number) => Math.min(n * partSize, file.size) - (n - 1) * partSize;
 
     let bytesDone = 0;
@@ -316,14 +307,14 @@ export async function publishReel(
 
     for (let n = 1; n <= parts; n += 1) {
       if (received.has(n)) continue;
-      partNumber = n;
+      track.partNumber = n;
       const start = (n - 1) * partSize;
       const end = Math.min(start + partSize, file.size);
 
-      step = 'read';
+      track.step = 'read';
       const blob = await readPart(file, start, end, { partNumber: n, totalParts: parts });
 
-      step = 'part';
+      track.step = 'part';
       const doneBefore = bytesDone;
       try {
         await withRetry(() =>
@@ -343,10 +334,10 @@ export async function publishReel(
       bytesDone += blob.size;
       reportBytes(bytesDone);
     }
-    partNumber = null;
+    track.partNumber = null;
 
-    step = 'complete';
-    report('finishing', 94);
+    track.step = 'complete';
+    report('finishing', uploadEnd + 2);
     try {
       await withRetry(() =>
         completeMultipart({
@@ -370,16 +361,39 @@ export async function publishReel(
     }
   }
 
+  async function runScan(): Promise<void> {
+    // Resume already created the shell — skip scan so Try Again does not re-block.
+    if (cp.reelId != null) return;
+
+    track.step = 'scan';
+    report('scanning', 0);
+    const scan = await scanReelVideo(file, limits ?? {}, (scanPct) => {
+      report('scanning', (scanPct / 100) * scanEnd);
+    });
+    if (!scan.ok) {
+      throw new ReelUploadError('rejected', scan.error, { step: 'scan' });
+    }
+    if (durationMs == null && scan.durationSec != null) {
+      durationMs = Math.round(scan.durationSec * 1000);
+    }
+    report('scanning', scanEnd);
+  }
+
   async function run(): Promise<number> {
-    report('preparing', 2);
+    await runScan();
+    report('preparing', scanEnd + 2);
     const reelId = await ensureReel();
-    report('preparing', 8);
+    report('preparing', prepareEnd);
 
     for (let pass = 1; ; pass += 1) {
       const outcome = await uploadPass(reelId);
       if (outcome === 'done') break;
       if (pass >= MAX_PASSES) {
-        throw new ReelUploadError('server', 'Upload could not be finished.', { step, partNumber, totalParts });
+        throw new ReelUploadError('server', 'Upload could not be finished.', {
+          step: track.step,
+          partNumber: track.partNumber,
+          totalParts: track.totalParts,
+        });
       }
       if (outcome === 'renew') cp.uploadId = null;
     }
@@ -394,7 +408,7 @@ export async function publishReel(
       return await run();
     } catch (err) {
       // Resuming a reel the server already cleaned up (left too long) — start a fresh one.
-      if (resuming && httpCode(err) === 404 && step !== 'create') {
+      if (resuming && httpCode(err) === 404 && track.step !== 'create') {
         Object.assign(cp, newUploadCheckpoint());
         return await run();
       }
@@ -403,7 +417,12 @@ export async function publishReel(
   } catch (err) {
     throw err instanceof ReelUploadError
       ? err
-      : new ReelUploadError(classify(err), uploadErrorText(err), { step, partNumber, totalParts, cause: err });
+      : new ReelUploadError(classify(err), uploadErrorText(err), {
+          step: track.step,
+          partNumber: track.partNumber,
+          totalParts: track.totalParts,
+          cause: err,
+        });
   }
 }
 
@@ -453,8 +472,11 @@ export function uploadErrorMessage(err: unknown): string {
     case 'file_read':
       return 'We could not read this video from your phone. Tap Try Again, or pick the video again from your gallery.';
     default: {
-      const apiMessage = err instanceof ReelUploadError ? err.apiMessage : asErr(err)?.data?.message;
-      return apiMessage || 'Could not publish this reel. Please try a different video.';
+      if (err instanceof ReelUploadError && err.message) return err.message;
+      const apiMessage = asErr(err)?.data?.message;
+      return typeof apiMessage === 'string' && apiMessage
+        ? apiMessage
+        : 'Could not publish this reel. Please try a different video.';
     }
   }
 }

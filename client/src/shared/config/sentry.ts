@@ -11,14 +11,18 @@ import { env } from './env';
 
 let initialized = false;
 
+/** Deploy modes that may report to Sentry (excludes Vite DEV and Cap `local` builds). */
+const SENTRY_MODES = new Set(['production', 'staging']);
+
 /** Sentry SDK init — errors + tracing + replay (docs defaults). §3 */
 export function initSentry(): void {
   if (initialized) return;
+  if (!SENTRY_MODES.has(import.meta.env.MODE)) return;
   if (!env.VITE_SENTRY_DSN) return;
 
   initialized = true;
 
-  const isProd = import.meta.env.PROD;
+  const isProd = import.meta.env.MODE === 'production';
 
   init({
     dsn: env.VITE_SENTRY_DSN,
@@ -33,7 +37,7 @@ export function initSentry(): void {
       }),
       replayIntegration(),
     ],
-    // Full traces locally; lower in production.
+    // Full traces on staging; lower in production.
     tracesSampleRate: isProd ? 0.1 : 1.0,
     tracePropagationTargets: [
       /^\//,
@@ -47,11 +51,12 @@ export function initSentry(): void {
 }
 
 export function captureException(error: unknown, context?: Record<string, unknown>): void {
-  if (import.meta.env.DEV) {
-    console.error('[sentry]', error, context);
+  if (!initialized) {
+    if (import.meta.env.DEV) console.error('[sentry]', error, context);
+    return;
   }
 
-  if (!env.VITE_SENTRY_DSN || !initialized) return;
+  if (!env.VITE_SENTRY_DSN) return;
 
   sentryCaptureException(error, context ? { extra: context } : undefined);
 }

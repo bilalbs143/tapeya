@@ -5,7 +5,10 @@ const config: CapacitorConfig = {
   appName: 'Tapeya',
   webDir: 'dist',
   server: {
+    // https://localhost so Turnstile (and similar) can run — capacitor:// is not allowed.
+    // Changing iosScheme clears existing WKWebView storage for already-installed builds.
     androidScheme: 'https',
+    iosScheme: 'https',
     // `cap:*:local` sets CAP_LOCAL_DEVICE=1 so the phone can hit http://LAN:8000.
     ...(process.env.CAP_LOCAL_DEVICE === '1' ? { cleartext: true } : {}),
   },

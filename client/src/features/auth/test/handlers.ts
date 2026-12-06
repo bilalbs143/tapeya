@@ -4,6 +4,7 @@ import { env } from '@/shared/config/env';
 
 /** MSW auth handlers — Laravel `/auth/*` shapes; OTP length 4. */
 export const authHandlers = [
+  // captcha_token may be present; MSW mirrors local API (Turnstile disabled).
   http.post(`${env.VITE_API_URL}/auth/request-otp`, () => {
     return HttpResponse.json({
       data: { otp: '4821' },
@@ -13,7 +14,12 @@ export const authHandlers = [
   }),
 
   http.post(`${env.VITE_API_URL}/auth/register`, async ({ request }) => {
-    const body = (await request.json()) as { phone: string; name: string; nickname: string };
+    const body = (await request.json()) as {
+      phone: string;
+      name: string;
+      nickname: string;
+      captcha_token?: string;
+    };
     return HttpResponse.json({
       data: {
         user: {

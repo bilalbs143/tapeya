@@ -9,8 +9,12 @@ use App\Models\User;
 use App\Services\Notifications\SmsSender;
 use App\Support\Media\MediaCdn;
 use App\Support\Media\MediaDisk;
+use App\Utils\Services\OtpService;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -32,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         MediaCdn::applyToFilesystemConfig();
         MediaDisk::configureFilesystem();
 
+        $this->configureRateLimiting();
+
         Route::bind('player', function (string $value): User {
             return User::query()
                 ->user()
@@ -51,5 +57,51 @@ class AppServiceProvider extends ServiceProvider
                 return $app->make(SmsChannel::class);
             });
         });
+    }
+
+    /**
+     * API / auth abuse controls. Per-IP alone is not enough against distributed
+     * register floods — auth-register-global caps after Turnstile so junk tokens
+     * cannot exhaust the global signup budget.
+     */
+    private function configureRateLimiting(): void
+    {
+        // api.tapeya.com is direct-to-nginx today (not CF-proxied), so $request->ip()
+        // is the client. If the API is ever orange-clouded, add TrustProxies / real_ip first.
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute(120)->by($request->user()?->getAuthIdentifier() ?: $request->ip());
+        });
+
+        // Per-IP before Turnstile (saves siteverify). Softened to 5 for shared NAT / CGNAT.
+        RateLimiter::for('auth-register-ip', function (Request $request) {
+            return Limit::perMinute(5)->by('auth-register:ip:'.$request->ip());
+        });
+
+        // Global register ceiling is ThrottleAuthRegisterGlobal (after Turnstile), not throttle:*.
+
+        RateLimiter::for('auth-otp', function (Request $request) {
+            $phone = $this->rateLimitPhone($request);
+
+            return [
+                Limit::perMinute(5)->by('auth-otp:ip:'.$request->ip()),
+                Limit::perMinute(5)->by('auth-otp:phone:'.($phone !== '' ? $phone : $request->ip())),
+            ];
+        });
+
+        RateLimiter::for('auth-verify', function (Request $request) {
+            $phone = $this->rateLimitPhone($request);
+
+            return [
+                Limit::perMinute(5)->by('auth-verify:ip:'.$request->ip()),
+                Limit::perMinute(10)->by('auth-verify:phone:'.($phone !== '' ? $phone : $request->ip())),
+            ];
+        });
+    }
+
+    private function rateLimitPhone(Request $request): string
+    {
+        $raw = $request->input('phone');
+
+        return is_string($raw) && $raw !== '' ? OtpService::normalizePhone($raw) : '';
     }
 }

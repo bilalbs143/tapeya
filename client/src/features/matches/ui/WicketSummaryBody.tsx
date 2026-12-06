@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
+import { plural } from '@/shared/lib/plural';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { UndoIcon } from '@/shared/ui/icons';
@@ -44,9 +45,8 @@ export function WicketSummaryBody({ open, model, flow, undoing, onUndo, onProcee
       dismissible={false}
       showClose={false}
       shellClassName="overflow-hidden"
-      contentClassName="gap-0 p-0"
     >
-      <div className="bg-danger px-5 pt-4 pb-4">
+      <div className="bg-danger px-5 pt-5 pb-4">
         <p className="type-overline mb-1.5 text-white/75">{model.chipLabel}</p>
         <p className="text-display-sm leading-none font-bold tracking-tight text-white">
           {model.battingShort} {scoreHero}
@@ -66,7 +66,7 @@ export function WicketSummaryBody({ open, model, flow, undoing, onUndo, onProcee
         </DialogDescription>
       </DialogHeader>
 
-      <DialogBody>
+      <DialogBody className="pt-4">
         <div className="border-border-subtle flex items-center gap-3 rounded-panel border p-3.5">
           <Avatar name={model.batter.name} size="lg" className="h-11 w-11 shrink-0" />
           <div className="min-w-0 flex-1">
@@ -76,7 +76,7 @@ export function WicketSummaryBody({ open, model, flow, undoing, onUndo, onProcee
           <div className="shrink-0 text-right">
             <p className="font-mono text-title leading-none font-bold text-ink">{model.batter.runs}</p>
             <p className="font-mono text-dim mt-0.5 text-3xs leading-normal font-semibold uppercase">
-              {model.batter.balls} balls
+              {plural(model.batter.balls, 'ball')}
             </p>
           </div>
         </div>

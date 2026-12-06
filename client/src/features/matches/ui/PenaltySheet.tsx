@@ -6,6 +6,7 @@ import {
   DialogBody,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
@@ -13,7 +14,6 @@ import { enumOptions } from '@/shared/model/enums';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 import { Field } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 
 import type { UiBall } from '../lib/storeBallPayload';
@@ -34,17 +34,18 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
   const [runs, setRuns] = useState(5);
   const [reason, setReason] = useState<string | null>(null);
 
-  // Reset on open or when team options load — render-time sync, not useEffect.
+  // Reset on open only — never key off option array identity. Defaults fill when enums arrive.
   const [prevOpen, setPrevOpen] = useState(open);
-  const [prevTeamOptions, setPrevTeamOptions] = useState(teamOptions);
-  if (open !== prevOpen || teamOptions !== prevTeamOptions) {
+  if (open !== prevOpen) {
     setPrevOpen(open);
-    setPrevTeamOptions(teamOptions);
     if (open) {
       setRuns(5);
       setReason(null);
-      setTeam(teamOptions[0]?.value ?? 'batting');
+      setTeam(teamOptions[0]?.value ?? null);
     }
+  }
+  if (open && team == null && teamOptions[0]) {
+    setTeam(teamOptions[0].value);
   }
 
   const canContinue = Boolean(team) && runs > 0;
@@ -65,12 +66,10 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
     >
       <DialogHeader>
         <DialogTitle>Penalty Runs</DialogTitle>
-        <DialogDescription>Awarded to either side — no ball is bowled.</DialogDescription>
+        <DialogDescription>To either side. No ball is bowled.</DialogDescription>
       </DialogHeader>
 
-      <Form
-        id="penalty-form"
-        density="compact"
+      <DialogForm
         onSubmit={(e) => {
           e.preventDefault();
           if (!team || !canContinue) return;
@@ -125,7 +124,7 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
 
               {reasonOptions.length > 0 ? (
                 <Field label="Reason">
-                  <div className="flex max-h-36 flex-col gap-1.5 overflow-y-auto">
+                  <div className="flex flex-col gap-1.5">
                     {reasonOptions.map((opt) => {
                       const selected = reason === opt.value;
                       return (
@@ -146,22 +145,22 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
             </>
           )}
         </DialogBody>
-      </Form>
-
-      <DialogFooter>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            reset();
-            onOpenChange(false);
-          }}
-        >
-          Cancel
-        </Button>
-        <Button type="submit" form="penalty-form" disabled={!canContinue}>
-          Award +{runs}
-        </Button>
-      </DialogFooter>
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              reset();
+              onOpenChange(false);
+            }}
+          >
+            Cancel
+          </Button>
+          <Button type="submit" disabled={!canContinue}>
+            Award +{runs}
+          </Button>
+        </DialogFooter>
+      </DialogForm>
     </BaseDialog>
   );
 }

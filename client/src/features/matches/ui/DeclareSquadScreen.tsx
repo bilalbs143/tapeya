@@ -1,15 +1,17 @@
 import {
   BaseDialog,
+  DIALOG_HEADER_ROW,
   DialogBody,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
+import { cn } from '@/shared/lib/cn';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
-import { CloseIcon, PlusIcon } from '@/shared/ui/icons';
-import { ListRow } from '@/shared/ui/ListRow';
+import { PlusIcon } from '@/shared/ui/icons';
+import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 import { SearchBar } from '@/shared/ui/SearchBar';
 import { EmptyState, Skeleton } from '@/shared/ui/states';
 
@@ -67,35 +69,12 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
 
   return (
     <>
-      {/* handle + close in the header — not the peek-height BaseDialog default. */}
-      <BaseDialog
-        open={open}
-        onOpenChange={onOpenChange}
-        showClose={false}
-        showHandle={false}
-        // Phone: clear of status chrome; `tab:top-0` restores BaseDialog’s inset-0 centre.
-        shellClassName="top-[max(48px,env(safe-area-inset-top))] tab:top-0"
-        contentClassName="flex h-auto max-h-none flex-1 flex-col overflow-hidden p-0"
-      >
-        <DialogHeader className="border-border-subtle shrink-0 border-b pr-5 pb-3">
-          <span aria-hidden className="bg-surface-raised mx-auto mb-2 block h-1 w-9.5 rounded-full tab:hidden" />
+      <BaseDialog open={open} onOpenChange={onOpenChange} fullHeight>
+        <DialogHeader>
+          <DialogTitle>Declare Squad</DialogTitle>
+          <DialogDescription>Both sides before the first ball</DialogDescription>
 
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <DialogTitle>Declare Squad</DialogTitle>
-              <DialogDescription>Both sides before the first ball</DialogDescription>
-            </div>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={() => onOpenChange(false)}
-              className="bg-surface text-body focus-visible:outline-brand grid h-8.5 w-8.5 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              <CloseIcon size="xs" />
-            </button>
-          </div>
-
-          <div className="mt-2 flex gap-2">
+          <div className={cn(DIALOG_HEADER_ROW, 'flex gap-2')}>
             <DeclareSquadSideChip
               short={short('home')}
               roleLabel={roleLabel('home')}
@@ -115,7 +94,7 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
           </div>
 
           <SearchBar
-            className="mt-2"
+            className={DIALOG_HEADER_ROW}
             value={query}
             onValueChange={setQuery}
             placeholder="Search or Add a Player"
@@ -124,15 +103,15 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
         </DialogHeader>
 
         {!draftReady ? (
-          <DialogBody className="flex flex-col gap-2">
+          <DialogBody className="gap-2">
             <Skeleton className="h-14 w-full rounded-field" />
             <Skeleton className="h-14 w-full rounded-field" />
           </DialogBody>
         ) : (
           <>
-            <DialogBody className="flex min-h-0 flex-1 flex-col gap-0 overflow-hidden px-0 pb-0">
+            <DialogBody>
               {query.trim() ? (
-                <div className="border-border-subtle divide-border-subtle bg-surface mx-5 mt-3 shrink-0 divide-y overflow-hidden rounded-card border">
+                <ListGroup>
                   {candidates.map((p) => (
                     <ListRow
                       key={p.id}
@@ -162,13 +141,13 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
                       description="Nobody on this team’s squad matches that name."
                     />
                   ) : null}
-                </div>
+                </ListGroup>
               ) : null}
 
               {/* List rhythm matches CreaseSetup (Select Batsman): open rows, no bordered card. The switch is Playing XI vs bench; C / WK sit under the name. */}
-              <div className="flex min-h-0 flex-1 flex-col pt-3.5">
-                <div className="mb-2.5 flex items-center justify-between gap-3 px-5">
-                  <span className="type-overline text-dim">Playing XI · {short(side)}</span>
+              <section className="flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="type-overline text-muted">Playing XI · {short(side)}</span>
                   <span className="type-meta text-dim">Tap C or WK to assign</span>
                 </div>
 
@@ -179,7 +158,7 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
                     description={`Search above to add ${short(side)}'s players.`}
                   />
                 ) : (
-                  <ul className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+                  <ul className="-mx-2">
                     {roster.map((p) => (
                       <li key={p.id}>
                         <DeclareSquadPlayerRow
@@ -192,20 +171,20 @@ export function DeclareSquadScreen(props: DeclareSquadScreenProps) {
                     ))}
                   </ul>
                 )}
-              </div>
+              </section>
 
-              <p className="text-muted shrink-0 px-5 pt-2 pb-1 text-2xs leading-relaxed">
+              <p className="text-muted text-2xs leading-relaxed">
                 {blocker
                   ? `${short(side)} ${blocker.toLowerCase()}.`
                   : bothValid
-                    ? 'Both XIs are set — save to open the pad.'
-                    : `${short(otherSide)} still needs ${otherNeedsLabel}. You can save ${short(side)} now — the sheet reopens on Add Bowler.`}
+                    ? 'Both XIs are set. Save to start scoring.'
+                    : `${short(otherSide)} still needs ${otherNeedsLabel}. You can save ${short(side)} now.`}
               </p>
             </DialogBody>
 
             <DialogFooter>
               <Button variant="secondary" disabled={saving} onClick={() => setSide(otherSide)}>
-                {short(otherSide)} next
+                {short(otherSide)} Next
               </Button>
               <Button disabled={Boolean(blocker) || saving} loading={saving} onClick={() => void save()}>
                 Save Playing XI

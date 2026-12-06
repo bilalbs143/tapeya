@@ -126,12 +126,10 @@ export function AddQuickMatchPlayerSheet({
     <BaseDialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : close())}>
       <DialogHeader>
         <DialogTitle>Add to {sideLabel}</DialogTitle>
-        <DialogDescription>
-          Pick someone on Tapeya, or enter a phone — if they already have an account we use their name.
-        </DialogDescription>
+        <DialogDescription>Pick someone on Tapeya or add a phone number.</DialogDescription>
       </DialogHeader>
 
-      <DialogBody className="max-h-[80dvh] overflow-y-auto">
+      <DialogBody>
         <Tabs
           value={mode}
           onValueChange={(v) => {
@@ -148,7 +146,7 @@ export function AddQuickMatchPlayerSheet({
         {mode === 'find' ? (
           <>
             <SearchBar label="Search Players" placeholder="Name or Nickname" value={search} onValueChange={setSearch} />
-            <div className="flex max-h-64 flex-col gap-1.5 overflow-y-auto">
+            <div className="flex flex-col gap-1.5">
               {loading ? <p className="text-dim text-2xs">Looking Up Players…</p> : null}
               {!loading && visibleRows.length === 0 ? (
                 <EmptyState

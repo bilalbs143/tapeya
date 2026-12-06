@@ -21,4 +21,12 @@ describe('adMetricsSession', () => {
     expect(hasTrackedAdMetric('live_overlay', 9, 'impression', 502)).toBe(false);
     expect(hasTrackedAdMetric('live_break', 9, 'impression', 501)).toBe(false);
   });
+
+  it('scopes live metrics per take occurrence so re-shows count', () => {
+    markAdMetric('live_overlay', 9, 'impression', 501, 0);
+    expect(hasTrackedAdMetric('live_overlay', 9, 'impression', 501, 0)).toBe(true);
+    expect(hasTrackedAdMetric('live_overlay', 9, 'impression', 501, 1)).toBe(false);
+    markAdMetric('live_overlay', 9, 'impression', 501, 1);
+    expect(hasTrackedAdMetric('live_overlay', 9, 'impression', 501, 1)).toBe(true);
+  });
 });

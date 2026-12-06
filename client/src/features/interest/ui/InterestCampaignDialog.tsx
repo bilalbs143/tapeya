@@ -1,5 +1,4 @@
 import { DialogBody, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/dialogs/BaseDialog';
-import { cn } from '@/shared/lib/cn';
 import { FormFieldsSkeleton } from '@/shared/ui/states';
 
 import { useGetInterestCampaignQuery } from '../api/interestApi';
@@ -11,8 +10,8 @@ import { useInterestForm } from './useInterestForm';
 
 const FORM_ID = 'interest-dialog-form';
 
-/** Same scroll contract as SellerCategory / ManageTeam — DialogBody is the flex scroller. */
-const SCROLL_BODY = 'relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain';
+/** Title is screen-reader only: the header is just clearance so the close button sits above the banner. */
+const BANNER_HEADER = 'h-11 pb-0 tab:h-14';
 
 export type InterestCampaignDialogProps = {
   slug: string;
@@ -45,7 +44,7 @@ export function InterestCampaignDialog({ slug, tournamentName }: InterestCampaig
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
-        <DialogBody className={SCROLL_BODY} aria-busy="true" aria-label="Loading interest form">
+        <DialogBody aria-busy="true" aria-label="Loading interest form">
           <FormFieldsSkeleton rows={5} />
         </DialogBody>
       </>
@@ -74,10 +73,10 @@ function InterestCampaignDialogBody({
   if (payload.mySubmission) {
     return (
       <>
-        <DialogHeader className="shrink-0 pb-2">
+        <DialogHeader className={BANNER_HEADER}>
           <DialogTitle className="sr-only">{title}</DialogTitle>
         </DialogHeader>
-        <DialogBody className={cn(SCROLL_BODY, 'pt-0 pb-6')}>
+        <DialogBody className="relative pt-0">
           <InterestStatusView campaign={payload.campaign} submission={payload.mySubmission} compact />
         </DialogBody>
       </>
@@ -102,12 +101,11 @@ function InterestCampaignDialogForm({
 
   return (
     <>
-      {/* Keep DialogHeader chrome so the absolute close sits above the banner, not on it. */}
-      <DialogHeader className="shrink-0 pb-2">
+      <DialogHeader className={BANNER_HEADER}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
       </DialogHeader>
 
-      <DialogBody className={cn(SCROLL_BODY, 'pt-0 pb-6')}>
+      <DialogBody className="relative pt-0">
         <InterestCampaignWatermark logoUrl={campaign.logoUrl} />
         <div className="relative z-10 flex flex-col gap-4">
           <InterestCampaignBrandHeader
@@ -122,7 +120,7 @@ function InterestCampaignDialogForm({
       </DialogBody>
 
       {actions.showSubmit ? (
-        <DialogFooter className="shrink-0">
+        <DialogFooter>
           <InterestFormActions flow={flow} formId={FORM_ID} />
         </DialogFooter>
       ) : null}

@@ -28,6 +28,17 @@ export const storedBallWireSchema = z
     fielder_id: z.number().nullable().optional(),
     striker_id: z.number().nullable().optional(),
     shot_position: z.string().nullable().optional(),
+    /** The dismissal's own innings after this ball (wickets only) — match_state may already be the next innings. */
+    innings_snapshot: z
+      .object({
+        innings_id: z.number(),
+        total_runs: z.number(),
+        total_wickets: z.number(),
+        overs_display: z.string(),
+        current_run_rate: z.union([z.string(), z.number()]).nullable().optional(),
+      })
+      .nullable()
+      .optional(),
   })
   .passthrough();
 

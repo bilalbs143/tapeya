@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getApiErrorMessage, parseApiError } from '@/shared/api/errors';
 import { APP_PATHS } from '@/shared/config/paths';
 import { safeInternalPath } from '@/shared/lib/safeInternalPath';
+import { getCaptchaToken } from '@/shared/lib/turnstile';
 
 import { useRegisterMutation } from '../api/authApi';
 import { countryByCode, DEFAULT_COUNTRY_CODE } from '../lib/constants';
@@ -54,10 +55,12 @@ export function useRegisterForm() {
     try {
       // Register already sends OTP — do not call request-otp again.
       // terms_accepted_at is stamped by the API when accept_terms is omitted.
+      const captcha_token = await getCaptchaToken();
       const result = await register({
         phone,
         name: name.trim(),
         nickname: nickname.trim(),
+        captcha_token,
       }).unwrap();
       startCooldown(phone);
       markJustRegistered(phone);
@@ -76,9 +79,18 @@ export function useRegisterForm() {
       if (parsed.type === 'validation' && parsed.fields.phone) {
         setTaken(true);
         setErrors({ phone: parsed.fields.phone[0] ?? 'This number already has an account.' });
+      } else if (parsed.type === 'validation' && parsed.fields.captcha_token) {
+        setErrors({
+          form: parsed.fields.captcha_token[0] ?? "Couldn't verify you're human. Try again.",
+        });
+      } else if (parsed.type === 'unknown' && parsed.status === 429) {
+        setErrors({ form: parsed.message ?? 'Too many attempts. Wait a minute and try again.' });
+      } else if (err instanceof Error && !('status' in err)) {
+        // getCaptchaToken timeout / challenge failure before the API call.
+        setErrors({ form: err.message });
       } else {
         setErrors({
-          phone: getApiErrorMessage(err, "We couldn't create the account. Check your signal and try again."),
+          form: getApiErrorMessage(err, "We couldn't create the account. Check your signal and try again."),
         });
       }
     } finally {
@@ -106,6 +118,7 @@ export function useRegisterForm() {
     },
     clearNameError: () => setErrors((prev) => omitRegisterError(prev, 'name')),
     clearNicknameError: () => setErrors((prev) => omitRegisterError(prev, 'nickname')),
+    clearFormError: () => setErrors((prev) => omitRegisterError(prev, 'form')),
     submit,
   };
 }

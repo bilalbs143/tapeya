@@ -6,13 +6,13 @@ import {
   DialogBody,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
 import { enumOptions } from '@/shared/model/enums';
 import { Button } from '@/shared/ui/Button';
 import { Field } from '@/shared/ui/Field';
-import { Form } from '@/shared/ui/Form';
 import { Textarea } from '@/shared/ui/Input';
 import { RadioGroup, RadioItem } from '@/shared/ui/RadioGroup';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
@@ -112,12 +112,16 @@ export function MatchStateSheet({
           <DialogHeader>
             <DialogTitle>Revise Target</DialogTitle>
             <DialogDescription>
-              {battingShort} are chasing. A new target rewrites the chase header and every runs-to-win figure from the
-              next ball on.
+              {battingShort} are chasing. The new target applies from the next ball.
             </DialogDescription>
           </DialogHeader>
 
-          <Form density="compact" onSubmit={(e) => e.preventDefault()}>
+          <DialogForm
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit();
+            }}
+          >
             <DialogBody>
               <div className="border-border-subtle flex gap-3 rounded-field border px-3 py-3">
                 <div className="min-w-0 flex-1">
@@ -185,25 +189,29 @@ export function MatchStateSheet({
                 </RadioGroup>
               </Field>
             </DialogBody>
-          </Form>
-
-          <DialogFooter>
-            <Button size="md" loading={saving} onClick={commit}>
-              Save Target
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button type="submit" size="md" loading={saving}>
+                Save Target
+              </Button>
+            </DialogFooter>
+          </DialogForm>
         </>
       ) : (
         <>
           <DialogHeader>
             <DialogTitle>End Innings Early</DialogTitle>
             <DialogDescription>
-              {battingShort} {scoreLine} after {oversDisplay ?? '—'} of {oversPerSide ?? 20}. Ending here is final for
-              this innings.
+              {battingShort} {scoreLine} after {oversDisplay ?? '—'} of {oversPerSide ?? 20} overs. This can&apos;t be
+              undone.
             </DialogDescription>
           </DialogHeader>
 
-          <Form density="compact" onSubmit={(e) => e.preventDefault()}>
+          <DialogForm
+            onSubmit={(e) => {
+              e.preventDefault();
+              commit();
+            }}
+          >
             <DialogBody>
               {isError ? (
                 <ErrorState title="Couldn’t Load End Reasons" onRetry={() => void refetch()} />
@@ -225,7 +233,7 @@ export function MatchStateSheet({
                 <SwitchRow
                   boxed
                   id={pointsEachId}
-                  label="Award 1 point each"
+                  label="Award 1 Point Each"
                   description={<>For rain or time no-results, when the league needs a points split</>}
                   checked={pointsEach}
                   onCheckedChange={setPointsEach}
@@ -240,16 +248,15 @@ export function MatchStateSheet({
                 className="min-h-15.5"
               />
             </DialogBody>
-          </Form>
-
-          <DialogFooter>
-            <Button variant="secondary" size="md" disabled={saving} onClick={() => onOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button variant="danger" size="md" loading={saving} disabled={!reason} onClick={commit}>
-              End Innings
-            </Button>
-          </DialogFooter>
+            <DialogFooter>
+              <Button type="button" variant="secondary" size="md" disabled={saving} onClick={() => onOpenChange(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="danger" size="md" loading={saving} disabled={!reason}>
+                End Innings
+              </Button>
+            </DialogFooter>
+          </DialogForm>
         </>
       )}
     </BaseDialog>

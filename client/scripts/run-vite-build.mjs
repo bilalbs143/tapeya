@@ -44,6 +44,7 @@ const ENV_KEYS = [
   'VITE_REVERB_SCHEME',
   'VITE_GA_MEASUREMENT_ID',
   'VITE_SENTRY_DSN',
+  'VITE_TURNSTILE_SITE_KEY',
   'VITE_NATIVE_PLATFORM',
 ];
 
@@ -99,5 +100,10 @@ const env = { ...process.env, ...pinned };
 if (platform) env.VITE_NATIVE_PLATFORM = platform;
 
 const viteBin = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
-const result = spawnSync(process.execPath, [viteBin, 'build'], { env, stdio: 'inherit', cwd: root });
+// Pin Vite MODE to the build profile so Sentry/env can tell local vs staging vs production.
+const result = spawnSync(process.execPath, [viteBin, 'build', '--mode', profileName], {
+  env,
+  stdio: 'inherit',
+  cwd: root,
+});
 process.exit(result.status ?? 1);

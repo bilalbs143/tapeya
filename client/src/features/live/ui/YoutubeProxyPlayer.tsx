@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 
+import {
+  type PlaybackSuppressMode,
+  startYoutubeEmbedSuppressLoop,
+  suppressYoutubeEmbed,
+} from '@/shared/lib/playbackSuppress';
 import { useKeepAwake } from '@/shared/native/useKeepAwake';
 import { usesIosNativeYoutubePlayer } from '@/shared/native/youtubeStreamOverlay';
 
@@ -17,13 +22,13 @@ type YoutubeProxyPlayerProps = {
   controls?: boolean | undefined;
   /** Immersive Full on iOS → embed rotate/cover + immersiveFullscreen. */
   landscape?: boolean | undefined;
-  /** Force mute (e.g. live mid-roll covering the stream). */
-  muted?: boolean | undefined;
+  /**
+   * Cover the player under a mid-roll wall.
+   * `mute` (default) — live watch. `pause` — VOD when mid-rolls exist.
+   */
+  suppressed?: boolean | undefined;
+  suppressMode?: PlaybackSuppressMode | undefined;
 };
-
-function postYoutubeCommand(iframe: HTMLIFrameElement | null, func: 'mute' | 'unMute') {
-  iframe?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), '*');
-}
 
 /** YouTube player — iOS native overlay when available; else iframe. */
 export function YoutubeProxyPlayer({
@@ -32,19 +37,22 @@ export function YoutubeProxyPlayer({
   posterUrl = null,
   controls = false,
   landscape = false,
-  muted = false,
+  suppressed = false,
+  suppressMode = 'mute',
 }: YoutubeProxyPlayerProps) {
   const waitForPlaying = isYoutubeEmbedProxyUrl(src);
   const useNative = usesIosNativeYoutubePlayer() && waitForPlaying;
 
   if (useNative) {
+    // iOS Cap overlay has no pauseVideo API — suppress is mute-only (URL mute=1 remount).
+    // `suppressMode: 'pause'` is intentionally ignored here until native pause exists.
     return (
       <IosYoutubeOverlayPlayer
         src={src}
         posterUrl={posterUrl}
         interactive={Boolean(controls)}
         landscape={landscape}
-        muted={muted}
+        muted={suppressed}
       />
     );
   }
@@ -56,7 +64,8 @@ export function YoutubeProxyPlayer({
       posterUrl={posterUrl}
       waitForPlaying={waitForPlaying}
       allowTaps={Boolean(controls)}
-      muted={muted}
+      suppressed={suppressed}
+      suppressMode={suppressMode}
     />
   );
 }
@@ -67,14 +76,16 @@ function YoutubeIframePlayer({
   posterUrl,
   waitForPlaying,
   allowTaps,
-  muted,
+  suppressed,
+  suppressMode,
 }: {
   src: string;
   title: string;
   posterUrl: string | null;
   waitForPlaying: boolean;
   allowTaps: boolean;
-  muted: boolean;
+  suppressed: boolean;
+  suppressMode: PlaybackSuppressMode;
 }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [sessionKey, setSessionKey] = useState(0);
@@ -86,13 +97,11 @@ function YoutubeIframePlayer({
   });
   useKeepAwake(true);
 
-  // Only touch audio around a break (an unsolicited unMute can trip autoplay policy). Reloads re-mute via onLoad.
+  // Capture pre-break mute/paused via the suppress loop; restore that snapshot on cleanup.
   useEffect(() => {
-    if (!muted) return undefined;
-    const iframe = iframeRef.current;
-    postYoutubeCommand(iframe, 'mute');
-    return () => postYoutubeCommand(iframe, 'unMute');
-  }, [muted]);
+    if (!suppressed) return undefined;
+    return startYoutubeEmbedSuppressLoop(() => iframeRef.current, { mode: suppressMode });
+  }, [suppressed, suppressMode, sessionKey]);
 
   const showCover = isLoading && !failed;
   const showTapHint = !waitForPlaying;
@@ -110,7 +119,7 @@ function YoutubeIframePlayer({
         allowFullScreen
         onLoad={() => {
           if (!waitForPlaying) markReady();
-          if (muted) postYoutubeCommand(iframeRef.current, 'mute');
+          if (suppressed) suppressYoutubeEmbed(iframeRef.current, suppressMode);
         }}
       />
       <StreamVideoLoading

@@ -3,11 +3,11 @@ import {
   DialogBody,
   DialogDescription,
   DialogFooter,
+  DialogForm,
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
 import { Button } from '@/shared/ui/Button';
-import { Form } from '@/shared/ui/Form';
 
 import { adminRulesRows, adminRulesSubtitle } from '../lib/adminActionSheetMeta';
 import type { AdminPlayer, AdminSheetAction } from '../lib/adminActionSheetTypes';
@@ -69,9 +69,7 @@ export function AdminActionSheet({
       <DialogHeader>
         <DialogTitle>{meta[0]}</DialogTitle>
         {action === 'substitute' ? (
-          <DialogDescription>
-            {battingShort} batting · replace a batter on the crease with someone from the XI.
-          </DialogDescription>
+          <DialogDescription>{battingShort} batting · swap a batter for someone in the XI.</DialogDescription>
         ) : action === 'match_rules' ? (
           <DialogDescription>{rulesSubtitle}</DialogDescription>
         ) : meta[1] ? (
@@ -81,9 +79,7 @@ export function AdminActionSheet({
         )}
       </DialogHeader>
 
-      <Form
-        id="admin-action-form"
-        density="compact"
+      <DialogForm
         onSubmit={(e) => {
           e.preventDefault();
           if (action === 'match_rules' || primaryDisabled) return;
@@ -101,19 +97,18 @@ export function AdminActionSheet({
             model={model}
           />
         </DialogBody>
-      </Form>
-
-      <DialogFooter>
-        {action === 'match_rules' ? (
-          <Button size="md" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
-        ) : (
-          <Button type="submit" form="admin-action-form" size="md" disabled={primaryDisabled}>
-            {saving ? 'Saving…' : primaryLabel}
-          </Button>
-        )}
-      </DialogFooter>
+        <DialogFooter>
+          {action === 'match_rules' ? (
+            <Button type="button" size="md" onClick={() => onOpenChange(false)}>
+              Close
+            </Button>
+          ) : (
+            <Button type="submit" size="md" disabled={primaryDisabled}>
+              {saving ? 'Saving…' : primaryLabel}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogForm>
     </BaseDialog>
   );
 }

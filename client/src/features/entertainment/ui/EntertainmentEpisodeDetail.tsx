@@ -192,7 +192,7 @@ export function EntertainmentEpisodeDetail({ episode, routeSerialId }: Entertain
                 ) : null}
 
                 {!commentsLoading && !commentsError && comments.length === 0 ? (
-                  <EmptyState title="No Comments Yet" description="Be the first — composer stays focused and ready." />
+                  <EmptyState title="No Comments Yet" description="Be the first to comment." />
                 ) : null}
 
                 {!commentsLoading && !commentsError && comments.length > 0 ? (
