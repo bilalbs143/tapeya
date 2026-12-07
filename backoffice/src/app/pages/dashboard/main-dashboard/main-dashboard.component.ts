@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { NgApexchartsModule } from 'ng-apexcharts';
 
@@ -16,7 +15,7 @@ import { CommonSharedModule } from 'src/app/shared/common.module';
 @Component({
   selector: 'app-main-dashboard',
   standalone: true,
-  imports: [CommonModule, TablerIconsModule, NgApexchartsModule, RouterLink, CommonSharedModule],
+  imports: [CommonModule, TablerIconsModule, NgApexchartsModule, CommonSharedModule],
   templateUrl: './main-dashboard.component.html',
 })
 export class MainDashboardComponent implements OnInit {

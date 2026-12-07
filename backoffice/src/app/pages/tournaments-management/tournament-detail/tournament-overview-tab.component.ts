@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import { AutoComplete, type AutoCompleteCompleteEvent, type AutoCompleteSelectEvent } from 'primeng/autocomplete';
@@ -26,7 +26,6 @@ import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component'
     ReactiveFormsModule,
     AutoComplete,
     TablerIconsModule,
-    RouterLink,
     NgApexchartsModule,
     CommonSharedModule,
     FormFieldComponent,

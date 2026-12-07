@@ -7,6 +7,10 @@ import { UiButtonComponent, UiButtonVariant } from 'src/app/shared/components/ui
   standalone: true,
   imports: [UiButtonComponent],
   templateUrl: './submit-button.component.html',
+  host: {
+    '[class.block]': 'block',
+    '[class.w-full]': 'block',
+  },
 })
 export class SubmitButtonComponent {
   @Input({ transform: booleanAttribute }) public isSubmitting = false;

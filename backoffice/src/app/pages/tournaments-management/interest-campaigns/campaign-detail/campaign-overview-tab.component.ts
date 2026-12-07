@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { Observable, catchError, forkJoin, map, of, Subscription } from 'rxjs';
 
@@ -23,7 +23,7 @@ interface SubmissionStats {
 @Component({
   selector: 'app-campaign-overview-tab',
   standalone: true,
-  imports: [CommonModule, TablerIconsModule, RouterLink, CommonSharedModule],
+  imports: [CommonModule, TablerIconsModule, CommonSharedModule],
   templateUrl: './campaign-overview-tab.component.html',
 })
 export class CampaignOverviewTabComponent implements OnInit, OnDestroy {

@@ -34,7 +34,11 @@ export type UiButtonSize = 'sm' | 'md';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Button],
   host: {
-    class: 'inline-flex align-middle max-w-full',
+    class: 'max-w-full align-middle',
+    // `inline-flex` shrink-wraps children on the main axis, so fluid/full-width
+    // buttons must be a block host or the inner p-button stays content-sized.
+    '[class.inline-flex]': '!block()',
+    '[class.block]': 'block()',
     '[class.w-full]': 'block()',
   },
   template: `
@@ -48,7 +52,8 @@ export type UiButtonSize = 'sm' | 'md';
       [size]="primeSize()"
       [fluid]="block() || undefined"
       [attr.aria-busy]="loading() ? 'true' : null"
-      styleClass="max-w-full"
+      [class.w-full]="block()"
+      [styleClass]="block() ? 'w-full' : 'max-w-full'"
       (onClick)="action.emit($event)"
     >
       <ng-content />
