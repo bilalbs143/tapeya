@@ -94,7 +94,7 @@ export class UsersService {
   private readonly baseUrl = 'v1/admin/users';
 
   public getList(params: Partial<ListParams> = {}): Observable<UsersListResponse> {
-    return this.http.get<UsersListResponse>(this.baseUrl, { params: toHttpParams(params as Record<string, unknown>) });
+    return this.http.get<UsersListResponse>(this.baseUrl, { params: toHttpParams(params) });
   }
 
   public getById(id: number): Observable<{ data: User }> {

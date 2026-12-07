@@ -1,6 +1,6 @@
 <div class="flex flex-col">
-  <mat-card class="cardWithShadow overflow-hidden">
-    <mat-card-content>
+  <section class="app-surface-card overflow-hidden">
+    <div class="app-surface-card__body">
       <app-page-header
         title="System Settings"
         subtitle="Values apply immediately after save. Secrets are stored encrypted on the server."
@@ -16,20 +16,26 @@
           </app-ui-button>
         </ng-container>
       </app-page-header>
-    </mat-card-content>
+    </div>
 
-    <mat-divider></mat-divider>
+    <div
+      class="border-t border-[var(--n-20)]"
+      role="presentation"
+    ></div>
 
-    @if (isLoading) {
-      <mat-card-content class="flex justify-center">
+    @if (isLoading()) {
+      <div class="app-surface-card__body flex justify-center">
         <app-loader-block label="Loading settings" />
-      </mat-card-content>
+      </div>
     } @else {
       @for (group of groupsInOrder(); track group; let first = $first) {
         @if (!first) {
-          <mat-divider></mat-divider>
+          <div
+            class="border-t border-[var(--n-20)]"
+            role="presentation"
+          ></div>
         }
-        <mat-card-content>
+        <div class="app-surface-card__body">
           <div class="font-semibold text-dark leading-tight mb-4">{{ groupTitle(group) }}</div>
 
           <div class="flex flex-col gap-3">
@@ -38,87 +44,69 @@
                 <div class="flex flex-col gap-2 md:flex-row md:items-end md:gap-4">
                   <div class="min-w-0 w-full flex-1">
                     @if (s.field_type === 'dropdown') {
-                      <mat-form-field
-                        appearance="outline"
-                        class="w-full hide-hint"
-                      >
-                        <mat-label>{{ s.label }}</mat-label>
-                        <mat-select
+                      <app-form-field [label]="s.label">
+                        <p-select
                           [(ngModel)]="drafts[s.key]"
                           [name]="'d-' + s.key"
+                          [options]="s.values ?? []"
                           [placeholder]="dropdownPlaceholder"
-                        >
-                          @for (opt of s.values ?? []; track opt) {
-                            <mat-option [value]="opt">{{ opt }}</mat-option>
-                          }
-                        </mat-select>
-                      </mat-form-field>
+                          class="w-full"
+                        />
+                      </app-form-field>
                     } @else if (s.field_type === 'textarea') {
-                      <mat-form-field
-                        appearance="outline"
-                        class="w-full hide-hint"
-                      >
-                        <mat-label>{{ s.label }}</mat-label>
+                      <app-form-field [label]="s.label">
                         <textarea
-                          matInput
+                          pTextarea
+                          class="w-full"
                           rows="3"
                           [(ngModel)]="drafts[s.key]"
                           [name]="'v-' + s.key"
                         ></textarea>
-                      </mat-form-field>
+                      </app-form-field>
                     } @else if (s.field_type === 'number') {
-                      <mat-form-field
-                        appearance="outline"
-                        class="w-full hide-hint"
-                      >
-                        <mat-label>{{ s.label }}</mat-label>
+                      <app-form-field [label]="s.label">
                         <input
-                          matInput
+                          pInputText
+                          class="w-full"
                           type="number"
                           [(ngModel)]="drafts[s.key]"
                           [name]="'n-' + s.key"
                         />
-                      </mat-form-field>
+                      </app-form-field>
                     } @else if (isSecretField(s)) {
-                      <mat-form-field
-                        appearance="outline"
-                        class="w-full hide-hint"
-                      >
-                        <mat-label>{{ s.label }}</mat-label>
-                        <input
-                          matInput
-                          [type]="secretInputType(s)"
-                          [(ngModel)]="drafts[s.key]"
-                          [name]="'t-' + s.key"
-                          autocomplete="off"
-                          spellcheck="false"
-                        />
-                        <button
-                          matSuffix
-                          type="button"
-                          class="row-action"
-                          [attr.aria-label]="secretShown[s.key] ? 'Hide value' : 'Show value'"
-                          (click)="toggleSecretVisibility(s.key)"
-                        >
-                          <i-tabler
-                            [name]="secretShown[s.key] ? 'eye-off' : 'eye'"
-                            class="size-4.5!"
-                          ></i-tabler>
-                        </button>
-                      </mat-form-field>
+                      <app-form-field [label]="s.label">
+                        <div class="relative w-full">
+                          <input
+                            pInputText
+                            class="w-full pe-10"
+                            [type]="secretInputType(s)"
+                            [(ngModel)]="drafts[s.key]"
+                            [name]="'t-' + s.key"
+                            autocomplete="off"
+                            spellcheck="false"
+                          />
+                          <app-row-action-button
+                            [ariaLabel]="secretShown[s.key] ? 'Hide value' : 'Show value'"
+                            class="absolute end-1 top-1/2 -translate-y-1/2"
+                            (action)="toggleSecretVisibility(s.key)"
+                          >
+                            <i-tabler
+                              [name]="secretShown[s.key] ? 'eye-off' : 'eye'"
+                              class="size-4.5!"
+                            ></i-tabler>
+                          </app-row-action-button>
+                        </div>
+                      </app-form-field>
                     } @else {
-                      <mat-form-field
-                        appearance="outline"
-                        class="w-full hide-hint"
-                      >
-                        <mat-label>{{ s.label }}</mat-label>
+                      <app-form-field [label]="s.label">
                         <input
-                          matInput
+                          pInputText
+                          class="w-full"
                           type="text"
                           [(ngModel)]="drafts[s.key]"
                           [name]="'t-' + s.key"
                         />
-                      </mat-form-field>
+                      </app-form-field>
                     }
                   </div>
 
@@ -126,10 +114,10 @@
                     class="shrink-0 self-stretch md:self-auto"
                     variant="primary"
                     type="button"
-                    [disabled]="!isDirty(s) || saving[s.key]"
+                    [disabled]="!isDirty(s) || saving()[s.key]"
                     (click)="save(s)"
                   >
-                    {{ saving[s.key] ? 'Saving…' : 'Save' }}
+                    {{ saving()[s.key] ? 'Saving…' : 'Save' }}
                   </app-ui-button>
                 </div>
 
@@ -139,8 +127,8 @@
               </div>
             }
           </div>
-        </mat-card-content>
+        </div>
       }
     }
-  </mat-card>
+  </section>
 </div>

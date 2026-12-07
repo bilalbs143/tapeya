@@ -1,4 +1,4 @@
-@if (loading) {
+@if (loading()) {
   <app-loader-block
     label="Loading match"
     class="py-24"
@@ -8,8 +8,8 @@
     class="match-controller-host"
     #fullscreenHost
   >
-    <mat-card class="cardWithShadow mb-3! overflow-hidden">
-      <mat-card-content class="controller-dashboard p-5 sm:p-6">
+    <section class="app-surface-card match-controller-card overflow-hidden">
+      <div class="app-surface-card__body controller-dashboard">
         <app-page-header
           title="Match Graphics Controller"
           [subtitle]="headerSubtitle"
@@ -20,7 +20,7 @@
               variant="secondary"
               type="button"
               (click)="openCaptionDialog()"
-              [matTooltip]="captionManageTooltip()"
+              [title]="captionManageTooltip()"
             >
               Manage Caption
             </app-ui-button>
@@ -28,7 +28,7 @@
               variant="secondary"
               type="button"
               (click)="openStreamDialog()"
-              matTooltip="YouTube Live Stream Setup and RTMP Credentials"
+              title="YouTube Live Stream Setup and RTMP Credentials"
             >
               YouTube Stream
             </app-ui-button>
@@ -36,7 +36,7 @@
               variant="secondary"
               type="button"
               (click)="toggleFullscreen()"
-              [matTooltip]="isFullscreen() ? 'Exit full screen (Esc)' : 'Expand match controller to full screen'"
+              [title]="isFullscreen() ? 'Exit full screen (Esc)' : 'Expand match controller to full screen'"
             >
               {{ fullscreenToggleLabel() }}
             </app-ui-button>
@@ -128,9 +128,10 @@
                           type="button"
                           size="sm"
                           class="catalog-group__btn"
-                          [class.catalog-group__btn--on-air]="isActionOnAirForPick(a, card.pick)"
+                          [block]="true"
+                          [selected]="isActionOnAirForPick(a, card.pick)"
                           [disabled]="!card.pick || isActionSendingForPick(a, card.pick)"
-                          [matTooltip]="playerBatsmanCardTooltip(a, card)"
+                          [title]="playerBatsmanCardTooltip(a, card)"
                           (click)="sendWithPick(a, card.pick)"
                         >
                           @if (isActionSendingForPick(a, card.pick)) {
@@ -182,9 +183,10 @@
                         type="button"
                         size="sm"
                         class="catalog-group__btn"
-                        [class.catalog-group__btn--on-air]="isActionOnAirForPick(a, liveBowlerCommandPick())"
+                        [block]="true"
+                        [selected]="isActionOnAirForPick(a, liveBowlerCommandPick())"
                         [disabled]="!liveBowlerCommandPick() || isActionSendingForPick(a, liveBowlerCommandPick())"
-                        [matTooltip]="playerBowlerCardTooltip(a)"
+                        [title]="playerBowlerCardTooltip(a)"
                         (click)="sendWithPick(a, liveBowlerCommandPick())"
                       >
                         @if (isActionSendingForPick(a, liveBowlerCommandPick())) {
@@ -218,22 +220,20 @@
                           No playing eleven or squad for this match. Add players in tournament flow first.
                         </p>
                       } @else {
-                        <mat-form-field
-                          appearance="outline"
-                          class="catalog-group__player-select"
+                        <app-form-field
+                          [label]="playerPickLabel(group)"
+                          class="catalog-group__player-select block"
                         >
-                          <mat-label>{{ playerPickLabel(group) }}</mat-label>
-                          <mat-select
-                            [ngModel]="playerPickValue(group)"
-                            (ngModelChange)="onPlayerPickChange(group, $event)"
-                            [compareWith]="comparePlayerPick"
+                          <p-select
+                            [ngModel]="playerPickKey(group)"
+                            (ngModelChange)="onPlayerPickKeyChange(group, $event)"
+                            [options]="pickOptionsForGroup(group)"
+                            optionLabel="label"
+                            optionValue="key"
                             placeholder="Choose player"
-                          >
-                            @for (opt of pickOptionsForGroup(group); track opt.value.team_id + '-' + opt.value.user_id) {
-                              <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                            }
-                          </mat-select>
-                        </mat-form-field>
+                            class="w-full"
+                          />
+                        </app-form-field>
                         @if (pickOptionsForGroup(group).length === 0) {
                           <p class="catalog-group__player-pick-hint text-sm text-muted m-0 mt-2">
                             No squad for this team in this innings.
@@ -251,7 +251,8 @@
                           type="button"
                           size="sm"
                           class="catalog-group__btn"
-                          [class.catalog-group__btn--on-air]="
+                          [block]="true"
+                          [selected]="
                             isPlayerPickGroup(group) ? isActionOnAirForPick(a, playerPickValue(group)) : isActionOnAir(a)
                           "
                           (click)="send(a)"
@@ -259,7 +260,7 @@
                             (isPlayerPickGroup(group) ? isActionSendingForPick(a, playerPickValue(group)) : isActionSending(a)) ||
                             playerPickActionDisabled(group, a)
                           "
-                          [matTooltip]="catalogActionTooltip(a)"
+                          [title]="catalogActionTooltip(a)"
                         >
                           @if (
                             isPlayerPickGroup(group) ? isActionSendingForPick(a, playerPickValue(group)) : isActionSending(a)
@@ -292,15 +293,17 @@
                 {{ clearingRecent ? 'Clearing…' : 'Clear All' }}
               </app-ui-button>
             </div>
-            <mat-chip-set>
+            <div class="controller-dashboard__recent-chips">
               @for (c of session!.recent_commands; track c.id) {
-                <mat-chip>{{ formatCommandToken(c.command_type) }} · {{ formatCommandToken(c.command_key) }}</mat-chip>
+                <span class="controller-dashboard__recent-chip">
+                  {{ formatCommandToken(c.command_type) }} · {{ formatCommandToken(c.command_key) }}
+                </span>
               }
-            </mat-chip-set>
+            </div>
           </section>
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
   </div>
 } @else {
   <p class="text-muted">Match or session could not be loaded.</p>

@@ -1,0 +1,66 @@
+name: Backoffice checks
+
+on:
+  push:
+    paths:
+      - 'backoffice/**'
+      - 'docs/BACKOFFICE_PRIMENG_TAILWIND_MIGRATION.md'
+      - '.github/workflows/backoffice-checks.yml'
+  pull_request:
+    paths:
+      - 'backoffice/**'
+      - 'docs/BACKOFFICE_PRIMENG_TAILWIND_MIGRATION.md'
+      - '.github/workflows/backoffice-checks.yml'
+
+defaults:
+  run:
+    working-directory: backoffice
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backoffice/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint:ci
+      - name: Tabler icon pick coverage
+        run: npm run check:icons
+      - name: Unit tests
+        run: npm test -- --watch=false --browsers=ChromeHeadless
+      - name: Build (production)
+        run: npm run build:production
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+      - name: E2E secret presence (no values)
+        env:
+          BACKOFFICE_E2E_EMAIL: ${{ secrets.BACKOFFICE_E2E_EMAIL }}
+          BACKOFFICE_E2E_PASSWORD: ${{ secrets.BACKOFFICE_E2E_PASSWORD }}
+          BACKOFFICE_E2E_MATCH_ID: ${{ secrets.BACKOFFICE_E2E_MATCH_ID }}
+          BACKOFFICE_E2E_ALLOW_STAGING: ${{ vars.BACKOFFICE_E2E_ALLOW_STAGING }}
+        run: |
+          echo "BACKOFFICE_E2E_EMAIL set: $([ -n \"$BACKOFFICE_E2E_EMAIL\" ] && echo yes || echo no)"
+          echo "BACKOFFICE_E2E_PASSWORD set: $([ -n \"$BACKOFFICE_E2E_PASSWORD\" ] && echo yes || echo no)"
+          echo "BACKOFFICE_E2E_MATCH_ID set: $([ -n \"$BACKOFFICE_E2E_MATCH_ID\" ] && echo yes || echo no)"
+          echo "BACKOFFICE_E2E_ALLOW_STAGING: ${BACKOFFICE_E2E_ALLOW_STAGING:-unset}"
+          echo "Authenticated e2e only runs when ALLOW_STAGING=true (staging API). Production API is never targeted."
+      - name: E2E (login smoke; auth only against staging when allowed)
+        env:
+          # Gate auth: empty credentials unless staging allow-flag is explicitly true (repo variable, not a secret).
+          BACKOFFICE_E2E_EMAIL: ${{ vars.BACKOFFICE_E2E_ALLOW_STAGING == 'true' && secrets.BACKOFFICE_E2E_EMAIL || '' }}
+          BACKOFFICE_E2E_PASSWORD: ${{ vars.BACKOFFICE_E2E_ALLOW_STAGING == 'true' && secrets.BACKOFFICE_E2E_PASSWORD || '' }}
+          BACKOFFICE_E2E_MATCH_ID: ${{ vars.BACKOFFICE_E2E_ALLOW_STAGING == 'true' && secrets.BACKOFFICE_E2E_MATCH_ID || '' }}
+          BACKOFFICE_E2E_CONFIGURATION: ${{ vars.BACKOFFICE_E2E_ALLOW_STAGING == 'true' && 'staging' || 'development' }}
+          CI: true
+        run: npm run test:e2e
+      # Variables:
+      #   BACKOFFICE_E2E_ALLOW_STAGING=true  — enables authenticated flows against staging
+      # Secrets:
+      #   BACKOFFICE_E2E_EMAIL / PASSWORD / optional MATCH_ID
+      # Local: .env.e2e + development serve (127.0.0.1:8000). Never point e2e at api.tapeya.com.
+      # CI serves dist/backoffice/browser after the production build (see playwright.config.ts).

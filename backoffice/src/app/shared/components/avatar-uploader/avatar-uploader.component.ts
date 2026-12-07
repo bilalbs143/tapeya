@@ -1,10 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, EventEmitter, Input, OnDestroy, Output, ViewChild, inject } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatDialog } from '@angular/material/dialog';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { take } from 'rxjs/operators';
+import { Button } from 'primeng/button';
 
 import { MessageService } from 'src/app/services/message.service';
 
@@ -17,23 +14,23 @@ const MAX_BYTES = 5 * 1024 * 1024;
  * Circular avatar uploader with built-in crop/adjust step.
  *
  * Usage:
- *   <app-avatar-uploader [currentUrl]="player.avatar_url" (fileChange)="onAvatarChange($event)" />
+ * <app-avatar-uploader [currentUrl]="player.avatar_url" (fileChange)="onAvatarChange($event)" />
  *
  * Emits:
- *   fileChange(File)  — new cropped JPEG ready to upload
- *   fileChange(null)  — user removed the current avatar
+ * fileChange(File) — new cropped JPEG ready to upload
+ * fileChange(null) — user removed the current avatar
  */
 @Component({
   selector: 'app-avatar-uploader',
   standalone: true,
-  imports: [CommonModule, MatButtonModule, MatTooltipModule, TablerIconsModule],
+  imports: [CommonModule, TablerIconsModule, Button],
   templateUrl: './avatar-uploader.component.html',
 })
 export class AvatarUploaderComponent implements OnDestroy {
   /** Existing avatar URL (from the server). Shown until the user picks a new one. */
   @Input() public currentUrl: string | null | undefined = null;
 
-  /** Alt text for the avatar image — set to the entity type (e.g. "Player photo"). */
+  /** Alt text for the avatar image — set to the entity type (e.g."Player photo"). */
   @Input() public altText = 'Avatar';
 
   /** Emits the cropped File to upload, or null to signal removal. */
@@ -41,7 +38,6 @@ export class AvatarUploaderComponent implements OnDestroy {
 
   @ViewChild('fileInput') private readonly fileInputRef!: ElementRef<HTMLInputElement>;
 
-  private readonly dialog = inject(MatDialog);
   private readonly messageService = inject(MessageService);
 
   /** Local preview URL — takes precedence over currentUrl once set. */
@@ -81,23 +77,17 @@ export class AvatarUploaderComponent implements OnDestroy {
       return;
     }
 
-    const ref = this.dialog.open(AvatarCropDialogComponent, {
-      data: { imageFile: file },
-      width: '480px',
-      maxWidth: '95vw',
-      panelClass: 'rounded-xl',
-    });
-
-    ref
-      .afterClosed()
-      .pipe(take(1))
-      .subscribe((result: File | undefined) => {
-        if (!result) return;
+    this.messageService.openDialog<AvatarCropDialogComponent, File>(
+      AvatarCropDialogComponent,
+      { imageFile: file },
+      (result) => {
         if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
         this.previewUrl = URL.createObjectURL(result);
         this.removed = false;
         this.fileChange.emit(result);
-      });
+      },
+      { width: '480px', disableClose: false, panelClass: 'rounded-xl' }
+    );
   }
 
   public remove(): void {

@@ -1,14 +1,12 @@
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { MatChipInputEvent } from '@angular/material/chips';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { AutoComplete, type AutoCompleteCompleteEvent, type AutoCompleteSelectEvent } from 'primeng/autocomplete';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { of, Subscription } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, finalize, startWith, switchMap } from 'rxjs/operators';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { BrandPartner, BrandPartnerSavePayload, BrandPartnerStatus } from 'src/app/services/ad/brand-partner.service';
 import { BrandPartnerService } from 'src/app/services/ad/brand-partner.service';
 import { MediaService } from 'src/app/services/media.service';
@@ -19,6 +17,9 @@ import { CommonSharedModule } from 'src/app/shared/common.module';
 import { FileUploadComponent, type FileUploadValue } from 'src/app/shared/components/file-upload/file-upload.component';
 import { SHOP_BRAND_LOGO_ASPECT } from 'src/app/shared/constants/thumbnail.constants';
 import { toKebabCase } from 'src/app/shared/functions/slug.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageBrandPartnerDialogData {
   mode: 'create' | 'edit';
@@ -35,32 +36,42 @@ const STATUS_OPTIONS: { value: BrandPartnerStatus; label: string }[] = [
 @Component({
   selector: 'app-manage-brand-partner-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    TablerIconsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    Select,
+    AutoComplete,
+  ],
   templateUrl: './manage-brand-partner-dialog.component.html',
 })
 export class ManageBrandPartnerDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageBrandPartnerDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageBrandPartnerDialogData>();
   private readonly brandPartnerService = inject(BrandPartnerService);
   private readonly brandService = inject(BrandService);
   private readonly usersService = inject(UsersService);
   private readonly mediaService = inject(MediaService);
-  private readonly dialogRef = inject(MatDialogRef<ManageBrandPartnerDialogComponent, boolean>);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly logoAspect = SHOP_BRAND_LOGO_ASPECT;
   public readonly statusOptions = STATUS_OPTIONS;
-  public readonly roleChipSeparatorKeys = [ENTER, COMMA] as const;
-  public readonly roleChipInputAddOnBlur = false;
   public selectedUser: UserSearchRow | null = null;
   public userCandidates: UserSearchRow[] = [];
   public readonly userSearch = this.fb.nonNullable.control('');
-  public shopBrands: Brand[] = [];
+  public readonly shopBrandOptions = signal<{ label: string; value: number | null }[]>([{ label: 'None', value: null }]);
 
   private readonly originalLogo = this.data.partner?.logo_url ?? this.data.partner?.logo ?? null;
   private readonly originalHasLogo = !!this.originalLogo;
+  private partnerId: number | null = this.data.partner?.id ?? null;
 
   public get title(): string {
     return this.data.mode === 'edit' ? 'Edit Brand Partner' : 'Add Brand Partner';
@@ -73,20 +84,6 @@ export class ManageBrandPartnerDialogComponent implements OnInit, OnDestroy {
       this.form.get('name')!.valueChanges.subscribe((name) => {
         this.form.patchValue({ slug: toKebabCase(name ?? '') }, { emitEvent: false });
       })
-    );
-    this.sub.add(
-      this.userSearch.valueChanges
-        .pipe(
-          startWith(this.userSearch.value),
-          debounceTime(250),
-          distinctUntilChanged(),
-          switchMap((term) =>
-            this.usersService.adminUserSearch(term ?? '').pipe(catchError(() => of({ data: [] as UserSearchRow[] })))
-          )
-        )
-        .subscribe((res) => {
-          this.userCandidates = res.data ?? [];
-        })
     );
   }
 
@@ -103,7 +100,7 @@ export class ManageBrandPartnerDialogComponent implements OnInit, OnDestroy {
       contact_email: [p?.contact_email ?? '', [Validators.email]],
       status: [p?.status ?? 'draft', [Validators.required]],
       shop_brand_id: [p?.shop_brand_id ?? null],
-      logo: [this.originalLogo ? ({ files: [], existingUrls: [this.originalLogo] } as FileUploadValue) : null],
+      logo: [this.originalLogo ? { files: [], existingUrls: [this.originalLogo] } : null],
     });
 
     if (p?.user) {
@@ -121,8 +118,11 @@ export class ManageBrandPartnerDialogComponent implements OnInit, OnDestroy {
 
   private loadShopBrands(): void {
     this.brandService.getList({ per_page: 100, page: 1 }).subscribe({
-      next: (res) => (this.shopBrands = res.data ?? []),
-      error: () => (this.shopBrands = []),
+      next: (res) => {
+        const brands = (res.data ?? []).map((b: Brand) => ({ label: b.name, value: b.id }));
+        this.shopBrandOptions.set([{ label: 'None', value: null }, ...brands]);
+      },
+      error: () => this.shopBrandOptions.set([{ label: 'None', value: null }]),
     });
   }
 
@@ -137,12 +137,17 @@ export class ManageBrandPartnerDialogComponent implements OnInit, OnDestroy {
     return `${c.name} — ${tail}`;
   }
 
-  public onUserChipInputTokenEnd(event: MatChipInputEvent): void {
-    event.chipInput?.clear();
+  public onUserSearchComplete(event: AutoCompleteCompleteEvent): void {
+    this.usersService
+      .adminUserSearch(event.query ?? '')
+      .pipe(catchError(() => of({ data: [] as UserSearchRow[] })))
+      .subscribe((res) => {
+        this.userCandidates = res.data ?? [];
+      });
   }
 
-  public onUserSelected(event: MatAutocompleteSelectedEvent): void {
-    const user = event.option.value as UserSearchRow;
+  public onUserSelected(event: AutoCompleteSelectEvent): void {
+    const user = event.value as UserSearchRow;
     if (!user?.id) return;
     this.selectedUser = user;
     this.form.patchValue({ user_id: user.id });
@@ -157,7 +162,12 @@ export class ManageBrandPartnerDialogComponent implements OnInit, OnDestroy {
     this.userCandidates = [];
   }
 
+  public userSearchPlaceholder(): string {
+    return this.selectedUser ? 'Search to replace…' : 'Search to assign…';
+  }
+
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -173,21 +183,24 @@ export class ManageBrandPartnerDialogComponent implements OnInit, OnDestroy {
     };
 
     const logoValue = raw.logo as FileUploadValue | null;
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const request$ =
-      this.data.mode === 'create'
+      this.partnerId == null
         ? this.brandPartnerService.create(payload)
-        : this.brandPartnerService.update(this.data.partner!.id, payload);
+        : this.brandPartnerService.update(this.partnerId, payload);
 
     request$
       .pipe(
-        switchMap((res) => this.mediaService.applyField('brand-partner', res.data.id, 'logo', logoValue, this.originalHasLogo)),
-        finalize(() => (this.isSubmitting = false))
+        switchMap((res) => {
+          this.partnerId = res.data.id;
+          return this.mediaService.applyField('brand-partner', res.data.id, 'logo', logoValue, this.originalHasLogo);
+        }),
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
-        error: () => {
-          // Keep dialog open; HTTP interceptor shows the error toast.
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
         },
       });
   }

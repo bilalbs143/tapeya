@@ -1,11 +1,12 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { Observable, Subscription, forkJoin, of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import type { InterestCampaign } from 'src/app/services/interest-campaign.service';
@@ -26,6 +27,9 @@ import {
   type InterestFormFieldKey,
 } from 'src/app/shared/constants/interest-form-field.constants';
 import { PHONE_PATTERN } from 'src/app/shared/constants/validation.constants';
+import { formatCalendarDate, parseCalendarDate } from 'src/app/shared/functions/date-contract';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageSubmissionDialogData {
   submission: InterestSubmission;
@@ -38,22 +42,34 @@ type CustomFileField = { id: string; label: string; required: boolean };
 @Component({
   selector: 'app-manage-submission-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, AvatarUploaderComponent, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AsyncPipe,
+    ReactiveFormsModule,
+    CommonSharedModule,
+    AvatarUploaderComponent,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    Select,
+    DatePicker,
+  ],
   templateUrl: './manage-submission-dialog.component.html',
 })
 export class ManageSubmissionDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageSubmissionDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageSubmissionDialogData>();
   private readonly submissionService = inject(InterestSubmissionService);
   private readonly mediaService = inject(MediaService);
   private readonly locationService = inject(LocationService);
   private readonly enumsService = inject(EnumsService);
   private readonly messageService = inject(MessageService);
-  private readonly dialogRef = inject<MatDialogRef<ManageSubmissionDialogComponent, boolean>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public countriesList: Country[] = [];
   public cities: { id: number; name: string }[] = [];
 
@@ -103,18 +119,19 @@ export class ManageSubmissionDialogComponent implements OnInit, OnDestroy {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const submissionId = this.data.submission.id;
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     this.submissionService
       .update(submissionId, this.buildPayload())
       .pipe(
         switchMap(() => this.applyMedia(submissionId)),
-        finalize(() => (this.isSubmitting = false))
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
@@ -174,7 +191,7 @@ export class ManageSubmissionDialogComponent implements OnInit, OnDestroy {
       nickname: [s.nickname ?? '', this.validatorsIf('nickname', [Validators.required, Validators.maxLength(191)])],
       email: [s.email ?? '', this.validatorsIf('email', [Validators.required, Validators.email])],
       phone: [s.phone ?? '', this.validatorsIf('phone', [Validators.required, Validators.pattern(PHONE_PATTERN)])],
-      date_of_birth: [this.parseDate(s.date_of_birth), this.validatorsIf('date_of_birth', [Validators.required])],
+      date_of_birth: [parseCalendarDate(s.date_of_birth), this.validatorsIf('date_of_birth', [Validators.required])],
       country: [s.country ?? '', this.validatorsIf('country', [Validators.required])],
       city: [{ value: s.city ?? '', disabled: !s.country }, this.validatorsIf('city', [Validators.required])],
       status: [s.status, [Validators.required]],
@@ -267,7 +284,13 @@ export class ManageSubmissionDialogComponent implements OnInit, OnDestroy {
     if (this.fieldEnabled('nickname')) payload.nickname = String(raw.nickname ?? '').trim() || null;
     if (this.fieldEnabled('email')) payload.email = String(raw.email ?? '').trim() || null;
     if (this.fieldEnabled('phone')) payload.phone = String(raw.phone ?? '').trim() || null;
-    if (this.fieldEnabled('date_of_birth')) payload.date_of_birth = this.formatDateForApi(raw.date_of_birth);
+    if (this.fieldEnabled('date_of_birth')) {
+      const dob =
+        raw.date_of_birth instanceof Date
+          ? raw.date_of_birth
+          : parseCalendarDate(typeof raw.date_of_birth === 'string' ? raw.date_of_birth : null);
+      payload.date_of_birth = formatCalendarDate(dob) || null;
+    }
     if (this.fieldEnabled('country')) payload.country = String(raw.country ?? '').trim() || null;
     if (this.fieldEnabled('city')) payload.city = String(raw.city ?? '').trim() || null;
 
@@ -326,21 +349,5 @@ export class ManageSubmissionDialogComponent implements OnInit, OnDestroy {
 
     if (jobs.length === 0) return of(undefined);
     return forkJoin(jobs).pipe(map(() => undefined));
-  }
-
-  private parseDate(value: string | null | undefined): Date | null {
-    if (!value) return null;
-    const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-
-  private formatDateForApi(value: Date | string | null | undefined): string | null {
-    if (!value) return null;
-    const d = value instanceof Date ? value : new Date(value);
-    if (Number.isNaN(d.getTime())) return null;
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
   }
 }

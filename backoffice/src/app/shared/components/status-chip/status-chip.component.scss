@@ -1,20 +1,32 @@
 .status-chip {
   display: inline-flex;
   align-items: center;
-  gap: var(--sp-2);
-  height: 22px;
-  font-size: var(--fs-meta);
+  gap: 6px;
+  height: 20px;
+  padding: 0 8px 0 7px;
+  border-radius: 999px;
+  /* Hairline in the chip's own hue keeps tints crisp on white and dark. */
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent);
+  font-size: var(--fs-caption);
+  font-weight: 500;
   line-height: 1;
+  /* A chip is one token — never break "Private Tournament" over two lines. */
+  white-space: nowrap;
 }
-.status-chip__pulse {
+
+.status-chip__dot {
   width: 6px;
   height: 6px;
+  flex: none;
   border-radius: 50%;
   background: currentColor;
+}
+
+.status-chip__dot--pulse {
   animation: status-chip-pulse 1.6s ease-in-out infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .status-chip__pulse {
+  .status-chip__dot--pulse {
     animation: none;
   }
 }

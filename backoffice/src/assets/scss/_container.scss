@@ -43,6 +43,8 @@ body {
 
 .contentWrapper {
   background: var(--n-05);
+  min-height: 100vh;
+  overflow: auto;
 }
 
 .img-fluid {
@@ -54,30 +56,14 @@ body {
   color: var(--n-60);
 }
 
-a {
-  color: var(--accent);
-
-  &:hover {
-    color: var(--accent-hover);
-  }
-
-  /* Icon action links (table row actions) read as neutral icon buttons, not
-     accent-colored links — .row-action lives in a Tailwind @layer, which
-     always loses to this unlayered `a` rule on specificity alone, so the
-     override has to live here too (color + hover well, same as <button>). */
-  &.row-action {
-    color: var(--n-70);
-    background: transparent;
-    text-decoration: none;
+/* Layered so component classes (.app-detail-nav__link, pButton links,
+   Tailwind text-* utilities) win over the bare element default. */
+@layer base {
+  a {
+    color: var(--accent);
 
     &:hover {
-      background: var(--n-10);
-      color: var(--n-90);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
+      color: var(--accent-hover);
     }
   }
 }
@@ -85,13 +71,4 @@ a {
 pre {
   margin: 0;
   white-space: nowrap;
-}
-
-.mat-drawer[style*='visibility: hidden'] {
-  display: none;
-}
-
-.ng-scroll-viewport[_nghost-ng-c2407083653] > .ng-scroll-content[_ngcontent-ng-c2407083653],
-.ng-scrollbar-external-viewport[_nghost-ng-c2407083653] .ng-scroll-viewport > .ng-scroll-content {
-  width: 100% !important;
 }

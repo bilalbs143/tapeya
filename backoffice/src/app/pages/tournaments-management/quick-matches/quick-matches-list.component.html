@@ -1,9 +1,9 @@
-<mat-card class="cardWithShadow overflow-hidden">
-  <mat-card-content>
+<app-list-page-card>
+  <div listHeader>
     <app-page-header
       title="Quick Matches"
       subtitle="Browse user-created quick matches"
-      [badge]="totalRecords"
+      [badge]="totalRecords()"
       [showFiltersToggle]="false"
     >
       <ng-container pageActions>
@@ -16,11 +16,9 @@
         </app-ui-button>
       </ng-container>
     </app-page-header>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content>
+  <div listFilters>
     <form
       (ngSubmit)="loadHttpData()"
       [formGroup]="searchForm"
@@ -28,251 +26,151 @@
     >
       <app-search-filter-bar>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Search</mat-label>
+          <app-form-field label="Search">
             <input
-              matInput
+              pInputText
+              class="w-full"
               formControlName="q"
               type="search"
               placeholder="Search by Creator or Team Name"
               autocomplete="off"
             />
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>From Date</mat-label>
-            <input
-              matInput
+          <app-form-field label="From Date">
+            <p-datepicker
               formControlName="from_date"
-              [matDatepicker]="fromDatePicker"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
               placeholder="Select Date"
+              styleClass="w-full"
+              inputStyleClass="w-full"
             />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="fromDatePicker"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #fromDatePicker></mat-datepicker>
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>To Date</mat-label>
-            <input
-              matInput
+          <app-form-field label="To Date">
+            <p-datepicker
               formControlName="to_date"
-              [matDatepicker]="toDatePicker"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
               placeholder="Select Date"
+              styleClass="w-full"
+              inputStyleClass="w-full"
             />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="toDatePicker"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #toDatePicker></mat-datepicker>
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Status</mat-label>
-            <mat-select formControlName="status">
-              <mat-option value="">All</mat-option>
-              @if (matchStatusOptions$ | async; as opts) {
-                @for (opt of opts; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Status">
+            <p-select
+              formControlName="status"
+              [options]="(matchStatusOptions$ | async) ?? []"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
       </app-search-filter-bar>
     </form>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content class="p-0 relative">
-    @if (isLoading) {
+  <div listBody>
+    @if (showSkeleton()) {
       <app-table-skeleton
-        [columns]="displayedColumns.length"
+        [columns]="tableColumnCount"
         label="Loading Quick Matches"
       />
     } @else {
       <div class="sticky-header-table-container relative overflow-auto">
-        <app-table-wrapper>
-          <table
-            mat-table
-            [dataSource]="dataSource"
-            class="text-sm"
+        <app-table-wrapper [loading]="showRefetchBar()">
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="rows()"
+            dataKey="id"
+            ariaLabel="Quick Matches List"
+            styleClass="text-sm"
           >
-            <ng-container matColumnDef="sr">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                #
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row; let i = index"
-              >
-                {{ currentPage * pageSize + i + 1 }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="when">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                When
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ row.match_date || emptyCell }}
-                @if (row.match_time) {
-                  <span class="text-muted"> {{ row.match_time.slice(0, 5) }}</span>
-                }
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="teams">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Match
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ teamsLabel(row) }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="creator">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Creator
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.created_by?.name || emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="venue">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Venue
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.venue_name || emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="status">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Status
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                <app-status-chip
-                  [status]="row.status"
-                  [label]="row.status_label"
-                />
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Action
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="action-link whitespace-nowrap"
-              >
-                <div class="row-actions">
-                  <button
-                    type="button"
-                    class="row-action"
-                    aria-label="View Quick Match"
-                    (click)="openDetail(row)"
-                  >
-                    <i-tabler
-                      name="eye"
-                      class="size-4.5!"
-                    ></i-tabler>
-                  </button>
-                  @if (row.status !== 'completed' && row.status !== 'cancelled') {
-                    <button
-                      type="button"
-                      class="row-action"
-                      aria-label="Cancel Quick Match"
-                      (click)="cancelMatch(row)"
+            <ng-template #header>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">When</th>
+                <th scope="col">Match</th>
+                <th scope="col">Creator</th>
+                <th scope="col">Venue</th>
+                <th scope="col">Status</th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+              let-i="rowIndex"
+            >
+              <tr>
+                <td>{{ currentPage * pageSize + i + 1 }}</td>
+                <td class="whitespace-nowrap">
+                  {{ row.match_date || emptyCell }}
+                  @if (row.match_time) {
+                    <span class="text-muted"> {{ row.match_time.slice(0, 5) }}</span>
+                  }
+                </td>
+                <td>{{ teamsLabel(row) }}</td>
+                <td>{{ row.created_by?.name || emptyCell }}</td>
+                <td>{{ row.venue_name || emptyCell }}</td>
+                <td>
+                  <app-status-chip
+                    [status]="row.status"
+                    [label]="row.status_label"
+                  />
+                </td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    <app-row-action-button
+                      ariaLabel="View Quick Match"
+                      (action)="openDetail(row)"
                     >
                       <i-tabler
-                        name="ban"
+                        name="eye"
                         class="size-4.5!"
                       ></i-tabler>
-                    </button>
-                  }
-                </div>
-              </td>
-            </ng-container>
-            <tr
-              mat-header-row
-              *matHeaderRowDef="displayedColumns; sticky: true"
-            ></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: displayedColumns"
-            ></tr>
-          </table>
+                    </app-row-action-button>
+                    @if (row.status !== 'completed' && row.status !== 'cancelled') {
+                      <app-row-action-button
+                        ariaLabel="Cancel Quick Match"
+                        (action)="cancelMatch(row)"
+                      >
+                        <i-tabler
+                          name="ban"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </app-row-action-button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </app-table-wrapper>
       </div>
     }
 
     <app-paginator
-      [loading]="isLoading"
-      [length]="totalRecords"
+      [loading]="isLoading()"
+      [error]="hasError()"
+      errorMessage="Could not load quick matches"
+      (retry)="loadHttpData()"
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
+      [noRecIcon]="emptyCopy.noRecIcon"
+      [noRecActionLabel]="emptyCopy.noRecActionLabel"
+      (noRecAction)="resetSearchForm()"
+      [length]="totalRecords()"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
       (page)="onPaginationChange($event)"
     ></app-paginator>
-  </mat-card-content>
-</mat-card>
+  </div>
+</app-list-page-card>

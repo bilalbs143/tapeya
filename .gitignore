@@ -14,6 +14,7 @@
 .env
 .env.local
 .env.*.local
+backoffice/.env.e2e
 
 # Local DB dumps pulled from production (never commit)
 exports/
@@ -57,7 +58,6 @@ api/bootstrap/cache/*
 # Backoffice (Angular)
 # ===================
 backoffice/node_modules/
-backoffice/package-lock.json
 backoffice/dist/
 backoffice/.angular/
 

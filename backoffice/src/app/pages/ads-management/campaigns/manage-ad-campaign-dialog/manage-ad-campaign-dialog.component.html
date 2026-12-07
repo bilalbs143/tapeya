@@ -4,255 +4,227 @@
     (ngSubmit)="onSubmit()"
     aria-label="Ad Campaign Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
+    <div class="dialog-form">
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Brand Partner"
+          [submitted]="submitted"
+        >
+          <p-select
+            formControlName="brand_partner_id"
+            [options]="brandPartnerOptions"
+            optionLabel="label"
+            optionValue="value"
             class="w-full"
-          >
-            <mat-label>Brand Partner</mat-label>
-            <mat-select formControlName="brand_partner_id">
-              @for (p of brandPartners; track p.id) {
-                <mat-option [value]="p.id">{{ p.name }}</mat-option>
-              }
-            </mat-select>
-            @if (form.get('brand_partner_id')?.invalid && form.get('brand_partner_id')?.touched) {
-              <mat-error>Brand Partner Is Required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
+            placeholder="Select Brand Partner"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Name"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
             class="w-full"
+            formControlName="name"
+            placeholder="Campaign Name"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Status">
+          <p-select
+            formControlName="status"
+            [options]="statusOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Priority"
+          hint="Higher wins when multiple campaigns compete for a feed slot."
+        >
+          <p-inputnumber
+            formControlName="priority"
+            [min]="0"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <div class="flex flex-wrap gap-2 items-start">
+          <app-form-field
+            label="Starts At"
+            class="flex-1 min-w-[120px]"
           >
-            <mat-label>Name</mat-label>
-            <input
-              matInput
-              formControlName="name"
-              placeholder="Campaign Name"
+            <p-datepicker
+              formControlName="starts_at_date"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              placeholder="Date"
             />
-            @if (form.get('name')?.invalid && form.get('name')?.touched) {
-              <mat-error>Name Is Required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
+          </app-form-field>
+          <app-form-field
+            label="Time"
+            class="w-24"
           >
-            <mat-label>Status</mat-label>
-            <mat-select formControlName="status">
-              @for (opt of statusOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Priority</mat-label>
             <input
-              matInput
-              type="number"
-              formControlName="priority"
-              min="0"
+              pInputText
+              class="w-full"
+              type="time"
+              formControlName="starts_at_time"
             />
-            <mat-hint>Higher Wins When Multiple Campaigns Compete For A Feed Slot.</mat-hint>
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-          <div class="flex flex-wrap gap-2 items-start">
-            <mat-form-field
-              appearance="outline"
-              class="flex-1 min-w-[120px]"
-            >
-              <mat-label>Starts At</mat-label>
-              <input
-                matInput
-                [matDatepicker]="startsAtPicker"
-                formControlName="starts_at_date"
-                placeholder="Date"
-              />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="startsAtPicker"
-              ></mat-datepicker-toggle>
-              <mat-datepicker #startsAtPicker></mat-datepicker>
-            </mat-form-field>
-            <mat-form-field
-              appearance="outline"
-              class="w-24"
-            >
-              <mat-label>Time</mat-label>
-              <input
-                matInput
-                type="time"
-                formControlName="starts_at_time"
-              />
-            </mat-form-field>
-          </div>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <div class="flex flex-wrap gap-2 items-start">
-            <mat-form-field
-              appearance="outline"
-              class="flex-1 min-w-[120px]"
-            >
-              <mat-label>Ends At</mat-label>
-              <input
-                matInput
-                [matDatepicker]="endsAtPicker"
-                formControlName="ends_at_date"
-                placeholder="Date"
-              />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="endsAtPicker"
-              ></mat-datepicker-toggle>
-              <mat-datepicker #endsAtPicker></mat-datepicker>
-            </mat-form-field>
-            <mat-form-field
-              appearance="outline"
-              class="w-24"
-            >
-              <mat-label>Time</mat-label>
-              <input
-                matInput
-                type="time"
-                formControlName="ends_at_time"
-              />
-            </mat-form-field>
-          </div>
-        </div>
-
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Surfaces</mat-label>
-            <mat-select
-              formControlName="surfaces"
-              multiple
-            >
-              @for (opt of surfaceOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-            @if (form.get('surfaces')?.invalid && form.get('surfaces')?.touched) {
-              <mat-error>Select At Least One Surface</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Slot Every N</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="slot_every_n"
-              min="3"
-            />
-            <mat-hint>Insert An Ad About Every N Organic Posts.</mat-hint>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Max Ads Per Response</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="max_ads_per_response"
-              min="1"
-            />
-            <mat-hint>Max Sponsored Items In One Feed Page (Usually 1).</mat-hint>
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Platforms</mat-label>
-            <mat-select
-              formControlName="platforms"
-              multiple
-              placeholder="All Platforms"
-            >
-              @for (opt of platformOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-            <mat-hint>Leave Empty To Target All Platforms.</mat-hint>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Countries</mat-label>
-            <mat-select
-              formControlName="countries"
-              multiple
-              placeholder="All Countries"
-            >
-              @for (c of countriesList; track c.country_code) {
-                <mat-option [value]="c.country_code">{{ c.name }} ({{ c.country_code }})</mat-option>
-              }
-            </mat-select>
-            <mat-hint>Leave Empty To Target All Countries.</mat-hint>
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Budget Notes</mat-label>
-            <textarea
-              matInput
-              formControlName="budget_notes"
-              rows="2"
-              placeholder="Internal Notes"
-            ></textarea>
-          </mat-form-field>
+          </app-form-field>
         </div>
       </div>
-    </mat-dialog-content>
+      <div class="col-span-12 lg:col-span-6">
+        <div class="flex flex-wrap gap-2 items-start">
+          <app-form-field
+            label="Ends At"
+            class="flex-1 min-w-[120px]"
+          >
+            <p-datepicker
+              formControlName="ends_at_date"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              placeholder="Date"
+            />
+          </app-form-field>
+          <app-form-field
+            label="Time"
+            class="w-24"
+          >
+            <input
+              pInputText
+              class="w-full"
+              type="time"
+              formControlName="ends_at_time"
+            />
+          </app-form-field>
+        </div>
+      </div>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+      <div class="col-span-12">
+        <app-form-field
+          label="Surfaces"
+          [submitted]="submitted"
+        >
+          <p-multiselect
+            formControlName="surfaces"
+            [options]="surfaceOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Surfaces"
+            display="chip"
+            styleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Slot Every N"
+          hint="Insert an ad about every N organic posts."
+        >
+          <p-inputnumber
+            formControlName="slot_every_n"
+            [min]="3"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Max Ads Per Response"
+          hint="Max sponsored items in one feed page (usually 1)."
+        >
+          <p-inputnumber
+            formControlName="max_ads_per_response"
+            [min]="1"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Platforms"
+          hint="Leave empty to target all platforms."
+        >
+          <p-multiselect
+            formControlName="platforms"
+            [options]="platformOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="All Platforms"
+            display="chip"
+            styleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Countries"
+          hint="Leave empty to target all countries."
+        >
+          <p-multiselect
+            formControlName="countries"
+            [options]="countriesList"
+            optionLabel="name"
+            optionValue="country_code"
+            class="w-full"
+            placeholder="All Countries"
+            display="chip"
+            styleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12">
+        <app-form-field label="Budget Notes">
+          <textarea
+            pTextarea
+            class="w-full"
+            formControlName="budget_notes"
+            rows="2"
+            placeholder="Internal Notes"
+          ></textarea>
+        </app-form-field>
+      </div>
+    </div>
+
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Cancel
       </app-ui-button>
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         [text]="data.mode === 'edit' ? 'Save Campaign' : 'Add Campaign'"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

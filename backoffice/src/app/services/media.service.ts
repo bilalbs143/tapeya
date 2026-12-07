@@ -12,7 +12,7 @@ export type UploadProgressFn = (percent: number) => void;
  * backend model type via POST/DELETE /admin/media/{type}/{id}/{field}.
  *
  * Supported types (defined in the backend MediaRegistry):
- *   brand, category, hero-slider, tournament, team, campaign, interest-submission, match, product, user
+ * brand, category, hero-slider, tournament, team, campaign, interest-submission, match, product, user
  */
 @Injectable({ providedIn: 'root' })
 export class MediaService {
@@ -75,9 +75,9 @@ export class MediaService {
 
   /**
    * Apply a single avatar-style field using the undefined / File / null tri-state:
-   *   undefined → no change
-   *   File      → upload (replaces any existing file on the backend)
-   *   null      → delete (only when hadAvatar is true)
+   * undefined → no change
+   * File → upload (replaces any existing file on the backend)
+   * null → delete (only when hadAvatar is true)
    */
   public applyAvatarField(
     type: string,
@@ -94,11 +94,11 @@ export class MediaService {
   /**
    * Resolve and execute the correct action for an optional single-file field:
    *
-   * - New file selected          → upload (replaces any existing file on the backend)
-   * - Existing cleared, no new   → delete  (only if originalHasFile is true)
-   * - No change                  → no-op   (returns of(undefined))
+   * - New file selected → upload (replaces any existing file on the backend)
+   * - Existing cleared, no new → delete (only if originalHasFile is true)
+   * - No change → no-op (returns of(undefined))
    *
-   * @param originalHasFile  Whether the record had a file before the dialog opened.
+   * @param originalHasFile Whether the record had a file before the dialog opened.
    */
   public applyField(
     type: string,
@@ -124,10 +124,10 @@ export class MediaService {
    * Resolve and execute all necessary actions for a multiple-file field.
    *
    * - URLs in originalUrls not present in current existingUrls → delete (one call each)
-   * - New files in value.files                                 → upload (one batched call)
-   * - No changes                                               → no-op
+   * - New files in value.files → upload (one batched call)
+   * - No changes → no-op
    *
-   * @param originalUrls  Full URLs the field had when the dialog opened.
+   * @param originalUrls Full URLs the field had when the dialog opened.
    */
   public applyMultipleField(
     type: string,

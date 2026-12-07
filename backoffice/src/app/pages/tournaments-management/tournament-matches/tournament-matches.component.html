@@ -1,5 +1,5 @@
-<mat-card class="cardWithShadow overflow-hidden">
-  <mat-card-content>
+<app-list-page-card>
+  <div listFilters>
     <form
       (ngSubmit)="loadHttpData()"
       [formGroup]="searchForm"
@@ -7,74 +7,61 @@
     >
       <app-search-filter-bar>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Search</mat-label>
+          <app-form-field label="Search">
             <input
-              matInput
+              pInputText
+              class="w-full"
               formControlName="q"
               type="search"
               placeholder="Search by Team or Venue"
               autocomplete="off"
             />
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>From (Start Date)</mat-label>
-            <input
-              matInput
+          <app-form-field label="From (Start Date)">
+            <p-datepicker
               formControlName="from_date"
-              [matDatepicker]="fromDatePicker"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
               placeholder="Select Date"
+              styleClass="w-full"
+              inputStyleClass="w-full"
             />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="fromDatePicker"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #fromDatePicker></mat-datepicker>
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Status</mat-label>
-            <mat-select formControlName="status">
-              <mat-option value="">All</mat-option>
-              @for (opt of matchStatusOptions$ | async; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Status">
+            <p-select
+              formControlName="status"
+              [options]="(matchStatusOptions$ | async) ?? []"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
-        <div class="flex items-center min-h-[40px]">
-          <mat-slide-toggle
+        <div class="flex min-h-[40px] items-center gap-2">
+          <p-toggleswitch
             formControlName="live_today"
-            color="primary"
-            class="shrink-0"
-            matTooltip="Fixture date is today (local time), including scheduled matches that have not started."
-            matTooltipShowDelay="300"
+            ariaLabel="Live Today"
+          />
+          <span
+            class="text-sm"
+            title="Fixture date is today (local time), including scheduled matches that have not started."
           >
             Live Today
-          </mat-slide-toggle>
+          </span>
         </div>
       </app-search-filter-bar>
     </form>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content class="p-0 relative">
-    @if (isLoading) {
+  <div listBody>
+    @if (showSkeleton()) {
       <app-table-skeleton
-        [columns]="displayedColumns.length"
+        [columns]="tableColumnCount"
         label="Loading matches"
       />
     } @else if (hasNoMatches) {
@@ -98,168 +85,107 @@
       </div>
     } @else {
       <div class="sticky-header-table-container relative overflow-auto">
-        <app-table-wrapper>
-          <table
-            mat-table
-            matSort
-            matSortActive="match_date"
-            matSortStart="asc"
-            matSortDirection="asc"
-            [dataSource]="dataSource"
-            class="min-w-full text-sm"
-            aria-label="Tournament Matches"
+        <app-table-wrapper [loading]="showRefetchBar()">
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="rows()"
+            (onSort)="onSort($event)"
+            [sortField]="sortState.active"
+            [sortOrder]="sortState.direction === 'asc' ? 1 : -1"
+            sortMode="single"
+            dataKey="id"
+            ariaLabel="Tournament Matches"
+            styleClass="min-w-full text-sm"
           >
-            <ng-container matColumnDef="when">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="match_date"
-                class="font-semibold"
-              >
-                Date / Time
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ row.match_date }} {{ row.match_time }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="teams">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Fixture
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.home_team?.name || emptyCell }}
-                <span class="text-muted mx-1">v</span>
-                {{ row.away_team?.name || emptyCell }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="venue">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="venue_name"
-                class="font-semibold"
-              >
-                Venue
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.venue_name }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="status">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Status
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                <app-status-chip
-                  [status]="row.status"
-                  [label]="row.status_label || row.status"
-                />
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="result">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Result
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="max-w-[20rem]"
-              >
-                {{ row.result_summary || emptyCell }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="actions">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Action
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="action-link whitespace-nowrap"
-              >
-                <button
-                  type="button"
-                  class="row-action"
-                  aria-label="Edit Match"
-                  matTooltip="Edit Match"
-                  (click)="openEditDialog(row)"
+            <ng-template #header>
+              <tr>
+                <th
+                  scope="col"
+                  pSortableColumn="match_date"
                 >
-                  <i-tabler
-                    name="edit"
-                    class="size-4.5!"
-                  ></i-tabler>
-                </button>
-                <a
-                  class="row-action"
-                  [routerLink]="['/tournaments-management/match-controller', row.id]"
-                  matTooltip="Match Controller"
-                  aria-label="Open Match Controller"
+                  Date / Time <p-sort-icon field="match_date" />
+                </th>
+                <th scope="col">Fixture</th>
+                <th
+                  scope="col"
+                  pSortableColumn="venue_name"
                 >
-                  <i-tabler
-                    name="settings"
-                    class="size-4.5!"
-                  ></i-tabler>
-                </a>
-              </td>
-            </ng-container>
-
-            <tr
-              mat-header-row
-              *matHeaderRowDef="displayedColumns; sticky: true"
-            ></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: displayedColumns"
-            ></tr>
-          </table>
+                  Venue <p-sort-icon field="venue_name" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="status"
+                >
+                  Status <p-sort-icon field="status" />
+                </th>
+                <th scope="col">Result</th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+            >
+              <tr>
+                <td class="whitespace-nowrap">{{ row.match_date }} {{ row.match_time }}</td>
+                <td>
+                  {{ row.home_team?.name || emptyCell }}
+                  <span class="text-muted mx-1">v</span>
+                  {{ row.away_team?.name || emptyCell }}
+                </td>
+                <td>{{ row.venue_name }}</td>
+                <td class="whitespace-nowrap">
+                  <app-status-chip
+                    [status]="row.status"
+                    [label]="row.status_label || row.status"
+                  />
+                </td>
+                <td class="max-w-[20rem]">{{ row.result_summary || emptyCell }}</td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    <app-row-action-button
+                      ariaLabel="Edit Match"
+                      (action)="openEditDialog(row)"
+                    >
+                      <i-tabler
+                        name="edit"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                    <app-row-action-button
+                      ariaLabel="Open Match Controller"
+                      [routerLink]="['/tournaments-management/match-controller', row.id]"
+                    >
+                      <i-tabler
+                        name="settings"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </app-table-wrapper>
       </div>
     }
 
     <app-paginator
-      [loading]="isLoading"
-      [length]="totalRecords"
+      [loading]="isLoading()"
+      [error]="hasError()"
+      errorMessage="Could not load matches"
+      (retry)="loadHttpData()"
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
+      [noRecIcon]="emptyCopy.noRecIcon"
+      [noRecActionLabel]="emptyCopy.noRecActionLabel"
+      (noRecAction)="resetSearchForm()"
+      [length]="totalRecords()"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
       [showNoRecMessage]="false"
       ariaLabel="Select page of matches"
       (page)="onPaginationChange($event)"
     />
-  </mat-card-content>
-</mat-card>
+  </div>
+</app-list-page-card>

@@ -33,6 +33,7 @@ export const TournamentsManagementRoutes: Routes = [
       hideBreadcrumb: true,
       urls: [
         { title: 'Dashboard', url: '/dashboard' },
+        { title: 'Tournaments Management' },
         { title: 'Interest Campaigns', url: '/tournaments-management/interest-campaigns' },
         { title: 'Detail' },
       ],
@@ -87,6 +88,7 @@ export const TournamentsManagementRoutes: Routes = [
       hideBreadcrumb: true,
       urls: [
         { title: 'Dashboard', url: '/dashboard' },
+        { title: 'Tournaments Management' },
         { title: 'Tournaments', url: '/tournaments-management/tournaments' },
         { title: 'Detail' },
       ],

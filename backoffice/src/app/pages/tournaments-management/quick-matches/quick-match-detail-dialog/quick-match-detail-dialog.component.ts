@@ -1,9 +1,6 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { TablerIconsModule } from 'angular-tabler-icons';
 
-import { MaterialModule } from 'src/app/material.module';
 import { MessageService } from 'src/app/services/message.service';
 import {
   QuickMatchesService,
@@ -13,6 +10,7 @@ import {
 } from 'src/app/services/quick-matches.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
 import { environment } from 'src/environments/environment';
 
 export interface QuickMatchDetailDialogData {
@@ -22,17 +20,18 @@ export interface QuickMatchDetailDialogData {
 @Component({
   selector: 'app-quick-match-detail-dialog',
   standalone: true,
-  imports: [CommonModule, MaterialModule, CommonSharedModule, TablerIconsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonSharedModule, TablerIconsModule],
   templateUrl: './quick-match-detail-dialog.component.html',
 })
 export class QuickMatchDetailDialogComponent implements OnInit {
-  public readonly data = inject<QuickMatchDetailDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject(MatDialogRef<QuickMatchDetailDialogComponent, boolean>);
+  public readonly data = injectDialogData<QuickMatchDetailDialogData>();
+  public readonly dialogRef = injectDialogRef();
   private readonly quickMatches = inject(QuickMatchesService);
   private readonly messageService = inject(MessageService);
 
   public match: QuickMatchRow | null = null;
-  public isLoading = true;
+  public readonly isLoading = signal(true);
   public readonly emptyCell = EMPTY_CELL;
 
   public ngOnInit(): void {
@@ -79,14 +78,14 @@ export class QuickMatchDetailDialogComponent implements OnInit {
   }
 
   private reload(): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
     this.quickMatches.getById(this.data.matchId).subscribe({
       next: (res) => {
         this.match = res.data;
-        this.isLoading = false;
+        this.isLoading.set(false);
       },
       error: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.messageService.error('Failed to load quick match.');
       },
     });

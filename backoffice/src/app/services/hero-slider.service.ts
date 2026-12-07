@@ -58,7 +58,7 @@ export class HeroSliderService {
 
   public getList(params: Partial<ListParams> = {}): Observable<HeroSlidersListResponse> {
     return this.http.get<HeroSlidersListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

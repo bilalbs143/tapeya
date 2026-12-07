@@ -1,31 +1,35 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import { MessageService } from 'src/app/services/message.service';
 import type { PostType, AdminPost, PostStatus } from 'src/app/services/post.service';
 import { PostService } from 'src/app/services/post.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { TableImageComponent } from 'src/app/shared/components/table-image/table-image.component';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManagePostDialogComponent } from './manage-post-dialog/manage-post-dialog.component';
 
@@ -35,6 +39,9 @@ const DEFAULT_FILTERS = {
   status: '',
   has_reports: '',
 } as const;
+const ENTITY_PLURAL = 'posts';
+
+const DEFAULT_SORT: SortLike = { active: 'created_at', direction: 'desc' };
 
 const POST_TYPE_OPTIONS: { value: '' | PostType; label: string }[] = [
   { value: '', label: 'All' },
@@ -70,66 +77,59 @@ const TYPE_LABELS: Record<PostType, string> = {
   repost: 'Repost',
 };
 
+const HAS_REPORTS_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: '1', label: 'Reported Only' },
+  { value: '0', label: 'Not Reported' },
+];
+
 @Component({
   selector: 'app-posts',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
+    DecimalPipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
     TablerIconsModule,
+    InputText,
+    Select,
+    TableModule,
     TableImageComponent,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './posts.component.html',
 })
 export class PostsComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly postService = inject(PostService);
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
-
-  public searchForm!: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'preview',
-    'type',
-    'caption',
-    'creator',
-    'status',
-    'views',
-    'likes',
-    'reports',
-    'created_at',
-    'actions',
-  ];
-  public dataSource = new MatTableDataSource<AdminPost>([]);
+  public searchForm: FormGroup;
+  private readonly list = createListPageState<AdminPost>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
+  public readonly tableColumnCount = 11;
   public readonly typeOptions = POST_TYPE_OPTIONS;
   public readonly statusOptions = POST_STATUS_OPTIONS;
+  public readonly hasReportsOptions = HAS_REPORTS_OPTIONS;
 
-  public totalRecords = 0;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
+
   constructor() {
     this.searchForm = this.fb.group({
       search: [DEFAULT_FILTERS.search],
@@ -147,7 +147,10 @@ export class PostsComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -158,12 +161,29 @@ export class PostsComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
+
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: AdminPost[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value;
     let params = {
-      ...buildListParams(page, perPage, this.sort ?? null, {
+      ...buildListParams(this.currentPage, this.pageSize, this.sortState, {
         status: filters.status ?? '',
       }),
     } as Record<string, unknown>;
@@ -178,18 +198,7 @@ export class PostsComponent implements OnInit, OnDestroy {
       params = { ...params, 'filter[has_reports]': filters.has_reports };
     }
 
-    this.isLoading = true;
-    this.postService.getList(params).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed to load posts.');
-      },
-    });
+    return this.postService.getList(params);
   }
 
   public statusLabel(status: PostStatus | null | undefined): string {
@@ -237,7 +246,10 @@ export class PostsComponent implements OnInit, OnDestroy {
 
     this.sub.add(
       this.messageService
-        .prompt('Reprocess Video?', `Queue reprocessing for video post #${item.id}?`, 'Reprocess', 'Cancel')
+        .prompt('Reprocess Video?', `Queue reprocessing for video post #${item.id}?`, {
+          acceptText: 'Reprocess',
+          rejectText: 'Cancel',
+        })
         .afterClosed()
         .subscribe((confirmed) => {
           if (confirmed) {
@@ -253,7 +265,11 @@ export class PostsComponent implements OnInit, OnDestroy {
   public openDeleteDialog(item: AdminPost): void {
     this.sub.add(
       this.messageService
-        .prompt('Remove Post?', `Are you sure you want to remove post #${item.id}?`, 'Remove', 'Cancel')
+        .prompt('Remove Post?', `Are you sure you want to remove post #${item.id}?`, {
+          acceptText: 'Remove',
+          rejectText: 'Cancel',
+          danger: true,
+        })
         .afterClosed()
         .subscribe((confirmed) => {
           if (confirmed) {

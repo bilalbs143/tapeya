@@ -59,7 +59,7 @@ export class DramaEpisodeService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<DramaEpisodesListResponse> {
     return this.http.get<DramaEpisodesListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

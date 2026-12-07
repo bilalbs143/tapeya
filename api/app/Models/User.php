@@ -558,8 +558,9 @@ class User extends Authenticatable
      */
     public function scopePhone(Builder $query, ?string $value): void
     {
-        $digits = $value !== null && $value !== '' ? preg_replace('/\D/', '', $value) : '';
-        if ($digits === '') {
+        $digits = $value !== null && $value !== '' ? (preg_replace('/\D/', '', $value) ?? '') : '';
+        // Match UserBuilder::search — ignore 1–2 digit scraps (e.g. "e2e" → "2").
+        if (strlen($digits) < 3) {
             return;
         }
         $like = '%'.$digits.'%';

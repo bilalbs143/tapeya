@@ -1,14 +1,12 @@
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { MatChipInputEvent } from '@angular/material/chips';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { AutoComplete, type AutoCompleteCompleteEvent, type AutoCompleteSelectEvent } from 'primeng/autocomplete';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { of, Subscription } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, finalize, startWith, switchMap } from 'rxjs/operators';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { Country, LocationService } from 'src/app/services/location.service';
 import { MediaService } from 'src/app/services/media.service';
 import { MessageService } from 'src/app/services/message.service';
@@ -17,6 +15,9 @@ import { UsersService } from 'src/app/services/users.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { FileUploadComponent, type FileUploadValue } from 'src/app/shared/components/file-upload/file-upload.component';
 import { TEAM_LOGO_ASPECT } from 'src/app/shared/constants/thumbnail.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageTeamDialogData {
   mode: 'create' | 'edit';
@@ -26,12 +27,22 @@ export interface ManageTeamDialogData {
 @Component({
   selector: 'app-manage-team-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    TablerIconsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    Select,
+    AutoComplete,
+  ],
   templateUrl: './manage-team-dialog.component.html',
 })
 export class ManageTeamDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageTeamDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject(MatDialogRef<ManageTeamDialogComponent, TeamRow | null>);
+  public readonly data = injectDialogData<ManageTeamDialogData>();
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly teamsService = inject(TeamsService);
   private readonly mediaService = inject(MediaService);
@@ -41,6 +52,7 @@ export class ManageTeamDialogComponent implements OnInit, OnDestroy {
   private readonly sub = new Subscription();
 
   private readonly originalHasLogo = !!this.data.team?.logo;
+  private teamId: number | null = this.data.team?.id ?? null;
 
   public form!: FormGroup;
   public readonly ownerSearch = this.fb.nonNullable.control('');
@@ -50,8 +62,8 @@ export class ManageTeamDialogComponent implements OnInit, OnDestroy {
   public owner: TeamUserCandidate | null = null;
   public ownerCandidates: TeamUserCandidate[] = [];
 
-  public readonly roleChipSeparatorKeys = [ENTER, COMMA] as const;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly logoAspect = TEAM_LOGO_ASPECT;
 
   public get title(): string {
@@ -90,21 +102,6 @@ export class ManageTeamDialogComponent implements OnInit, OnDestroy {
         this.countriesList = [];
       },
     });
-
-    this.sub.add(
-      this.ownerSearch.valueChanges
-        .pipe(
-          startWith(this.ownerSearch.value),
-          debounceTime(250),
-          distinctUntilChanged(),
-          switchMap((term) =>
-            this.usersService.adminUserSearch(term ?? '').pipe(catchError(() => of({ data: [] as TeamUserCandidate[] })))
-          )
-        )
-        .subscribe((res) => {
-          this.ownerCandidates = res.data ?? [];
-        })
-    );
   }
 
   private initializeForm(): void {
@@ -189,12 +186,17 @@ export class ManageTeamDialogComponent implements OnInit, OnDestroy {
     return `${c.name} — ${tail}`;
   }
 
-  public onOwnerChipInputTokenEnd(event: MatChipInputEvent): void {
-    event.chipInput?.clear();
+  public onOwnerSearchComplete(event: AutoCompleteCompleteEvent): void {
+    this.usersService
+      .adminUserSearch(event.query ?? '')
+      .pipe(catchError(() => of({ data: [] as TeamUserCandidate[] })))
+      .subscribe((res) => {
+        this.ownerCandidates = res.data ?? [];
+      });
   }
 
-  public onOwnerSelected(event: MatAutocompleteSelectedEvent): void {
-    const user = event.option.value as TeamUserCandidate;
+  public onOwnerSelected(event: AutoCompleteSelectEvent): void {
+    const user = event.value as TeamUserCandidate;
     if (!user?.id) {
       return;
     }
@@ -209,6 +211,10 @@ export class ManageTeamDialogComponent implements OnInit, OnDestroy {
     this.form.patchValue({ owner_user_id: 0 });
     this.ownerSearch.setValue('', { emitEvent: false });
     this.ownerCandidates = [];
+  }
+
+  public ownerSearchPlaceholder(): string {
+    return this.owner ? 'Search to replace…' : 'Search to assign…';
   }
 
   private buildPayload(): TeamSavePayload {
@@ -227,6 +233,7 @@ export class ManageTeamDialogComponent implements OnInit, OnDestroy {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     this.form.markAllAsTouched();
     if (!this.form.valid || !this.form.value.owner_user_id) {
       this.messageService.error('Fill all required fields and choose a team owner (app user).');
@@ -235,25 +242,27 @@ export class ManageTeamDialogComponent implements OnInit, OnDestroy {
     const payload = this.buildPayload();
     const logoVal = this.form.getRawValue().logo as FileUploadValue | null;
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     let savedTeam: TeamRow | null = null;
-    const request$ =
-      this.data.mode === 'create' ? this.teamsService.create(payload) : this.teamsService.update(this.data.team!.id, payload);
+    const request$ = this.teamId == null ? this.teamsService.create(payload) : this.teamsService.update(this.teamId, payload);
 
     request$
       .pipe(
         switchMap((res) => {
+          this.teamId = res.data.id;
           savedTeam = res.data ?? null;
           return this.mediaService.applyField('team', res.data.id, 'logo', logoVal, this.originalHasLogo);
         }),
-        finalize(() => (this.isSubmitting = false))
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: () => {
           this.messageService.success(this.data.mode === 'create' ? 'Team created.' : 'Team updated.');
           this.dialogRef.close(savedTeam);
         },
-        error: () => this.messageService.error('Could not save team.'),
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
+        },
       });
   }
 }

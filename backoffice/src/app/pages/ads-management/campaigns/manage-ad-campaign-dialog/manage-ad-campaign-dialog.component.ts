@@ -1,11 +1,13 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { DatePicker } from 'primeng/datepicker';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { MultiSelect } from 'primeng/multiselect';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 import { finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type {
   AdCampaign,
   AdCampaignSavePayload,
@@ -17,6 +19,9 @@ import type { BrandPartner } from 'src/app/services/ad/brand-partner.service';
 import { BrandPartnerService } from 'src/app/services/ad/brand-partner.service';
 import { type Country, LocationService } from 'src/app/services/location.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { formatInstant, parseInstant } from 'src/app/shared/functions/date-contract';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageAdCampaignDialogData {
   mode: 'create' | 'edit';
@@ -45,20 +50,32 @@ const PLATFORM_OPTIONS: { value: string; label: string }[] = [
 @Component({
   selector: 'app-manage-ad-campaign-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, MatDatepickerModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    CommonSharedModule,
+    FormFieldComponent,
+    InputText,
+    InputNumber,
+    Select,
+    MultiSelect,
+    DatePicker,
+    Textarea,
+  ],
   templateUrl: './manage-ad-campaign-dialog.component.html',
 })
 export class ManageAdCampaignDialogComponent implements OnInit {
-  public readonly data = inject<ManageAdCampaignDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageAdCampaignDialogData>();
   private readonly campaignService = inject(AdCampaignService);
   private readonly brandPartnerService = inject(BrandPartnerService);
   private readonly locationService = inject(LocationService);
-  private readonly dialogRef = inject(MatDialogRef<ManageAdCampaignDialogComponent, boolean>);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
-  public brandPartners: BrandPartner[] = [];
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
+  public brandPartnerOptions: { label: string; value: number }[] = [];
   public countriesList: Country[] = [];
   public readonly statusOptions = STATUS_OPTIONS;
   public readonly surfaceOptions = SURFACE_OPTIONS;
@@ -104,16 +121,15 @@ export class ManageAdCampaignDialogComponent implements OnInit {
     this.brandPartnerService.getList({ per_page: 100, page: 1, 'filter[status]': 'active' }).subscribe({
       next: (res) => {
         const active = res.data ?? [];
-        // Keep current partner visible when editing a non-active partner.
         const currentId = this.data.campaign?.brand_partner_id;
         const current = this.data.campaign?.brand_partner;
+        let partners = active;
         if (currentId && current && !active.some((p) => p.id === currentId)) {
-          this.brandPartners = [{ ...current, id: currentId } as BrandPartner, ...active];
-        } else {
-          this.brandPartners = active;
+          partners = [{ ...current, id: currentId } as BrandPartner, ...active];
         }
+        this.brandPartnerOptions = partners.map((p) => ({ label: p.name, value: p.id }));
       },
-      error: () => (this.brandPartners = []),
+      error: () => (this.brandPartnerOptions = []),
     });
   }
 
@@ -125,15 +141,13 @@ export class ManageAdCampaignDialogComponent implements OnInit {
   }
 
   private parseDateTimeToDate(value: string | null | undefined): Date | null {
-    if (!value) return null;
-    const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? null : d;
+    return parseInstant(value);
   }
 
   private parseDateTimeToTime(value: string | null | undefined): string {
     if (!value) return '';
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return '';
+    const d = parseInstant(value);
+    if (!d) return '';
     const h = d.getHours().toString().padStart(2, '0');
     const m = d.getMinutes().toString().padStart(2, '0');
     return `${h}:${m}`;
@@ -144,10 +158,11 @@ export class ManageAdCampaignDialogComponent implements OnInit {
     const [h = '0', m = '0'] = (time || '00:00').split(':');
     const d = new Date(date);
     d.setHours(parseInt(h, 10), parseInt(m, 10), 0, 0);
-    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+    return formatInstant(d);
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -175,16 +190,16 @@ export class ManageAdCampaignDialogComponent implements OnInit {
       budget_notes: (raw.budget_notes ?? '').trim() || null,
     };
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const request$ =
       this.data.mode === 'create'
         ? this.campaignService.create(payload)
         : this.campaignService.update(this.data.campaign!.id, payload);
 
-    request$.pipe(finalize(() => (this.isSubmitting = false))).subscribe({
+    request$.pipe(finalize(() => this.isSubmitting.set(false))).subscribe({
       next: () => this.dialogRef.close(true),
       error: () => {
-        // Keep dialog open; HTTP interceptor shows the error toast.
+        /* interceptor toast */
       },
     });
   }

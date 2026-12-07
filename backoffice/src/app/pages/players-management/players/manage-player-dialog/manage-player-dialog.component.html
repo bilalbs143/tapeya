@@ -4,238 +4,174 @@
     (ngSubmit)="onSubmit()"
     aria-label="Player Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <!-- Avatar uploader — centred above the fields -->
-        <div class="col-span-12 flex justify-center">
-          <app-avatar-uploader
-            [currentUrl]="currentAvatarUrl"
-            altText="Player photo"
-            (fileChange)="onAvatarChange($event)"
-          />
-        </div>
-
-        <!-- Row 1: Name | Nickname -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Name</mat-label>
-            <input
-              matInput
-              formControlName="name"
-              placeholder="Name"
-            />
-            @if (form.get('name')?.invalid && form.get('name')?.touched) {
-              <mat-error>Name is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Nickname</mat-label>
-            <input
-              matInput
-              formControlName="nickname"
-              placeholder="Letters, numbers, underscores only"
-            />
-            @if (form.get('nickname')?.invalid && form.get('nickname')?.touched) {
-              <mat-error>Required; letters, numbers and underscores only</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <!-- Row 2: Email | Phone | Date of Birth -->
-        <div class="col-span-12 lg:col-span-4">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Email</mat-label>
-            <input
-              matInput
-              type="email"
-              formControlName="email"
-              placeholder="Email"
-            />
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-4">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Phone</mat-label>
-            <input
-              matInput
-              formControlName="phone"
-              placeholder="e.g. +921234567890"
-            />
-            @if (form.get('phone')?.invalid && form.get('phone')?.touched) {
-              <mat-error>Valid Phone is required (e.g. +92...)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12 lg:col-span-4">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Date of Birth</mat-label>
-            <input
-              matInput
-              formControlName="date_of_birth"
-              [matDatepicker]="dobPicker"
-              placeholder="Select Date"
-            />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="dobPicker"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #dobPicker></mat-datepicker>
-          </mat-form-field>
-        </div>
-        <!-- Row 3: Playing Role | Bowling Style | Batting Style -->
-        <div class="col-span-12 lg:col-span-4">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Playing Role</mat-label>
-            <mat-select
-              formControlName="playing_role"
-              placeholder="Select Playing Role"
-            >
-              <mat-option value="">Select Playing Role</mat-option>
-              @if (playingRoleOptions$ | async; as opts) {
-                @for (opt of opts; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-4">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Bowling Style</mat-label>
-            <mat-select
-              formControlName="bowling_style"
-              placeholder="Select Bowling Style"
-            >
-              <mat-option value="">Select Bowling Style</mat-option>
-              @if (bowlingStyleOptions$ | async; as opts) {
-                @for (opt of opts; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-4">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Batting Style</mat-label>
-            <mat-select
-              formControlName="batting_style"
-              placeholder="Select Batting Style"
-            >
-              <mat-option value="">Select Batting Style</mat-option>
-              @if (battingStyleOptions$ | async; as opts) {
-                @for (opt of opts; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <!-- Row 5: Country | City -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Country</mat-label>
-            <mat-select
-              formControlName="country"
-              placeholder="Select Country"
-            >
-              <mat-option value="">Select Country</mat-option>
-              @for (c of countriesList; track c.country_code) {
-                <mat-option [value]="c.name">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>City</mat-label>
-            <mat-select
-              formControlName="city"
-              placeholder="Select City"
-            >
-              <mat-option value="">Select City</mat-option>
-              @for (c of cities; track c.id) {
-                <mat-option [value]="c.name">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Broadcast</mat-label>
-            <mat-select
-              formControlName="can_broadcast"
-              placeholder="Select Broadcast Access"
-            >
-              @for (opt of broadcastOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Official Account</mat-label>
-            <mat-select
-              formControlName="is_official"
-              placeholder="Official badge"
-            >
-              @for (opt of officialOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-            <mat-hint>Blue tick beside the player’s name.</mat-hint>
-          </mat-form-field>
-        </div>
+    <div class="dialog-form">
+      <div class="col-span-12 flex justify-center">
+        <app-avatar-uploader
+          [currentUrl]="currentAvatarUrl"
+          altText="Player photo"
+          (fileChange)="onAvatarChange($event)"
+        />
       </div>
-    </mat-dialog-content>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Name"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="name"
+            placeholder="Name"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Nickname"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="nickname"
+            placeholder="Letters, numbers, underscores only"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-4">
+        <app-form-field label="Email">
+          <input
+            pInputText
+            class="w-full"
+            type="email"
+            formControlName="email"
+            placeholder="Email"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-4">
+        <app-form-field
+          label="Phone"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="phone"
+            placeholder="e.g. +921234567890"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-4">
+        <app-form-field label="Date of Birth">
+          <p-datepicker
+            formControlName="date_of_birth"
+            dateFormat="yy-mm-dd"
+            [showIcon]="true"
+            placeholder="Select Date"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-4">
+        <app-form-field label="Playing Role">
+          <p-select
+            formControlName="playing_role"
+            [options]="(playingRoleOptions$ | async) ?? []"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Playing Role"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-4">
+        <app-form-field label="Bowling Style">
+          <p-select
+            formControlName="bowling_style"
+            [options]="(bowlingStyleOptions$ | async) ?? []"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Bowling Style"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-4">
+        <app-form-field label="Batting Style">
+          <p-select
+            formControlName="batting_style"
+            [options]="(battingStyleOptions$ | async) ?? []"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Batting Style"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Country">
+          <p-select
+            formControlName="country"
+            [options]="countriesList"
+            optionLabel="name"
+            optionValue="name"
+            class="w-full"
+            placeholder="Select Country"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="City">
+          <p-select
+            formControlName="city"
+            [options]="cities"
+            optionLabel="name"
+            optionValue="name"
+            class="w-full"
+            placeholder="Select City"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Broadcast">
+          <p-select
+            formControlName="can_broadcast"
+            [options]="broadcastOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Broadcast Access"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Official Account"
+          hint="Blue tick beside the player’s name."
+        >
+          <p-select
+            formControlName="is_official"
+            [options]="officialOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Official badge"
+          />
+        </app-form-field>
+      </div>
+    </div>
+
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Cancel
@@ -243,10 +179,9 @@
 
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         [text]="data.mode === 'edit' ? 'Save Player' : 'Add Player'"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

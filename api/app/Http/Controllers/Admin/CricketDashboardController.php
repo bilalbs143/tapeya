@@ -2,14 +2,15 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\User\ActivePlatformEnum;
+use App\Enums\Event\MatchKindEnum;
+use App\Enums\Event\MatchStatusEnum;
 use App\Http\Controllers\BaseControllerTrait;
 use App\Http\Controllers\Controller;
 use App\Models\Team;
 use App\Models\Tournament;
 use App\Models\TournamentMatch;
-use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,7 @@ use Illuminate\Support\Facades\DB;
  * Single-endpoint cricket dashboard stats.
  *
  * Aggregates all data for the admin cricket dashboard in one HTTP round-trip.
+ * Fixture aggregates are tournament-kind only; quick matches are reported separately.
  * Heavy queries use DB:: directly to avoid Eloquent overhead on large datasets.
  */
 class CricketDashboardController extends Controller
@@ -50,12 +52,9 @@ class CricketDashboardController extends Controller
             })
             ->count();
 
-        $matchesTotal = TournamentMatch::query()->count();
-        $matchesCompleted = TournamentMatch::query()->where('status', 'completed')->count();
+        $matchesTotal = $this->tournamentMatches()->count();
+        $matchesCompleted = $this->tournamentMatches()->where('status', MatchStatusEnum::COMPLETED->value)->count();
         $teamsTotal = Team::query()->count();
-
-        // Players = app users (type = user)
-        $playersTotal = User::query()->user()->count();
 
         // ── Tournament Phase Breakdown ────────────────────────────────────────
         $phaseUpcoming = Tournament::query()
@@ -69,7 +68,7 @@ class CricketDashboardController extends Controller
             ->count();
 
         // ── Match Status Breakdown ────────────────────────────────────────────
-        $matchStatusCounts = TournamentMatch::query()
+        $matchStatusCounts = $this->tournamentMatches()
             ->selectRaw('status, COUNT(*) as cnt')
             ->groupBy('status')
             ->pluck('cnt', 'status')
@@ -101,7 +100,8 @@ class CricketDashboardController extends Controller
         $topTeams = DB::table('matches')
             ->join('teams', 'matches.winning_team_id', '=', 'teams.id')
             ->whereNotNull('matches.winning_team_id')
-            ->where('matches.status', 'completed')
+            ->where('matches.kind', MatchKindEnum::TOURNAMENT->value)
+            ->where('matches.status', MatchStatusEnum::COMPLETED->value)
             ->selectRaw('teams.id, teams.name, teams.logo, COUNT(*) as wins')
             ->groupBy('teams.id', 'teams.name', 'teams.logo')
             ->orderByDesc('wins')
@@ -118,6 +118,7 @@ class CricketDashboardController extends Controller
 
         // ── Match Activity — last 30 days (daily counts) ──────────────────────
         $matchActivity = DB::table('matches')
+            ->where('kind', MatchKindEnum::TOURNAMENT->value)
             ->where('created_at', '>=', $thirtyAgo)
             ->selectRaw('DATE(created_at) as date, COUNT(*) as cnt')
             ->groupBy('date')
@@ -131,25 +132,6 @@ class CricketDashboardController extends Controller
             $d = $now->copy()->subDays($i)->format('Y-m-d');
             $matchDates[] = $d;
             $matchCounts[] = (int) ($matchActivity->get($d)?->cnt ?? 0);
-        }
-
-        // ── Player / User Growth — last 6 months ─────────────────────────────
-        $playerGrowthRaw = DB::table('users')
-            ->where('type', 'user')
-            ->where('users.created_at', '>=', $sixMonths)
-            ->selectRaw("TO_CHAR(users.created_at, 'YYYY-MM') as month, COUNT(*) as cnt")
-            ->groupBy('month')
-            ->orderBy('month')
-            ->get()
-            ->keyBy('month');
-
-        $playerGrowthCounts = [];
-        $playerGrowthLabels = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $key = $now->copy()->subMonths($i)->format('Y-m');
-            $label = $now->copy()->subMonths($i)->format('M');
-            $playerGrowthLabels[] = $label;
-            $playerGrowthCounts[] = (int) ($playerGrowthRaw->get($key)?->cnt ?? 0);
         }
 
         // ── Tournaments Created — last 6 months (monthly) ────────────────────
@@ -170,34 +152,57 @@ class CricketDashboardController extends Controller
             $tournamentsMonthlyCounts[] = (int) ($tournamentsCreatedRaw->get($key)?->cnt ?? 0);
         }
 
-        // ── Active platform breakdown (app users) ─────────────────────────────
-        $appUsersTotal = (int) DB::table('users')->where('type', 'user')->count();
+        // ── Quick Matches (kind = quick) ──────────────────────────────────────
+        $quickMatchesTotal = $this->quickMatches()->count();
+        $quickMatchesLive = $this->quickMatches()
+            ->where('status', MatchStatusEnum::IN_PROGRESS->value)
+            ->count();
+        // Proxy for "completed recently": there is no dedicated completion timestamp,
+        // so any later edit to a completed quick match can pull it back into this window.
+        $quickMatchesCompleted7d = $this->quickMatches()
+            ->where('status', MatchStatusEnum::COMPLETED->value)
+            ->where('updated_at', '>=', $now->copy()->subDays(7))
+            ->count();
 
-        $platformCountsRaw = DB::table('users')
-            ->where('type', 'user')
-            ->whereNotNull('active_platform')
-            ->selectRaw('active_platform, COUNT(*) as cnt')
-            ->groupBy('active_platform')
-            ->pluck('cnt', 'active_platform')
+        $quickActivity = DB::table('matches')
+            ->where('kind', MatchKindEnum::QUICK->value)
+            ->where('created_at', '>=', $thirtyAgo)
+            ->selectRaw('DATE(created_at) as date, COUNT(*) as cnt')
+            ->groupBy('date')
+            ->orderBy('date')
+            ->get()
+            ->keyBy('date');
+
+        $quickDates = [];
+        $quickCounts = [];
+        for ($i = 29; $i >= 0; $i--) {
+            $d = $now->copy()->subDays($i)->format('Y-m-d');
+            $quickDates[] = $d;
+            $quickCounts[] = (int) ($quickActivity->get($d)?->cnt ?? 0);
+        }
+
+        $recentQuickMatches = $this->quickMatches()
+            ->with([
+                'homeTeam:id,name',
+                'awayTeam:id,name',
+            ])
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->limit(8)
+            ->get()
+            ->map(fn ($m) => [
+                'id' => $m->id,
+                'home_team' => $m->homeTeam?->name,
+                'away_team' => $m->awayTeam?->name,
+                'status' => $m->status instanceof \BackedEnum ? $m->status->value : $m->status,
+                'match_date' => $m->match_date?->toDateString(),
+            ])
+            ->values()
             ->all();
 
-        $usersWithPlatformTotal = array_sum(array_map('intval', $platformCountsRaw));
-        $usersUntrackedTotal = max(0, $appUsersTotal - $usersWithPlatformTotal);
-
-        $usersByActivePlatform = array_map(
-            fn (ActivePlatformEnum $platform) => [
-                'platform' => $platform->value,
-                'label' => $platform->label(),
-                'count' => $platform === ActivePlatformEnum::UNTRACKED
-                    ? $usersUntrackedTotal
-                    : (int) ($platformCountsRaw[$platform->value] ?? 0),
-            ],
-            ActivePlatformEnum::cases(),
-        );
-
         // ── Live Matches ──────────────────────────────────────────────────────
-        $liveMatches = TournamentMatch::query()
-            ->where('status', 'in_progress')
+        $liveMatches = $this->tournamentMatches()
+            ->where('status', MatchStatusEnum::IN_PROGRESS->value)
             ->with([
                 'tournament:id,tournament_name',
                 'homeTeam:id,name,logo',
@@ -220,8 +225,8 @@ class CricketDashboardController extends Controller
             ->all();
 
         // ── Recent Completed Matches ──────────────────────────────────────────
-        $recentMatches = TournamentMatch::query()
-            ->where('status', 'completed')
+        $recentMatches = $this->tournamentMatches()
+            ->where('status', MatchStatusEnum::COMPLETED->value)
             ->with([
                 'tournament:id,tournament_name',
                 'homeTeam:id,name,logo',
@@ -271,7 +276,6 @@ class CricketDashboardController extends Controller
             'matches_total' => $matchesTotal,
             'matches_completed' => $matchesCompleted,
             'teams_total' => $teamsTotal,
-            'players_total' => $playersTotal,
 
             // Phase breakdown
             'phase_counts' => [
@@ -293,18 +297,17 @@ class CricketDashboardController extends Controller
             'match_activity_dates' => $matchDates,
             'match_activity_counts' => $matchCounts,
 
-            // Player growth (last 6 months)
-            'player_growth_labels' => $playerGrowthLabels,
-            'player_growth_counts' => $playerGrowthCounts,
-
             // Tournaments created trend (last 6 months)
             'tournaments_monthly_labels' => $tournamentsMonthlyLabels,
             'tournaments_monthly_counts' => $tournamentsMonthlyCounts,
 
-            // Active client platform (web / iOS / Android / untracked)
-            'users_by_active_platform' => $usersByActivePlatform,
-            'users_with_platform_total' => $usersWithPlatformTotal,
-            'app_users_total' => $appUsersTotal,
+            // Quick matches (kind = quick)
+            'quick_matches_total' => $quickMatchesTotal,
+            'quick_matches_live' => $quickMatchesLive,
+            'quick_matches_completed_7d' => $quickMatchesCompleted7d,
+            'quick_matches_activity_dates' => $quickDates,
+            'quick_matches_activity_counts' => $quickCounts,
+            'recent_quick_matches' => $recentQuickMatches,
 
             // Live matches
             'live_matches' => $liveMatches,
@@ -315,6 +318,22 @@ class CricketDashboardController extends Controller
             // Recent tournaments
             'recent_tournaments' => $recentTournaments,
         ];
+    }
+
+    /**
+     * @return Builder<TournamentMatch>
+     */
+    private function tournamentMatches(): Builder
+    {
+        return TournamentMatch::query()->where('kind', MatchKindEnum::TOURNAMENT);
+    }
+
+    /**
+     * @return Builder<TournamentMatch>
+     */
+    private function quickMatches(): Builder
+    {
+        return TournamentMatch::query()->where('kind', MatchKindEnum::QUICK);
     }
 
     private function tournamentTypeLabel(mixed $value): string

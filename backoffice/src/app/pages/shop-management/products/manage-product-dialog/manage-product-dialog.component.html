@@ -4,361 +4,283 @@
     (ngSubmit)="onSubmit()"
     aria-label="Product Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
+    <div class="dialog-form">
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Name">
+          <input
+            pInputText
             class="w-full"
-          >
-            <mat-label>Name</mat-label>
-            <input
-              matInput
-              formControlName="name"
-              placeholder="Product Name"
-            />
-            @if (form.get('name')?.invalid && form.get('name')?.touched) {
-              <mat-error>Name is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
+            formControlName="name"
+            placeholder="Product Name"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Slug">
+          <input
+            pInputText
             class="w-full"
-          >
-            <mat-label>Slug</mat-label>
-            <input
-              matInput
-              formControlName="slug"
-              placeholder="Auto-Generated From Name"
-              readonly
-            />
-            @if (form.get('slug')?.invalid && form.get('slug')?.touched) {
-              <mat-error>Slug is required (enter a name to generate)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-12">
-          <mat-form-field
-            appearance="outline"
+            formControlName="slug"
+            placeholder="Auto-Generated From Name"
+            readonly
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-12">
+        <app-form-field label="Price">
+          <p-inputnumber
+            formControlName="price"
+            [min]="0"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Vendor">
+          <p-select
+            formControlName="vendor_id"
+            [options]="vendorOptions"
+            optionLabel="label"
+            optionValue="value"
             class="w-full"
-          >
-            <mat-label>Price</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="price"
-              min="0"
-              step="0.01"
-            />
-            @if (form.get('price')?.invalid && form.get('price')?.touched) {
-              <mat-error>Price is required (min 0)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
+            placeholder="Select Vendor"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Brand">
+          <p-select
+            formControlName="brand_id"
+            [options]="brandOptions"
+            optionLabel="label"
+            optionValue="value"
             class="w-full"
-          >
-            <mat-label>Vendor</mat-label>
-            <mat-select
-              formControlName="vendor_id"
-              placeholder="Select Vendor"
-            >
-              @for (v of vendors; track v.id) {
-                <mat-option [value]="v.id"> {{ v.store_name }}{{ v.is_platform ? ' (Platform)' : '' }} </mat-option>
-              }
-            </mat-select>
-            @if (form.get('vendor_id')?.invalid && form.get('vendor_id')?.touched) {
-              <mat-error>Vendor is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
+            placeholder="Select Brand"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Category">
+          <p-select
+            formControlName="category_id"
+            [options]="categoryOptions"
+            optionLabel="label"
+            optionValue="value"
             class="w-full"
-          >
-            <mat-label>Brand</mat-label>
-            <mat-select
-              formControlName="brand_id"
-              placeholder="Select Brand"
-            >
-              @for (b of brands; track b.id) {
-                <mat-option [value]="b.id">{{ b.name }}</mat-option>
-              }
-            </mat-select>
-            @if (form.get('brand_id')?.invalid && form.get('brand_id')?.touched) {
-              <mat-error>Brand is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Category</mat-label>
-            <mat-select
-              formControlName="category_id"
-              placeholder="Select Category"
-            >
-              @for (c of categories; track c.id) {
-                <mat-option [value]="c.id">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-            @if (form.get('category_id')?.invalid && form.get('category_id')?.touched) {
-              <mat-error>Category is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Stock Quantity</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="stock_quantity"
-              min="0"
-            />
-            @if (form.get('stock_quantity')?.invalid && form.get('stock_quantity')?.touched) {
-              <mat-error>Stock quantity is required (min 0)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Low Stock Threshold</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="low_stock_threshold"
-              min="0"
-            />
-            @if (form.get('low_stock_threshold')?.invalid && form.get('low_stock_threshold')?.touched) {
-              <mat-error>Low stock threshold is required (min 0)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12">
-          <fieldset class="field-group-fieldset">
-            <legend class="field-group-label">Flags</legend>
-            <div class="flex flex-wrap justify-between gap-4 w-full">
-              <mat-slide-toggle
+            placeholder="Select Category"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Stock Quantity">
+          <p-inputnumber
+            formControlName="stock_quantity"
+            [min]="0"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Low Stock Threshold">
+          <p-inputnumber
+            formControlName="low_stock_threshold"
+            [min]="0"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12">
+        <fieldset class="field-group-fieldset">
+          <legend class="field-group-label">Flags</legend>
+          <div class="flex flex-wrap justify-between gap-4 w-full">
+            <label class="flex items-center gap-3 text-sm">
+              <p-toggleswitch
                 formControlName="is_active"
-                color="primary"
-                >Active</mat-slide-toggle
-              >
-              <mat-slide-toggle
+                ariaLabel="Active"
+              />
+              <span class="font-medium text-body">Active</span>
+            </label>
+            <label class="flex items-center gap-3 text-sm">
+              <p-toggleswitch
                 formControlName="is_featured"
-                color="primary"
-                >Featured</mat-slide-toggle
-              >
-              <mat-slide-toggle
+                ariaLabel="Featured"
+              />
+              <span class="font-medium text-body">Featured</span>
+            </label>
+            <label class="flex items-center gap-3 text-sm">
+              <p-toggleswitch
                 formControlName="is_popular"
-                color="primary"
-                >Popular</mat-slide-toggle
-              >
-              <mat-slide-toggle
+                ariaLabel="Popular"
+              />
+              <span class="font-medium text-body">Popular</span>
+            </label>
+            <label class="flex items-center gap-3 text-sm">
+              <p-toggleswitch
                 formControlName="is_special_offer"
-                color="primary"
-                >Special Offer</mat-slide-toggle
-              >
-            </div>
-          </fieldset>
-        </div>
-        <div class="col-span-12">
-          <fieldset class="field-group-fieldset">
-            <legend class="field-group-label">Description <span class="text-error">*</span></legend>
-            <div class="NgxEditor__Wrapper">
-              <ngx-editor-menu
-                [editor]="editor"
-                [toolbar]="toolbar"
-              ></ngx-editor-menu>
-              <ngx-editor
-                [editor]="editor"
-                formControlName="description"
-                placeholder="Type Here..."
-                class="border-t"
-              ></ngx-editor>
-            </div>
-            @if (form.get('description')?.invalid && form.get('description')?.touched) {
-              <p class="text-error text-xs my-0 mt-[5px] px-4">Description is required</p>
-            }
-          </fieldset>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Discount Type</mat-label>
-            <mat-select
-              formControlName="discount_type"
-              placeholder="None"
-            >
-              <mat-option value="">None</mat-option>
-              @if (discountTypeOptions$ | async; as opts) {
-                @for (opt of opts; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label
-              >Discount Value
-              @if (hasDiscountTypeSelected) {
-                <span class="text-error">*</span>
-              }
-            </mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="discount_value"
-              min="0"
-              step="0.01"
-              placeholder="E.g. 20 Or 500"
-            />
-            @if (hasDiscountTypeSelected && form.get('discount_value')?.invalid && form.get('discount_value')?.touched) {
-              <mat-error>Required, number min 0</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <div class="flex flex-wrap gap-2 items-start">
-            <mat-form-field
-              appearance="outline"
-              class="flex-1 min-w-[120px]"
-            >
-              <mat-label
-                >Discount Start
-                @if (hasDiscountTypeSelected) {
-                  <span class="text-error">*</span>
-                }
-              </mat-label>
-              <input
-                matInput
-                [matDatepicker]="discountStartPicker"
-                formControlName="discount_starts_at_date"
-                placeholder="Date"
+                ariaLabel="Special Offer"
               />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="discountStartPicker"
-              ></mat-datepicker-toggle>
-              <mat-datepicker #discountStartPicker></mat-datepicker>
-              @if (
-                hasDiscountTypeSelected &&
-                (form.get('discount_starts_at_date')?.invalid || form.get('discount_starts_at_time')?.invalid) &&
-                (form.get('discount_starts_at_date')?.touched || form.get('discount_starts_at_time')?.touched)
-              ) {
-                <mat-error>Required</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field
-              appearance="outline"
-              class="w-24"
-            >
-              <mat-label>Time</mat-label>
-              <input
-                matInput
-                type="time"
-                formControlName="discount_starts_at_time"
-              />
-            </mat-form-field>
+              <span class="font-medium text-body">Special Offer</span>
+            </label>
           </div>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <div class="flex flex-wrap gap-2 items-start">
-            <mat-form-field
-              appearance="outline"
-              class="flex-1 min-w-[120px]"
-            >
-              <mat-label
-                >Discount End
-                @if (hasDiscountTypeSelected) {
-                  <span class="text-error">*</span>
-                }
-              </mat-label>
-              <input
-                matInput
-                [matDatepicker]="discountEndPicker"
-                formControlName="discount_ends_at_date"
-                placeholder="Date"
-              />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="discountEndPicker"
-              ></mat-datepicker-toggle>
-              <mat-datepicker #discountEndPicker></mat-datepicker>
-              @if (
-                hasDiscountTypeSelected &&
-                (form.get('discount_ends_at_date')?.invalid || form.get('discount_ends_at_time')?.invalid) &&
-                (form.get('discount_ends_at_date')?.touched || form.get('discount_ends_at_time')?.touched)
-              ) {
-                <mat-error>Required (Must Be After Start)</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field
-              appearance="outline"
-              class="w-24"
-            >
-              <mat-label>Time</mat-label>
-              <input
-                matInput
-                type="time"
-                formControlName="discount_ends_at_time"
-              />
-            </mat-form-field>
+        </fieldset>
+      </div>
+      <div class="col-span-12">
+        <fieldset class="field-group-fieldset">
+          <legend class="field-group-label">Description <span class="text-error">*</span></legend>
+          <div class="NgxEditor__Wrapper">
+            <ngx-editor-menu
+              [editor]="editor"
+              [toolbar]="toolbar"
+            ></ngx-editor-menu>
+            <ngx-editor
+              [editor]="editor"
+              formControlName="description"
+              placeholder="Type Here..."
+              class="border-t"
+            ></ngx-editor>
           </div>
-        </div>
-        <div class="col-span-12">
-          <app-file-upload
-            formControlName="images"
-            label="Images"
-            accept="image/jpeg,image/png,image/webp"
-            acceptLabel="JPG, PNG, WebP"
-            [recommendedSize]="productImagesAspect"
-            [multiple]="true"
-            [maxSizeMb]="5"
-            [required]="true"
-          ></app-file-upload>
-          @if (form.get('images')?.invalid && form.get('images')?.touched) {
-            <p class="text-xs text-error mt-1 m-0">At least one image is required.</p>
+          @if (form.get('description')?.invalid && form.get('description')?.touched) {
+            <p
+              class="text-error text-xs my-0 mt-[5px] px-4"
+              role="alert"
+            >
+              Description is required
+            </p>
           }
+        </fieldset>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Discount Type">
+          <p-select
+            formControlName="discount_type"
+            [options]="(discountTypeOptions$ | async) ?? []"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="None"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Discount Value"
+          [required]="hasDiscountTypeSelected"
+        >
+          <p-inputnumber
+            formControlName="discount_value"
+            [min]="0"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+            placeholder="E.g. 20 Or 500"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <div class="flex flex-wrap gap-2 items-start">
+          <app-form-field
+            label="Discount Start"
+            class="flex-1 min-w-[120px]"
+            [required]="hasDiscountTypeSelected"
+          >
+            <p-datepicker
+              formControlName="discount_starts_at_date"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              placeholder="Date"
+            />
+          </app-form-field>
+          <app-form-field
+            label="Time"
+            class="w-24"
+            [required]="hasDiscountTypeSelected"
+          >
+            <input
+              pInputText
+              class="w-full"
+              type="time"
+              formControlName="discount_starts_at_time"
+            />
+          </app-form-field>
         </div>
       </div>
-    </mat-dialog-content>
+      <div class="col-span-12 lg:col-span-6">
+        <div class="flex flex-wrap gap-2 items-start">
+          <app-form-field
+            label="Discount End"
+            class="flex-1 min-w-[120px]"
+            [required]="hasDiscountTypeSelected"
+          >
+            <p-datepicker
+              formControlName="discount_ends_at_date"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              placeholder="Date"
+            />
+          </app-form-field>
+          <app-form-field
+            label="Time"
+            class="w-24"
+            [required]="hasDiscountTypeSelected"
+          >
+            <input
+              pInputText
+              class="w-full"
+              type="time"
+              formControlName="discount_ends_at_time"
+            />
+          </app-form-field>
+        </div>
+      </div>
+      <div class="col-span-12">
+        <app-file-upload
+          formControlName="images"
+          label="Images"
+          accept="image/jpeg,image/png,image/webp"
+          acceptLabel="JPG, PNG, WebP"
+          [recommendedSize]="productImagesAspect"
+          [multiple]="true"
+          [maxSizeMb]="5"
+          [required]="true"
+        ></app-file-upload>
+        @if (form.get('images')?.invalid && form.get('images')?.touched) {
+          <p
+            class="text-xs text-error mt-1 m-0"
+            role="alert"
+          >
+            At least one image is required.
+          </p>
+        }
+      </div>
+    </div>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Cancel
       </app-ui-button>
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         [text]="data.mode === 'edit' ? 'Save Product' : 'Add Product'"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

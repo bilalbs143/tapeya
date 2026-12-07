@@ -2,77 +2,82 @@
   <div class="nav-caption">{{ item.navCap }}</div>
 }
 
-@if (!item.navCap && !item.external && !item.twoLines) {
+@if (!item.navCap && !item.external && !item.twoLines && item.children?.length) {
   <a
-    mat-list-item
-    (click)="onItemSelected(item)"
-    [ngClass]="{
-      activeMenu: item.route ? router.isActive(item.route, true) : false,
-      expanded: expanded,
-      activemenu: isChildActive(item),
-      disabled: item.disabled,
-      'menu-list-item--child': depth > 0,
-      'menu-list-item--parent': !!item.children?.length,
-    }"
+    href="#"
+    (click)="onItemSelected(item); $event.preventDefault()"
+    [class.expanded]="expanded()"
+    [class.activemenu]="hasActiveChild()"
+    [class.disabled]="item.disabled"
+    class="menu-list-item menu-list-item--parent"
+    [attr.data-depth]="depth"
+  >
+    @if (depth === 0 && item.iconName) {
+      <i-tabler
+        class="routeIcon"
+        [name]="item.iconName"
+      ></i-tabler>
+    }
+    <span class="hide-menu menu-label">{{ item.displayName }}</span>
+    <span class="menu-trailing">
+      @if (item.chip) {
+        <span class="{{ item.chipClass }} item-chip">{{ item.chipContent }}</span>
+      }
+      <i-tabler
+        name="chevron-right"
+        class="arrow-icon size-4!"
+        [@indicatorRotate]="expanded() ? 'expanded' : 'collapsed'"
+      ></i-tabler>
+    </span>
+  </a>
+}
+
+@if (!item.navCap && !item.external && !item.twoLines && !item.children?.length && item.route) {
+  <a
+    [routerLink]="item.route"
+    routerLinkActive="activeMenu"
+    [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
+    (click)="onLeafNavigated()"
+    [class.disabled]="item.disabled"
+    [class.menu-list-item--child]="depth > 0"
     class="menu-list-item"
     [attr.data-depth]="depth"
   >
     @if (depth === 0 && item.iconName) {
-      <span
-        class="iconify routeIcon"
-        matListItemIcon
-        [attr.data-icon]="item.iconName"
-      ></span>
+      <i-tabler
+        class="routeIcon"
+        [name]="item.iconName"
+      ></i-tabler>
     }
-    <span
-      matListItemTitle
-      class="hide-menu menu-label"
-      >{{ item.displayName }}</span
-    >
-    @if (item.chip || item.children?.length) {
-      <span
-        matListItemMeta
-        class="menu-trailing"
-      >
-        @if (item.chip) {
-          <span class="{{ item.chipClass }} item-chip">{{ item.chipContent }}</span>
-        }
-        @if (item.children?.length) {
-          <mat-icon
-            class="arrow-icon"
-            [@indicatorRotate]="expanded ? 'expanded' : 'collapsed'"
-            >expand_more</mat-icon
-          >
-        }
+    <span class="hide-menu menu-label">{{ item.displayName }}</span>
+    @if (item.chip) {
+      <span class="menu-trailing">
+        <span class="{{ item.chipClass }} item-chip">{{ item.chipContent }}</span>
       </span>
     }
   </a>
 }
 
 @if (!item.navCap && item.external) {
-  <mat-list-item
-    onClick="window.open('//google.com')"
+  <a
     class="menu-list-item"
+    href="https://google.com"
     target="_blank"
+    rel="noopener noreferrer"
   >
     @if (item.iconName) {
-      <span
-        class="iconify routeIcon"
-        matListItemIcon
-        [attr.data-icon]="item.iconName"
-      ></span>
+      <i-tabler
+        class="routeIcon"
+        [name]="item.iconName"
+      ></i-tabler>
     }
-    <span
-      matListItemTitle
-      class="hide-menu"
-      >{{ item.displayName }}</span
-    >
-  </mat-list-item>
+    <span class="hide-menu">{{ item.displayName }}</span>
+  </a>
 }
 
-@if (expanded && item.children?.length) {
+@if (expanded() && item.children?.length) {
   <div class="nav-tree">
-    @for (child of item.children; track child) {
+    @for (child of item.children; track child.route ?? child.displayName) {
       <app-nav-item
         [item]="child"
         [depth]="depth + 1"

@@ -16,12 +16,13 @@ import {
 } from '@angular/core';
 import { AbstractControl, ControlValueAccessor, NG_VALUE_ACCESSOR, ValidationErrors } from '@angular/forms';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import { Button } from 'primeng/button';
 
 // ─── Public types ────────────────────────────────────────────────────────────
 
 /**
  * The value emitted/accepted by this control.
- * - `files`        : newly selected File objects (append to FormData on submit)
+ * - `files` : newly selected File objects (append to FormData on submit)
  * - `existingUrls` : subset of the original existingUrls that the user has NOT removed
  *
  * The control emits `null` when both arrays are empty, so `Validators.required`
@@ -64,7 +65,7 @@ export interface FileEntry {
 @Component({
   selector: 'app-file-upload',
   standalone: true,
-  imports: [CommonModule, TablerIconsModule],
+  imports: [CommonModule, TablerIconsModule, Button],
   templateUrl: './file-upload.component.html',
   providers: [
     {
@@ -94,7 +95,7 @@ export class FileUploadComponent implements ControlValueAccessor, OnChanges {
    */
   @Input() public accept = 'image/*';
 
-  /** Human-readable label for accepted formats, used in the hint. E.g. "JPG, PNG, WebP". */
+  /** Human-readable label for accepted formats, used in the hint. E.g."JPG, PNG, WebP". */
   @Input() public acceptLabel = '';
 
   /** Allow multiple file selection. When false, picking a new file replaces the previous one. */
@@ -112,14 +113,14 @@ export class FileUploadComponent implements ControlValueAccessor, OnChanges {
   /** Shows an asterisk and affects validation hint text. Does NOT add Validators.required. */
   @Input({ transform: booleanAttribute }) public required = false;
 
-  /** Recommended aspect string shown in the hint. E.g. "16:9 aspect ratio". */
+  /** Recommended aspect string shown in the hint. E.g."16:9 aspect ratio". */
   @Input() public recommendedSize = '';
 
   // ── Outputs ────────────────────────────────────────────────────────────────
 
   /**
    * Fires whenever an *existing* URL card is removed.
-   * Useful when the parent needs to send a "remove_logo=1" flag to the backend.
+   * Useful when the parent needs to send a"remove_logo=1" flag to the backend.
    */
   @Output() public readonly existingUrlRemoved = new EventEmitter<string>();
 
@@ -214,7 +215,7 @@ export class FileUploadComponent implements ControlValueAccessor, OnChanges {
     if (this.acceptLabel) {
       parts.push(this.acceptLabel);
     } else if (this.accept && this.accept !== '*') {
-      // Convert "image/jpeg,image/png,image/webp" → "JPEG, PNG, WebP"
+      // Convert"image/jpeg,image/png,image/webp" →"JPEG, PNG, WebP"
       const exts = this.accept
         .split(',')
         .map((a) =>

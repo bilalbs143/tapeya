@@ -1,20 +1,22 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { AutoComplete, type AutoCompleteCompleteEvent, type AutoCompleteSelectEvent } from 'primeng/autocomplete';
+import { Select } from 'primeng/select';
 import { of, Subscription } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, finalize, startWith, switchMap } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 
 import { ManageTeamDialogComponent } from '../../teams/manage-team-dialog/manage-team-dialog.component';
 
-import { MaterialModule } from 'src/app/material.module';
 import { MessageService } from 'src/app/services/message.service';
 import { type TeamRow, TeamsService } from 'src/app/services/teams.service';
 import { TournamentTeamsService } from 'src/app/services/tournament-teams.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { addSearchFilter, baseListParams } from 'src/app/shared/functions/list-params.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface AttachTournamentTeamsDialogData {
   tournamentId: number;
@@ -26,18 +28,20 @@ export interface AttachTournamentTeamsDialogData {
 @Component({
   selector: 'app-attach-tournament-teams-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, ReactiveFormsModule, Select, AutoComplete, TablerIconsModule, CommonSharedModule, FormFieldComponent],
   templateUrl: './attach-tournament-teams-dialog.component.html',
   styleUrl: './attach-tournament-teams-dialog.component.scss',
 })
 export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<AttachTournamentTeamsDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject(MatDialogRef<AttachTournamentTeamsDialogComponent, boolean>);
+  public readonly data = injectDialogData<AttachTournamentTeamsDialogData>();
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly teamsService = inject(TeamsService);
   private readonly tournamentTeamsService = inject(TournamentTeamsService);
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly sub = new Subscription();
 
   public readonly searchControl = this.fb.nonNullable.control('');
@@ -49,12 +53,10 @@ export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
   public selected: TeamRow[] = [];
   private lastFetched: TeamRow[] = [];
 
-  /** Set when user clicks Attach so we can show selection / group validation inline. */
   public attachAttempted = false;
 
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
 
-  /** Slots left before the current chip selection (attached count only). */
   public get slotsAvailable(): number | null {
     if (this.data.numberOfTeams === null) {
       return null;
@@ -62,7 +64,6 @@ export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
     return this.data.numberOfTeams - this.data.attachedTeamIds.length;
   }
 
-  /** Slots left after the current chip selection. */
   public get remainingSlots(): number | null {
     const available = this.slotsAvailable;
     if (available === null) {
@@ -71,19 +72,16 @@ export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
     return available - this.selected.length;
   }
 
-  /** Tournament already has no room for more teams. */
   public get isAtCapacity(): boolean {
     const available = this.slotsAvailable;
     return available !== null && available <= 0;
   }
 
-  /** Current selection exceeds the tournament team limit. */
   public get exceedsCapacity(): boolean {
     const remaining = this.remainingSlots;
     return remaining !== null && remaining < 0;
   }
 
-  /** Primary action disabled until there is at least one team and (if grouped) a valid group. */
   public get attachPrimaryDisabled(): boolean {
     if (this.selected.length === 0) {
       return true;
@@ -101,12 +99,8 @@ export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
     return 'Attach Teams to Tournament';
   }
 
-  public get searchTerm(): string {
-    return String(this.searchControl.value ?? '').trim();
-  }
-
   public openCreateTeam(): void {
-    if (this.isSubmitting) return;
+    if (this.isSubmitting()) return;
 
     this.messageService.openDialog<ManageTeamDialogComponent, TeamRow>(
       ManageTeamDialogComponent,
@@ -121,17 +115,18 @@ export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
         this.selected = [...this.selected, created];
         this.searchControl.setValue('', { emitEvent: false });
         this.applyCandidateFilter();
+        this.cdr.markForCheck();
       },
       { widthSize: 'md', disableClose: true }
     );
   }
 
-  public get groupOptions(): number[] {
+  public get groupOptions(): { value: number; label: string }[] {
     const n = this.data.numberOfGroups;
     if (n <= 1) {
       return [];
     }
-    return Array.from({ length: n }, (_, i) => i + 1);
+    return Array.from({ length: n }, (_, i) => ({ value: i + 1, label: `Group ${i + 1}` }));
   }
 
   public ngOnInit(): void {
@@ -139,30 +134,25 @@ export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
       this.groupForm.controls.group_index.setValidators([Validators.required, Validators.min(1)]);
       this.groupForm.controls.group_index.updateValueAndValidity();
     }
-
-    this.sub.add(
-      this.searchControl.valueChanges
-        .pipe(
-          startWith(this.searchControl.value),
-          debounceTime(250),
-          distinctUntilChanged(),
-          switchMap((term) => {
-            const params = addSearchFilter(
-              baseListParams(0, this.paginatorConfig.pageSize, { active: 'name', direction: 'asc' }),
-              term ?? ''
-            );
-            return this.teamsService.getList(params).pipe(catchError(() => of({ data: [] as TeamRow[] })));
-          })
-        )
-        .subscribe((res) => {
-          this.lastFetched = res.data ?? [];
-          this.applyCandidateFilter();
-        })
-    );
   }
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
+  }
+
+  public onTeamSearchComplete(event: AutoCompleteCompleteEvent): void {
+    const params = addSearchFilter(
+      baseListParams(0, this.paginatorConfig.pageSize, { active: 'name', direction: 'asc' }),
+      event.query ?? ''
+    );
+    this.teamsService
+      .getList(params)
+      .pipe(catchError(() => of({ data: [] as TeamRow[] })))
+      .subscribe((res) => {
+        this.lastFetched = res.data ?? [];
+        this.applyCandidateFilter();
+        this.cdr.markForCheck();
+      });
   }
 
   private applyCandidateFilter(): void {
@@ -174,10 +164,11 @@ export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
   public removeTeam(team: TeamRow): void {
     this.selected = this.selected.filter((t) => t.id !== team.id);
     this.applyCandidateFilter();
+    this.cdr.markForCheck();
   }
 
-  public onTeamSelected(event: MatAutocompleteSelectedEvent): void {
-    const team = event.option.value as TeamRow;
+  public onTeamSelected(event: AutoCompleteSelectEvent): void {
+    const team = event.value as TeamRow;
     if (!team?.id || this.selected.some((t) => t.id === team.id)) {
       return;
     }
@@ -188,39 +179,43 @@ export class AttachTournamentTeamsDialogComponent implements OnInit, OnDestroy {
     this.selected = [...this.selected, team];
     this.searchControl.setValue('', { emitEvent: false });
     this.applyCandidateFilter();
+    this.cdr.markForCheck();
   }
 
   public teamOptionLabel(t: TeamRow): string {
     return `${t.name} (${t.code})`;
   }
 
-  /**
-   * Form submit: prevents native GET reload (outer form has no [formGroup] when numberOfGroups is 1),
-   * then validates and attaches teams.
-   */
   public onSubmit(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
 
     this.attachAttempted = true;
     if (this.selected.length === 0) {
+      this.cdr.markForCheck();
       return;
     }
     if (this.data.numberOfGroups > 1) {
       this.groupForm.markAllAsTouched();
       if (!this.groupForm.valid) {
+        this.cdr.markForCheck();
         return;
       }
     }
 
     const group_index = this.data.numberOfGroups > 1 ? (this.groupForm.value.group_index as number) : null;
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     this.tournamentTeamsService
       .attachTeams(this.data.tournamentId, {
         team_ids: this.selected.map((t) => t.id),
         group_index: group_index ?? undefined,
       })
-      .pipe(finalize(() => (this.isSubmitting = false)))
+      .pipe(
+        finalize(() => {
+          this.isSubmitting.set(false);
+          this.cdr.markForCheck();
+        })
+      )
       .subscribe({
         next: () => {
           this.messageService.success('Teams attached.');

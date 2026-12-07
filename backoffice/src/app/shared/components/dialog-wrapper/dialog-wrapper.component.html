@@ -1,17 +1,26 @@
 <div class="dialog-wrapper__header">
-  <h3 mat-dialog-title>{{ title }}</h3>
-  @if (showClose) {
-    <button
+  <h3
+    class="dialog-wrapper__title"
+    [id]="titleId"
+  >
+    {{ title() }}
+  </h3>
+  @if (showClose()) {
+    <p-button
       type="button"
-      mat-dialog-close
-      class="dialog-wrapper__close"
-      aria-label="Close Dialog"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      styleClass="dialog-wrapper__close"
+      ariaLabel="Close Dialog"
+      tabindex="-1"
+      (onClick)="close()"
     >
       <i-tabler
         name="x"
         class="dialog-wrapper__close-icon"
       ></i-tabler>
-    </button>
+    </p-button>
   }
 </div>
 

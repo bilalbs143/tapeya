@@ -4,262 +4,206 @@
     (ngSubmit)="onSubmit()"
     aria-label="Vendor Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>User <span class="text-error">*</span></mat-label>
-            <mat-chip-grid
-              #userChipGrid
-              aria-label="Vendor User"
-              [disabled]="userSelectDisabled"
-            >
-              @if (selectedUser) {
-                <mat-chip-row
-                  [disabled]="userSelectDisabled"
-                  (removed)="removeUser()"
-                  class="text-sm"
-                >
-                  {{ userChipLabel(selectedUser) }}
-                  @if (!userSelectDisabled) {
-                    <button
-                      type="button"
-                      matChipRemove
-                      [attr.aria-label]="'Remove user ' + userChipLabel(selectedUser)"
-                    >
-                      <mat-icon>cancel</mat-icon>
-                    </button>
-                  }
-                </mat-chip-row>
-              }
-              @if (!userSelectDisabled) {
-                <input
-                  [formControl]="userSearch"
-                  [matChipInputFor]="userChipGrid"
-                  [matChipInputSeparatorKeyCodes]="roleChipSeparatorKeys"
-                  [matChipInputAddOnBlur]="roleChipInputAddOnBlur"
-                  (matChipInputTokenEnd)="onUserChipInputTokenEnd($event)"
-                  [matAutocomplete]="userAuto"
-                  [placeholder]="selectedUser ? 'Search To Replace…' : 'Search To Assign…'"
-                />
-              }
-            </mat-chip-grid>
-            <mat-autocomplete
-              #userAuto="matAutocomplete"
-              (optionSelected)="onUserSelected($event)"
-            >
-              @for (c of userCandidates; track c.id) {
-                <mat-option [value]="c">{{ userOptionLabel(c) }}</mat-option>
-              }
-            </mat-autocomplete>
-          </mat-form-field>
-          @if (form.get('user_id')?.invalid && form.get('user_id')?.touched) {
-            <p class="text-error text-sm m-0 mt-1">Select a user from the suggestions.</p>
+    <div class="dialog-form">
+      <div class="col-span-12">
+        <app-form-field
+          label="User"
+          [required]="true"
+        >
+          @if (selectedUser) {
+            <div class="mb-2 flex flex-wrap items-center gap-2">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-md border border-[var(--n-20)] bg-[var(--n-5)] px-2 py-1 text-sm"
+              >
+                {{ userChipLabel(selectedUser) }}
+                @if (!userSelectDisabled) {
+                  <app-row-action-button
+                    [ariaLabel]="'Remove user ' + userChipLabel(selectedUser)"
+                    (action)="removeUser()"
+                  >
+                    <i-tabler
+                      name="x"
+                      class="size-4!"
+                    ></i-tabler>
+                  </app-row-action-button>
+                }
+              </span>
+            </div>
           }
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Store Name</mat-label>
-            <input
-              matInput
-              formControlName="store_name"
-              placeholder="Store Name"
-            />
-            @if (form.get('store_name')?.invalid && form.get('store_name')?.touched) {
-              <mat-error>Store name is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Slug</mat-label>
-            <input
-              matInput
-              formControlName="slug"
-              placeholder="Auto-Generated From Store Name"
-              readonly
-            />
-            @if (form.get('slug')?.invalid && form.get('slug')?.touched) {
-              <mat-error>Slug is required (enter a store name to generate)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Description</mat-label>
-            <textarea
-              matInput
-              formControlName="description"
-              rows="3"
-              placeholder="Store Description"
-            ></textarea>
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Phone</mat-label>
-            <input
-              matInput
-              formControlName="phone"
-              placeholder="Phone"
-            />
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Email</mat-label>
-            <input
-              matInput
-              type="email"
-              formControlName="email"
-              placeholder="Email"
-            />
-            @if (form.get('email')?.invalid && form.get('email')?.touched) {
-              <mat-error>Enter a valid email</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Address</mat-label>
-            <input
-              matInput
-              formControlName="address"
-              placeholder="Address"
-            />
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Country</mat-label>
-            <mat-select
-              formControlName="country"
-              placeholder="Select Country"
-            >
-              <mat-option value="">Select Country</mat-option>
-              @for (c of countriesList; track c.country_code) {
-                <mat-option [value]="c.name">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>City</mat-label>
-            <mat-select
-              formControlName="city"
-              placeholder="Select City"
-            >
-              <mat-option value="">Select City</mat-option>
-              @for (c of cities; track c.id) {
-                <mat-option [value]="c.name">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Commission Rate (%)</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="commission_rate"
-              min="0"
-              max="100"
-              step="0.01"
-              placeholder="e.g. 10"
-            />
-            @if (form.get('commission_rate')?.invalid && form.get('commission_rate')?.touched) {
-              <mat-error>Must be between 0 and 100</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Default Shipping (PKR)</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="default_shipping_amount"
-              min="0"
-              step="0.01"
-              placeholder="0"
-            />
-            @if (form.get('default_shipping_amount')?.invalid && form.get('default_shipping_amount')?.touched) {
-              <mat-error>Must be 0 or greater</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        @if (!isEdit) {
-          <div class="col-span-12 lg:col-span-6">
-            <mat-form-field
-              appearance="outline"
+          @if (!userSelectDisabled) {
+            <p-autocomplete
+              [formControl]="userSearch"
+              [suggestions]="userCandidates"
+              (completeMethod)="onUserSearchComplete($event)"
+              (onSelect)="onUserSelected($event)"
+              [placeholder]="userSearchPlaceholder()"
               class="w-full"
+              inputStyleClass="w-full"
+              [forceSelection]="false"
+              [dropdown]="false"
             >
-              <mat-label>Status</mat-label>
-              <mat-select formControlName="status">
-                <mat-option value="pending">Pending</mat-option>
-                <mat-option value="approved">Approved</mat-option>
-              </mat-select>
-            </mat-form-field>
-          </div>
+              <ng-template
+                #item
+                let-user
+              >
+                {{ userOptionLabel(user) }}
+              </ng-template>
+            </p-autocomplete>
+          }
+        </app-form-field>
+        @if (form.get('user_id')?.invalid && form.get('user_id')?.touched) {
+          <p class="text-error m-0 mt-1 text-sm">Select a user from the suggestions.</p>
         }
       </div>
-    </mat-dialog-content>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Store Name">
+          <input
+            pInputText
+            class="w-full"
+            formControlName="store_name"
+            placeholder="Store Name"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Slug">
+          <input
+            pInputText
+            class="w-full"
+            formControlName="slug"
+            placeholder="Auto-Generated From Store Name"
+            readonly
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12">
+        <app-form-field label="Description">
+          <textarea
+            pTextarea
+            class="w-full"
+            formControlName="description"
+            rows="3"
+            placeholder="Store Description"
+          ></textarea>
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Phone">
+          <input
+            pInputText
+            class="w-full"
+            formControlName="phone"
+            placeholder="Phone"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Email">
+          <input
+            pInputText
+            class="w-full"
+            type="email"
+            formControlName="email"
+            placeholder="Email"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12">
+        <app-form-field label="Address">
+          <input
+            pInputText
+            class="w-full"
+            formControlName="address"
+            placeholder="Address"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Country">
+          <p-select
+            formControlName="country"
+            [options]="countriesList"
+            optionLabel="name"
+            optionValue="name"
+            class="w-full"
+            placeholder="Select Country"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="City">
+          <p-select
+            formControlName="city"
+            [options]="cities"
+            optionLabel="name"
+            optionValue="name"
+            class="w-full"
+            placeholder="Select City"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Commission Rate (%)">
+          <p-inputnumber
+            formControlName="commission_rate"
+            [min]="0"
+            [max]="100"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+            placeholder="e.g. 10"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Default Shipping (PKR)">
+          <p-inputnumber
+            formControlName="default_shipping_amount"
+            [min]="0"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+            placeholder="0"
+          />
+        </app-form-field>
+      </div>
+      @if (!isEdit) {
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field label="Status">
+            <p-select
+              formControlName="status"
+              [options]="statusOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+      }
+    </div>
+
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Cancel
       </app-ui-button>
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         [text]="data.mode === 'edit' ? 'Save Vendor' : 'Add Vendor'"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

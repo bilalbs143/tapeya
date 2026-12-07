@@ -1,32 +1,35 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { AsyncPipe, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { format } from 'date-fns';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
 import { map, Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import { MessageService } from 'src/app/services/message.service';
 import { type PushNotificationTemplate, PushNotificationService } from 'src/app/services/push-notification.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManagePushTemplateDialogComponent } from './manage-push-template-dialog/manage-push-template-dialog.component';
 
@@ -34,56 +37,57 @@ const DEFAULT_FILTERS = {
   search: '',
   is_active: '',
 } as const;
+const ENTITY_PLURAL = 'templates';
+
+const DEFAULT_SORT: SortLike = { active: 'name', direction: 'asc' };
 
 @Component({
   selector: 'app-push-notification-templates',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    AsyncPipe,
+    DatePipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     TablerIconsModule,
+    InputText,
+    Select,
+    TableModule,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './push-notification-templates.component.html',
 })
 export class PushNotificationTemplatesComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly pushService = inject(PushNotificationService);
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
-
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
+  private readonly destroyRef = inject(DestroyRef);
 
   public searchForm!: FormGroup;
   public statusOptions$: Observable<EnumOption[]> = this.enumsService
     .getOptions('status')
     .pipe(map((opts) => [{ value: '', label: 'All' }, ...opts]));
-  public readonly displayedColumns: string[] = ['sr', 'name', 'title_template', 'is_active', 'updated_at', 'actions'];
-  public dataSource = new MatTableDataSource<PushNotificationTemplate>([]);
+  private readonly list = createListPageState<PushNotificationTemplate>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
+  public readonly tableColumnCount = 6;
 
-  public totalRecords = 0;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
+
   constructor() {
     this.pageSize = this.paginatorConfig.pageSize;
     this.searchForm = this.fb.group({
@@ -99,7 +103,10 @@ export class PushNotificationTemplatesComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -116,12 +123,17 @@ export class PushNotificationTemplatesComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
-  public formatDate(value: string | null | undefined): string {
-    if (!value) {
-      return this.emptyCell;
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
     }
-
-    return format(new Date(value), 'dd MMM yyyy, HH:mm');
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
   }
 
   public openEditDialog(template: PushNotificationTemplate): void {
@@ -139,12 +151,15 @@ export class PushNotificationTemplatesComponent implements OnInit, OnDestroy {
   }
 
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
-    const filters = this.searchForm.value;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
 
+  private fetchList(): Observable<{ data?: PushNotificationTemplate[]; meta?: { total?: number } }> {
+    const filters = this.searchForm.value;
     const params = {
-      ...buildListParams(page, perPage, this.sort?.active ? this.sort : { active: 'name', direction: 'asc' }),
+      ...buildListParams(this.currentPage, this.pageSize, this.sortState, {}),
     } as Record<string, unknown>;
 
     const statusFilter = this.mapStatusToIsActive(filters.is_active);
@@ -155,19 +170,6 @@ export class PushNotificationTemplatesComponent implements OnInit, OnDestroy {
       params['filter[search]'] = (filters.search as string).trim();
     }
 
-    this.isLoading = true;
-    this.sub.add(
-      this.pushService.getTemplates(params).subscribe({
-        next: (res) => {
-          this.dataSource.data = res.data ?? [];
-          this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-          this.isLoading = false;
-        },
-        error: () => {
-          this.messageService.error('Failed to load push notification templates.');
-          this.isLoading = false;
-        },
-      })
-    );
+    return this.pushService.getTemplates(params);
   }
 }

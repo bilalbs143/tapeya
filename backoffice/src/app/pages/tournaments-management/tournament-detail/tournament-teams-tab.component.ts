@@ -1,16 +1,11 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
 import { forkJoin, Subscription, EMPTY } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 
@@ -22,10 +17,13 @@ import { TournamentTeamsService, type TournamentTeamRow } from 'src/app/services
 import { TournamentsService, type Tournament } from 'src/app/services/tournaments.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { EmptyDataMessageComponent } from 'src/app/shared/components/empty-data-message/empty-data-message.component';
-import { PaginatorComponent } from 'src/app/shared/components/paginator/paginator.component';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import { bindListSearchFormLiveReload } from 'src/app/shared/functions/list-page-paging.function';
+import type { SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { AttachTournamentTeamsDialogComponent } from './attach-tournament-teams-dialog/attach-tournament-teams-dialog.component';
 import { EditTournamentTeamGroupDialogComponent } from './edit-tournament-team-group-dialog/edit-tournament-team-group-dialog.component';
@@ -34,26 +32,27 @@ const DEFAULT_FILTERS = {
   search: '',
 } as const;
 
+const DEFAULT_SORT: SortLike = { active: 'name', direction: 'asc' };
+
 @Component({
   selector: 'app-tournament-teams-tab',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    MatCardModule,
-    MatDividerModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatTooltipModule,
+    InputText,
+    TableModule,
     TablerIconsModule,
     CommonSharedModule,
     EmptyDataMessageComponent,
+    FormFieldComponent,
   ],
   templateUrl: './tournament-teams-tab.component.html',
 })
 export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly teamsService = inject(TournamentTeamsService);
@@ -61,34 +60,19 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly sub = new Subscription();
 
-  @ViewChild(MatSort)
-  public set matSort(sort: MatSort | undefined) {
-    if (sort) {
-      this.dataSource.sort = sort;
-      this.dataSource.data = [...this.dataSource.data];
-    }
-  }
-
-  @ViewChild(PaginatorComponent)
-  public set appPaginator(paginator: PaginatorComponent | undefined) {
-    queueMicrotask(() => {
-      const mat = paginator?.matPaginator;
-      if (mat && this.dataSource.paginator !== mat) {
-        this.dataSource.paginator = mat;
-      }
-    });
-  }
-
   public searchForm: FormGroup;
-  public dataSource = new MatTableDataSource<TournamentTeamRow>([]);
+  /** Full result set; table shows {@link pagedRows}. */
+  public allRows: TournamentTeamRow[] = [];
+  public readonly pagedRows = signal<TournamentTeamRow[]>([]);
+  public sortState: SortLike = { ...DEFAULT_SORT };
   public tournament: Tournament | null = null;
-  public isLoading = true;
+  public readonly isLoading = signal(true);
   /** True when the last load used a non-empty search (for empty-state copy). */
   public searchActive = false;
   public readonly emptyCell = EMPTY_CELL;
-  public readonly columns = ['name', 'code', 'sponsor', 'group', 'actions'] as const;
   public readonly pageSizeOptions = this.paginatorConfig.pageSizeOptions;
   public pageSize = this.paginatorConfig.pageSize;
   public pageIndex = 0;
@@ -107,20 +91,6 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
     this.searchForm = this.fb.group({
       search: [DEFAULT_FILTERS.search],
     });
-    this.dataSource.sortingDataAccessor = (row, column) => {
-      switch (column) {
-        case 'name':
-          return row.name ?? '';
-        case 'code':
-          return row.code ?? '';
-        case 'sponsor':
-          return typeof row.sponsor === 'string' ? row.sponsor : '';
-        case 'group':
-          return row.group_index ?? Number.MAX_SAFE_INTEGER;
-        default:
-          return '';
-      }
-    };
   }
 
   public get numberOfGroups(): number {
@@ -130,11 +100,11 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
   }
 
   public get hasNoTeams(): boolean {
-    return !this.isLoading && !this.searchActive && this.dataSource.data.length === 0;
+    return !this.isLoading() && !this.searchActive && this.allRows.length === 0;
   }
 
   public get hasFilterEmpty(): boolean {
-    return !this.isLoading && this.searchActive && this.dataSource.data.length === 0;
+    return !this.isLoading() && this.searchActive && this.allRows.length === 0;
   }
 
   public ngOnInit(): void {
@@ -154,14 +124,14 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
             }
 
             this.tournamentId = id;
-            this.isLoading = true;
+            this.isLoading.set(true);
 
             return forkJoin({
               tournament: this.tournamentsService.getById(id),
               teams: this.teamsService.listTeams(id, this.listParams()),
             }).pipe(
               catchError(() => {
-                this.isLoading = false;
+                this.isLoading.set(false);
                 return EMPTY;
               })
             );
@@ -170,7 +140,7 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
         .subscribe(({ tournament, teams }) => {
           this.tournament = tournament.data ?? null;
           this.applyTeamsResponse(teams.data ?? []);
-          this.isLoading = false;
+          this.isLoading.set(false);
         })
     );
   }
@@ -189,6 +159,19 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
     this.load();
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.pageIndex = 0;
+    this.refreshPagedRows();
+  }
+
   private listParams(): Record<string, unknown> {
     const search = String(this.searchForm.value.search ?? '').trim();
     this.searchActive = search.length > 0;
@@ -200,13 +183,53 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
   }
 
   private applyTeamsResponse(rows: TournamentTeamRow[]): void {
-    this.dataSource.data = rows;
+    this.allRows = rows;
     this.pageIndex = 0;
-    this.dataSource.paginator?.firstPage();
+    this.refreshPagedRows();
+  }
+
+  private sortRows(rows: TournamentTeamRow[]): TournamentTeamRow[] {
+    const active = this.sortState.active;
+    const dir = this.sortState.direction;
+    if (!active || !dir) return rows;
+
+    const mul = dir === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      let av: string | number;
+      let bv: string | number;
+      switch (active) {
+        case 'name':
+          av = a.name ?? '';
+          bv = b.name ?? '';
+          break;
+        case 'code':
+          av = a.code ?? '';
+          bv = b.code ?? '';
+          break;
+        case 'sponsor':
+          av = typeof a.sponsor === 'string' ? a.sponsor : '';
+          bv = typeof b.sponsor === 'string' ? b.sponsor : '';
+          break;
+        case 'group':
+          av = a.group_index ?? Number.MAX_SAFE_INTEGER;
+          bv = b.group_index ?? Number.MAX_SAFE_INTEGER;
+          break;
+        default:
+          return 0;
+      }
+      if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * mul;
+      return String(av).localeCompare(String(bv)) * mul;
+    });
+  }
+
+  private refreshPagedRows(): void {
+    const sorted = this.sortRows(this.allRows);
+    const start = this.pageIndex * this.pageSize;
+    this.pagedRows.set(sorted.slice(start, start + this.pageSize));
   }
 
   private load(): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
     forkJoin({
       tournament: this.tournamentsService.getById(this.tournamentId),
       teams: this.teamsService.listTeams(this.tournamentId, this.listParams()),
@@ -214,16 +237,17 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
       next: ({ tournament, teams }) => {
         this.tournament = tournament.data ?? null;
         this.applyTeamsResponse(teams.data ?? []);
-        this.isLoading = false;
+        this.isLoading.set(false);
+        this.cdr.markForCheck();
       },
       error: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
+        this.cdr.markForCheck();
       },
     });
   }
 
   public openAttachTeams(): void {
-    // Unfiltered list so attach dialog knows every already-linked team, even when search is active.
     this.teamsService.listTeams(this.tournamentId).subscribe({
       next: (res) => {
         this.messageService.openDialog<AttachTournamentTeamsDialogComponent, boolean>(
@@ -270,7 +294,6 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** Seed for ManageTeamDialog — full row is loaded via TeamsService.getById in the dialog. */
   private toTeamRow(row: TournamentTeamRow): TeamRow {
     return {
       id: row.id,
@@ -291,9 +314,8 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
       this.messageService
         .prompt(
           'Remove Team from Tournament?',
-          `Detach "${team.name}" from this tournament? Scheduled or started matches involving this team must be cleared first.`,
-          'Remove',
-          'Cancel'
+          `Detach"${team.name}" from this tournament? Scheduled or started matches involving this team must be cleared first.`,
+          { acceptText: 'Remove', rejectText: 'Cancel', danger: true }
         )
         .afterClosed()
         .subscribe((confirmed) => {
@@ -313,5 +335,6 @@ export class TournamentTeamsTabComponent implements OnInit, OnDestroy {
   public onPage(event: PageEvent): void {
     this.pageIndex = event.pageIndex;
     this.pageSize = event.pageSize;
+    this.refreshPagedRows();
   }
 }

@@ -1,17 +1,16 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, ViewChild, ViewEncapsulation, computed, inject, signal } from '@angular/core';
-import { MatSidenav, MatSidenavContent } from '@angular/material/sidenav';
-import { Title } from '@angular/platform-browser';
-import { ActivatedRoute, Data, NavigationEnd, Router, RouterModule } from '@angular/router';
+import { Component, ElementRef, HostListener, ViewChild, ViewEncapsulation, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { NgScrollbarModule } from 'ngx-scrollbar';
-import { Subscription } from 'rxjs';
+import { Button } from 'primeng/button';
 import { filter } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { AuthService } from 'src/app/services/auth.service';
 import { CoreService } from 'src/app/services/core.service';
+import { PrimengStylePreloadComponent } from 'src/app/shared/components/primeng-style-preload/primeng-style-preload.component';
 import { authUserDisplayName, authUserDisplayRole } from 'src/app/shared/functions/auth-user-display';
 import { applyDocumentTheme } from 'src/app/shared/functions/theme-swap.function';
 
@@ -25,29 +24,29 @@ import { SidebarComponent } from './vertical/sidebar/sidebar.component';
 /** Narrow viewport — overlay sidenav (hamburger). */
 const OVERLAY_VIEW = 'screen and (max-width: 1023px)';
 /** Tablet band — auto-collapse sidebar to mini rail. */
-const TABLET_VIEW = 'screen and (min-width: 769px) and (max-width: 1024px)';
+const TABLET_VIEW = 'screen and (min-width: 1024px) and (max-width: 1279px)';
 
 @Component({
   selector: 'app-full',
   imports: [
     RouterModule,
     AppNavItemComponent,
-    MaterialModule,
     CommonModule,
     SidebarComponent,
     NgScrollbarModule,
     TablerIconsModule,
+    Button,
     HeaderComponent,
+    PrimengStylePreloadComponent,
   ],
   templateUrl: './full.component.html',
   encapsulation: ViewEncapsulation.None,
 })
-export class FullComponent implements OnDestroy {
+export class FullComponent {
   private readonly settings = inject(CoreService);
   private readonly router = inject(Router);
   private readonly breakpointObserver = inject(BreakpointObserver);
   private readonly auth = inject(AuthService);
-  private readonly titleService = inject(Title);
 
   public readonly navSearchQuery = signal('');
 
@@ -79,94 +78,116 @@ export class FullComponent implements OnDestroy {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   });
 
-  @ViewChild('leftsidenav')
-  public sidenav!: MatSidenav;
-  @ViewChild('content', { static: true }) public content!: MatSidenavContent;
+  @ViewChild('content', { static: true }) public content!: ElementRef<HTMLElement>;
+  @ViewChild('sidebarAside') private sidebarAside?: ElementRef<HTMLElement>;
 
   /** Current options from the service (persisted in localStorage). */
-  public get options() {
-    return this.settings.getOptions();
-  }
+  public readonly options = this.settings.options;
 
-  private layoutChangesSubscription = Subscription.EMPTY;
   private overlayScrollY = 0;
   private hasObservedLayout = false;
+  private lastPath = '';
+  private mobileNavTrigger: HTMLElement | null = null;
   public isOver = false;
 
   constructor() {
-    this.layoutChangesSubscription = this.breakpointObserver.observe([OVERLAY_VIEW, TABLET_VIEW]).subscribe((state) => {
-      const overlay = state.breakpoints[OVERLAY_VIEW];
-      if (!this.hasObservedLayout || overlay !== this.isOver) {
-        // Crossing desktop ↔ overlay (or first real reading on boot): desktop starts open,
-        // overlay starts closed. `isOver`'s hardcoded initial `false` is not a real reading —
-        // without `hasObservedLayout`, a stale `sidenavOpened: false` persisted from a past
-        // narrow/overlay session would never get corrected on a fresh desktop-width load,
-        // leaving the sidenav permanently translated off-screen with no visible way to reopen it
-        // (the desktop toggle button only flips the mini-collapse width, not `opened`).
-        this.options.sidenavOpened = !overlay;
+    this.breakpointObserver
+      .observe([OVERLAY_VIEW, TABLET_VIEW])
+      .pipe(takeUntilDestroyed())
+      .subscribe((state) => {
+        const overlay = state.breakpoints[OVERLAY_VIEW];
+        const patch: Partial<{ sidenavOpened: boolean; sidenavCollapsed: boolean }> = {};
+
+        if (!this.hasObservedLayout || overlay !== this.isOver) {
+          patch.sidenavOpened = !overlay;
+        }
+        this.hasObservedLayout = true;
+        this.isOver = overlay;
+
+        const current = this.options();
+        if (!current.sidenavCollapsed) {
+          patch.sidenavCollapsed = state.breakpoints[TABLET_VIEW];
+        }
+
+        if (Object.keys(patch).length > 0) {
+          this.settings.setOptions(patch);
+        }
+        this.syncOverlayScrollLock(this.isOver && this.options().sidenavOpened);
+      });
+
+    applyDocumentTheme(this.options().theme);
+
+    this.router.events
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
+      .subscribe((event) => {
+        const pathOnly = event.urlAfterRedirects.split('?')[0].split('#')[0];
+        if (pathOnly !== this.lastPath) {
+          this.content.nativeElement.scrollTo({ top: 0 });
+          this.lastPath = pathOnly;
+        }
+        if (this.isOver) {
+          this.closeMobileNav();
+        }
+      });
+  }
+
+  public toggleCollapsed(): void {
+    this.settings.setOptions({ sidenavCollapsed: !this.options().sidenavCollapsed });
+  }
+
+  public toggleMobileNav(): void {
+    this.onSidenavOpenedChange(!this.options().sidenavOpened);
+  }
+
+  public closeMobileNav(): void {
+    if (this.isOver && this.options().sidenavOpened) {
+      this.onSidenavOpenedChange(false);
+    }
+  }
+
+  public onSidenavOpenedChange(isOpened: boolean): void {
+    if (this.isOver) {
+      if (isOpened && !this.options().sidenavOpened) {
+        this.mobileNavTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       }
-      this.hasObservedLayout = true;
-      this.isOver = overlay;
-      if (!this.options.sidenavCollapsed) {
-        this.options.sidenavCollapsed = state.breakpoints[TABLET_VIEW];
-      }
-      this.syncOverlayScrollLock(this.isOver && this.options.sidenavOpened);
-    });
-    applyDocumentTheme(this.options.theme);
-    this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)).subscribe(() => {
-      this.content.scrollTo({ top: 0 });
-      this.syncDocumentTitle();
-    });
-    queueMicrotask(() => this.syncDocumentTitle());
-  }
-
-  /**
-   * Sets the browser tab title from the active route's `data.title`, merged root → leaf so
-   * lazy-loaded child routes (which only declare their own slice of `data`) still resolve it.
-   */
-  private syncDocumentTitle(): void {
-    let leaf = this.router.routerState.root;
-    while (leaf.firstChild) leaf = leaf.firstChild;
-    if (leaf.outlet !== 'primary') return;
-
-    const chain: ActivatedRoute[] = [];
-    let r: ActivatedRoute | null = leaf;
-    while (r) {
-      chain.unshift(r);
-      r = r.parent;
     }
 
-    let title: unknown;
-    for (const route of chain) {
-      const data: Data = route.snapshot.data;
-      if (data['title'] != null) title = data['title'];
-    }
-    if (typeof title === 'string' && title !== '') {
-      this.titleService.setTitle(title);
-    }
-  }
-
-  public ngOnDestroy() {
-    this.layoutChangesSubscription.unsubscribe();
-    this.syncOverlayScrollLock(false);
-  }
-
-  public toggleCollapsed() {
-    this.options.sidenavCollapsed = !this.options.sidenavCollapsed;
-    this.resetCollapsedState();
-  }
-
-  public resetCollapsedState(timer = 400) {
-    setTimeout(() => this.settings.setOptions(this.options), timer);
-  }
-
-  public onSidenavOpenedChange(isOpened: boolean) {
-    this.options.sidenavOpened = isOpened;
-    this.settings.setOptions(this.options);
+    this.settings.setOptions({ sidenavOpened: isOpened });
     this.syncOverlayScrollLock(this.isOver && isOpened);
+
+    if (this.isOver) {
+      if (isOpened) {
+        queueMicrotask(() => this.focusFirstInSidebar());
+      } else {
+        this.mobileNavTrigger?.focus();
+        this.mobileNavTrigger = null;
+      }
+    }
   }
 
-  /** Lock page scroll while overlay sidenav is open (needed on real iOS). */
+  public logout(): void {
+    this.auth.logout();
+  }
+
+  @HostListener('document:keydown.escape')
+  public onEscape(): void {
+    if (this.isOver && this.options().sidenavOpened) {
+      this.closeMobileNav();
+    }
+  }
+
+  private focusFirstInSidebar(): void {
+    const root = this.sidebarAside?.nativeElement;
+    if (!root) return;
+    const focusable = root.querySelector<HTMLElement>(
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    focusable?.focus();
+  }
+
   private syncOverlayScrollLock(locked: boolean): void {
     const root = document.documentElement;
     if (locked === root.classList.contains('sidebar-overlay-open')) return;

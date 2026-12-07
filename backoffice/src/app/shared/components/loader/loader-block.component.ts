@@ -11,9 +11,9 @@ import { LoaderComponent } from './loader.component';
  * passed via a plain `class="py-10"` attribute on `<app-loader-block>` merge onto the host
  * additively — unlike a JS-built className string, there's nothing to silently overwrite.
  *
- * <app-loader-block />                          — decent default size, centered, "Loading"
- * <app-loader-block label="Loading matches" />   — specific a11y label (recommended)
- * <app-loader-block [diameter]="28" />           — smaller ring for a compact panel
+ * <app-loader-block /> — decent default size, centered,"Loading"
+ * <app-loader-block label="Loading matches" /> — specific a11y label (recommended)
+ * <app-loader-block [diameter]="28" /> — smaller ring for a compact panel
  */
 @Component({
   selector: 'app-loader-block',

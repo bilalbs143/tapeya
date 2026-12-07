@@ -4,171 +4,150 @@
     (ngSubmit)="submit()"
     aria-label="Create Live Stream Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
+    <div class="dialog-form">
+      <div class="col-span-12">
+        <app-form-field
+          label="Stream Type"
+          [submitted]="submitted"
+        >
+          <p-select
+            formControlName="provider"
+            [options]="providerOptions"
+            optionLabel="label"
+            optionValue="value"
             class="w-full"
-          >
-            <mat-label>Stream Type</mat-label>
-            <mat-select formControlName="provider">
-              @for (opt of providerOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Title</mat-label>
-            <input
-              matInput
-              formControlName="title"
-              maxlength="100"
-              placeholder="Stream Title"
-            />
-            <mat-hint align="end">{{ form.get('title')?.value?.length || 0 }}/100</mat-hint>
-            @if (form.get('title')?.hasError('required') && form.get('title')?.touched) {
-              <mat-error>Title is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Description</mat-label>
-            <textarea
-              matInput
-              rows="3"
-              formControlName="description"
-              maxlength="500"
-              placeholder="Optional Short Description"
-            ></textarea>
-            <mat-hint align="end">{{ form.get('description')?.value?.length || 0 }}/500</mat-hint>
-          </mat-form-field>
-        </div>
-
-        @if (isYoutube) {
-          <div class="col-span-12">
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-            >
-              <mat-label>Broadcast Privacy</mat-label>
-              <mat-select formControlName="privacy">
-                <mat-option value="public">Public</mat-option>
-                <mat-option value="unlisted">Unlisted</mat-option>
-              </mat-select>
-            </mat-form-field>
-          </div>
-
-          <div class="col-span-12">
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-            >
-              <mat-label>Stream Key</mat-label>
-              <mat-select
-                formControlName="youtube_stream_key_id"
-                placeholder="Select Encoder/Rig"
-              >
-                @for (key of availableKeys; track key.id) {
-                  <mat-option [value]="key.id">{{ key.title }}</mat-option>
-                }
-              </mat-select>
-              @if (form.get('youtube_stream_key_id')?.hasError('required') && form.get('youtube_stream_key_id')?.touched) {
-                <mat-error>Select which encoder/rig this session will use</mat-error>
-              }
-            </mat-form-field>
-            @if (!loadingKeys && !availableKeys.length) {
-              <p class="text-muted m-0 mt-1 text-xs">
-                No keys available right now — every key is either inactive or already streaming.
-                <button
-                  type="button"
-                  class="text-primary font-semibold hover:underline"
-                  (click)="openCreateKeyDialog()"
-                >
-                  Create one
-                </button>
-              </p>
-            } @else {
-              <p class="text-muted m-0 mt-1 text-xs">
-                One key per encoder. Reused across sessions — configure OBS once.
-                <button
-                  type="button"
-                  class="text-primary font-semibold hover:underline"
-                  (click)="openCreateKeyDialog()"
-                >
-                  Create a new key
-                </button>
-              </p>
-            }
-          </div>
-        } @else {
-          <div class="col-span-12">
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-            >
-              <mat-label
-                >Streaming URL <span class="text-error">*</span>
-                <span class="text-muted ml-1 text-xs font-normal"
-                  >(HTTPS YouTube watch/embed URL or HLS .m3u8 link)</span
-                ></mat-label
-              >
-              <input
-                matInput
-                formControlName="streaming_url"
-                maxlength="2048"
-                placeholder="https://www.youtube.com/watch?v=..."
-              />
-              @if (form.get('streaming_url')?.hasError('required') && form.get('streaming_url')?.touched) {
-                <mat-error>Streaming URL is required</mat-error>
-              }
-            </mat-form-field>
-          </div>
-        }
-
-        <div class="col-span-12">
-          <app-file-upload
-            formControlName="thumbnail"
-            label="Stream Thumbnail"
-            accept="image/jpeg,image/png,image/webp"
-            acceptLabel="JPG, PNG, WebP"
-            [hint]="streamThumbnailHint"
-            [maxSizeMb]="2"
-          ></app-file-upload>
-        </div>
-
-        @if (isYoutube) {
-          <div class="col-span-12">
-            <p class="text-muted m-0 text-xs">
-              After create, paste RTMP URL &amp; stream key into OBS/vMix. Use <strong>Manage</strong> to sync when live.
-            </p>
-          </div>
-        } @else {
-          <div class="col-span-12">
-            <p class="text-muted m-0 text-xs">
-              After create, open <strong>Manage</strong> and click <strong>Go Live</strong> when the feed is ready.
-            </p>
-          </div>
-        }
+          />
+        </app-form-field>
       </div>
-    </mat-dialog-content>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+      <div class="col-span-12">
+        <app-form-field
+          label="Title"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="title"
+            maxlength="100"
+            placeholder="Stream Title"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12">
+        <app-form-field label="Description">
+          <textarea
+            pTextarea
+            class="w-full"
+            rows="3"
+            formControlName="description"
+            maxlength="500"
+            placeholder="Optional Short Description"
+          ></textarea>
+        </app-form-field>
+      </div>
+
+      @if (isYoutube) {
+        <div class="col-span-12">
+          <app-form-field label="Broadcast Privacy">
+            <p-select
+              formControlName="privacy"
+              [options]="privacyOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12">
+          <app-form-field
+            label="Stream Key"
+            [submitted]="submitted"
+          >
+            <p-select
+              formControlName="youtube_stream_key_id"
+              [options]="availableKeys"
+              optionLabel="title"
+              optionValue="id"
+              class="w-full"
+              placeholder="Select Encoder/Rig"
+            />
+          </app-form-field>
+          @if (form.get('youtube_stream_key_id')?.invalid && (form.get('youtube_stream_key_id')?.touched || submitted)) {
+            <p class="text-error m-0 mt-1 text-sm">Select which encoder/rig this session will use</p>
+          }
+          @if (!loadingKeys() && !availableKeys.length) {
+            <p class="text-muted m-0 mt-1 text-xs">
+              No keys available right now — every key is either inactive or already streaming.
+              <p-button
+                type="button"
+                [link]="true"
+                label="Create one"
+                (onClick)="openCreateKeyDialog()"
+              />
+            </p>
+          } @else {
+            <p class="text-muted m-0 mt-1 text-xs">
+              One key per encoder. Reused across sessions — configure OBS once.
+              <p-button
+                type="button"
+                [link]="true"
+                label="Create a new key"
+                (onClick)="openCreateKeyDialog()"
+              />
+            </p>
+          }
+        </div>
+      } @else {
+        <div class="col-span-12">
+          <app-form-field
+            label="Streaming URL"
+            [submitted]="submitted"
+          >
+            <input
+              pInputText
+              class="w-full"
+              formControlName="streaming_url"
+              maxlength="2048"
+              placeholder="https://www.youtube.com/watch?v=..."
+            />
+            <p class="text-muted m-0 mt-1 text-xs">HTTPS YouTube watch/embed URL or HLS .m3u8 link</p>
+          </app-form-field>
+        </div>
+      }
+
+      <div class="col-span-12">
+        <app-file-upload
+          formControlName="thumbnail"
+          label="Stream Thumbnail"
+          accept="image/jpeg,image/png,image/webp"
+          acceptLabel="JPG, PNG, WebP"
+          [hint]="streamThumbnailHint"
+          [maxSizeMb]="2"
+        ></app-file-upload>
+      </div>
+
+      @if (isYoutube) {
+        <div class="col-span-12">
+          <p class="text-muted m-0 text-xs">
+            After create, paste RTMP URL &amp; stream key into OBS/vMix. Use <strong>Manage</strong> to sync when live.
+          </p>
+        </div>
+      } @else {
+        <div class="col-span-12">
+          <p class="text-muted m-0 text-xs">
+            After create, open <strong>Manage</strong> and click <strong>Go Live</strong> when the feed is ready.
+          </p>
+        </div>
+      }
+    </div>
+
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="{ saved: false }"
+        (click)="dialogRef.close({ saved: false })"
         variant="secondary"
       >
         Cancel
@@ -176,10 +155,9 @@
 
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         [text]="isYoutube ? 'Create & Get RTMP' : 'Create Live Stream'"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

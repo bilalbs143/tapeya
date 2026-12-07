@@ -1,36 +1,43 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal, DestroyRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { AdCreative, AdCreativeStatus } from 'src/app/services/ad/ad-creative.service';
 import { AdCreativeService } from 'src/app/services/ad/ad-creative.service';
 import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManageAdCreativeDialogComponent } from './manage-ad-creative-dialog/manage-ad-creative-dialog.component';
 
 const DEFAULT_FILTERS = { search: '', status: '' } as const;
+const ENTITY_PLURAL = 'creatives';
+const DEFAULT_SORT: SortLike = { active: 'created_at', direction: 'desc' };
 
-const STATUS_OPTIONS: { value: '' | AdCreativeStatus; label: string }[] = [
+type StatusFilterValue = '' | AdCreativeStatus;
+
+const STATUS_OPTIONS: { value: StatusFilterValue; label: string }[] = [
   { value: '', label: 'All' },
   { value: 'pending_review', label: 'Pending Review' },
   { value: 'approved', label: 'Approved' },
@@ -41,49 +48,36 @@ const STATUS_OPTIONS: { value: '' | AdCreativeStatus; label: string }[] = [
 @Component({
   selector: 'app-ad-creatives',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
-    TablerIconsModule,
-    CommonSharedModule,
-  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, TablerIconsModule, InputText, Select, TableModule, CommonSharedModule, FormFieldComponent],
   templateUrl: './creatives.component.html',
 })
 export class AdCreativesComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly creativeService = inject(AdCreativeService);
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
-
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
+  private readonly destroyRef = inject(DestroyRef);
 
   public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = ['sr', 'name', 'campaign', 'post_id', 'cta', 'status', 'actions'];
-  public dataSource = new MatTableDataSource<AdCreative>([]);
+  private readonly list = createListPageState<AdCreative>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
   public readonly statusOptions = STATUS_OPTIONS;
-  public totalRecords = 0;
+  public readonly tableColumnCount = 7;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
-  public actionBusyId: number | null = null;
+  public readonly isLoading = this.list.isLoading;
+  public readonly actionBusyId = signal<number | null>(null);
+  public sortState: SortLike = { ...DEFAULT_SORT };
 
   constructor() {
     this.searchForm = this.fb.group({ search: [DEFAULT_FILTERS.search], status: [DEFAULT_FILTERS.status] });
@@ -97,7 +91,6 @@ export class AdCreativesComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
   }
 
   public ctaTypeLabel(type: string | null | undefined): string {
@@ -119,6 +112,10 @@ export class AdCreativesComponent implements OnInit, OnDestroy {
     return row.status === 'approved';
   }
 
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
+  }
+
   public resetSearchForm(): void {
     resetListSearchForm(this, DEFAULT_FILTERS);
   }
@@ -127,29 +124,35 @@ export class AdCreativesComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
+
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: AdCreative[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value;
-    let params = { ...buildListParams(page, perPage, this.sort ?? null, {}) } as Record<string, unknown>;
+    let params = { ...buildListParams(this.currentPage, this.pageSize, this.sortState, {}) } as Record<string, unknown>;
     if ((filters.status ?? '').trim() !== '') {
       params = { ...params, 'filter[status]': filters.status };
     }
     if ((filters.search ?? '').trim() !== '') {
       params = { ...params, 'filter[search]': (filters.search as string).trim() };
     }
-    this.isLoading = true;
-    this.creativeService.getList(params).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed to load creatives.');
-      },
-    });
+    return this.creativeService.getList(params);
   }
 
   public openCreateDialog(): void {
@@ -177,7 +180,11 @@ export class AdCreativesComponent implements OnInit, OnDestroy {
   public reject(row: AdCreative): void {
     this.sub.add(
       this.messageService
-        .prompt('Reject Creative?', `Reject "${row.name}"? It will not serve until approved again.`, 'Reject', 'Cancel')
+        .prompt('Reject Creative?', `Reject"${row.name}"? It will not serve until approved again.`, {
+          acceptText: 'Reject',
+          rejectText: 'Cancel',
+          danger: true,
+        })
         .afterClosed()
         .subscribe((confirmed) => {
           if (confirmed) {
@@ -192,14 +199,14 @@ export class AdCreativesComponent implements OnInit, OnDestroy {
   }
 
   private runAction(id: number, request: () => ReturnType<AdCreativeService['approve']>, errorMessage: string): void {
-    this.actionBusyId = id;
+    this.actionBusyId.set(id);
     request().subscribe({
       next: () => {
-        this.actionBusyId = null;
+        this.actionBusyId.set(null);
         this.loadHttpData();
       },
       error: () => {
-        this.actionBusyId = null;
+        this.actionBusyId.set(null);
         this.messageService.error(errorMessage);
       },
     });

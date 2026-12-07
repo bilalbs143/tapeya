@@ -1,9 +1,9 @@
-<mat-card class="cardWithShadow overflow-hidden">
-  <mat-card-content>
+<app-list-page-card>
+  <div listHeader>
     <app-page-header
       title="Orders"
       subtitle="Track and manage shop orders"
-      [badge]="totalRecords"
+      [badge]="totalRecords()"
       [showFiltersToggle]="false"
     >
       <ng-container pageActions>
@@ -16,11 +16,9 @@
         </app-ui-button>
       </ng-container>
     </app-page-header>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content>
+  <div listFilters>
     <form
       (ngSubmit)="loadHttpData()"
       [formGroup]="searchForm"
@@ -28,333 +26,206 @@
     >
       <app-search-filter-bar>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Search</mat-label>
+          <app-form-field label="Search">
             <input
-              matInput
+              pInputText
+              class="w-full"
               formControlName="search"
               type="search"
               placeholder="Search by Order Number or Customer"
               autocomplete="off"
             />
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Status</mat-label>
-            <mat-select formControlName="status">
-              <mat-option value="">All</mat-option>
-              @if (statusOptions$ | async; as opts) {
-                @for (opt of opts; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Status">
+            <p-select
+              formControlName="status"
+              [options]="(statusOptions$ | async) ?? []"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Payment</mat-label>
-            <mat-select formControlName="payment_status">
-              <mat-option value="">All</mat-option>
-              @if (paymentStatusOptions$ | async; as opts) {
-                @for (opt of opts; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Payment">
+            <p-select
+              formControlName="payment_status"
+              [options]="(paymentStatusOptions$ | async) ?? []"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>From Date</mat-label>
-            <input
-              matInput
+          <app-form-field label="From Date">
+            <p-datepicker
               formControlName="created_after"
-              [matDatepicker]="fromDatePicker"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
               placeholder="Select Date"
+              styleClass="w-full"
+              inputStyleClass="w-full"
             />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="fromDatePicker"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #fromDatePicker></mat-datepicker>
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>To Date</mat-label>
-            <input
-              matInput
+          <app-form-field label="To Date">
+            <p-datepicker
               formControlName="created_before"
-              [matDatepicker]="toDatePicker"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
               placeholder="Select Date"
+              styleClass="w-full"
+              inputStyleClass="w-full"
             />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="toDatePicker"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #toDatePicker></mat-datepicker>
-          </mat-form-field>
+          </app-form-field>
         </div>
       </app-search-filter-bar>
     </form>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content class="p-0 relative">
-    @if (isLoading) {
+  <div listBody>
+    @if (showSkeleton()) {
       <app-table-skeleton
-        [columns]="displayedColumns.length"
+        [columns]="tableColumnCount"
         label="Loading Orders"
       />
     } @else {
       <div class="sticky-header-table-container relative overflow-auto">
-        <app-table-wrapper>
-          <table
-            mat-table
-            matSort
-            aria-label="Orders List"
-            matSortActive="created_at"
-            matSortStart="desc"
-            matSortDirection="desc"
-            [dataSource]="dataSource"
-            class="min-w-full text-sm"
+        <app-table-wrapper [loading]="showRefetchBar()">
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="rows()"
+            (onSort)="onSort($event)"
+            [sortField]="sortState.active"
+            [sortOrder]="sortState.direction === 'asc' ? 1 : -1"
+            sortMode="single"
+            dataKey="id"
+            ariaLabel="Orders List"
+            styleClass="min-w-full text-sm"
           >
-            <ng-container matColumnDef="sr">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                #
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row; let i = index"
-              >
-                {{ totalRecords - currentPage * pageSize - i }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="order_number">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Order #
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="font-medium"
-              >
-                {{ row.order_number }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="user">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Customer
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.user?.name ?? emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="phone">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold hidden lg:table-cell"
-              >
-                Phone
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="hidden lg:table-cell"
-              >
-                {{ row.user?.phone ?? emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="total">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold text-right"
-              >
-                Total
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="text-right tabular-nums"
-              >
-                {{ row.total | number: '1.0-0' }} {{ row.currency }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="currency">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold hidden lg:table-cell"
-              >
-                Currency
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="hidden lg:table-cell"
-              >
-                {{ row.currency }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="status">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Status
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                <app-status-chip
-                  [status]="row.status"
-                  [label]="row.status_label ?? row.status"
-                />
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="payment_status">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Payment
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                @if (row.payment_status) {
+            <ng-template #header>
+              <tr>
+                <th scope="col">#</th>
+                <th
+                  scope="col"
+                  pSortableColumn="order_number"
+                >
+                  Order # <p-sort-icon field="order_number" />
+                </th>
+                <th scope="col">Customer</th>
+                <th
+                  scope="col"
+                  class="hidden lg:table-cell"
+                >
+                  Phone
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="total"
+                  class="text-right"
+                >
+                  Total <p-sort-icon field="total" />
+                </th>
+                <th
+                  scope="col"
+                  class="hidden lg:table-cell"
+                >
+                  Currency
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="status"
+                >
+                  Status <p-sort-icon field="status" />
+                </th>
+                <th scope="col">Payment</th>
+                <th scope="col">Address</th>
+                <th
+                  scope="col"
+                  pSortableColumn="created_at"
+                >
+                  Created At <p-sort-icon field="created_at" />
+                </th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+              let-i="rowIndex"
+            >
+              <tr>
+                <td>{{ totalRecords() - currentPage * pageSize - i }}</td>
+                <td class="font-medium whitespace-nowrap">{{ row.order_number }}</td>
+                <td class="whitespace-nowrap">{{ row.user?.name ?? emptyCell }}</td>
+                <td class="hidden lg:table-cell whitespace-nowrap">{{ row.user?.phone ?? emptyCell }}</td>
+                <td class="text-right tabular-nums whitespace-nowrap">{{ row.total | number: '1.0-0' }} {{ row.currency }}</td>
+                <td class="hidden lg:table-cell whitespace-nowrap">{{ row.currency }}</td>
+                <td>
                   <app-status-chip
-                    [status]="row.payment_status"
-                    [label]="row.payment_status_label ?? (row.payment_status | titlecase)"
+                    [status]="row.status"
+                    [label]="row.status_label ?? row.status"
                   />
-                } @else {
-                  {{ emptyCell }}
-                }
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="address">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Address
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="max-w-[200px] truncate"
-                [title]="row.address + ', ' + row.city + ', ' + row.country"
-              >
-                {{ row.address }}, {{ row.city }}, {{ row.country }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="created_at">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Created At
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ row.created_at ? (row.created_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Action
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="action-link whitespace-nowrap"
-              >
-                <div class="row-actions">
-                  <button
-                    type="button"
-                    class="row-action"
-                    aria-label="View Order"
-                    (click)="openDetailDialog(row)"
-                  >
-                    <i-tabler
-                      name="eye"
-                      class="size-4.5!"
-                    ></i-tabler>
-                  </button>
-                </div>
-              </td>
-            </ng-container>
-            <tr
-              mat-header-row
-              *matHeaderRowDef="displayedColumns; sticky: true"
-            ></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: displayedColumns"
-            ></tr>
-          </table>
+                </td>
+                <td>
+                  @if (row.payment_status) {
+                    <app-status-chip
+                      [status]="row.payment_status"
+                      [label]="row.payment_status_label ?? (row.payment_status | titlecase)"
+                    />
+                  } @else {
+                    {{ emptyCell }}
+                  }
+                </td>
+                <td
+                  class="max-w-[200px] truncate"
+                  [title]="row.address + ', ' + row.city + ', ' + row.country"
+                >
+                  {{ row.address }}, {{ row.city }}, {{ row.country }}
+                </td>
+                <td class="whitespace-nowrap">
+                  {{ row.created_at ? (row.created_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                </td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    <app-row-action-button
+                      ariaLabel="View Order"
+                      (action)="openDetailDialog(row)"
+                    >
+                      <i-tabler
+                        name="eye"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </app-table-wrapper>
       </div>
     }
 
     <app-paginator
-      [loading]="isLoading"
-      [length]="totalRecords"
+      [loading]="isLoading()"
+      [error]="hasError()"
+      errorMessage="Could not load orders"
+      (retry)="loadHttpData()"
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
+      [noRecIcon]="emptyCopy.noRecIcon"
+      [noRecActionLabel]="emptyCopy.noRecActionLabel"
+      (noRecAction)="resetSearchForm()"
+      [length]="totalRecords()"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
       (page)="onPaginationChange($event)"
     ></app-paginator>
-  </mat-card-content>
-</mat-card>
+  </div>
+</app-list-page-card>

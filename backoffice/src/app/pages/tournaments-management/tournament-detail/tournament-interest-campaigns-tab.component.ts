@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Subscription } from 'rxjs';
 
@@ -10,6 +10,7 @@ import { TournamentsService } from 'src/app/services/tournaments.service';
 @Component({
   selector: 'app-tournament-interest-campaigns-tab',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, InterestCampaignsListComponent],
   template: `
     @if (tournamentId !== null) {
@@ -20,6 +21,7 @@ import { TournamentsService } from 'src/app/services/tournaments.service';
 export class TournamentInterestCampaignsTabComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly tournamentsService = inject(TournamentsService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly sub = new Subscription();
 
   public tournamentId: number | null = null;
@@ -35,6 +37,7 @@ export class TournamentInterestCampaignsTabComponent implements OnInit, OnDestro
         if (!id) return;
         this.tournamentId = Number(id);
         this.fetchTournamentName(this.tournamentId);
+        this.cdr.markForCheck();
       })
     );
   }
@@ -42,8 +45,14 @@ export class TournamentInterestCampaignsTabComponent implements OnInit, OnDestro
   private fetchTournamentName(id: number): void {
     this.sub.add(
       this.tournamentsService.getById(id).subscribe({
-        next: (res) => (this.tournamentName = res.data?.tournament_name ?? null),
-        error: () => (this.tournamentName = null),
+        next: (res) => {
+          this.tournamentName = res.data?.tournament_name ?? null;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.tournamentName = null;
+          this.cdr.markForCheck();
+        },
       })
     );
   }

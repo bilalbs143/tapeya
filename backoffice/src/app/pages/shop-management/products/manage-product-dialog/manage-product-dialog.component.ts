@@ -1,15 +1,18 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { TablerIconsModule } from 'angular-tabler-icons';
 import { Editor, NgxEditorComponent, NgxEditorMenuComponent, type Toolbar } from 'ngx-editor';
-import { Observable } from 'rxjs';
+import { DatePicker } from 'primeng/datepicker';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { ToggleSwitch } from 'primeng/toggleswitch';
+import { map, Observable } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
-import { EnumsService } from 'src/app/services/enums.service';
 import type { EnumOption } from 'src/app/services/enums.service';
+import { EnumsService } from 'src/app/services/enums.service';
 import { MediaService } from 'src/app/services/media.service';
 import type { Brand } from 'src/app/services/shop/brand.service';
 import { BrandService } from 'src/app/services/shop/brand.service';
@@ -27,7 +30,11 @@ import {
 } from 'src/app/shared/components/file-upload/file-upload.component';
 import { NGX_EDITOR_TOOLBAR } from 'src/app/shared/constants/editor.constants';
 import { SHOP_PRODUCT_IMAGES_ASPECT } from 'src/app/shared/constants/thumbnail.constants';
+import { formatInstant } from 'src/app/shared/functions/date-contract';
 import { toKebabCase } from 'src/app/shared/functions/slug.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageProductDialogData {
   mode: 'create' | 'edit';
@@ -37,39 +44,48 @@ export interface ManageProductDialogData {
 @Component({
   selector: 'app-manage-product-dialog',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    AsyncPipe,
     ReactiveFormsModule,
-    MaterialModule,
     CommonSharedModule,
-    TablerIconsModule,
     NgxEditorComponent,
     NgxEditorMenuComponent,
     FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    InputNumber,
+    Select,
+    ToggleSwitch,
+    DatePicker,
   ],
   templateUrl: './manage-product-dialog.component.html',
 })
 export class ManageProductDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageProductDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageProductDialogData>();
   private readonly productService = inject(ProductService);
   private readonly mediaService = inject(MediaService);
   private readonly brandService = inject(BrandService);
   private readonly categoryService = inject(CategoryService);
   private readonly vendorService = inject(VendorService);
   private readonly enumsService = inject(EnumsService);
-  private readonly dialogRef = inject<MatDialogRef<ManageProductDialogComponent>>(MatDialogRef);
+  private readonly destroyRef = inject(DestroyRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   /** Full image URLs the product had when the dialog was opened (for diffing on update). */
   private readonly originalImageUrls: string[] = this.data.product?.images?.map((img) => img.path) ?? [];
+  private productId: number | null = this.data.product?.id ?? null;
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
   public readonly productImagesAspect = SHOP_PRODUCT_IMAGES_ASPECT;
-  public brands: Brand[] = [];
-  public categories: Category[] = [];
-  public vendors: Vendor[] = [];
-  public discountTypeOptions$: Observable<EnumOption[]> = this.enumsService.getOptions('product_discount_type');
+  public brandOptions: { label: string; value: number }[] = [];
+  public categoryOptions: { label: string; value: number }[] = [];
+  public vendorOptions: { label: string; value: number }[] = [];
+  public discountTypeOptions$: Observable<EnumOption[]> = this.enumsService
+    .getOptions('product_discount_type')
+    .pipe(map((opts) => [{ value: '', label: 'None' }, ...opts]));
   public editor!: Editor;
   public toolbar: Toolbar = NGX_EDITOR_TOOLBAR;
 
@@ -80,9 +96,12 @@ export class ManageProductDialogComponent implements OnInit, OnDestroy {
   public ngOnInit(): void {
     this.editor = new Editor();
     this.initializeForm();
-    this.form.get('name')?.valueChanges.subscribe((name) => {
-      this.form.patchValue({ slug: toKebabCase(name) }, { emitEvent: false });
-    });
+    this.form
+      .get('name')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((name) => {
+        this.form.patchValue({ slug: toKebabCase(name) }, { emitEvent: false });
+      });
     this.loadBrands();
     this.loadCategories();
     this.loadVendors();
@@ -170,13 +189,13 @@ export class ManageProductDialogComponent implements OnInit, OnDestroy {
     return `${h}:${m}`;
   }
 
-  /** Build API datetime string from date picker date and time input (HH:mm). */
+  /** Build API instant from date picker date and time input (HH:mm), local → UTC ISO. */
   public toDateTimeString(date: Date | null, time: string | null): string {
     if (!date || !time) return '';
     const [h = '0', m = '0'] = (time ?? '').split(':');
     const d = new Date(date);
     d.setHours(parseInt(h, 10), parseInt(m, 10), 0, 0);
-    return d.toISOString().slice(0, 16);
+    return formatInstant(d) ?? '';
   }
 
   public get hasDiscountTypeSelected(): boolean {
@@ -185,23 +204,31 @@ export class ManageProductDialogComponent implements OnInit, OnDestroy {
 
   private loadBrands(): void {
     this.brandService.getList({ all: true, sort: 'name' }).subscribe({
-      next: (res) => (this.brands = res.data ?? []),
+      next: (res) => {
+        this.brandOptions = (res.data ?? []).map((b: Brand) => ({ label: b.name, value: b.id }));
+      },
     });
   }
 
   private loadCategories(): void {
     this.categoryService.getList({ all: true, sort: 'sort_order' }).subscribe({
-      next: (res) => (this.categories = res.data ?? []),
+      next: (res) => {
+        this.categoryOptions = (res.data ?? []).map((c: Category) => ({ label: c.name, value: c.id }));
+      },
     });
   }
 
   private loadVendors(): void {
     this.vendorService.getList({ all: true, sort: 'store_name' }).subscribe({
       next: (res) => {
-        this.vendors = res.data ?? [];
+        const vendors = res.data ?? [];
+        this.vendorOptions = vendors.map((v: Vendor) => ({
+          label: `${v.store_name}${v.is_platform ? ' (Platform)' : ''}`,
+          value: v.id,
+        }));
         if (this.data.mode === 'create' && !this.form.get('vendor_id')?.value) {
-          const platform = this.vendors.find((v) => v.is_platform);
-          const defaultId = platform?.id ?? this.vendors[0]?.id ?? null;
+          const platform = vendors.find((v) => v.is_platform);
+          const defaultId = platform?.id ?? vendors[0]?.id ?? null;
           if (defaultId != null) {
             this.form.patchValue({ vendor_id: defaultId }, { emitEvent: false });
           }
@@ -239,22 +266,24 @@ export class ManageProductDialogComponent implements OnInit, OnDestroy {
     };
     const imagesValue = raw.images as FileUploadValue | null;
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const request$ =
-      this.data.mode === 'create'
-        ? this.productService.create(payload)
-        : this.productService.update(this.data.product!.id, payload);
+      this.productId == null ? this.productService.create(payload) : this.productService.update(this.productId, payload);
 
     request$
       .pipe(
-        switchMap((res) =>
-          this.mediaService.applyMultipleField('product', res.data.id, 'images', imagesValue, this.originalImageUrls)
-        ),
-        finalize(() => (this.isSubmitting = false))
+        switchMap((res) => {
+          this.productId = res.data.id;
+          return this.mediaService.applyMultipleField('product', res.data.id, 'images', imagesValue, this.originalImageUrls);
+        }),
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
-        error: () => this.dialogRef.close(false),
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
+        },
       });
   }
 }

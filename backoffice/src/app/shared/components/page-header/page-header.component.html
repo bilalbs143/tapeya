@@ -6,20 +6,26 @@
           <h1 class="page-header__title">{{ title }}</h1>
           @if (subtitle) {
             <span
-              class="page-header__rule"
+              class="page-header__divider"
               aria-hidden="true"
             ></span>
             <p class="page-header__subtitle">{{ subtitle }}</p>
           }
           @if (badge !== null) {
+            <span
+              class="page-header__divider"
+              aria-hidden="true"
+            ></span>
             <span class="page-header__badge">{{ badge }} Records</span>
           }
-          <ng-content select="[titleBadge]"></ng-content>
+          <!-- Status chip slot: gets the same divider as the count; hidden when empty. -->
+          <span class="page-header__extra">
+            <ng-content select="[titleBadge]"></ng-content>
+          </span>
         </div>
       }
-
       @if (showBreadcrumbs && resolvedBreadcrumbs.length) {
-        <ul class="breadcrumb items-center! m-0!">
+        <ul class="breadcrumb page-header__crumbs items-center!">
           @for (crumb of resolvedBreadcrumbs; track $index; let last = $last) {
             @if ($index === 0) {
               <li class="breadcrumb-item inline-flex items-center text-muted pe-1.5! text-[length:var(--fs-meta)]!">

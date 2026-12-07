@@ -1,8 +1,5 @@
 @use 'variables' as *;
 @use 'override-component';
-@use 'theme-variables/default-variables';
-@use 'theme-variables/light-theme-variables';
-@use 'theme-variables/dark-theme-variables';
 
 // container layout
 @use 'layouts/transitions';
@@ -10,8 +7,6 @@
 @use 'layouts/layouts';
 
 @use 'dark/dark';
-
-@use 'pages/auth';
 
 // custom styles
 @use 'custom';

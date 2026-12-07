@@ -126,17 +126,20 @@
             </p>
           </div>
 
-          <button
+          <p-button
             type="button"
-            class="file-upload__remove"
-            [attr.aria-label]="'Remove ' + entry.name"
-            (click)="removeEntry(entry, $event)"
+            class="shrink-0"
+            [text]="true"
+            [rounded]="true"
+            severity="danger"
+            [ariaLabel]="'Remove ' + entry.name"
+            (onClick)="removeEntry(entry, $event)"
           >
             <i-tabler
               name="trash"
-              class="file-upload__remove-icon"
+              class="size-4!"
             ></i-tabler>
-          </button>
+          </p-button>
         </div>
       </div>
     }

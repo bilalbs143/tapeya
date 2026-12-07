@@ -62,7 +62,7 @@ export class HighlightService {
 
   public getList(params: Partial<ListParams> = {}): Observable<HighlightsListResponse> {
     return this.http.get<HighlightsListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

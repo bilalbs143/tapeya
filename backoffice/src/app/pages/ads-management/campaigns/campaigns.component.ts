@@ -1,36 +1,44 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { AdCampaign, AdCampaignStatus } from 'src/app/services/ad/ad-campaign.service';
 import { AdCampaignService } from 'src/app/services/ad/ad-campaign.service';
 import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManageAdCampaignDialogComponent } from './manage-ad-campaign-dialog/manage-ad-campaign-dialog.component';
 
 const DEFAULT_FILTERS = { search: '', status: '' } as const;
+const ENTITY_PLURAL = 'campaigns';
+const DEFAULT_SORT: SortLike = { active: 'created_at', direction: 'desc' };
 
-const STATUS_OPTIONS: { value: '' | AdCampaignStatus; label: string }[] = [
+type StatusFilterValue = '' | AdCampaignStatus;
+
+const STATUS_OPTIONS: { value: StatusFilterValue; label: string }[] = [
   { value: '', label: 'All' },
   { value: 'draft', label: 'Draft' },
   { value: 'scheduled', label: 'Scheduled' },
@@ -42,57 +50,44 @@ const STATUS_OPTIONS: { value: '' | AdCampaignStatus; label: string }[] = [
 @Component({
   selector: 'app-ad-campaigns',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
     TablerIconsModule,
+    InputText,
+    Select,
+    TableModule,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './campaigns.component.html',
 })
 export class AdCampaignsComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly campaignService = inject(AdCampaignService);
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
-
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
+  private readonly destroyRef = inject(DestroyRef);
 
   public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'name',
-    'brand_partner',
-    'status',
-    'surfaces',
-    'flight',
-    'priority',
-    'actions',
-  ];
-  public dataSource = new MatTableDataSource<AdCampaign>([]);
+  private readonly list = createListPageState<AdCampaign>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
   public readonly statusOptions = STATUS_OPTIONS;
-  public totalRecords = 0;
+  public readonly tableColumnCount = 8;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
 
   constructor() {
     this.searchForm = this.fb.group({ search: [DEFAULT_FILTERS.search], status: [DEFAULT_FILTERS.status] });
@@ -106,7 +101,6 @@ export class AdCampaignsComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
   }
 
   public surfacesLabel(row: AdCampaign): string {
@@ -121,6 +115,10 @@ export class AdCampaignsComponent implements OnInit, OnDestroy {
     return values.map((s) => labels[s] ?? s).join(', ');
   }
 
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
+  }
+
   public resetSearchForm(): void {
     resetListSearchForm(this, DEFAULT_FILTERS);
   }
@@ -129,29 +127,35 @@ export class AdCampaignsComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
+
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: AdCampaign[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value;
-    let params = { ...buildListParams(page, perPage, this.sort ?? null, {}) } as Record<string, unknown>;
+    let params = { ...buildListParams(this.currentPage, this.pageSize, this.sortState, {}) } as Record<string, unknown>;
     if ((filters.status ?? '').trim() !== '') {
       params = { ...params, 'filter[status]': filters.status };
     }
     if ((filters.search ?? '').trim() !== '') {
       params = { ...params, 'filter[search]': (filters.search as string).trim() };
     }
-    this.isLoading = true;
-    this.campaignService.getList(params).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed to load campaigns.');
-      },
-    });
+    return this.campaignService.getList(params);
   }
 
   public openCreateDialog(): void {
@@ -175,7 +179,11 @@ export class AdCampaignsComponent implements OnInit, OnDestroy {
   public openDeleteDialog(campaign: AdCampaign): void {
     this.sub.add(
       this.messageService
-        .prompt('Delete Campaign?', `Delete "${campaign.name}"? Creatives under it will be removed.`, 'Delete', 'Cancel')
+        .prompt('Delete Campaign?', `Delete"${campaign.name}"? Creatives under it will be removed.`, {
+          acceptText: 'Delete',
+          rejectText: 'Cancel',
+          danger: true,
+        })
         .afterClosed()
         .subscribe((confirmed) => {
           if (confirmed) {

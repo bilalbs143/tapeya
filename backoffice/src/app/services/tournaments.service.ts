@@ -62,7 +62,7 @@ export class TournamentsService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<TournamentsListResponse> {
     return this.http.get<TournamentsListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

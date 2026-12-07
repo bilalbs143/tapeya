@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal } from '@angular/core';
 
 import { liveStreamHeaderStatusLabel, liveStreamPresenceEligible } from '../live-stream.utils';
 
@@ -23,7 +23,7 @@ export class LiveStreamHeaderStatusComponent implements OnInit, OnChanges {
   private readonly reverbService = inject(BackofficeReverbService);
   private readonly destroyRef = inject(DestroyRef);
 
-  public loading = true;
+  public readonly loading = signal(true);
   public hasStream = false;
   public status: LiveStreamStatus | null = null;
   public viewerCount = 0;
@@ -51,21 +51,21 @@ export class LiveStreamHeaderStatusComponent implements OnInit, OnChanges {
   }
 
   public get showWatching(): boolean {
-    return !this.loading && this.hasStream;
+    return !this.loading() && this.hasStream;
   }
 
   private loadStatus(): void {
-    this.loading = true;
+    this.loading.set(true);
     this.streamApi.getStream(this.matchId).subscribe({
       next: (payload) => {
         this.hasStream = !!payload.stream;
         this.status = payload.stream?.status ?? null;
         this.streamId = payload.stream?.id ?? null;
-        this.loading = false;
+        this.loading.set(false);
         this.subscribeToStreamChannel();
       },
       error: (err: unknown) => {
-        this.loading = false;
+        this.loading.set(false);
         this.hasStream = false;
         this.status = null;
         this.viewerCount = 0;

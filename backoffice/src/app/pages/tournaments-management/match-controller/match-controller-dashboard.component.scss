@@ -2,17 +2,26 @@
   display: block;
 }
 
-.match-controller-host:fullscreen {
+html:fullscreen .match-controller-host {
   box-sizing: border-box;
   min-height: 100%;
   overflow: auto;
   padding: var(--sp-5) var(--sp-6) var(--sp-7);
   background: var(--n-05);
 
-  .cardWithShadow {
+  .app-surface-card {
     margin-bottom: 0 !important;
     min-height: calc(100% - var(--sp-4));
   }
+}
+
+.match-controller-card {
+  margin-bottom: var(--sp-5);
+}
+
+.app-surface-card__body.controller-dashboard {
+  /* Slightly roomier than default card body for dense control chrome. */
+  padding: var(--sp-6);
 }
 
 .controller-dashboard {
@@ -26,7 +35,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-5);
   padding-bottom: var(--sp-5);
   border-bottom: 1px solid var(--n-20);
   font-size: var(--fs-body);
@@ -40,7 +49,7 @@
 
 .controller-dashboard__meta-rule {
   width: 1px;
-  height: 15px;
+  height: var(--fs-section);
   background: var(--n-20);
   flex: none;
 }
@@ -181,34 +190,6 @@
   width: 100%;
 }
 
-:host ::ng-deep .catalog-group__actions .catalog-group__btn .ui-btn {
-  min-width: 0;
-  width: 100%;
-  max-width: none;
-  padding-left: var(--sp-3);
-  padding-right: var(--sp-3);
-  font-size: var(--fs-label);
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: normal;
-  text-align: center;
-  height: auto;
-  min-height: var(--h-md);
-}
-
-:host ::ng-deep .catalog-group__actions .catalog-group__btn--on-air .ui-btn {
-  background: var(--accent);
-  border-color: var(--accent-hover);
-  color: var(--accent-on);
-  font-weight: 600;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--accent) 28%, transparent);
-}
-
-:host ::ng-deep .catalog-group__actions .catalog-group__btn--on-air .ui-btn:hover:not(:disabled) {
-  background: var(--accent-hover);
-  border-color: var(--accent-press);
-}
-
 .controller-dashboard__recent {
   padding-top: var(--sp-5);
   padding-bottom: var(--sp-3);
@@ -226,6 +207,24 @@
   font-weight: 600;
   letter-spacing: 0.015em;
   color: var(--n-80);
+}
+
+.controller-dashboard__recent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.controller-dashboard__recent-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-1) var(--sp-3);
+  border-radius: 9999px;
+  border: 1px solid var(--n-25);
+  background: var(--n-05);
+  font-size: var(--fs-label);
+  line-height: var(--lh-meta);
+  color: var(--n-70);
 }
 
 /* ── Player controller cards ─────────────────────────────────────────────── */

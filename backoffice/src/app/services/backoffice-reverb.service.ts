@@ -79,8 +79,8 @@ export class BackofficeReverbService {
    * Returns a cleanup function — call it in ngOnDestroy / DestroyRef.onDestroy()
    * to leave the channel when the match controller page unmounts.
    *
-   * @param onActivated  Called when a graphic command is activated (`.match.graphic.activated`)
-   * @param onCaptionChanged  Called when a caption is saved or deleted (`.match.graphic.caption.changed`)
+   * @param onActivated Called when a graphic command is activated (`.match.graphic.activated`)
+   * @param onCaptionChanged Called when a caption is saved or deleted (`.match.graphic.caption.changed`)
    */
   public listenMatchGraphics(
     matchId: number,
@@ -97,7 +97,8 @@ export class BackofficeReverbService {
     channel.listen('.match.graphic.activated', onActivated);
     channel.listen('.match.graphic.caption.changed', onCaptionChanged);
     return () => {
-      this.echo?.leaveChannel(channelName);
+      channel.stopListening('.match.graphic.activated', onActivated);
+      channel.stopListening('.match.graphic.caption.changed', onCaptionChanged);
     };
   }
 

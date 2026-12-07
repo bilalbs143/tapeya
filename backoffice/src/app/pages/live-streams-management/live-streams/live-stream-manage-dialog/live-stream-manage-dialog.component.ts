@@ -1,11 +1,12 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { Button } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 import { finalize, map, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { CreateYoutubeStreamKeyDialogComponent } from 'src/app/pages/live-streams-management/youtube-stream-keys/create-youtube-stream-key-dialog/create-youtube-stream-key-dialog.component';
 import { liveStreamStatusLabel } from 'src/app/pages/tournaments-management/match-controller/live-stream.utils';
 import {
@@ -20,6 +21,8 @@ import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { FileUploadComponent, type FileUploadValue } from 'src/app/shared/components/file-upload/file-upload.component';
 import { LIVE_STREAM_THUMBNAIL_UPLOAD_HINT } from 'src/app/shared/constants/thumbnail.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface LiveStreamManageDialogData {
   stream: LiveStreamListItem;
@@ -36,27 +39,38 @@ const PROVIDER_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-live-stream-manage-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    TablerIconsModule,
+    Button,
+    InputText,
+    Select,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    Textarea,
+  ],
   templateUrl: './live-stream-manage-dialog.component.html',
 })
 export class LiveStreamManageDialogComponent implements OnInit {
-  public readonly data = inject<LiveStreamManageDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<LiveStreamManageDialogComponent>>(MatDialogRef);
+  public readonly data = injectDialogData<LiveStreamManageDialogData>();
+  public readonly dialogRef = injectDialogRef();
   private readonly streamApi = inject(LiveStreamService);
   private readonly mediaService = inject(MediaService);
   private readonly messageService = inject(MessageService);
-  private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
   public payload: LiveStreamPayload | null = null;
-  public loading = true;
-  public activeAction: StreamAction | null = null;
+  public readonly loading = signal(true);
+  public readonly activeAction = signal<StreamAction | null>(null);
   public copiedField: CopyField | null = null;
   public mutated = false;
+  public submitted = false;
   public readonly streamThumbnailHint = LIVE_STREAM_THUMBNAIL_UPLOAD_HINT;
   public availableKeys: YoutubeStreamKey[] = [];
-  public loadingKeys = false;
+  public readonly loadingKeys = signal(false);
   private originalHasThumbnail = false;
 
   public ngOnInit(): void {
@@ -72,15 +86,15 @@ export class LiveStreamManageDialogComponent implements OnInit {
   }
 
   public loadAvailableKeys(): void {
-    this.loadingKeys = true;
+    this.loadingKeys.set(true);
     this.streamApi.listYoutubeStreamKeys().subscribe({
       next: (keys) => {
         const currentId = this.form?.get('youtube_stream_key_id')?.value as number | null;
         this.availableKeys = keys.filter((key) => key.is_active && (!key.in_use || key.id === currentId));
-        this.loadingKeys = false;
+        this.loadingKeys.set(false);
       },
       error: () => {
-        this.loadingKeys = false;
+        this.loadingKeys.set(false);
       },
     });
   }
@@ -146,29 +160,30 @@ export class LiveStreamManageDialogComponent implements OnInit {
   }
 
   public loadStream(): void {
-    this.loading = true;
+    this.loading.set(true);
     this.streamApi.getStreamById(this.data.stream.id).subscribe({
       next: (payload) => {
         this.payload = payload;
         this.patchForm(payload);
         this.applyProviderValidators();
-        this.loading = false;
+        this.loading.set(false);
         this.loadAvailableKeys();
       },
       error: () => {
-        this.loading = false;
+        this.loading.set(false);
         this.messageService.error('Failed to load live stream.');
       },
     });
   }
 
   public save(): void {
-    if (this.form.invalid || this.activeAction) {
+    this.submitted = true;
+    if (this.form.invalid || this.activeAction()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.activeAction = 'save';
+    this.activeAction.set('save');
     const value = this.form.getRawValue();
     const thumbnailVal = value.thumbnail as FileUploadValue | null;
 
@@ -184,7 +199,7 @@ export class LiveStreamManageDialogComponent implements OnInit {
             .applyField('live-stream', this.data.stream.id, 'thumbnail', thumbnailVal, this.originalHasThumbnail)
             .pipe(map(() => row))
         ),
-        finalize(() => (this.activeAction = null))
+        finalize(() => this.activeAction.set(null))
       )
       .subscribe({
         next: (row) => {
@@ -202,10 +217,10 @@ export class LiveStreamManageDialogComponent implements OnInit {
   }
 
   public goLive(): void {
-    this.activeAction = 'start';
+    this.activeAction.set('start');
     this.streamApi
       .startStream(this.data.stream.id)
-      .pipe(finalize(() => (this.activeAction = null)))
+      .pipe(finalize(() => this.activeAction.set(null)))
       .subscribe({
         next: ({ status }) => {
           if (this.payload?.stream) {
@@ -219,10 +234,10 @@ export class LiveStreamManageDialogComponent implements OnInit {
   }
 
   public syncStatus(): void {
-    this.activeAction = 'sync';
+    this.activeAction.set('sync');
     this.streamApi
       .syncStreamById(this.data.stream.id)
-      .pipe(finalize(() => (this.activeAction = null)))
+      .pipe(finalize(() => this.activeAction.set(null)))
       .subscribe({
         next: ({ status }) => {
           if (this.payload?.stream) {
@@ -236,10 +251,10 @@ export class LiveStreamManageDialogComponent implements OnInit {
   }
 
   public end(): void {
-    this.activeAction = 'end';
+    this.activeAction.set('end');
     this.streamApi
       .endStreamById(this.data.stream.id)
-      .pipe(finalize(() => (this.activeAction = null)))
+      .pipe(finalize(() => this.activeAction.set(null)))
       .subscribe({
         next: () => {
           if (this.payload?.stream) {
@@ -264,7 +279,7 @@ export class LiveStreamManageDialogComponent implements OnInit {
     }
 
     const runSetup = () => {
-      this.activeAction = 'setup';
+      this.activeAction.set('setup');
       const value = this.form.getRawValue();
 
       this.streamApi
@@ -273,7 +288,7 @@ export class LiveStreamManageDialogComponent implements OnInit {
           description: value.description?.trim() || null,
           youtube_stream_key_id: value.youtube_stream_key_id,
         })
-        .pipe(finalize(() => (this.activeAction = null)))
+        .pipe(finalize(() => this.activeAction.set(null)))
         .subscribe({
           next: (payload) => {
             this.payload = payload;
@@ -290,8 +305,7 @@ export class LiveStreamManageDialogComponent implements OnInit {
         .prompt(
           'Replace Stream Setup?',
           'This will delete the current YouTube broadcast and create a new one bound to the selected key.',
-          'Replace',
-          'Cancel'
+          { acceptText: 'Replace', rejectText: 'Cancel' }
         )
         .afterClosed()
         .subscribe((ok) => {
@@ -307,17 +321,21 @@ export class LiveStreamManageDialogComponent implements OnInit {
 
   public remove(): void {
     this.messageService
-      .prompt('Delete Stream', 'Remove this live stream from Tapeya?', 'Delete', 'Cancel')
+      .prompt('Delete Stream', 'Remove this live stream from Tapeya?', {
+        acceptText: 'Delete',
+        rejectText: 'Cancel',
+        danger: true,
+      })
       .afterClosed()
       .subscribe((ok) => {
         if (!ok) {
           return;
         }
 
-        this.activeAction = 'delete';
+        this.activeAction.set('delete');
         this.streamApi
           .deleteStreamById(this.data.stream.id)
-          .pipe(finalize(() => (this.activeAction = null)))
+          .pipe(finalize(() => this.activeAction.set(null)))
           .subscribe({
             next: () => {
               this.messageService.success('Stream deleted.');
@@ -335,7 +353,7 @@ export class LiveStreamManageDialogComponent implements OnInit {
 
     void navigator.clipboard.writeText(value).then(() => {
       this.copiedField = field;
-      this.snackBar.open('Copied To Clipboard', undefined, { duration: 2000 });
+      this.messageService.info('Copied To Clipboard', { durationMs: 2000 });
       setTimeout(() => {
         if (this.copiedField === field) {
           this.copiedField = null;

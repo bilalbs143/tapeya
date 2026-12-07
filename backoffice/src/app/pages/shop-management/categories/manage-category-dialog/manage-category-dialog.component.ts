@@ -1,10 +1,12 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { MediaService } from 'src/app/services/media.service';
 import type { Category, SaveCategoryPayload } from 'src/app/services/shop/category.service';
 import { CategoryService } from 'src/app/services/shop/category.service';
@@ -12,6 +14,9 @@ import { CommonSharedModule } from 'src/app/shared/common.module';
 import { FileUploadComponent, type FileUploadValue } from 'src/app/shared/components/file-upload/file-upload.component';
 import { SHOP_CATEGORY_IMAGE_ASPECT } from 'src/app/shared/constants/thumbnail.constants';
 import { toKebabCase } from 'src/app/shared/functions/slug.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageCategoryDialogData {
   mode: 'create' | 'edit';
@@ -21,36 +26,47 @@ export interface ManageCategoryDialogData {
 @Component({
   selector: 'app-manage-category-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    InputNumber,
+    Select,
+    ToggleSwitch,
+  ],
   templateUrl: './manage-category-dialog.component.html',
 })
 export class ManageCategoryDialogComponent implements OnInit {
-  public readonly data = inject<ManageCategoryDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageCategoryDialogData>();
   private readonly categoryService = inject(CategoryService);
   private readonly mediaService = inject(MediaService);
-  private readonly dialogRef = inject<MatDialogRef<ManageCategoryDialogComponent>>(MatDialogRef);
+  private readonly destroyRef = inject(DestroyRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
-  public parentCategories: Category[] = [];
+  public readonly isSubmitting = signal(false);
+  public parentOptions: { label: string; value: number | null }[] = [{ label: 'None', value: null }];
   public readonly imageAspect = SHOP_CATEGORY_IMAGE_ASPECT;
 
   private readonly originalHasImage = !!this.data.category?.image;
+  private categoryId: number | null = this.data.category?.id ?? null;
 
   public get title(): string {
     return this.data.mode === 'edit' ? 'Edit Category' : 'Add Category';
   }
 
-  public get isEdit(): boolean {
-    return this.data.mode === 'edit';
-  }
-
   public ngOnInit(): void {
     this.initializeForm();
-    this.form.get('name')?.valueChanges.subscribe((name) => {
-      this.form.patchValue({ slug: toKebabCase(name) }, { emitEvent: false });
-    });
+    this.form
+      .get('name')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((name) => {
+        this.form.patchValue({ slug: toKebabCase(name) }, { emitEvent: false });
+      });
     this.loadParentCategories();
   }
 
@@ -62,7 +78,7 @@ export class ManageCategoryDialogComponent implements OnInit {
       parent_id: [cat?.parent_id ?? null],
       sort_order: [cat?.sort_order ?? 0, [Validators.min(0)]],
       is_active: [cat?.is_active ?? true],
-      image: [cat?.image ? ({ files: [], existingUrls: [cat.image] } as FileUploadValue) : null],
+      image: [cat?.image ? { files: [], existingUrls: [cat.image] } : null],
     });
     this.form.patchValue({ slug: toKebabCase(this.form.get('name')?.value) }, { emitEvent: false });
   }
@@ -72,7 +88,8 @@ export class ManageCategoryDialogComponent implements OnInit {
       next: (res) => {
         const list = res.data ?? [];
         const excludeId = this.data.category?.id;
-        this.parentCategories = excludeId ? list.filter((c) => c.id !== excludeId) : list;
+        const parents = excludeId ? list.filter((c) => c.id !== excludeId) : list;
+        this.parentOptions = [{ label: 'None', value: null }, ...parents.map((c) => ({ label: c.name, value: c.id }))];
       },
     });
   }
@@ -93,20 +110,24 @@ export class ManageCategoryDialogComponent implements OnInit {
 
     const imageValue = raw.image as FileUploadValue | null;
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const request$ =
-      this.data.mode === 'create'
-        ? this.categoryService.create(payload)
-        : this.categoryService.update(this.data.category!.id, payload);
+      this.categoryId == null ? this.categoryService.create(payload) : this.categoryService.update(this.categoryId, payload);
 
     request$
       .pipe(
-        switchMap((res) => this.mediaService.applyField('category', res.data.id, 'image', imageValue, this.originalHasImage)),
-        finalize(() => (this.isSubmitting = false))
+        switchMap((res) => {
+          this.categoryId = res.data.id;
+          return this.mediaService.applyField('category', res.data.id, 'image', imageValue, this.originalHasImage);
+        }),
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef)
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
-        error: () => this.dialogRef.close(false),
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
+        },
       });
   }
 }

@@ -1,15 +1,16 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 import { finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { PostType, AdminPost, PostStatus } from 'src/app/services/post.service';
 import { PostService } from 'src/app/services/post.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { PostContentPreviewComponent } from 'src/app/shared/components/post-content-preview/post-content-preview.component';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManagePostDialogData {
   post: AdminPost;
@@ -34,17 +35,19 @@ const TYPE_LABELS: Record<PostType, string> = {
 @Component({
   selector: 'app-manage-post-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, PostContentPreviewComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, CommonSharedModule, PostContentPreviewComponent, FormFieldComponent, Select, Textarea],
   templateUrl: './manage-post-dialog.component.html',
 })
 export class ManagePostDialogComponent {
-  public readonly data = inject<ManagePostDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManagePostDialogData>();
   private readonly postService = inject(PostService);
-  private readonly dialogRef = inject<MatDialogRef<ManagePostDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly emptyCell = EMPTY_CELL;
   public readonly statusOptions = POST_STATUS_OPTIONS;
 
@@ -73,6 +76,7 @@ export class ManagePostDialogComponent {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -84,10 +88,10 @@ export class ManagePostDialogComponent {
       body: raw.caption?.trim() || null,
     };
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     this.postService
       .update(this.post.id, payload)
-      .pipe(finalize(() => (this.isSubmitting = false)))
+      .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: () => this.dialogRef.close(true),
         error: () => {

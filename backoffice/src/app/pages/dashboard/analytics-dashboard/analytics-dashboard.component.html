@@ -1,0 +1,929 @@
+@if (loading()) {
+  <app-loader-block
+    label="Loading Analytics"
+    class="min-h-[400px]"
+  />
+} @else if (error()) {
+  <section class="app-surface-card">
+    <div class="app-surface-card__body">
+      <p
+        class="text-error m-0"
+        role="alert"
+      >
+        {{ error() }}
+      </p>
+    </div>
+  </section>
+} @else {
+  <section
+    class="app-dashboard-grid"
+    aria-label="Analytics Overview"
+  >
+    <!-- ── Intro: title + short period · refresh stays on one row ── -->
+    <header class="col-span-12 an-intro">
+      <div class="an-intro__main min-w-0">
+        <h1 class="an-intro__title">Audience &amp; Traffic</h1>
+        <p class="an-intro__lead">
+          @if (gaReady()) {
+            {{ periodLabel() }} · vs last week
+          } @else {
+            Who uses Tapeya
+          }
+        </p>
+      </div>
+      <div class="an-intro__side">
+        @if (updatedAgo()) {
+          <span class="an-intro__meta">Updated {{ updatedAgo() }}</span>
+        }
+        <app-ui-button
+          variant="ghost"
+          size="sm"
+          [loading]="refreshing()"
+          (click)="load(true)"
+        >
+          <i-tabler
+            name="refresh"
+            class="size-4"
+          ></i-tabler>
+          Refresh
+        </app-ui-button>
+      </div>
+    </header>
+
+    @if (!gaConfigured() || gaUnavailable()) {
+      <div class="col-span-12">
+        <section class="app-surface-card">
+          <div class="app-surface-card__body an-empty">
+            <span class="app-icon-badge app-icon-badge--warning">
+              <i-tabler name="chart-bar-off"></i-tabler>
+            </span>
+            <div>
+              <h3 class="!m-0">
+                {{ gaUnavailable() ? 'Google Analytics is not responding' : 'Google Analytics is not connected' }}
+              </h3>
+              <p class="!m-0 text-sm text-muted">
+                @if (gaUnavailable()) {
+                  The audience numbers could not be loaded just now. They will appear on the next refresh; server traffic and
+                  YouTube usage below are unaffected.
+                } @else {
+                  Set <code>GA4_PROPERTY_ID</code> and <code>GA4_CREDENTIALS_JSON</code> (or <code>GA4_CREDENTIALS_PATH</code>) on
+                  the API, and add the service account as a Viewer on the property, to see app and website audience here.
+                }
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+    }
+
+    @if (gaReady()) {
+      <!-- ── Headlines: the page in four sentences ── -->
+      @if (insights().length) {
+        <div
+          class="col-span-12"
+          role="region"
+          aria-label="Highlights"
+        >
+          <ul class="an-insights">
+            @for (insight of insights(); track insight.icon) {
+              <li class="an-insight">
+                <span
+                  class="app-icon-badge an-insight__icon"
+                  [class]="'app-icon-badge--' + insight.tone"
+                  aria-hidden="true"
+                >
+                  <i-tabler [name]="insight.icon"></i-tabler>
+                </span>
+                <div class="an-insight__body">
+                  <p class="an-insight__text">
+                    <strong>{{ insight.strong }}</strong> {{ insight.text }}
+                  </p>
+                  @if (insight.action; as action) {
+                    <a
+                      class="an-link an-insight__action"
+                      [routerLink]="action.link"
+                    >
+                      {{ action.label }}
+                      <i-tabler
+                        name="chevron-right"
+                        class="size-3.5"
+                      ></i-tabler>
+                    </a>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+
+      <!-- ── KPI strip ── -->
+      <div class="col-span-12">
+        <div class="app-dashboard-grid">
+          <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+            <app-stat-card
+              label="People This Week"
+              [value]="formatCount(current()?.active_users)"
+              [caption]="peopleTrend().caption"
+              icon="users"
+              [tone]="peopleTrend().tone"
+            >
+              @if (hasDaily()) {
+                <div statVisual>
+                  <apx-chart
+                    [series]="peopleSparkSeries()"
+                    [chart]="sparkChart"
+                    [stroke]="sparkStroke"
+                    [fill]="areaFill"
+                    [colors]="sparkColors()"
+                    [tooltip]="sparkTooltip"
+                  ></apx-chart>
+                </div>
+              }
+            </app-stat-card>
+          </div>
+          <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+            <app-stat-card
+              label="New People"
+              [value]="formatCount(current()?.new_users)"
+              [caption]="newPeopleTrend().caption"
+              icon="user-plus"
+              [tone]="newPeopleTrend().tone"
+            >
+              @if (hasDaily()) {
+                <div statVisual>
+                  <apx-chart
+                    [series]="newPeopleSparkSeries()"
+                    [chart]="sparkChart"
+                    [stroke]="sparkStroke"
+                    [fill]="areaFill"
+                    [colors]="sparkInfoColors()"
+                    [tooltip]="sparkTooltip"
+                  ></apx-chart>
+                </div>
+              }
+            </app-stat-card>
+          </div>
+          <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+            <app-stat-card
+              label="Active Yesterday"
+              [value]="formatCount(ga()?.overview?.actives?.dau)"
+              [caption]="stickiness() !== null ? stickiness() + '% of the monthly audience' : 'Unique people'"
+              icon="calendar-user"
+              tone="primary"
+            />
+          </div>
+          <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+            <app-stat-card
+              label="Monthly Audience"
+              [value]="formatCount(ga()?.overview?.actives?.mau)"
+              caption="Used Tapeya in the last 28 days"
+              icon="users-group"
+              tone="primary"
+            />
+          </div>
+          <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+            <app-stat-card
+              label="Visits"
+              [value]="formatCount(current()?.sessions)"
+              [caption]="visitsTrend().caption"
+              icon="door-enter"
+              [tone]="visitsTrend().tone"
+            />
+          </div>
+          <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+            <app-stat-card
+              label="Time per Visit"
+              [value]="formatDuration(current()?.avg_session_duration_sec)"
+              [caption]="durationTrend().caption"
+              icon="hourglass"
+              [tone]="durationTrend().tone"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Daily trend ── -->
+      <div
+        class="col-span-12 xl:col-span-8"
+        role="region"
+        aria-labelledby="an-daily-title"
+      >
+        <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+          <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+            <div class="an-card-head">
+              <div>
+                <h3
+                  class="an-card-title"
+                  id="an-daily-title"
+                >
+                  People Using Tapeya Each Day
+                </h3>
+                <p class="an-card-sub">Last 30 days, split by app and website. Each person counts once per day.</p>
+              </div>
+              @if (busiestDay(); as busiest) {
+                <p class="an-card-aside">
+                  Best Day <strong>{{ busiest.label }}</strong>
+                  <span>{{ formatCount(busiest.value) }} people</span>
+                </p>
+              }
+            </div>
+            @if (!hasDaily()) {
+              <p class="an-empty-note">No activity recorded in this period.</p>
+            } @else {
+              <div
+                role="img"
+                aria-label="Stacked column chart of daily active people on Android, iOS and the website over the last 30 days"
+              >
+                <apx-chart
+                  [series]="dailySeries()"
+                  [chart]="dailyChart"
+                  [plotOptions]="dailyPlotOptions"
+                  [dataLabels]="{ enabled: false }"
+                  [colors]="dailyColors()"
+                  [xaxis]="dailyXaxis()"
+                  [yaxis]="countYaxis"
+                  [tooltip]="countTooltip"
+                  [legend]="legendTop"
+                ></apx-chart>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- ── Right now ── -->
+      <div
+        class="col-span-12 xl:col-span-4"
+        role="region"
+        aria-labelledby="an-live-title"
+      >
+        <section class="app-surface-card app-surface-card--nested an-live flex min-h-0 flex-col">
+          <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+            <div class="an-card-head">
+              <div>
+                <h3
+                  class="an-card-title"
+                  id="an-live-title"
+                >
+                  Right Now
+                </h3>
+                <p class="an-card-sub">People active in the last 30 minutes</p>
+              </div>
+              @if (liveCount() !== null) {
+                <span
+                  class="an-live-badge"
+                  aria-hidden="true"
+                >
+                  <span class="an-live-dot"></span>
+                  Live
+                </span>
+              }
+            </div>
+
+            @if (liveCount() === null) {
+              <div class="an-live__paused">
+                <i-tabler
+                  name="clock-hour-9"
+                  class="size-5"
+                ></i-tabler>
+                <p>
+                  <strong>Live numbers are paused for a few minutes.</strong>
+                  Google limits how often we can ask for them; they come back on their own. The weekly numbers on this page are
+                  not affected.
+                </p>
+              </div>
+            } @else {
+              <p class="an-live__count">
+                {{ formatCount(liveCount()) }}
+                <span>{{ liveCount() === 1 ? 'person' : 'people' }}</span>
+              </p>
+
+              <div
+                class="an-minutes"
+                role="img"
+                aria-label="Bar chart of active people per minute over the last 30 minutes"
+              >
+                @for (minute of liveMinutes(); track $index) {
+                  <span
+                    class="an-minutes__bar"
+                    [style.height.%]="minute.height"
+                    [class.an-minutes__bar--empty]="!minute.value"
+                    [attr.title]="minute.label"
+                  ></span>
+                }
+              </div>
+              <div
+                class="an-minutes__axis"
+                aria-hidden="true"
+              >
+                <span>30 min ago</span>
+                <span>Now</span>
+              </div>
+
+              <ul class="an-legend an-legend--inline">
+                @for (p of livePlatforms(); track p.platform) {
+                  <li>
+                    <span
+                      class="an-legend__dot"
+                      [style.background]="p.color"
+                    ></span>
+                    {{ p.label === 'Web' ? 'Website' : p.label }}
+                    <strong>{{ formatCount(p.active_users) }}</strong>
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (liveScreens().length) {
+              <p class="an-section-label">Screens Opened · Last 30 Min</p>
+              <ul class="an-bars an-bars--compact">
+                @for (row of liveScreens(); track row.label) {
+                  <li
+                    class="an-bar"
+                    [attr.title]="row.hint"
+                  >
+                    <span class="an-bar__label">{{ row.label }}</span>
+                    <span class="an-bar__value">
+                      {{ row.display }}
+                      <span class="an-bar__share">{{ row.value === 1 ? 'person' : 'people' }}</span>
+                    </span>
+                    <span
+                      class="an-bar__track"
+                      aria-hidden="true"
+                      ><span
+                        class="an-bar__fill"
+                        [style.width.%]="row.width"
+                      ></span
+                    ></span>
+                  </li>
+                }
+              </ul>
+              <p class="an-live__hint">One person can open several screens, so these add up to more than the live count.</p>
+            }
+
+            @if (liveCountries()) {
+              <p class="an-live__where">{{ liveCountries() }}</p>
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- ── Where / which device / which version ── -->
+      <div
+        class="col-span-12 md:col-span-6 xl:col-span-4"
+        role="region"
+        aria-labelledby="an-countries-title"
+      >
+        <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+          <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+            <h3
+              class="an-card-title"
+              id="an-countries-title"
+            >
+              Where Fans Are
+            </h3>
+            <p class="an-card-sub">People this week by country</p>
+            @if (!countryRows().length) {
+              <p class="an-empty-note">No location data yet.</p>
+            } @else {
+              <ul class="an-bars">
+                @for (row of countryRows(); track row.label) {
+                  <li class="an-bar">
+                    <span class="an-bar__label">
+                      <span
+                        class="an-flag"
+                        aria-hidden="true"
+                        >{{ row.flag }}</span
+                      >
+                      {{ row.label }}
+                    </span>
+                    <span class="an-bar__value">
+                      {{ row.display }}
+                      <span class="an-bar__share">{{ formatShare(row.percent) }}</span>
+                    </span>
+                    <span
+                      class="an-bar__track"
+                      aria-hidden="true"
+                      ><span
+                        class="an-bar__fill"
+                        [style.width.%]="row.width"
+                      ></span
+                    ></span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      </div>
+
+      <div
+        class="col-span-12 md:col-span-6 xl:col-span-4"
+        role="region"
+        aria-labelledby="an-devices-title"
+      >
+        <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+          <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+            <h3
+              class="an-card-title"
+              id="an-devices-title"
+            >
+              Phones &amp; Website
+            </h3>
+            <p class="an-card-sub">Where people used Tapeya this week</p>
+            @if (platformTotal() <= 0) {
+              <p class="an-empty-note">No device data yet.</p>
+            } @else {
+              <div class="an-devices">
+                <div
+                  class="an-devices__chart"
+                  role="img"
+                  aria-label="Donut chart of people by Android, iOS and website"
+                >
+                  <apx-chart
+                    [series]="devicesSeries()"
+                    [labels]="devicesLabels()"
+                    [chart]="donutChart"
+                    [colors]="devicesColors()"
+                    [plotOptions]="donutPlotOptions"
+                    [dataLabels]="{ enabled: false }"
+                    [legend]="{ show: false }"
+                    [stroke]="{ width: 2, colors: ['var(--n-00)'] }"
+                    [tooltip]="donutTooltip"
+                  ></apx-chart>
+                </div>
+                <ul class="an-legend">
+                  @for (item of devicesLegend(); track item.name) {
+                    <li>
+                      <span
+                        class="an-legend__dot"
+                        [style.background]="item.color"
+                      ></span>
+                      <span class="an-legend__name">{{ item.name }}</span>
+                      <strong>{{ item.percent }}</strong>
+                      <span
+                        class="an-legend__trend"
+                        [attr.title]="item.value + ' people this week'"
+                      >
+                        {{ item.value }}
+                        @if (item.change; as change) {
+                          <span
+                            class="an-change"
+                            [class.is-up]="change.direction === 'up'"
+                            [class.is-down]="change.direction === 'down'"
+                            [attr.aria-label]="change.text + ' vs last week'"
+                            >{{ change.text }}</span
+                          >
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+
+            @if (newVsReturning(); as nvr) {
+              <div class="an-split">
+                <p class="an-section-label">New vs Returning</p>
+                <div
+                  class="an-split__bar"
+                  role="img"
+                  [attr.aria-label]="nvr.returningPercent + '% returning, ' + nvr.newPercent + '% new'"
+                >
+                  <span
+                    class="an-split__part an-split__part--returning"
+                    [style.width.%]="nvr.returningPercent"
+                  ></span>
+                  <span
+                    class="an-split__part an-split__part--new"
+                    [style.width.%]="nvr.newPercent"
+                  ></span>
+                </div>
+                <div class="an-split__legend">
+                  <span
+                    ><strong>{{ nvr.returningPercent }}%</strong> came back ({{ nvr.returning }})</span
+                  >
+                  <span
+                    ><strong>{{ nvr.newPercent }}%</strong> first visit ({{ nvr.new }})</span
+                  >
+                </div>
+              </div>
+            }
+          </div>
+        </section>
+      </div>
+
+      <div
+        class="col-span-12 md:col-span-6 xl:col-span-4"
+        role="region"
+        aria-labelledby="an-versions-title"
+      >
+        <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+          <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+            <h3
+              class="an-card-title"
+              id="an-versions-title"
+            >
+              App Versions in Use
+            </h3>
+            <p class="an-card-sub">Are people updating? App users this week by version</p>
+            @if (!versionRows().length) {
+              <p class="an-empty-note">No app version data yet.</p>
+            } @else {
+              <ul class="an-bars">
+                @for (row of versionRows(); track row.label) {
+                  <li class="an-bar">
+                    <span class="an-bar__label">
+                      {{ row.label }}
+                      @if (row.badge) {
+                        <span class="an-tag">{{ row.badge }}</span>
+                      }
+                    </span>
+                    <span class="an-bar__value">
+                      {{ row.display }}
+                      <span class="an-bar__share">{{ formatShare(row.percent) }}</span>
+                    </span>
+                    <span
+                      class="an-bar__track"
+                      aria-hidden="true"
+                      ><span
+                        class="an-bar__fill"
+                        [class.an-bar__fill--muted]="!row.badge"
+                        [style.width.%]="row.width"
+                      ></span
+                    ></span>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- ── When fans are online ── -->
+      <div
+        class="col-span-12 xl:col-span-7"
+        role="region"
+        aria-labelledby="an-heatmap-title"
+      >
+        <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+          <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+            <div class="an-card-head">
+              <div>
+                <h3
+                  class="an-card-title"
+                  id="an-heatmap-title"
+                >
+                  When Fans Are Online
+                </h3>
+                <p class="an-card-sub">Last 4 weeks by day and hour · stronger colour = more people</p>
+              </div>
+              @if (heatmap()?.peak; as peak) {
+                <p class="an-card-aside">
+                  Busiest <strong>{{ peak }}</strong>
+                </p>
+              }
+            </div>
+            @if (heatmap(); as hm) {
+              <div
+                class="an-heatmap-scroll"
+                tabindex="0"
+                role="region"
+                aria-label="Activity by weekday and hour (scrolls sideways on small screens)"
+              >
+                <div
+                  class="an-heatmap"
+                  role="img"
+                  [attr.aria-label]="'Heatmap of active people by weekday and hour. Busiest: ' + (hm.peak || 'unknown')"
+                >
+                  @for (row of hm.rows; track row.day) {
+                    <span class="an-heatmap__day">{{ row.day }}</span>
+                    @for (cell of row.cells; track $index) {
+                      <span
+                        class="an-heatmap__cell"
+                        [attr.data-level]="cell.level"
+                        [class.an-heatmap__cell--peak]="cell.peak"
+                        [attr.title]="cell.title"
+                      ></span>
+                    }
+                  }
+                  <span></span>
+                  @for (h of heatmapHours; track h.hour) {
+                    <span
+                      class="an-heatmap__hour"
+                      [style.grid-column]="h.hour + 2 + ' / span 3'"
+                      >{{ h.label }}</span
+                    >
+                  }
+                </div>
+              </div>
+              @if (heatmapTopTimes().length) {
+                <ol
+                  class="an-top-times"
+                  aria-label="Busiest times"
+                >
+                  @for (slot of heatmapTopTimes(); track slot.label) {
+                    <li>
+                      <strong>{{ slot.label }}</strong> {{ slot.value }}
+                    </li>
+                  }
+                </ol>
+              }
+              <div class="an-heatmap__scale">
+                <span>Fewer</span>
+                @for (level of [1, 2, 3, 4, 5]; track level) {
+                  <span
+                    class="an-heatmap__cell"
+                    [attr.data-level]="level"
+                  ></span>
+                }
+                <span>More</span>
+                <span class="an-heatmap__tz">Times in your Google Analytics time zone</span>
+              </div>
+            } @else {
+              <p class="an-empty-note">Not enough activity yet to show a pattern.</p>
+            }
+          </div>
+        </section>
+      </div>
+
+      <!-- ── What people look at ── -->
+      <div
+        class="col-span-12 xl:col-span-5"
+        role="region"
+        aria-labelledby="an-content-title"
+      >
+        <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+          <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+            <div class="an-card-head">
+              <div>
+                <h3
+                  class="an-card-title"
+                  id="an-content-title"
+                >
+                  Most Viewed
+                </h3>
+                <p class="an-card-sub">Screens and pages this week</p>
+              </div>
+              <p-selectbutton
+                [options]="contentTabOptions"
+                [ngModel]="contentTab()"
+                (ngModelChange)="contentTab.set($event)"
+                [allowEmpty]="false"
+                optionLabel="label"
+                optionValue="value"
+                size="small"
+                aria-label="Show app screens or website pages"
+              />
+            </div>
+            @if (!contentRows().length) {
+              <p class="an-empty-note">No views recorded this week.</p>
+            } @else {
+              <ol class="an-bars an-bars--ranked">
+                @for (row of contentRows(); track row.label) {
+                  <li
+                    class="an-bar"
+                    [attr.title]="row.hint"
+                  >
+                    <span class="an-bar__label">{{ row.label }}</span>
+                    <span class="an-bar__value">
+                      {{ row.display }}
+                      <span class="an-bar__share">views</span>
+                    </span>
+                    <span
+                      class="an-bar__track"
+                      aria-hidden="true"
+                      ><span
+                        class="an-bar__fill"
+                        [class.an-bar__fill--info]="contentTab() === 'web'"
+                        [style.width.%]="row.width"
+                      ></span
+                    ></span>
+                  </li>
+                }
+              </ol>
+            }
+          </div>
+        </section>
+      </div>
+    }
+
+    <!-- ── Website, servers & YouTube ── -->
+    <div class="col-span-12 an-divider">
+      <h2 class="an-divider__title">Website, Servers &amp; Streaming</h2>
+      <p class="an-divider__sub">How tapeya.com is found, how our servers are coping and how much YouTube budget is left.</p>
+    </div>
+
+    <div
+      class="col-span-12 xl:col-span-8"
+      role="region"
+      aria-labelledby="an-cf-title"
+    >
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <div class="an-card-head">
+            <div>
+              <h3
+                class="an-card-title"
+                id="an-cf-title"
+              >
+                Server Traffic — Last 24 Hours
+              </h3>
+              <p class="an-card-sub">
+                Every request to tapeya.com, the app API and media, through Cloudflare. The last bar is the current hour so far.
+              </p>
+            </div>
+          </div>
+
+          @if (!cfConfigured()) {
+            <p class="an-empty-note">
+              Cloudflare is not connected. Set <code>CLOUDFLARE_API_TOKEN</code> and <code>CLOUDFLARE_ZONE_ID</code> on the API.
+            </p>
+          } @else if (!cfHasData()) {
+            <p class="an-empty-note">Cloudflare did not respond just now — numbers will return on the next refresh.</p>
+          } @else {
+            <dl class="an-facts">
+              <div>
+                <dt>Requests</dt>
+                <dd>{{ formatCount(cf()?.requests_24h) }}</dd>
+                <span
+                  class="an-facts__note"
+                  [class.is-up]="cfRequestsTrend().direction === 'up'"
+                  [class.is-down]="cfRequestsTrend().direction === 'down'"
+                  >{{ cfRequestsTrend().caption }}</span
+                >
+              </div>
+              <div>
+                <dt>Data Delivered</dt>
+                <dd>{{ formatBytes(cf()?.bandwidth_bytes_24h) }}</dd>
+                <span class="an-facts__note">{{ formatBytes(cf()?.cached_bytes_24h) }} from cache</span>
+              </div>
+              <div>
+                <dt>Answered by Cache</dt>
+                <dd>{{ cf()?.cache_hit_percent ?? 0 }}%</dd>
+                <span class="an-facts__note">Requests that never reached our servers</span>
+              </div>
+              <div>
+                <dt>Requests OK</dt>
+                <dd>{{ cfSuccessRate() ?? '—' }}</dd>
+                <span class="an-facts__note">{{ formatCount(cf()?.threats_24h) }} threats blocked</span>
+              </div>
+            </dl>
+
+            @if (hasCfHourly()) {
+              <div
+                role="img"
+                aria-label="Stacked bar chart of requests per hour, split into cached and sent to servers"
+              >
+                <apx-chart
+                  [series]="cfHourlySeries()"
+                  [chart]="cfBarChart"
+                  [plotOptions]="cfBarPlotOptions"
+                  [dataLabels]="{ enabled: false }"
+                  [colors]="cfBarColors()"
+                  [xaxis]="cfHourlyXaxis()"
+                  [yaxis]="countYaxis"
+                  [tooltip]="cfTooltip"
+                  [legend]="legendTop"
+                ></apx-chart>
+              </div>
+            }
+
+            @if (cfCountries().length) {
+              <p class="an-section-label">Top Countries by Requests</p>
+              <ul class="an-chips">
+                @for (row of cfCountries(); track row.label) {
+                  <li>
+                    <span aria-hidden="true">{{ row.flag }}</span> {{ row.label }}
+                    <strong>{{ formatShare(row.percent) }}</strong>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        </div>
+      </section>
+    </div>
+
+    <div class="col-span-12 xl:col-span-4 an-stack">
+      <section
+        class="app-surface-card app-surface-card--nested"
+        role="region"
+        aria-labelledby="an-yt-title"
+      >
+        <div class="app-surface-card__body">
+          <div class="an-card-head">
+            <div>
+              <h3
+                class="an-card-title"
+                id="an-yt-title"
+              >
+                YouTube Streaming Budget
+              </h3>
+              <p class="an-card-sub">Daily YouTube API allowance used by live streams</p>
+            </div>
+            <span
+              class="app-icon-badge"
+              [class]="'app-icon-badge--' + ytTone()"
+              aria-hidden="true"
+            >
+              <i-tabler name="brand-youtube"></i-tabler>
+            </span>
+          </div>
+          <p class="an-meter__value">
+            {{ formatCount(yt()?.used) }}
+            <span>of {{ formatCount(yt()?.budget) }} units used today</span>
+          </p>
+          <div
+            class="an-meter"
+            role="meter"
+            aria-label="YouTube API budget used today"
+            [attr.aria-valuenow]="ytPercent()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <span
+              class="an-meter__fill"
+              [attr.data-tone]="ytTone()"
+              [style.width.%]="ytPercent()"
+            ></span>
+            <span
+              class="an-meter__mark"
+              [style.left.%]="yt()?.alert_threshold_percent ?? 80"
+              aria-hidden="true"
+            ></span>
+          </div>
+          <p class="an-meter__note">
+            @if (ytTone() === 'danger') {
+              Budget used up — new streams may fail until it resets {{ ytResetsIn() }}.
+            } @else if (ytTone() === 'warning') {
+              Running low — {{ formatCount((yt()?.budget ?? 0) - (yt()?.used ?? 0)) }} units left. Resets {{ ytResetsIn() }}.
+            } @else {
+              Plenty left. Resets {{ ytResetsIn() }}.
+            }
+          </p>
+        </div>
+      </section>
+
+      @if (gaReady()) {
+        <section
+          class="app-surface-card app-surface-card--nested an-stack__grow"
+          role="region"
+          aria-labelledby="an-channels-title"
+        >
+          <div class="app-surface-card__body">
+            <div class="an-card-head">
+              <div>
+                <h3
+                  class="an-card-title"
+                  id="an-channels-title"
+                >
+                  How People Find tapeya.com
+                </h3>
+                <p class="an-card-sub">
+                  {{ formatCount(ga()?.web?.current?.active_users) }} website visitors this week · {{ webTrend().caption }}
+                </p>
+              </div>
+            </div>
+            @if (!channelRows().length) {
+              <p class="an-empty-note">No website visits this week.</p>
+            } @else {
+              <ul class="an-bars an-bars--compact">
+                @for (row of channelRows(); track row.label) {
+                  <li
+                    class="an-bar"
+                    [attr.title]="row.hint"
+                  >
+                    <span class="an-bar__label">{{ row.label }}</span>
+                    <span class="an-bar__value">{{ formatShare(row.percent) }}</span>
+                    <span
+                      class="an-bar__track"
+                      aria-hidden="true"
+                      ><span
+                        class="an-bar__fill an-bar__fill--warning"
+                        [style.width.%]="row.width"
+                      ></span
+                    ></span>
+                  </li>
+                }
+              </ul>
+            }
+            <a
+              class="an-link"
+              [href]="gaUrl()"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open Google Analytics
+              <i-tabler
+                name="external-link"
+                class="size-3.5"
+              ></i-tabler>
+            </a>
+          </div>
+        </section>
+      }
+    </div>
+  </section>
+}

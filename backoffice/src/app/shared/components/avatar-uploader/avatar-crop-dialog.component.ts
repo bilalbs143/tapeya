@@ -1,10 +1,10 @@
-import { Component, inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Component } from '@angular/core';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { ImageCropperComponent, ImageCroppedEvent, ImageTransform } from 'ngx-image-cropper';
+import { Button } from 'primeng/button';
 
-import { MaterialModule } from 'src/app/material.module';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
 
 export interface AvatarCropDialogData {
   imageFile: File;
@@ -19,10 +19,10 @@ const ZOOM_MAX = 4;
 @Component({
   selector: 'app-avatar-crop-dialog',
   standalone: true,
-  imports: [MaterialModule, CommonSharedModule, TablerIconsModule, ImageCropperComponent],
+  imports: [CommonSharedModule, TablerIconsModule, ImageCropperComponent, Button],
   template: `
     <app-dialog-wrapper title="Adjust Photo">
-      <mat-dialog-content class="!px-5 !pb-2">
+      <div class="dialog-body">
         <div class="overflow-hidden rounded-xl bg-black/5 dark:bg-white/5">
           <image-cropper
             [imageFile]="data.imageFile"
@@ -41,17 +41,20 @@ const ZOOM_MAX = 4;
 
         <!-- Zoom controls -->
         <div class="mt-3 flex items-center justify-center gap-3">
-          <button
+          <p-button
             type="button"
-            class="cursor-pointer border-0 bg-transparent p-0 align-middle disabled:opacity-40 disabled:cursor-not-allowed"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            ariaLabel="Zoom Out"
             [disabled]="scale <= zoomMin"
-            [matTooltip]="'Zoom Out'"
-            (click)="zoomOut()"
+            title="Zoom Out"
+            (onClick)="zoomOut()"
           >
             <i-tabler name="zoom-out" class="size-4.5!"></i-tabler>
-          </button>
+          </p-button>
 
-          <div class="relative h-1.5 w-40 rounded-full bg-gray-200 dark:bg-gray-700">
+          <div class="relative h-1.5 w-40 rounded-full bg-[var(--n-20)]">
             <div class="h-full rounded-full bg-primary" [style.width.%]="zoomPercent"></div>
             <input
               type="range"
@@ -64,31 +67,33 @@ const ZOOM_MAX = 4;
             />
           </div>
 
-          <button
+          <p-button
             type="button"
-            class="cursor-pointer border-0 bg-transparent p-0 align-middle disabled:opacity-40 disabled:cursor-not-allowed"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            ariaLabel="Zoom In"
             [disabled]="scale >= zoomMax"
-            [matTooltip]="'Zoom In'"
-            (click)="zoomIn()"
+            title="Zoom In"
+            (onClick)="zoomIn()"
           >
             <i-tabler name="zoom-in" class="size-4.5!"></i-tabler>
-          </button>
+          </p-button>
 
-          <span class="w-10 text-center text-xs text-gray-400">{{ scaleLabel }}</span>
+          <span class="w-10 text-center text-xs text-muted">{{ scaleLabel }}</span>
         </div>
-      </mat-dialog-content>
+      </div>
 
-      <mat-divider></mat-divider>
-      <mat-dialog-actions class="dialog-actions !px-5 !pb-4 !pt-3">
-        <app-ui-button variant="ghost" mat-dialog-close>Cancel</app-ui-button>
+      <div class="dialog-actions">
+        <app-ui-button variant="ghost" (click)="dialogRef.close()">Cancel</app-ui-button>
         <app-ui-button variant="primary" [disabled]="!croppedBlob" (click)="apply()">Apply</app-ui-button>
-      </mat-dialog-actions>
+      </div>
     </app-dialog-wrapper>
   `,
 })
 export class AvatarCropDialogComponent {
-  public readonly data = inject<AvatarCropDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<AvatarCropDialogComponent, AvatarCropDialogResult>>(MatDialogRef);
+  public readonly data = injectDialogData<AvatarCropDialogData>();
+  public readonly dialogRef = injectDialogRef();
 
   public croppedBlob: Blob | null = null;
   public scale = 1;

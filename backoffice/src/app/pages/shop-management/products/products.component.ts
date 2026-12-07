@@ -1,17 +1,13 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { AsyncPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
 import { map, Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import { MessageService } from 'src/app/services/message.service';
@@ -24,16 +20,24 @@ import { ProductService } from 'src/app/services/shop/product.service';
 import type { Vendor } from 'src/app/services/shop/vendor.service';
 import { VendorService } from 'src/app/services/shop/vendor.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import { ALL_YES_NO_FILTER_OPTIONS } from 'src/app/shared/constants/filter-options.constants';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManageProductDialogComponent } from './manage-product-dialog/manage-product-dialog.component';
 
@@ -46,26 +50,38 @@ const DEFAULT_FILTERS = {
   is_special_offer: '',
   stock_status: '',
 } as const;
+const ENTITY_PLURAL = 'products';
+
+const DEFAULT_SORT: SortLike = { active: 'id', direction: 'desc' };
+
+const STOCK_STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'All' },
+  { value: 'in_stock', label: 'In Stock' },
+  { value: 'low_stock', label: 'Low Stock' },
+  { value: 'out_of_stock', label: 'Out of Stock' },
+];
 
 @Component({
   selector: 'app-products',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    AsyncPipe,
+    DatePipe,
+    DecimalPipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
     TablerIconsModule,
+    InputText,
+    Select,
+    TableModule,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './products.component.html',
 })
 export class ProductsComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly productService = inject(ProductService);
   private readonly brandService = inject(BrandService);
   private readonly categoryService = inject(CategoryService);
@@ -75,46 +91,26 @@ export class ProductsComponent implements OnInit, OnDestroy {
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
-
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
+  private readonly destroyRef = inject(DestroyRef);
 
   public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'name',
-    'sku',
-    'price',
-    'sale_price',
-    'sale_percentage',
-    'sale_type',
-    'vendor',
-    'brand',
-    'category',
-    'stock_quantity',
-    'status',
-    'created_at',
-    'actions',
-  ];
-  public dataSource = new MatTableDataSource<Product>([]);
+  private readonly list = createListPageState<Product>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
-  public readonly yesNoOptions = ALL_YES_NO_FILTER_OPTIONS;
-  public readonly string = String;
-  public totalRecords = 0;
+  public readonly yesNoOptions: { value: string; label: string }[] = [...ALL_YES_NO_FILTER_OPTIONS];
+  public readonly stockStatusOptions = STOCK_STATUS_OPTIONS;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
-  public brands: Brand[] = [];
-  public categories: Category[] = [];
-  public vendors: Vendor[] = [];
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
+  public brandOptions: { label: string; value: string }[] = [{ label: 'All', value: '' }];
+  public categoryOptions: { label: string; value: string }[] = [{ label: 'All', value: '' }];
+  public vendorOptions: { label: string; value: string }[] = [{ label: 'All', value: '' }];
 
   public activeOptions$: Observable<EnumOption[]> = this.enumsService
     .getOptions('status')
@@ -144,7 +140,8 @@ export class ProductsComponent implements OnInit, OnDestroy {
   private loadBrands(): void {
     this.brandService.getList({ all: true, sort: 'name' }).subscribe({
       next: (res) => {
-        this.brands = res.data ?? [];
+        const brands = res.data ?? [];
+        this.brandOptions = [{ label: 'All', value: '' }, ...brands.map((b: Brand) => ({ label: b.name, value: String(b.id) }))];
       },
     });
   }
@@ -152,7 +149,11 @@ export class ProductsComponent implements OnInit, OnDestroy {
   private loadCategories(): void {
     this.categoryService.getList({ all: true, sort: 'sort_order' }).subscribe({
       next: (res) => {
-        this.categories = res.data ?? [];
+        const categories = res.data ?? [];
+        this.categoryOptions = [
+          { label: 'All', value: '' },
+          ...categories.map((c: Category) => ({ label: c.name, value: String(c.id) })),
+        ];
       },
     });
   }
@@ -160,14 +161,17 @@ export class ProductsComponent implements OnInit, OnDestroy {
   private loadVendors(): void {
     this.vendorService.getList({ all: true, sort: 'store_name' }).subscribe({
       next: (res) => {
-        this.vendors = res.data ?? [];
+        const vendors = res.data ?? [];
+        this.vendorOptions = [
+          { label: 'All', value: '' },
+          ...vendors.map((v: Vendor) => ({ label: v.store_name, value: String(v.id) })),
+        ];
       },
     });
   }
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
   }
 
   private mapStatusToIsActive(value: string | undefined): string | null {
@@ -182,6 +186,10 @@ export class ProductsComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
+  }
+
   public resetSearchForm(): void {
     resetListSearchForm(this, DEFAULT_FILTERS);
   }
@@ -190,11 +198,28 @@ export class ProductsComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
+
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: Product[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value;
-    let params = { ...buildListParams(page, perPage, this.sort ?? null, {}) } as Record<string, unknown>;
+    let params = { ...buildListParams(this.currentPage, this.pageSize, this.sortState, {}) } as Record<string, unknown>;
     const statusFilter = this.mapStatusToIsActive(filters.is_active);
     if (statusFilter !== null) params = { ...params, 'filter[is_active]': statusFilter };
     if ((filters.search ?? '').trim() !== '') params = { ...params, 'filter[search]': (filters.search as string).trim() };
@@ -204,18 +229,7 @@ export class ProductsComponent implements OnInit, OnDestroy {
     const onSaleFilter = this.mapYesNo(filters.is_special_offer);
     if (onSaleFilter !== null) params = { ...params, 'filter[is_special_offer]': onSaleFilter };
     if ((filters.stock_status ?? '') !== '') params = { ...params, 'filter[stock_status]': filters.stock_status };
-    this.isLoading = true;
-    this.productService.getList(params).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed to load products.');
-      },
-    });
+    return this.productService.getList(params);
   }
 
   public openCreateDialog(): void {
@@ -245,7 +259,11 @@ export class ProductsComponent implements OnInit, OnDestroy {
   public openDeleteDialog(product: Product): void {
     this.sub.add(
       this.messageService
-        .prompt('Delete Product?', `Are you sure you want to delete "${product.name}"?`, 'Delete', 'Cancel')
+        .prompt('Delete Product?', `Are you sure you want to delete"${product.name}"?`, {
+          acceptText: 'Delete',
+          rejectText: 'Cancel',
+          danger: true,
+        })
         .afterClosed()
         .subscribe((confirmed) => {
           if (confirmed) {

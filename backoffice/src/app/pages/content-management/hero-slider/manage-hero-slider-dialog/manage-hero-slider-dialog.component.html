@@ -4,186 +4,182 @@
     (ngSubmit)="onSubmit()"
     aria-label="Hero Slide Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <div class="col-span-12">
-          <app-file-upload
-            formControlName="image_mobile"
-            label="Mobile Image (Default)"
-            accept="image/jpeg,image/png,image/webp"
-            acceptLabel="JPG, PNG, WebP"
-            [hint]="mobileImageHint"
-            [required]="!isEdit"
-            [maxSizeMb]="5"
-          ></app-file-upload>
-          @if (form.get('image_mobile')?.invalid && form.get('image_mobile')?.touched) {
-            <p class="text-xs text-error mt-1 m-0">Mobile Image Is Required.</p>
-          }
-        </div>
-
-        <div class="col-span-12">
-          <app-file-upload
-            formControlName="image_desktop"
-            label="Desktop Image"
-            accept="image/jpeg,image/png,image/webp"
-            acceptLabel="JPG, PNG, WebP"
-            [hint]="desktopImageHint"
-            [maxSizeMb]="5"
-          ></app-file-upload>
-        </div>
-
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Status</mat-label>
-            <mat-select
-              formControlName="status"
-              placeholder="Select Status"
-            >
-              @if (statusOptions$ | async; as statusOptions) {
-                @for (opt of statusOptions; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <div class="col-span-12">
-          <fieldset class="field-group-fieldset">
-            <legend class="field-group-label">Slide Action <span class="text-error">*</span></legend>
-            <mat-radio-group
-              formControlName="cta_type"
-              class="flex flex-wrap items-center gap-3"
-            >
-              @if (ctaTypeOptions$ | async; as ctaTypeOptions) {
-                @for (opt of ctaTypeOptions; track opt.value) {
-                  <mat-radio-button [value]="opt.value">{{ opt.label }}</mat-radio-button>
-                }
-              }
-            </mat-radio-group>
-          </fieldset>
-          <p class="text-muted text-xs mt-1 m-0">
-            Image Only Is A Banner. Link Opens A URL. Open Dialog Shows An In-App Dialog On Tap.
-          </p>
-        </div>
-
-        @if (ctaType === 'url') {
-          <div class="col-span-12 lg:col-span-6">
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-            >
-              <mat-label>CTA Label</mat-label>
-              <input
-                matInput
-                formControlName="cta_label"
-                placeholder="Optional Badge On The Image"
-                maxlength="255"
-              />
-            </mat-form-field>
-          </div>
-
-          <div class="col-span-12 lg:col-span-6">
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-            >
-              <mat-label>CTA URL <span class="text-error">*</span></mat-label>
-              <input
-                matInput
-                formControlName="cta_url"
-                [placeholder]="
-                  form.get('cta_target_blank')?.value === false ? '/upcoming-tournaments' : 'https://example.com/promo'
-                "
-                maxlength="2048"
-              />
-              <mat-error>
-                @if (form.get('cta_url')?.hasError('required')) {
-                  CTA URL Is Required For A Link Slide.
-                } @else if (form.get('cta_url')?.hasError('ctaUrlExternal')) {
-                  External Links Need A Full HTTP(S) URL (E.g. https://example.com/promo).
-                } @else if (form.get('cta_url')?.hasError('ctaUrlInternal')) {
-                  In-App Links Need A Path Starting With / (E.g. /upcoming-tournaments).
-                }
-              </mat-error>
-            </mat-form-field>
-          </div>
-
-          <div class="col-span-12">
-            <p class="field-group-label">Open In External Browser</p>
-            <mat-checkbox
-              formControlName="cta_target_blank"
-              color="primary"
-            >
-              Open In Device Browser
-            </mat-checkbox>
-            <p class="text-muted text-xs mt-1 m-0">
-              Unchecked Treats The URL As An In-App Path (E.g. <code>/upcoming-tournaments</code>).
-            </p>
-          </div>
-        }
-
-        @if (ctaType === 'dialog') {
-          <div class="col-span-12 lg:col-span-6">
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-            >
-              <mat-label>CTA Label</mat-label>
-              <input
-                matInput
-                formControlName="cta_label"
-                placeholder="Optional Badge On The Image"
-                maxlength="255"
-              />
-            </mat-form-field>
-          </div>
-
-          <div class="col-span-12 lg:col-span-6">
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-            >
-              <mat-label>Dialog Key <span class="text-error">*</span></mat-label>
-              <input
-                matInput
-                formControlName="cta_dialog_key"
-                placeholder="e.g. downloadApp"
-                maxlength="64"
-              />
-              <mat-error>Dialog Key Is Required.</mat-error>
-            </mat-form-field>
-          </div>
-
-          @if (isInterestCampaign) {
-            <div class="col-span-12 lg:col-span-6">
-              <mat-form-field
-                appearance="outline"
-                class="w-full"
-              >
-                <mat-label>Campaign Slug <span class="text-error">*</span></mat-label>
-                <input
-                  matInput
-                  formControlName="cta_dialog_param"
-                  placeholder="e.g. summer-league"
-                  maxlength="255"
-                />
-                <mat-error>Interest Campaign Dialogs Need The Campaign Slug.</mat-error>
-              </mat-form-field>
-            </div>
-          }
+    <div class="dialog-form">
+      <div class="col-span-12">
+        <app-file-upload
+          formControlName="image_mobile"
+          label="Mobile Image (Default)"
+          accept="image/jpeg,image/png,image/webp"
+          acceptLabel="JPG, PNG, WebP"
+          [hint]="mobileImageHint"
+          [required]="!isEdit"
+          [maxSizeMb]="5"
+        ></app-file-upload>
+        @if (form.get('image_mobile')?.invalid && (form.get('image_mobile')?.touched || submitted)) {
+          <p class="text-xs text-error mt-1 m-0">Mobile Image Is Required.</p>
         }
       </div>
-    </mat-dialog-content>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+      <div class="col-span-12">
+        <app-file-upload
+          formControlName="image_desktop"
+          label="Desktop Image"
+          accept="image/jpeg,image/png,image/webp"
+          acceptLabel="JPG, PNG, WebP"
+          [hint]="desktopImageHint"
+          [maxSizeMb]="5"
+        ></app-file-upload>
+      </div>
+
+      <div class="col-span-12">
+        <app-form-field
+          label="Status"
+          [submitted]="submitted"
+        >
+          <p-select
+            formControlName="status"
+            [options]="(statusOptions$ | async) ?? []"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Status"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12">
+        <fieldset class="field-group-fieldset">
+          <legend class="field-group-label">Slide Action <span class="text-error">*</span></legend>
+          <div
+            class="flex flex-wrap items-center gap-4"
+            role="radiogroup"
+            aria-label="Slide Action"
+          >
+            @if (ctaTypeOptions$ | async; as ctaTypeOptions) {
+              @for (opt of ctaTypeOptions; track opt.value) {
+                <div class="flex items-center gap-2 text-sm">
+                  <p-radiobutton
+                    formControlName="cta_type"
+                    [value]="opt.value"
+                    [inputId]="'cta-type-' + opt.value"
+                  />
+                  <label
+                    [for]="'cta-type-' + opt.value"
+                    class="cursor-pointer"
+                    >{{ opt.label }}</label
+                  >
+                </div>
+              }
+            }
+          </div>
+        </fieldset>
+        <p class="text-muted text-xs mt-1 m-0">
+          Image Only Is A Banner. Link Opens A URL. Open Dialog Shows An In-App Dialog On Tap.
+        </p>
+      </div>
+
+      @if (ctaType === 'url') {
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field label="CTA Label">
+            <input
+              pInputText
+              class="w-full"
+              formControlName="cta_label"
+              placeholder="Optional Badge On The Image"
+              maxlength="255"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field
+            label="CTA URL"
+            [required]="true"
+            [submitted]="submitted"
+            [errorOverride]="ctaUrlError()"
+          >
+            <input
+              pInputText
+              class="w-full"
+              formControlName="cta_url"
+              [placeholder]="
+                form.get('cta_target_blank')?.value === false ? '/upcoming-tournaments' : 'https://example.com/promo'
+              "
+              maxlength="2048"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12">
+          <p class="field-group-label">Open In External Browser</p>
+          <label class="flex cursor-pointer items-start gap-2 text-sm">
+            <p-checkbox
+              formControlName="cta_target_blank"
+              [binary]="true"
+            />
+            <span>Open In Device Browser</span>
+          </label>
+          <p class="text-muted text-xs mt-1 m-0">
+            Unchecked Treats The URL As An In-App Path (E.g. <code>/upcoming-tournaments</code>).
+          </p>
+        </div>
+      }
+
+      @if (ctaType === 'dialog') {
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field label="CTA Label">
+            <input
+              pInputText
+              class="w-full"
+              formControlName="cta_label"
+              placeholder="Optional Badge On The Image"
+              maxlength="255"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field
+            label="Dialog Key"
+            [required]="true"
+            [submitted]="submitted"
+            [errorOverride]="ctaDialogKeyError()"
+          >
+            <input
+              pInputText
+              class="w-full"
+              formControlName="cta_dialog_key"
+              placeholder="e.g. downloadApp"
+              maxlength="64"
+            />
+          </app-form-field>
+        </div>
+
+        @if (isInterestCampaign) {
+          <div class="col-span-12 lg:col-span-6">
+            <app-form-field
+              label="Campaign Slug"
+              [required]="true"
+              [submitted]="submitted"
+              [errorOverride]="ctaDialogParamError()"
+            >
+              <input
+                pInputText
+                class="w-full"
+                formControlName="cta_dialog_param"
+                placeholder="e.g. summer-league"
+                maxlength="255"
+              />
+            </app-form-field>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Cancel
@@ -191,10 +187,9 @@
 
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         [text]="data.mode === 'edit' ? 'Save Slide' : 'Add Slide'"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

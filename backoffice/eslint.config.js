@@ -60,13 +60,7 @@ module.exports = tseslint.config(
       'import/no-unresolved': [
         'error',
         {
-          ignore: [
-            '^@angular/',
-            '^src/',
-            '^@ng-matero/',
-            '^angular-tabler-icons',
-            '^angular-tabler-icons/',
-          ],
+          ignore: ['^@angular/', '^src/', '^angular-tabler-icons', '^angular-tabler-icons/'],
         },
       ],
       'import/named': 'off',
@@ -106,10 +100,11 @@ module.exports = tseslint.config(
       '@typescript-eslint/unbound-method': 'off',
       '@typescript-eslint/no-redundant-type-constituents': 'off',
       // Angular rules (same as before)
+      // Lifecycle / selector rules not already covered by angular.configs.tsRecommended.
+      // Note: `no-conflicting-lifecycle` was removed in angular-eslint 22 — do not re-add.
       '@angular-eslint/no-empty-lifecycle-method': 'error',
       '@angular-eslint/use-lifecycle-interface': 'error',
       '@angular-eslint/no-output-native': 'error',
-      '@angular-eslint/no-conflicting-lifecycle': 'error',
       '@angular-eslint/contextual-lifecycle': 'error',
       '@angular-eslint/no-lifecycle-call': 'error',
       '@angular-eslint/use-injectable-provided-in': 'error',
@@ -138,6 +133,9 @@ module.exports = tseslint.config(
       'prettier/prettier': ['error', { parser: 'angular' }],
       '@angular-eslint/template/click-events-have-key-events': 'off',
       '@angular-eslint/template/interactive-supports-focus': 'off',
+      // Custom `app-form-field` + PrimeNG controls: label wraps / associates via projection,
+      // not a native <label for> — rule false-positives across the app.
+      '@angular-eslint/template/label-has-associated-control': 'off',
     },
   },
 );

@@ -22,7 +22,7 @@ export function ageFromBirthdate(birth: Date): number {
 }
 
 /**
- * Returns a formatted string like "1995-06-15 (29)" or the empty-cell placeholder.
+ * Returns a formatted string like"1995-06-15 (29)" or the empty-cell placeholder.
  */
 export function birthdateAgeLine(isoOrYmd: string | null | undefined): string {
   if (!isoOrYmd) return EMPTY_CELL;
@@ -35,7 +35,7 @@ export function birthdateAgeLine(isoOrYmd: string | null | undefined): string {
 }
 
 /**
- * Returns "City, Country", "City", "Country" or the empty-cell placeholder.
+ * Returns"City, Country","City","Country" or the empty-cell placeholder.
  */
 export function cityCountryLine(city: string | null | undefined, country: string | null | undefined): string {
   const c = (city ?? '').trim();

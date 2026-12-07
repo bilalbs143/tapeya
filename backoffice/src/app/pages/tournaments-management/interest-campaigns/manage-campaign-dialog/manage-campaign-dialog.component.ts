@@ -1,6 +1,5 @@
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import {
   AbstractControl,
   FormBuilder,
@@ -10,13 +9,17 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { MatChipInputEvent } from '@angular/material/chips';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { AutoComplete, type AutoCompleteCompleteEvent, type AutoCompleteSelectEvent } from 'primeng/autocomplete';
+import { Checkbox } from 'primeng/checkbox';
+import { InputText } from 'primeng/inputtext';
+import { RadioButton } from 'primeng/radiobutton';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged, finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { EnumsService } from 'src/app/services/enums.service';
 import {
   type CreateInterestCampaignPayload,
@@ -35,6 +38,9 @@ import {
   type InterestFormFieldKey,
 } from 'src/app/shared/constants/interest-form-field.constants';
 import { CAMPAIGN_LOGO_ASPECT } from 'src/app/shared/constants/thumbnail.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageCampaignDialogData {
   mode: 'create' | 'edit';
@@ -75,37 +81,56 @@ function cloneCustomFields(fields: InterestCustomField[]): InterestCustomField[]
 @Component({
   selector: 'app-manage-campaign-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AsyncPipe,
+    FormsModule,
+    ReactiveFormsModule,
+    TablerIconsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    Textarea,
+    Select,
+    AutoComplete,
+    Checkbox,
+    RadioButton,
+    ToggleSwitch,
+  ],
   templateUrl: './manage-campaign-dialog.component.html',
 })
 export class ManageCampaignDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageCampaignDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageCampaignDialogData>();
   private readonly campaignService = inject(InterestCampaignService);
   private readonly mediaService = inject(MediaService);
   private readonly tournamentsService = inject(TournamentsService);
   private readonly enumsService = inject(EnumsService);
-  private readonly dialogRef = inject<MatDialogRef<ManageCampaignDialogComponent, boolean>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
 
   private readonly originalHasLogo = !!this.data.campaign?.logo_url;
+  private campaignId: number | null = this.data.campaign?.id ?? null;
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly logoAspect = CAMPAIGN_LOGO_ASPECT;
   public tournamentOptions: TournamentPickerRow[] = [];
-  public tournamentSearch$ = new Subject<string>();
+  public readonly tournamentSearch = this.fb.nonNullable.control('');
+  private readonly tournamentSearch$ = new Subject<string>();
   public slugDirty = false;
   public customFields: InterestCustomField[] = [];
   public customFieldError: string | null = null;
-  public readonly optionChipSeparatorKeys = [ENTER, COMMA] as const;
+  public readonly optionDrafts: Record<number, string> = {};
 
   public readonly statusOptions$ = this.enumsService.getOptions('tournament_interest_campaign_status');
   public readonly formFieldOptions$ = this.enumsService.getOptions('tournament_interest_form_field');
   public readonly customFieldTypeOptions$ = this.enumsService.getOptions('tournament_interest_custom_field_type');
 
   public get isEdit(): boolean {
-    return this.data.mode === 'edit';
+    return this.campaignId != null;
   }
 
   public get title(): string {
@@ -118,6 +143,11 @@ export class ManageCampaignDialogComponent implements OnInit, OnDestroy {
 
   public get isLinkedKind(): boolean {
     return this.form?.get('kind')?.value === 'linked';
+  }
+
+  public get selectedTournament(): TournamentPickerRow | null {
+    const v = this.form?.get('tournament')?.value as TournamentPickerRow | null;
+    return v && typeof v === 'object' && 'id' in v ? v : null;
   }
 
   constructor() {
@@ -169,7 +199,7 @@ export class ManageCampaignDialogComponent implements OnInit, OnDestroy {
         [Validators.required, Validators.minLength(1)],
       ],
       status: [c?.status ?? 'open', [Validators.required]],
-      logo: [c?.logo_url ? ({ files: [], existingUrls: [c.logo_url] } as FileUploadValue) : null],
+      logo: [c?.logo_url ? { files: [], existingUrls: [c.logo_url] } : null],
     });
 
     this.customFields = cloneCustomFields(
@@ -239,19 +269,24 @@ export class ManageCampaignDialogComponent implements OnInit, OnDestroy {
     );
   }
 
-  public onTournamentInput(value: string): void {
-    this.tournamentSearch$.next(value);
+  public onTournamentSearchComplete(event: AutoCompleteCompleteEvent): void {
+    this.tournamentSearch$.next(event.query ?? '');
   }
 
-  public displayTournament(opt: TournamentPickerRow | null | string): string {
-    if (!opt) return '';
-    if (typeof opt === 'string') return opt;
+  public tournamentOptionLabel(opt: TournamentPickerRow): string {
     return opt.tournament_name;
   }
 
-  public onTournamentSelected(ev: MatAutocompleteSelectedEvent): void {
-    const opt = ev.option.value as TournamentPickerRow;
+  public onTournamentSelected(event: AutoCompleteSelectEvent): void {
+    const opt = event.value as TournamentPickerRow;
     this.form.get('tournament')?.setValue(opt);
+    this.tournamentSearch.setValue('', { emitEvent: false });
+  }
+
+  public clearSelectedTournament(): void {
+    this.form.get('tournament')?.setValue(null);
+    this.tournamentSearch.setValue('');
+    this.tournamentSearch$.next('');
   }
 
   public isFormFieldSelected(key: InterestFormFieldKey): boolean {
@@ -316,7 +351,6 @@ export class ManageCampaignDialogComponent implements OnInit, OnDestroy {
   }
 
   public onCustomLabelChange(index: number, label: string): void {
-    // Server derives/keeps the storage key from label + previous campaign fields.
     this.patchCustomField(index, { label });
   }
 
@@ -332,14 +366,24 @@ export class ManageCampaignDialogComponent implements OnInit, OnDestroy {
     this.patchCustomField(index, { required });
   }
 
-  public addCustomOption(index: number, event: MatChipInputEvent): void {
-    const value = (event.value ?? '').trim();
-    event.chipInput?.clear();
+  public commitCustomOption(index: number): void {
+    const value = (this.optionDrafts[index] ?? '').trim();
     if (!value) return;
     const options = [...(this.customFields[index].options ?? [])];
-    if (options.some((opt) => opt.toLowerCase() === value.toLowerCase())) return;
+    if (options.some((opt) => opt.toLowerCase() === value.toLowerCase())) {
+      this.optionDrafts[index] = '';
+      return;
+    }
     this.patchCustomField(index, { options: [...options, value] });
+    this.optionDrafts[index] = '';
     this.customFieldError = null;
+  }
+
+  public onCustomOptionKeydown(index: number, event: KeyboardEvent): void {
+    if (event.key === 'Enter' || event.key === ',') {
+      event.preventDefault();
+      this.commitCustomOption(index);
+    }
   }
 
   public removeCustomOption(index: number, option: string): void {
@@ -423,6 +467,7 @@ export class ManageCampaignDialogComponent implements OnInit, OnDestroy {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -435,19 +480,23 @@ export class ManageCampaignDialogComponent implements OnInit, OnDestroy {
     const payload = this.buildPayload();
     const logoVal = this.form.getRawValue().logo as FileUploadValue | null;
 
-    this.isSubmitting = true;
-    const save$ = this.isEdit
-      ? this.campaignService.update(this.data.campaign!.id, payload)
-      : this.campaignService.create(payload);
+    this.isSubmitting.set(true);
+    const save$ =
+      this.campaignId == null ? this.campaignService.create(payload) : this.campaignService.update(this.campaignId, payload);
 
     save$
       .pipe(
-        switchMap((res) => this.mediaService.applyField('campaign', res.data.id, 'logo', logoVal, this.originalHasLogo)),
-        finalize(() => (this.isSubmitting = false))
+        switchMap((res) => {
+          this.campaignId = res.data.id;
+          return this.mediaService.applyField('campaign', res.data.id, 'logo', logoVal, this.originalHasLogo);
+        }),
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
-        error: () => undefined,
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
+        },
       });
   }
 

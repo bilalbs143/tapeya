@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\Ad\AdCampaignController;
 use App\Http\Controllers\Admin\Ad\AdCreativeController;
 use App\Http\Controllers\Admin\Ad\BrandPartnerController;
 use App\Http\Controllers\Admin\Ad\LiveAdTakeController;
+use App\Http\Controllers\Admin\AnalyticsDashboardController;
 use App\Http\Controllers\Admin\Auth\AdminAuthController;
 use App\Http\Controllers\Admin\CountryController;
 use App\Http\Controllers\Admin\CricketDashboardController;
@@ -18,6 +19,7 @@ use App\Http\Controllers\Admin\GraphicThemeController;
 use App\Http\Controllers\Admin\HeroSliderController;
 use App\Http\Controllers\Admin\HighlightController as AdminHighlightController;
 use App\Http\Controllers\Admin\LiveStreamController;
+use App\Http\Controllers\Admin\MainDashboardController;
 use App\Http\Controllers\Admin\MatchGraphicCaptionController;
 use App\Http\Controllers\Admin\MatchGraphicPlayerListController;
 use App\Http\Controllers\Admin\MediaController;
@@ -176,7 +178,11 @@ Route::prefix('admin')->group(function () {
         Route::post('media/{type}/{id}/{field}', [MediaController::class, 'upload']);
         Route::delete('media/{type}/{id}/{field}', [MediaController::class, 'delete']);
 
-        Route::get('cricket/dashboard-stats', CricketDashboardController::class);
+        Route::middleware(['admin.full'])->group(function () {
+            Route::get('dashboard-stats', MainDashboardController::class);
+            Route::get('analytics-dashboard-stats', AnalyticsDashboardController::class);
+            Route::get('cricket/dashboard-stats', CricketDashboardController::class);
+        });
 
         Route::get('countries', [CountryController::class, 'index']);
         Route::get('countries/cities', [CountryController::class, 'cities']);

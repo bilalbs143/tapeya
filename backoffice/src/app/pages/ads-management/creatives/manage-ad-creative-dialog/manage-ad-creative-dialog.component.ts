@@ -1,11 +1,13 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { RadioButton } from 'primeng/radiobutton';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 import { Subscription, switchMap } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { AdCampaign } from 'src/app/services/ad/ad-campaign.service';
 import { AdCampaignService } from 'src/app/services/ad/ad-campaign.service';
 import type { AdCreative, AdCreativeCtaType, AdCreativeSavePayload } from 'src/app/services/ad/ad-creative.service';
@@ -17,6 +19,8 @@ import {
   fileUploadRequired,
   type FileUploadValue,
 } from 'src/app/shared/components/file-upload/file-upload.component';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageAdCreativeDialogData {
   mode: 'create' | 'edit';
@@ -38,38 +42,57 @@ const COMPOSE_TYPE_OPTIONS: { value: ComposeType; label: string }[] = [
   { value: 'text', label: 'Text' },
 ];
 
+const POST_SOURCE_OPTIONS: { value: PostSource; label: string }[] = [
+  { value: 'attach', label: 'Attach Existing Post' },
+  { value: 'compose', label: 'Create New Post' },
+];
+
 @Component({
   selector: 'app-manage-ad-creative-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    InputNumber,
+    Select,
+    Textarea,
+    RadioButton,
+  ],
   templateUrl: './manage-ad-creative-dialog.component.html',
 })
 export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageAdCreativeDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageAdCreativeDialogData>();
   private readonly creativeService = inject(AdCreativeService);
   private readonly campaignService = inject(AdCampaignService);
   private readonly brandPartnerService = inject(BrandPartnerService);
-  private readonly dialogRef = inject(MatDialogRef<ManageAdCreativeDialogComponent, boolean>);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
 
   public form!: FormGroup;
-  public isSubmitting = false;
-  public campaigns: AdCampaign[] = [];
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
+  public campaignOptions: { label: string; value: number }[] = [];
   public readonly ctaTypeOptions = CTA_TYPE_OPTIONS;
   public readonly composeTypeOptions = COMPOSE_TYPE_OPTIONS;
+  public readonly postSourceOptions = POST_SOURCE_OPTIONS;
   public readonly isCreate = this.data.mode === 'create';
-  /** Post composed on an earlier submit whose creative save failed — reused on retry, no duplicate post. */
   private composedPostId: number | null = null;
 
   public get title(): string {
     return this.data.mode === 'edit' ? 'Edit Creative' : 'Add Creative';
   }
 
-  public get selectedCampaign(): AdCampaign | undefined {
-    const id = Number(this.form?.get('campaign_id')?.value);
-    return this.campaigns.find((c) => c.id === id);
+  private campaignById(id: number): AdCampaign | undefined {
+    const cached = this.campaigns.find((c) => c.id === id);
+    return cached;
   }
+
+  private campaigns: AdCampaign[] = [];
 
   public get postSource(): PostSource {
     return (this.form?.get('post_source')?.value as PostSource) ?? 'attach';
@@ -79,8 +102,13 @@ export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
     return (this.form?.get('compose_type')?.value as ComposeType) ?? 'image';
   }
 
-  public get partnerLabel(): string {
-    const campaign = this.selectedCampaign;
+  public get ctaType(): AdCreativeCtaType {
+    return (this.form?.get('cta_type')?.value as AdCreativeCtaType) ?? 'url';
+  }
+
+  public partnerLabel(): string {
+    const id = Number(this.form?.get('campaign_id')?.value);
+    const campaign = this.campaignById(id);
     if (!campaign) return 'Select a campaign first.';
     const name = campaign.brand_partner?.name?.trim();
     return name ? `Posts as ${name}` : `Brand partner #${campaign.brand_partner_id}`;
@@ -97,7 +125,6 @@ export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
         if (this.postSource === 'compose') this.syncComposeMediaValidators();
       })
     );
-    // Editing what gets composed (or the brand it posts as) means the earlier post no longer matches.
     for (const control of ['campaign_id', 'post_source', 'compose_type', 'compose_body', 'compose_media']) {
       this.sub.add(this.form.get(control)!.valueChanges.subscribe(() => (this.composedPostId = null)));
     }
@@ -111,9 +138,9 @@ export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
     const c = this.data.creative;
     this.form = this.fb.group({
       campaign_id: [c?.campaign_id ?? null, [Validators.required]],
-      post_source: ['attach' as PostSource],
+      post_source: ['attach'],
       post_id: [c?.post_id ?? null, [Validators.required, Validators.min(1)]],
-      compose_type: ['image' as ComposeType],
+      compose_type: ['image'],
       compose_body: [''],
       compose_media: [null as FileUploadValue | null],
       name: [c?.name ?? '', [Validators.required, Validators.maxLength(255)]],
@@ -164,12 +191,19 @@ export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
 
   private loadCampaigns(): void {
     this.campaignService.getList({ per_page: 100, page: 1 }).subscribe({
-      next: (res) => (this.campaigns = res.data ?? []),
-      error: () => (this.campaigns = []),
+      next: (res) => {
+        this.campaigns = res.data ?? [];
+        this.campaignOptions = this.campaigns.map((c) => ({ label: c.name, value: c.id }));
+      },
+      error: () => {
+        this.campaigns = [];
+        this.campaignOptions = [];
+      },
     });
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -191,7 +225,7 @@ export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const campaign = this.selectedCampaign;
+    const campaign = this.campaignById(Number(raw.campaign_id));
     if (!campaign?.brand_partner_id) {
       this.form.get('campaign_id')?.setErrors({ partnerMissing: true });
       return;
@@ -202,7 +236,7 @@ export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     this.brandPartnerService
       .composePost(campaign.brand_partner_id, this.buildComposeFormData())
       .pipe(
@@ -210,7 +244,7 @@ export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
           this.composedPostId = Number(res.data.id);
           return this.creativeService.create({ ...basePayload, post_id: this.composedPostId });
         }),
-        finalize(() => (this.isSubmitting = false))
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
@@ -221,13 +255,13 @@ export class ManageAdCreativeDialogComponent implements OnInit, OnDestroy {
   }
 
   private submitCreative(payload: AdCreativeSavePayload): void {
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const request$ =
       this.data.mode === 'create'
         ? this.creativeService.create(payload)
         : this.creativeService.update(this.data.creative!.id, payload);
 
-    request$.pipe(finalize(() => (this.isSubmitting = false))).subscribe({
+    request$.pipe(finalize(() => this.isSubmitting.set(false))).subscribe({
       next: () => this.dialogRef.close(true),
       error: () => {
         /* interceptor toast */

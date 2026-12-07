@@ -1,21 +1,26 @@
-<mat-sidenav-container
+<div
   class="mainWrapper"
-  autosize
-  autoFocus
-  [ngClass]="{
-    'sidebarNav-mini': options.sidenavCollapsed && !isOver,
-  }"
+  [class.sidebarNav-mini]="options().sidenavCollapsed && !isOver"
 >
-  <mat-sidenav
-    #leftsidenav
-    [mode]="isOver ? 'over' : 'side'"
-    [opened]="options.sidenavOpened"
-    (openedChange)="onSidenavOpenedChange($event)"
+  @if (isOver && options().sidenavOpened) {
+    <button
+      type="button"
+      class="sidebar-backdrop"
+      aria-label="Close Navigation"
+      (click)="closeMobileNav()"
+    ></button>
+  }
+
+  <aside
+    #sidebarAside
     class="sidebarNav"
+    [class.sidebarNav--overlay]="isOver"
+    [class.sidebarNav--open]="options().sidenavOpened"
+    [inert]="isOver && !options().sidenavOpened"
   >
     <div class="sidebar-shell">
       <app-sidebar
-        (toggleMobileNav)="sidenav.toggle()"
+        (toggleMobileNav)="toggleMobileNav()"
         [showToggle]="isOver"
         [searchQuery]="navSearchQuery()"
         (searchQueryChange)="onNavSearchChange($event)"
@@ -24,17 +29,20 @@
         @if (navSearchActive() && !navSearchHasResults()) {
           <p class="sidebar-search-empty">No matching pages</p>
         } @else {
-          <mat-nav-list class="sidebar-list">
+          <nav
+            class="sidebar-list"
+            aria-label="Main"
+          >
             @for (item of visibleNavItems(); track trackNavItem($index, item)) {
               <app-nav-item
                 [item]="item"
                 [forceExpanded]="navSearchActive()"
-                (notify)="sidenav.toggle()"
+                (notify)="closeMobileNav()"
                 class="top-parent"
               >
               </app-nav-item>
             }
-          </mat-nav-list>
+          </nav>
         }
       </ng-scrollbar>
       <div class="profile-bar">
@@ -48,34 +56,41 @@
             <span class="sidebar-profile__name">{{ sidebarUserName() }}</span>
             <span class="sidebar-profile__role">{{ sidebarUserRole() }}</span>
           </div>
-          <a
-            mat-icon-button
-            [routerLink]="['/authentication/login']"
-            class="sidebar-profile__logout"
-            aria-label="Sign Out"
+          <p-button
+            type="button"
+            [text]="true"
+            [rounded]="true"
+            severity="secondary"
+            styleClass="sidebar-profile__logout"
+            ariaLabel="Sign Out"
+            (onClick)="logout()"
           >
-            <i
-              class="iconify text-lg flex!"
-              data-icon="solar:power-linear"
-            ></i>
-          </a>
+            <i-tabler
+              name="power"
+              class="size-4.5! flex!"
+            ></i-tabler>
+          </p-button>
         </div>
       </div>
     </div>
-  </mat-sidenav>
+  </aside>
 
-  <mat-sidenav-content
+  <div
     class="contentWrapper"
     #content
   >
     <app-header
       [showToggle]="!isOver"
       (toggleCollapsed)="toggleCollapsed()"
-      (toggleMobileNav)="sidenav.toggle()"
+      (toggleMobileNav)="toggleMobileNav()"
     ></app-header>
 
     <main class="pageWrapper">
       <router-outlet></router-outlet>
     </main>
-  </mat-sidenav-content>
-</mat-sidenav-container>
+  </div>
+
+  @defer (on idle) {
+    <app-primeng-style-preload />
+  }
+</div>

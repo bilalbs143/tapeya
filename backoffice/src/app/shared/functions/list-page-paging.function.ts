@@ -1,16 +1,19 @@
 import type { FormGroup } from '@angular/forms';
-import type { PageEvent } from '@angular/material/paginator';
-import type { MatSort } from '@angular/material/sort';
 import type { Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
+
 /**
- * Shared list-page Clear / paginate / sort-reset helpers (UX audit §11.1).
+ * Shared list-page Clear / paginate / live-search helpers.
+ *
+ * Pair with `createListPageState` in `list-page-state.ts` for loading / error /
+ * first-load skeleton / filter-aware empty copy.
  *
  * Intentionally tiny and opt-in: each list page still owns its FormGroup,
  * `loadHttpData`, and filter→API mapping. These helpers only centralize the
- * three copy-pasted sequences that must stay identical everywhere — so one
- * page cannot silently forget `currentPage = 0` on Clear or sort.
+ * sequences that must stay identical everywhere — so one page cannot silently
+ * forget `currentPage = 0` on Clear or sort.
  *
  * Do not use for shells that merely forward to a child list.
  */
@@ -44,7 +47,7 @@ export function resetListSearchForm(
  * Live-reload the list when any search/filter control changes (debounced).
  * Opt-in per page — add once in `ngOnInit` and keep the Subscription on the page:
  *
- *   this.sub.add(bindListSearchFormLiveReload(this));
+ * this.sub.add(bindListSearchFormLiveReload(this));
  *
  * Pair with a single Clear Search action (no manual Search button). Initial load
  * still belongs in `ngOnInit` via `loadHttpData()`; this binder skips the first
@@ -76,7 +79,7 @@ function stableFormValueKey(value: unknown): string {
   });
 }
 
-/** Sync Material paginator → host page state, then reload when either changes. */
+/** Sync app-paginator PageEvent → host page state, then reload when either changes. */
 export function onListPaginationChange(
   host: Pick<ListPagePagingHost, 'currentPage' | 'pageSize' | 'loadHttpData'>,
   event: PageEvent
@@ -86,54 +89,5 @@ export function onListPaginationChange(
     host.currentPage = pageIndex;
     host.pageSize = pageSize;
     host.loadHttpData();
-  }
-}
-
-/**
- * On column sort change: reset to page 0 and reload — re-subscribing every time the
- * `@ViewChild(MatSort)` re-resolves, not just once.
- *
- * The sortable table on every list page sits behind a loading/empty-state conditional
- * (`@if (isLoading) {...} @else {...}`) and doesn't exist in the DOM on the very first
- * view-init check, so a plain `@ViewChild(MatSort) sort!: MatSort` read once from
- * `ngAfterViewInit` sees `undefined` and never re-checks — sort-header clicks then
- * silently do nothing once the table actually appears. Wire this from a ViewChild
- * SETTER instead, which Angular calls again every time the resolved element changes:
- *
- *   private readonly sortBinder = new SortReloadBinder(this);
- *
- *   @ViewChild(MatSort)
- *   public set sort(value: MatSort | undefined) {
- *     this.sortBinder.bind(value);
- *   }
- *   public get sort(): MatSort | undefined {
- *     return this.sortBinder.current;
- *   }
- *
- *   public ngOnDestroy(): void {
- *     this.sub.unsubscribe();
- *     this.sortBinder.destroy();
- *   }
- */
-export class SortReloadBinder {
-  private sortSub: Subscription | undefined;
-  public current: MatSort | undefined;
-
-  constructor(private readonly host: Pick<ListPagePagingHost, 'currentPage' | 'loadHttpData'>) {}
-
-  public bind(sort: MatSort | null | undefined): void {
-    this.current = sort ?? undefined;
-    this.sortSub?.unsubscribe();
-    this.sortSub = undefined;
-    if (!sort) return;
-    this.sortSub = sort.sortChange.subscribe(() => {
-      this.host.currentPage = 0;
-      this.host.loadHttpData();
-    });
-  }
-
-  /** Call from `ngOnDestroy`. */
-  public destroy(): void {
-    this.sortSub?.unsubscribe();
   }
 }

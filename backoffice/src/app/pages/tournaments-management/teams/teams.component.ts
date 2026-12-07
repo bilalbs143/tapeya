@@ -1,92 +1,85 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
-import { MatTooltipModule } from '@angular/material/tooltip';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { TableModule } from 'primeng/table';
+import { Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import { MessageService } from 'src/app/services/message.service';
 import { TeamsService, type TeamRow } from 'src/app/services/teams.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
+import { TableImageComponent } from 'src/app/shared/components/table-image/table-image.component';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import { cityCountryLine } from 'src/app/shared/functions/display.helper';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManageTeamDialogComponent } from './manage-team-dialog/manage-team-dialog.component';
 
 const DEFAULT_FILTERS = {
   search: '',
 } as const;
+const ENTITY_PLURAL = 'teams';
+
+const DEFAULT_SORT: SortLike = { active: 'name', direction: 'asc' };
 
 @Component({
   selector: 'app-teams',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatDialogModule,
     TablerIconsModule,
-    MatTooltipModule,
+    InputText,
+    TableModule,
+    TableImageComponent,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './teams.component.html',
 })
 export class TeamsComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly teamsService = inject(TeamsService);
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
-
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
+  private readonly destroyRef = inject(DestroyRef);
 
   public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'logo',
-    'name',
-    'code',
-    'location',
-    'sponsor',
-    'icons',
-    'created_at',
-    'actions',
-  ];
-  public dataSource = new MatTableDataSource<TeamRow>([]);
+  private readonly list = createListPageState<TeamRow>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
-
-  public totalRecords = 0;
+  public readonly tableColumnCount = 9;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
+
   constructor() {
     this.pageSize = this.paginatorConfig.pageSize;
     this.searchForm = this.fb.group({
@@ -101,7 +94,10 @@ export class TeamsComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -112,24 +108,29 @@ export class TeamsComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
+
   public loadHttpData(): void {
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: TeamRow[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value as { search?: string };
-    const params = buildListParams(this.currentPage, this.pageSize, this.sort ?? null, {
+    const params = buildListParams(this.currentPage, this.pageSize, this.sortState, {
       search: filters.search ?? '',
     });
-
-    this.isLoading = true;
-    this.teamsService.getList(params).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed to load teams.');
-      },
-    });
+    return this.teamsService.getList(params);
   }
 
   public openCreateDialog(): void {
@@ -161,9 +162,8 @@ export class TeamsComponent implements OnInit, OnDestroy {
       this.messageService
         .prompt(
           'Delete Team?',
-          `Delete "${team.name}"? Teams that appear in any match can't be deleted — remove or reassign those matches first.`,
-          'Delete',
-          'Cancel'
+          `Delete"${team.name}"? Teams that appear in any match can't be deleted — remove or reassign those matches first.`,
+          { acceptText: 'Delete', rejectText: 'Cancel', danger: true }
         )
         .afterClosed()
         .subscribe((confirmed) => {

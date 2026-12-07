@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { MatTabsModule } from '@angular/material/tabs';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
 
@@ -15,7 +14,7 @@ import { CampaignDetailStateService } from './campaign-detail-state.service';
 @Component({
   selector: 'app-campaign-detail-shell',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, CommonSharedModule],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, CommonSharedModule],
   providers: [CampaignDetailStateService],
   templateUrl: './campaign-detail-shell.component.html',
 })
@@ -28,7 +27,7 @@ export class CampaignDetailShellComponent implements OnInit, OnDestroy {
   private readonly sub = new Subscription();
 
   public campaign: InterestCampaign | null = null;
-  public isLoading = true;
+  public readonly isLoading = signal(true);
   public activeChild: unknown = null;
 
   public get showSubmissionSearch(): boolean {
@@ -36,7 +35,7 @@ export class CampaignDetailShellComponent implements OnInit, OnDestroy {
   }
 
   public get isExportingSubmissions(): boolean {
-    return this.activeChild instanceof CampaignSubmissionsComponent && this.activeChild.isExporting;
+    return this.activeChild instanceof CampaignSubmissionsComponent && this.activeChild.isExporting();
   }
 
   public ngOnInit(): void {
@@ -77,16 +76,16 @@ export class CampaignDetailShellComponent implements OnInit, OnDestroy {
   }
 
   private loadCampaign(id: number): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
     this.campaign = null;
     this.campaignService.getById(id).subscribe({
       next: (res) => {
         this.campaign = res.data;
         this.state.campaign = res.data;
-        this.isLoading = false;
+        this.isLoading.set(false);
       },
       error: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.messageService.error('Failed to Load Campaign.');
         void this.router.navigate(['/tournaments-management/interest-campaigns']);
       },

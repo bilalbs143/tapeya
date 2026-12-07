@@ -101,7 +101,7 @@ export class PushNotificationService {
 
   public getList(params: Partial<ListParams> = {}): Observable<PushNotificationsListResponse> {
     return this.http.get<PushNotificationsListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 
@@ -119,7 +119,7 @@ export class PushNotificationService {
 
   public getTemplates(params: Partial<ListParams> = {}): Observable<PushNotificationTemplatesListResponse> {
     return this.http.get<PushNotificationTemplatesListResponse>(this.templatesUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

@@ -1,70 +1,49 @@
 @if (stream) {
   <div>
     <section
-      class="grid grid-cols-1 lg:grid-cols-3"
+      class="app-stat-strip grid grid-cols-1 lg:grid-cols-3"
       aria-label="Stream Totals"
     >
-      <div class="flex items-start justify-between gap-3 border-b border-border px-5 py-4 lg:border-b-0 lg:border-r">
-        <div class="min-w-0 flex flex-col gap-0.5">
-          <span class="text-xs font-medium text-muted">Watching</span>
-          <span class="text-[28px] font-semibold leading-tight tracking-tight tabular-nums">{{ watchingDisplay() }}</span>
-          <span class="mt-0.5 text-[11.5px] leading-snug text-muted">Authenticated viewers on the presence channel</span>
-        </div>
-        <span
-          class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
-          aria-hidden="true"
-        >
-          <i-tabler
-            name="eye"
-            class="size-5"
-          />
-        </span>
-      </div>
+      <app-stat-card
+        label="Watching"
+        [value]="watchingDisplay()"
+        caption="Authenticated viewers on the presence channel"
+        icon="eye"
+        tone="primary"
+        flush
+      />
 
-      <div class="flex items-start justify-between gap-3 border-b border-border px-5 py-4 lg:border-b-0 lg:border-r">
-        <div class="min-w-0 flex flex-col gap-0.5">
-          <span class="text-xs font-medium text-muted">Provider</span>
-          <span class="text-lg font-semibold leading-snug">{{ providerLabel() }}</span>
-          <span class="mt-0.5 text-[11.5px] leading-snug text-muted">{{ kindLabel() }}</span>
-        </div>
-        <span
-          class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
-          aria-hidden="true"
-        >
-          <i-tabler
-            name="brand-youtube"
-            class="size-5"
-          />
-        </span>
-      </div>
+      <app-stat-card
+        label="Provider"
+        [value]="providerLabel()"
+        [caption]="kindLabel()"
+        icon="brand-youtube"
+        tone="primary"
+        textValue
+        flush
+      />
 
-      <a
-        class="flex items-start justify-between gap-3 px-5 py-4 text-inherit no-underline transition-colors hover:bg-light-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
-        routerLink="../settings"
-      >
-        <div class="min-w-0 flex flex-col gap-0.5">
-          <span class="text-xs font-medium text-muted">Live Monitor</span>
-          <span class="text-lg font-semibold leading-snug">Watch Stream</span>
-          <span class="mt-0.5 text-[11.5px] leading-snug text-muted">Open Settings tab for embedded playback</span>
-        </div>
-        <span
-          class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
-          aria-hidden="true"
-        >
-          <i-tabler
-            name="live-view"
-            class="size-5"
-          />
-        </span>
-      </a>
+      <app-stat-card
+        label="Live Monitor"
+        value="Watch Stream"
+        caption="Open Settings tab for embedded playback"
+        icon="live-view"
+        tone="primary"
+        link="../settings"
+        textValue
+        flush
+      />
     </section>
 
-    <mat-divider></mat-divider>
+    <div
+      class="border-t border-border"
+      role="separator"
+    ></div>
 
     <section class="grid grid-cols-1 items-stretch lg:grid-cols-2">
       <div class="min-w-0 px-5 py-5">
         <header class="mb-3.5">
-          <h2 class="m-0 text-[15px] font-semibold leading-snug">Stream Details</h2>
+          <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Stream Details</h2>
           <p class="m-0 mt-1 text-xs text-muted">Title, schedule, match link, and description for this broadcast.</p>
         </header>
 
@@ -72,7 +51,7 @@
           <div class="mb-1 grid grid-cols-1 gap-4 border-b border-border pb-4 sm:grid-cols-2">
             <div class="flex min-w-0 items-start gap-3">
               <span
-                class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
+                class="app-icon-badge app-icon-badge--primary"
                 aria-hidden="true"
               >
                 <i-tabler
@@ -96,7 +75,7 @@
             </div>
             <div class="flex min-w-0 items-start gap-3">
               <span
-                class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
+                class="app-icon-badge app-icon-badge--primary"
                 aria-hidden="true"
               >
                 <i-tabler
@@ -175,7 +154,7 @@
 
       <div class="min-w-0 border-t border-border px-5 py-5 lg:border-l lg:border-t-0">
         <header class="mb-3.5">
-          <h2 class="m-0 text-[15px] font-semibold leading-snug">Provider &amp; Links</h2>
+          <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Provider &amp; Links</h2>
           <p class="m-0 mt-1 text-xs text-muted">YouTube IDs, playback URLs, and external stream links.</p>
         </header>
 

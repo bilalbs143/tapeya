@@ -1,10 +1,8 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Select } from 'primeng/select';
 import { finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { PostReport, PostReportStatus } from 'src/app/services/post-report.service';
 import { PostReportService } from 'src/app/services/post-report.service';
 import type { AdminPost } from 'src/app/services/post.service';
@@ -12,6 +10,8 @@ import { PostService } from 'src/app/services/post.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { PostContentPreviewComponent } from 'src/app/shared/components/post-content-preview/post-content-preview.component';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManagePostReportDialogData {
   report: PostReport;
@@ -33,19 +33,21 @@ const TYPE_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-manage-post-report-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, PostContentPreviewComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, CommonSharedModule, PostContentPreviewComponent, FormFieldComponent, Select],
   templateUrl: './manage-post-report-dialog.component.html',
 })
 export class ManagePostReportDialogComponent {
-  public readonly data = inject<ManagePostReportDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManagePostReportDialogData>();
   private readonly postReportService = inject(PostReportService);
   private readonly postService = inject(PostService);
-  private readonly dialogRef = inject<MatDialogRef<ManagePostReportDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
-  public isLoadingPost = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
+  public readonly isLoadingPost = signal(false);
   public postLoadFailed = false;
   public post: AdminPost | null = null;
   public readonly emptyCell = EMPTY_CELL;
@@ -66,10 +68,10 @@ export class ManagePostReportDialogComponent {
       return;
     }
 
-    this.isLoadingPost = true;
+    this.isLoadingPost.set(true);
     this.postService
       .getById(postId)
-      .pipe(finalize(() => (this.isLoadingPost = false)))
+      .pipe(finalize(() => this.isLoadingPost.set(false)))
       .subscribe({
         next: (res) => {
           this.post = res.data ?? null;
@@ -100,16 +102,17 @@ export class ManagePostReportDialogComponent {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const status = this.form.getRawValue().status as PostReportStatus;
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     this.postReportService
       .update(this.report.id, { status })
-      .pipe(finalize(() => (this.isSubmitting = false)))
+      .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: () => this.dialogRef.close(true),
         error: () => {

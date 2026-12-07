@@ -89,8 +89,8 @@ export function addSearchFilter<T extends BaseListParams>(
   search: string
 ): T & Partial<Record<'filter[search]', string>> {
   const value = typeof search === 'string' ? search.trim() : '';
-  if (!value) return params as T & Partial<Record<'filter[search]', string>>;
-  return { ...params, 'filter[search]': value } as T & Record<'filter[search]', string>;
+  if (!value) return params;
+  return { ...params, 'filter[search]': value };
 }
 
 /**
@@ -98,8 +98,8 @@ export function addSearchFilter<T extends BaseListParams>(
  */
 export function addNameFilter<T extends BaseListParams>(params: T, name: string): T & Partial<Record<'filter[name]', string>> {
   const value = typeof name === 'string' ? name.trim() : '';
-  if (!value) return params as T & Partial<Record<'filter[name]', string>>;
-  return { ...params, 'filter[name]': value } as T & Record<'filter[name]', string>;
+  if (!value) return params;
+  return { ...params, 'filter[name]': value };
 }
 
 /**
@@ -107,8 +107,8 @@ export function addNameFilter<T extends BaseListParams>(params: T, name: string)
  */
 export function addPhoneFilter<T extends BaseListParams>(params: T, phone: string): T & Partial<Record<'filter[phone]', string>> {
   const value = typeof phone === 'string' ? phone.trim() : '';
-  if (!value) return params as T & Partial<Record<'filter[phone]', string>>;
-  return { ...params, 'filter[phone]': value } as T & Record<'filter[phone]', string>;
+  if (!value) return params;
+  return { ...params, 'filter[phone]': value };
 }
 
 /**
@@ -119,8 +119,8 @@ export function addStatusFilter<T extends BaseListParams>(
   status: string
 ): T & Partial<Record<'filter[status]', string>> {
   const value = typeof status === 'string' ? status.trim() : '';
-  if (!value) return params as T & Partial<Record<'filter[status]', string>>;
-  return { ...params, 'filter[status]': value } as T & Record<'filter[status]', string>;
+  if (!value) return params;
+  return { ...params, 'filter[status]': value };
 }
 
 /**
@@ -131,8 +131,8 @@ export function addActivePlatformFilter<T extends BaseListParams>(
   activePlatform: string
 ): T & Partial<Record<'filter[active_platform]', string>> {
   const value = typeof activePlatform === 'string' ? activePlatform.trim() : '';
-  if (!value) return params as T & Partial<Record<'filter[active_platform]', string>>;
-  return { ...params, 'filter[active_platform]': value } as T & Record<'filter[active_platform]', string>;
+  if (!value) return params;
+  return { ...params, 'filter[active_platform]': value };
 }
 
 /**
@@ -143,8 +143,8 @@ export function addScheduleWindowFilter<T extends BaseListParams>(
   scheduleWindow: string
 ): T & Partial<Record<'filter[schedule_window]', string>> {
   const value = typeof scheduleWindow === 'string' ? scheduleWindow.trim() : '';
-  if (!value) return params as T & Partial<Record<'filter[schedule_window]', string>>;
-  return { ...params, 'filter[schedule_window]': value } as T & Record<'filter[schedule_window]', string>;
+  if (!value) return params;
+  return { ...params, 'filter[schedule_window]': value };
 }
 
 /**
@@ -155,8 +155,8 @@ export function addInactiveDaysFilter<T extends BaseListParams>(
   inactiveDays: string
 ): T & Partial<Record<'filter[inactive_days]', string>> {
   const value = typeof inactiveDays === 'string' ? inactiveDays.trim() : '';
-  if (!value) return params as T & Partial<Record<'filter[inactive_days]', string>>;
-  return { ...params, 'filter[inactive_days]': value } as T & Record<'filter[inactive_days]', string>;
+  if (!value) return params;
+  return { ...params, 'filter[inactive_days]': value };
 }
 
 /**
@@ -203,5 +203,5 @@ export function buildListParams(
     created_after: filters.created_after,
     created_before: filters.created_before,
   });
-  return params as ListParams;
+  return params;
 }

@@ -4,9 +4,7 @@
  *
  * Values match Spatie `AllowedFilter::exact` on boolean columns where the API
  * accepts "yes"/"no" (or leave empty for All). Prefer this over hand-rolling
- * mat-option triples so every boolean filter looks identical.
- *
- * @see backoffice/docs/list-pages-filter-search-strategy.md Part 1 §6
+ * option triples so every boolean filter looks identical.
  */
 export const ALL_YES_NO_FILTER_OPTIONS = [
   { value: '', label: 'All' },

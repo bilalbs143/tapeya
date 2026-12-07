@@ -19,13 +19,16 @@
 }
 
 .table-skeleton__header {
-  height: 36px;
+  /* Same height token as the live p-datatable header (_table.scss). */
+  box-sizing: border-box;
+  height: var(--table-header-height);
   background: var(--table-header);
   border-bottom: 1px solid var(--n-20);
 }
 
 .table-skeleton__row {
-  height: 44px;
+  box-sizing: border-box;
+  height: var(--table-row-height);
   border-bottom: 1px solid var(--n-10);
 }
 

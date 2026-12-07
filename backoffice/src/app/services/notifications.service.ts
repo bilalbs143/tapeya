@@ -62,7 +62,7 @@ export class NotificationsService {
     params: Partial<ListParams> & Record<string, unknown> = {}
   ): Observable<{ data: Notification[]; meta?: NotificationsListResponse['meta'] }> {
     return this.http.get<NotificationsListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

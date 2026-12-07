@@ -3,133 +3,126 @@
     [formGroup]="form"
     (ngSubmit)="save()"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <!-- Theme -->
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
+    <div class="dialog-form">
+      <div class="col-span-12">
+        <app-form-field label="Theme">
+          <p-select
+            formControlName="graphic_theme_id"
+            [options]="data.themes"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="Select Theme"
             class="w-full"
-          >
-            <mat-label>Theme</mat-label>
-            <mat-select
-              formControlName="graphic_theme_id"
-              placeholder="Select Theme"
-            >
-              @for (t of data.themes; track t.id) {
-                <mat-option [value]="t.id">{{ t.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <!-- Signed graphics URL (OBS / vMix) -->
-        @if (!sessionReady()) {
-          <div class="col-span-12">
-            <p class="text-xs text-muted m-0">Save settings to generate your graphics URL.</p>
-          </div>
-        } @else if (signedLinkLoading()) {
-          <app-loader-block
-            label="Generating Signed Graphics Link"
-            class="col-span-12 py-6"
           />
-        } @else if (signedLinkError()) {
-          <div class="col-span-12 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <span class="text-sm text-error"
-              >Could not generate signed link. Check Admin → System Settings (Graphics Frontend URL and Graphics Signing
-              Secret).</span
-            >
-            <app-ui-button
-              variant="secondary"
-              type="button"
-              (click)="refreshSignedGraphicsUrl()"
-            >
-              Retry
-            </app-ui-button>
-          </div>
-        } @else if (signedGraphicsUrl(); as url) {
-          <div class="col-span-12">
-            <div class="flex flex-wrap items-center gap-2">
-              <mat-form-field
-                appearance="outline"
-                class="flex-1 min-w-0"
-                subscriptSizing="dynamic"
-              >
-                <mat-label>
-                  Graphics URL (Signed)
-                  <span class="text-xs font-normal text-muted ms-1">— Paste into OBS / vMix; renew before expiry</span>
-                </mat-label>
-                <input
-                  matInput
-                  readonly
-                  [value]="url"
-                  class="text-xs"
-                />
-              </mat-form-field>
-              <button
-                type="button"
-                class="graphics-url-action"
-                [matTooltip]="urlCopied ? 'Copied!' : 'Copy URL'"
-                aria-label="Copy Graphics URL"
-                (click)="copyGraphicsUrl()"
-              >
-                <mat-icon>{{ urlCopied ? 'check' : 'content_copy' }}</mat-icon>
-              </button>
-              <button
-                type="button"
-                class="graphics-url-action"
-                matTooltip="Issue a New Signed URL — Previous Link Stops Working"
-                aria-label="Refresh Signed Graphics URL"
-                (click)="refreshSignedGraphicsUrl()"
-              >
-                <mat-icon>refresh</mat-icon>
-              </button>
-            </div>
-          </div>
-        }
+        </app-form-field>
+      </div>
 
-        <!-- Schema-driven config fields -->
-        @if (schemaProperties().length > 0) {
-          <div
-            class="col-span-12"
-            [formGroup]="configForm"
+      @if (!sessionReady()) {
+        <div class="col-span-12">
+          <p class="text-xs text-muted m-0">Save settings to generate your graphics URL.</p>
+        </div>
+      } @else if (signedLinkLoading()) {
+        <app-loader-block
+          label="Generating Signed Graphics Link"
+          class="col-span-12 py-6"
+        />
+      } @else if (signedLinkError()) {
+        <div class="col-span-12 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <span class="text-sm text-error"
+            >Could not generate signed link. Check Admin → System Settings (Graphics Frontend URL and Graphics Signing
+            Secret).</span
           >
-            <div class="dialog-form">
-              @for (prop of schemaProperties(); track prop.key) {
-                @switch (prop.type) {
-                  @case ('color') {
-                    <div class="col-span-12 lg:col-span-6">
-                      <label
-                        class="field-group-label"
-                        [attr.for]="'cfg-color-' + prop.key"
-                      >
-                        {{ propertyLabel(prop) }}
-                      </label>
-                      <input
-                        type="color"
-                        [id]="'cfg-color-' + prop.key"
-                        [formControlName]="prop.key"
-                        class="h-10 w-full rounded border border-gray-200 cursor-pointer"
-                      />
-                    </div>
-                  }
-                  @case ('boolean') {
-                    <div class="col-span-12">
-                      <mat-slide-toggle [formControlName]="prop.key">
-                        {{ propertyLabel(prop) }}
-                      </mat-slide-toggle>
-                    </div>
-                  }
+          <app-ui-button
+            variant="secondary"
+            type="button"
+            (click)="refreshSignedGraphicsUrl()"
+          >
+            Retry
+          </app-ui-button>
+        </div>
+      } @else if (signedGraphicsUrl(); as url) {
+        <div class="col-span-12">
+          <app-form-field
+            label="Graphics URL (Signed)"
+            hint="Paste into OBS / vMix; renew before expiry"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <input
+                #graphicsUrlInput
+                pInputText
+                class="min-w-0 flex-1 text-xs"
+                readonly
+                [value]="url"
+              />
+              <app-row-action-button
+                [ariaLabel]="urlCopied ? 'Copied!' : 'Copy Graphics URL'"
+                (action)="copyGraphicsUrl(graphicsUrlInput)"
+              >
+                <i-tabler
+                  [name]="urlCopied ? 'check' : 'copy'"
+                  class="size-4.5!"
+                ></i-tabler>
+              </app-row-action-button>
+              <app-row-action-button
+                ariaLabel="Refresh Signed Graphics URL"
+                (action)="refreshSignedGraphicsUrl()"
+              >
+                <i-tabler
+                  name="refresh"
+                  class="size-4.5!"
+                ></i-tabler>
+              </app-row-action-button>
+            </div>
+          </app-form-field>
+        </div>
+      }
+
+      @if (schemaProperties().length > 0) {
+        <div
+          class="col-span-12"
+          [formGroup]="configForm"
+        >
+          <div class="dialog-form">
+            @for (prop of schemaProperties(); track prop.key) {
+              @switch (prop.type) {
+                @case ('color') {
+                  <div class="col-span-12 lg:col-span-6">
+                    <label
+                      class="field-group-label"
+                      [attr.for]="'cfg-color-' + prop.key"
+                    >
+                      {{ propertyLabel(prop) }}
+                    </label>
+                    <input
+                      type="color"
+                      [id]="'cfg-color-' + prop.key"
+                      [formControlName]="prop.key"
+                      class="h-10 w-full rounded border border-border cursor-pointer"
+                    />
+                  </div>
+                }
+                @case ('boolean') {
+                  <div class="col-span-12">
+                    <p
+                      [id]="'cfg-bool-' + prop.key"
+                      class="field-group-label"
+                    >
+                      {{ propertyLabel(prop) }}
+                    </p>
+                    <p-toggleswitch
+                      [formControlName]="prop.key"
+                      [ariaLabelledBy]="'cfg-bool-' + prop.key"
+                    />
+                  </div>
                 }
               }
-            </div>
+            }
           </div>
-        }
-      </div>
-    </mat-dialog-content>
+        </div>
+      }
+    </div>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+    <div class="dialog-actions">
       <app-ui-button
         variant="ghost"
         type="button"
@@ -140,10 +133,9 @@
 
       <app-submit-button
         [disabled]="form.invalid || configForm.invalid"
-        [isSubmitting]="saving"
+        [isSubmitting]="saving()"
         [text]="saveButtonLabel()"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

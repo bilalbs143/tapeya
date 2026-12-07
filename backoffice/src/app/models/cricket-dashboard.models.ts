@@ -6,7 +6,6 @@ export interface CricketDashboardStats {
   matches_total: number;
   matches_completed: number;
   teams_total: number;
-  players_total: number;
 
   phase_counts: {
     upcoming: number;
@@ -29,15 +28,15 @@ export interface CricketDashboardStats {
   match_activity_dates: string[];
   match_activity_counts: number[];
 
-  player_growth_labels: string[];
-  player_growth_counts: number[];
-
   tournaments_monthly_labels: string[];
   tournaments_monthly_counts: number[];
 
-  users_by_active_platform: ActivePlatformCount[];
-  users_with_platform_total: number;
-  app_users_total: number;
+  quick_matches_total: number;
+  quick_matches_live: number;
+  quick_matches_completed_7d: number;
+  quick_matches_activity_dates?: string[];
+  quick_matches_activity_counts?: number[];
+  recent_quick_matches: QuickMatchRow[];
 
   live_matches: LiveMatchRow[];
   recent_matches: RecentMatchRow[];
@@ -46,12 +45,6 @@ export interface CricketDashboardStats {
 
 export interface TournamentTypeCount {
   type: string;
-  label: string;
-  count: number;
-}
-
-export interface ActivePlatformCount {
-  platform: 'web' | 'ios' | 'android' | 'untracked';
   label: string;
   count: number;
 }
@@ -85,6 +78,14 @@ export interface RecentMatchRow {
   is_no_result: boolean;
   match_date: string | null;
   overs: number | null;
+}
+
+export interface QuickMatchRow {
+  id: number;
+  home_team: string | null;
+  away_team: string | null;
+  status: string | null;
+  match_date: string | null;
 }
 
 export interface RecentTournamentRow {

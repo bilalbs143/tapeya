@@ -1,17 +1,12 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { AsyncPipe, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ReactiveFormsModule } from '@angular/forms';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { map, Observable, Subscription } from 'rxjs';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { map, Observable } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import { MessageService } from 'src/app/services/message.service';
@@ -19,124 +14,82 @@ import type { Brand } from 'src/app/services/shop/brand.service';
 import { BrandService } from 'src/app/services/shop/brand.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { TableImageComponent } from 'src/app/shared/components/table-image/table-image.component';
-import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
-import {
-  bindListSearchFormLiveReload,
-  SortReloadBinder,
-  onListPaginationChange,
-  resetListSearchForm,
-} from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import { injectListPage } from 'src/app/shared/functions/list-page-controller';
+import type { SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManageBrandDialogComponent } from './manage-brand-dialog/manage-brand-dialog.component';
 
 const DEFAULT_FILTERS = { search: '', is_active: '' } as const;
+const DEFAULT_SORT: SortLike = { active: 'sort_order', direction: 'asc' };
+const ENTITY_PLURAL = 'brands';
 
 @Component({
   selector: 'app-brands',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    AsyncPipe,
+    DatePipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
     TablerIconsModule,
+    InputText,
+    Select,
+    TableModule,
     TableImageComponent,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './brands.component.html',
 })
-export class BrandsComponent implements OnInit, OnDestroy {
+export class BrandsComponent {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly brandService = inject(BrandService);
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
-  private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
-  private readonly fb = inject(FormBuilder);
-  private readonly sub = new Subscription();
 
-  private readonly sortBinder = new SortReloadBinder(this);
+  private readonly list = injectListPage<Brand>({
+    entityPlural: ENTITY_PLURAL,
+    defaultFilters: { ...DEFAULT_FILTERS },
+    defaultSort: DEFAULT_SORT,
+    toFilterParams: (raw) => {
+      const params: Record<string, unknown> = {};
+      const status = mapStatusToIsActive(typeof raw['is_active'] === 'string' ? raw['is_active'] : undefined);
+      if (status !== null) params['filter[is_active]'] = status;
+      const search = typeof raw['search'] === 'string' ? raw['search'].trim() : '';
+      if (search) params['filter[search]'] = search;
+      return params;
+    },
+    load: (params) => this.brandService.getList(params),
+  });
 
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
-
-  public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = ['sr', 'name', 'slug', 'logo', 'sort_order', 'status', 'created_at', 'actions'];
-  public dataSource = new MatTableDataSource<Brand>([]);
+  public readonly searchForm = this.list.searchForm;
+  public readonly rows = this.list.rows;
+  public readonly totalRecords = this.list.totalRecords;
+  public readonly isLoading = this.list.isLoading;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
+  public readonly emptyCopy = this.list.emptyCopy;
+  public readonly currentPage = this.list.currentPage;
+  public readonly pageSize = this.list.pageSize;
+  public readonly sortState = this.list.sortState;
   public readonly emptyCell = EMPTY_CELL;
-  public totalRecords = 0;
-  public currentPage = 0;
-  public pageSize: number;
-  public isLoading = false;
+
+  public readonly loadHttpData = this.list.loadHttpData;
+  public readonly resetSearchForm = this.list.resetSearchForm;
+  public readonly onPaginationChange = this.list.onPaginationChange;
+  public readonly onSort = this.list.onSort;
+
   public statusOptions$: Observable<EnumOption[]> = this.enumsService
     .getOptions('status')
     .pipe(map((opts) => [{ value: '', label: 'All' }, ...opts]));
 
   constructor() {
-    this.searchForm = this.fb.group({ search: [DEFAULT_FILTERS.search], is_active: [DEFAULT_FILTERS.is_active] });
-    this.pageSize = this.paginatorConfig.pageSize;
-  }
-
-  public ngOnInit(): void {
-    this.sub.add(bindListSearchFormLiveReload(this));
     this.loadHttpData();
-  }
-
-  public ngOnDestroy(): void {
-    this.sub.unsubscribe();
-    this.sortBinder.destroy();
-  }
-
-  /** Map enum value (active/inactive) to API filter value (1/0). */
-  private mapStatusToIsActive(value: string | undefined): string | null {
-    if (value === 'active') return '1';
-    if (value === 'inactive') return '0';
-    return null;
-  }
-
-  public resetSearchForm(): void {
-    resetListSearchForm(this, DEFAULT_FILTERS);
-  }
-
-  public onPaginationChange(event: PageEvent): void {
-    onListPaginationChange(this, event);
-  }
-
-  public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
-    const filters = this.searchForm.value;
-    let params = { ...buildListParams(page, perPage, this.sort ?? null, {}) } as Record<string, unknown>;
-    const statusFilter = this.mapStatusToIsActive(filters.is_active);
-    if (statusFilter !== null) {
-      params = { ...params, 'filter[is_active]': statusFilter };
-    }
-    if ((filters.search ?? '').trim() !== '') {
-      params = { ...params, 'filter[search]': (filters.search as string).trim() };
-    }
-    this.isLoading = true;
-    this.brandService.getList(params).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed to load brands.');
-      },
-    });
   }
 
   public openCreateDialog(): void {
@@ -144,10 +97,7 @@ export class BrandsComponent implements OnInit, OnDestroy {
       ManageBrandDialogComponent,
       { mode: 'create' },
       (result) => result && this.loadHttpData(),
-      {
-        widthSize: 'md',
-        disableClose: true,
-      }
+      { widthSize: 'md', disableClose: true }
     );
   }
 
@@ -156,31 +106,21 @@ export class BrandsComponent implements OnInit, OnDestroy {
       ManageBrandDialogComponent,
       { mode: 'edit', brand },
       (result) => result && this.loadHttpData(),
-      {
-        widthSize: 'md',
-        disableClose: true,
-      }
+      { widthSize: 'md', disableClose: true }
     );
   }
 
   public openDeleteDialog(brand: Brand): void {
-    this.sub.add(
-      this.messageService
-        .prompt(
-          'Delete Brand?',
-          `Delete "${brand.name}"? Products using this brand will keep selling, just without a brand tag.`,
-          'Delete',
-          'Cancel'
-        )
-        .afterClosed()
-        .subscribe((confirmed) => {
-          if (confirmed) {
-            this.brandService.delete(brand.id).subscribe({
-              next: () => this.loadHttpData(),
-              error: () => this.messageService.error('Failed to delete brand.'),
-            });
-          }
-        })
-    );
+    this.list.confirmDelete({
+      title: 'Delete Brand?',
+      message: `Delete"${brand.name}"? Products using this brand will keep selling, just without a brand tag.`,
+      delete$: this.brandService.delete(brand.id),
+    });
   }
+}
+
+function mapStatusToIsActive(value: string | undefined): string | null {
+  if (value === 'active') return '1';
+  if (value === 'inactive') return '0';
+  return null;
 }

@@ -1,29 +1,35 @@
-import { CommonModule, formatDate } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Observable, Subscription } from 'rxjs';
+import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { map, Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import { MessageService } from 'src/app/services/message.service';
 import { QuickMatchesService, type QuickMatchRow } from 'src/app/services/quick-matches.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { formatCalendarDate } from 'src/app/shared/functions/date-contract';
 import {
   bindListSearchFormLiveReload,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { QuickMatchDetailDialogComponent } from './quick-match-detail-dialog/quick-match-detail-dialog.component';
 
@@ -33,42 +39,53 @@ const DEFAULT_FILTERS = {
   from_date: null as Date | null,
   to_date: null as Date | null,
 } as const;
+const ENTITY_PLURAL = 'quick matches';
 
 @Component({
   selector: 'app-quick-matches-list',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    AsyncPipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDatepickerModule,
-    MatDialogModule,
     TablerIconsModule,
+    InputText,
+    Select,
+    DatePicker,
+    TableModule,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './quick-matches-list.component.html',
 })
 export class QuickMatchesListComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly quickMatches = inject(QuickMatchesService);
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
+  private readonly destroyRef = inject(DestroyRef);
 
   public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = ['sr', 'when', 'teams', 'creator', 'venue', 'status', 'actions'];
-  public dataSource = new MatTableDataSource<QuickMatchRow>([]);
+  private readonly list = createListPageState<QuickMatchRow>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
-  public totalRecords = 0;
+  public readonly tableColumnCount = 7;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
-  public readonly matchStatusOptions$: Observable<EnumOption[]> = this.enumsService.getOptions('match_status');
+  public readonly isLoading = this.list.isLoading;
+
+  public readonly matchStatusOptions$: Observable<EnumOption[]> = this.enumsService
+    .getOptions('match_status')
+    .pipe(map((opts) => [{ value: '', label: 'All' }, ...opts]));
 
   constructor() {
     this.searchForm = this.fb.group({
@@ -89,6 +106,10 @@ export class QuickMatchesListComponent implements OnInit, OnDestroy {
     this.sub.unsubscribe();
   }
 
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
+  }
+
   public resetSearchForm(): void {
     resetListSearchForm(this, DEFAULT_FILTERS);
   }
@@ -98,31 +119,19 @@ export class QuickMatchesListComponent implements OnInit, OnDestroy {
   }
 
   public loadHttpData(): void {
-    const filters = this.searchForm.value;
-    const fromDate = filters.from_date instanceof Date ? formatDate(filters.from_date, 'yyyy-MM-dd', 'en-US') : '';
-    const toDate = filters.to_date instanceof Date ? formatDate(filters.to_date, 'yyyy-MM-dd', 'en-US') : '';
+    this.reloadList();
+  }
 
-    this.isLoading = true;
-    this.quickMatches
-      .getList({
-        page: this.currentPage + 1,
-        per_page: this.pageSize,
-        status: filters.status || undefined,
-        q: (filters.q ?? '').trim() || undefined,
-        from_date: fromDate || undefined,
-        to_date: toDate || undefined,
-      })
-      .subscribe({
-        next: (res) => {
-          this.dataSource.data = res.data ?? [];
-          this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-          this.isLoading = false;
-        },
-        error: () => {
-          this.isLoading = false;
-          this.messageService.error('Failed to load quick matches.');
-        },
-      });
+  private fetchList(): Observable<{ data?: QuickMatchRow[]; meta?: { total?: number } }> {
+    const filters = this.searchForm.value;
+    return this.quickMatches.getList({
+      page: this.currentPage + 1,
+      per_page: this.pageSize,
+      status: filters.status || undefined,
+      q: (filters.q ?? '').trim() || undefined,
+      from_date: formatCalendarDate(filters.from_date) ?? undefined,
+      to_date: formatCalendarDate(filters.to_date) ?? undefined,
+    });
   }
 
   public teamsLabel(row: QuickMatchRow): string {

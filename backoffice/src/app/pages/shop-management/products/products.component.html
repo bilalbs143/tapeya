@@ -1,9 +1,9 @@
-<mat-card class="cardWithShadow overflow-hidden">
-  <mat-card-content>
+<app-list-page-card>
+  <div listHeader>
     <app-page-header
       title="Products"
       subtitle="Manage the shop's product catalog"
-      [badge]="totalRecords"
+      [badge]="totalRecords()"
       [showFiltersToggle]="false"
     >
       <ng-container pageActions>
@@ -23,11 +23,9 @@
         </app-ui-button>
       </ng-container>
     </app-page-header>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content>
+  <div listFilters>
     <form
       (ngSubmit)="loadHttpData()"
       [formGroup]="searchForm"
@@ -35,407 +33,245 @@
     >
       <app-search-filter-bar>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Search</mat-label>
+          <app-form-field label="Search">
             <input
-              matInput
+              pInputText
+              class="w-full"
               formControlName="search"
               type="search"
               placeholder="Search by Name or SKU"
               autocomplete="off"
             />
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Active</mat-label>
-            <mat-select formControlName="is_active">
-              @if (activeOptions$ | async; as opts) {
-                @for (opt of opts; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Active">
+            <p-select
+              formControlName="is_active"
+              [options]="(activeOptions$ | async) ?? []"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Brand</mat-label>
-            <mat-select
+          <app-form-field label="Brand">
+            <p-select
               formControlName="brand_id"
+              [options]="brandOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
               placeholder="All"
-            >
-              <mat-option value="">All</mat-option>
-              @for (b of brands; track b.id) {
-                <mat-option [value]="string(b.id)">{{ b.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Category</mat-label>
-            <mat-select
+          <app-form-field label="Category">
+            <p-select
               formControlName="category_id"
+              [options]="categoryOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
               placeholder="All"
-            >
-              <mat-option value="">All</mat-option>
-              @for (c of categories; track c.id) {
-                <mat-option [value]="string(c.id)">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Vendor</mat-label>
-            <mat-select
+          <app-form-field label="Vendor">
+            <p-select
               formControlName="vendor_id"
+              [options]="vendorOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
               placeholder="All"
-            >
-              <mat-option value="">All</mat-option>
-              @for (v of vendors; track v.id) {
-                <mat-option [value]="string(v.id)">{{ v.store_name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>On Sale</mat-label>
-            <mat-select formControlName="is_special_offer">
-              @for (opt of yesNoOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="On Sale">
+            <p-select
+              formControlName="is_special_offer"
+              [options]="yesNoOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Stock Status</mat-label>
-            <mat-select formControlName="stock_status">
-              <mat-option value="">All</mat-option>
-              <mat-option value="in_stock">In Stock</mat-option>
-              <mat-option value="low_stock">Low Stock</mat-option>
-              <mat-option value="out_of_stock">Out of Stock</mat-option>
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Stock Status">
+            <p-select
+              formControlName="stock_status"
+              [options]="stockStatusOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
       </app-search-filter-bar>
     </form>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content class="p-0 relative">
-    @if (isLoading) {
+  <div listBody>
+    @if (showSkeleton()) {
       <app-table-skeleton
-        [columns]="displayedColumns.length"
+        [columns]="14"
         label="Loading Products"
       />
     } @else {
       <div class="sticky-header-table-container relative overflow-auto">
-        <app-table-wrapper>
-          <table
-            mat-table
-            matSort
-            aria-label="Products List"
-            matSortActive="id"
-            matSortStart="desc"
-            matSortDirection="desc"
-            [dataSource]="dataSource"
-            class="min-w-full text-sm"
+        <app-table-wrapper [loading]="showRefetchBar()">
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="rows()"
+            (onSort)="onSort($event)"
+            [sortField]="sortState.active"
+            [sortOrder]="sortState.direction === 'asc' ? 1 : -1"
+            sortMode="single"
+            dataKey="id"
+            ariaLabel="Products List"
+            styleClass="min-w-full text-sm"
           >
-            <ng-container matColumnDef="sr">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                #
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row; let i = index"
-              >
-                {{ totalRecords - currentPage * pageSize - i }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="name">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Name
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ row.name }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="sku">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                SKU
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.sku ?? emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="price">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold text-right"
-              >
-                Price
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="text-right tabular-nums"
-              >
-                {{ row.price | number: '1.0-0' }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="sale_price">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold text-right"
-              >
-                Sale Price
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="text-right tabular-nums"
-              >
-                {{ row.sale_price !== null ? (row.sale_price | number: '1.0-0') : emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="sale_percentage">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold text-right hidden lg:table-cell"
-              >
-                Sale %
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="text-right tabular-nums hidden lg:table-cell"
-              >
-                {{ row.sale_percentage !== null ? row.sale_percentage + '%' : emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="sale_type">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold hidden lg:table-cell"
-              >
-                Sale Type
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="hidden lg:table-cell"
-              >
-                @if (row.discount_type) {
-                  {{ row.discount_type === 'percentage' ? 'Percentage' : 'Fixed Amount' }}
-                } @else {
-                  {{ emptyCell }}
-                }
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="vendor">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Vendor
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ row.vendor?.store_name ?? emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="brand">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Brand
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.brand?.name ?? emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="category">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Category
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.category?.name ?? emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="stock_quantity">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold text-right"
-              >
-                Stock
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="text-right tabular-nums"
-              >
-                {{ row.stock_quantity }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="status">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Status
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                <app-status-chip [status]="row.is_active" />
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="created_at">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Created At
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ row.created_at ? (row.created_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Action
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="action-link whitespace-nowrap"
-              >
-                <div class="row-actions">
-                  <button
-                    type="button"
-                    class="row-action"
-                    aria-label="Edit Product"
-                    (click)="openEditDialog(row)"
-                  >
-                    <i-tabler
-                      name="edit"
-                      class="size-4.5!"
-                    ></i-tabler>
-                  </button>
-                  <button
-                    type="button"
-                    class="row-action row-action--danger"
-                    aria-label="Delete Product"
-                    (click)="openDeleteDialog(row)"
-                  >
-                    <i-tabler
-                      name="trash"
-                      class="size-4.5!"
-                    ></i-tabler>
-                  </button>
-                </div>
-              </td>
-            </ng-container>
-            <tr
-              mat-header-row
-              *matHeaderRowDef="displayedColumns; sticky: true"
-            ></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: displayedColumns"
-            ></tr>
-          </table>
+            <ng-template #header>
+              <tr>
+                <th scope="col">#</th>
+                <th
+                  scope="col"
+                  pSortableColumn="name"
+                >
+                  Name <p-sort-icon field="name" />
+                </th>
+                <th scope="col">SKU</th>
+                <th
+                  scope="col"
+                  pSortableColumn="price"
+                  class="text-right"
+                >
+                  Price <p-sort-icon field="price" />
+                </th>
+                <th
+                  scope="col"
+                  class="text-right"
+                >
+                  Sale Price
+                </th>
+                <th
+                  scope="col"
+                  class="text-right hidden lg:table-cell"
+                >
+                  Sale %
+                </th>
+                <th
+                  scope="col"
+                  class="hidden lg:table-cell"
+                >
+                  Sale Type
+                </th>
+                <th scope="col">Vendor</th>
+                <th scope="col">Brand</th>
+                <th scope="col">Category</th>
+                <th
+                  scope="col"
+                  pSortableColumn="stock_quantity"
+                  class="text-right"
+                >
+                  Stock <p-sort-icon field="stock_quantity" />
+                </th>
+                <th scope="col">Status</th>
+                <th
+                  scope="col"
+                  pSortableColumn="created_at"
+                >
+                  Created At <p-sort-icon field="created_at" />
+                </th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+              let-i="rowIndex"
+            >
+              <tr>
+                <td>{{ totalRecords() - currentPage * pageSize - i }}</td>
+                <td class="whitespace-nowrap">{{ row.name }}</td>
+                <td>{{ row.sku ?? emptyCell }}</td>
+                <td class="text-right tabular-nums">{{ row.price | number: '1.0-0' }}</td>
+                <td class="text-right tabular-nums">
+                  {{ row.sale_price !== null ? (row.sale_price | number: '1.0-0') : emptyCell }}
+                </td>
+                <td class="text-right tabular-nums hidden lg:table-cell">
+                  {{ row.sale_percentage !== null ? row.sale_percentage + '%' : emptyCell }}
+                </td>
+                <td class="hidden lg:table-cell">
+                  @if (row.discount_type) {
+                    {{ row.discount_type === 'percentage' ? 'Percentage' : 'Fixed Amount' }}
+                  } @else {
+                    {{ emptyCell }}
+                  }
+                </td>
+                <td class="whitespace-nowrap">{{ row.vendor?.store_name ?? emptyCell }}</td>
+                <td>{{ row.brand?.name ?? emptyCell }}</td>
+                <td>{{ row.category?.name ?? emptyCell }}</td>
+                <td class="text-right tabular-nums">{{ row.stock_quantity }}</td>
+                <td>
+                  <app-status-chip [status]="row.is_active" />
+                </td>
+                <td class="whitespace-nowrap">
+                  {{ row.created_at ? (row.created_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                </td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    <app-row-action-button
+                      ariaLabel="Edit Product"
+                      (action)="openEditDialog(row)"
+                    >
+                      <i-tabler
+                        name="edit"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                    <app-row-action-button
+                      ariaLabel="Delete Product"
+                      danger
+                      (action)="openDeleteDialog(row)"
+                    >
+                      <i-tabler
+                        name="trash"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </app-table-wrapper>
       </div>
     }
 
     <app-paginator
-      [loading]="isLoading"
-      [length]="totalRecords"
+      [loading]="isLoading()"
+      [error]="hasError()"
+      errorMessage="Could not load products"
+      (retry)="loadHttpData()"
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
+      [noRecIcon]="emptyCopy.noRecIcon"
+      [noRecActionLabel]="emptyCopy.noRecActionLabel"
+      (noRecAction)="resetSearchForm()"
+      [length]="totalRecords()"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
       (page)="onPaginationChange($event)"
     ></app-paginator>
-  </mat-card-content>
-</mat-card>
+  </div>
+</app-list-page-card>

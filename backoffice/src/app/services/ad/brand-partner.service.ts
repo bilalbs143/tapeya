@@ -58,7 +58,7 @@ export class BrandPartnerService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<BrandPartnersListResponse> {
     return this.http.get<BrandPartnersListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

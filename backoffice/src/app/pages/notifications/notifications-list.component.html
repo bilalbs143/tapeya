@@ -1,9 +1,9 @@
-<mat-card class="cardWithShadow overflow-hidden">
-  <mat-card-content>
+<app-list-page-card>
+  <div listHeader>
     <app-page-header
       title="Notifications"
       subtitle="Admin notifications and alerts"
-      [badge]="totalRecords"
+      [badge]="totalRecords()"
       [showFiltersToggle]="false"
     >
       <ng-container pageActions>
@@ -26,17 +26,15 @@
           variant="danger"
           type="button"
           (click)="deleteAll()"
-          [disabled]="totalRecords === 0"
+          [disabled]="totalRecords() === 0"
         >
           Delete All
         </app-ui-button>
       </ng-container>
     </app-page-header>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content>
+  <div listFilters>
     <form
       (ngSubmit)="loadHttpData()"
       [formGroup]="searchForm"
@@ -44,312 +42,235 @@
     >
       <app-search-filter-bar>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Search</mat-label>
+          <app-form-field label="Search">
             <input
-              matInput
+              pInputText
+              class="w-full"
               formControlName="search"
               type="search"
               placeholder="Search by Notification Text"
               autocomplete="off"
             />
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Type</mat-label>
-            <mat-select formControlName="type">
-              @for (opt of typeOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Type">
+            <p-select
+              formControlName="type"
+              [options]="typeOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Status</mat-label>
-            <mat-select formControlName="read">
-              @for (opt of readOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Status">
+            <p-select
+              formControlName="read"
+              [options]="readOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>From Date</mat-label>
-            <input
-              matInput
+          <app-form-field label="From Date">
+            <p-datepicker
               formControlName="created_after"
-              [matDatepicker]="startDate"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
               placeholder="Select Date"
+              styleClass="w-full"
+              inputStyleClass="w-full"
             />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="startDate"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #startDate></mat-datepicker>
-          </mat-form-field>
+          </app-form-field>
         </div>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>To Date</mat-label>
-            <input
-              matInput
+          <app-form-field label="To Date">
+            <p-datepicker
               formControlName="created_before"
-              [matDatepicker]="endDate"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
               placeholder="Select Date"
+              styleClass="w-full"
+              inputStyleClass="w-full"
             />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="endDate"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #endDate></mat-datepicker>
-          </mat-form-field>
+          </app-form-field>
         </div>
       </app-search-filter-bar>
     </form>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content class="p-0 relative">
-    @if (isLoading) {
+  <div listBody>
+    @if (showSkeleton()) {
       <app-table-skeleton
-        [columns]="displayedColumns.length"
+        [columns]="tableColumnCount"
         label="Loading Notifications"
       />
     } @else {
       <div class="sticky-header-table-container relative overflow-auto">
-        <app-table-wrapper>
-          <table
-            mat-table
-            matSort
-            aria-label="Notifications List"
-            matSortActive="created_at"
-            matSortStart="desc"
-            matSortDirection="desc"
-            [dataSource]="dataSource"
-            class="min-w-full text-sm"
+        <app-table-wrapper [loading]="showRefetchBar()">
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="rows()"
+            (onSort)="onSort($event)"
+            [sortField]="sortState.active"
+            [sortOrder]="sortState.direction === 'asc' ? 1 : -1"
+            sortMode="single"
+            dataKey="id"
+            ariaLabel="Notifications List"
+            styleClass="min-w-full text-sm"
           >
-            <ng-container matColumnDef="sr">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                #
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row; let i = index"
-              >
-                {{ totalRecords - currentPage * pageSize - i }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="type">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Type
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ typeLabel(row.type) }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="message">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Message
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="max-w-[320px]"
-              >
-                {{ messageText(row) }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="read_at">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Read
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                <app-status-chip
-                  [status]="row.read_at ? 'read' : 'unread'"
-                  [label]="row.read_at ? (row.read_at | date: 'yyyy-MM-dd HH:mm') : 'Unread'"
-                />
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="created_at">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Created
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ row.created_at ? (row.created_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Action
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="action-link whitespace-nowrap"
-              >
-                <div class="row-actions">
-                  @if (!row.read_at) {
-                    <button
-                      type="button"
-                      class="row-action"
-                      aria-label="Mark As Read"
-                      (click)="markAsRead(row)"
-                    >
-                      <i-tabler
-                        name="check"
-                        class="size-4.5!"
-                      ></i-tabler>
-                    </button>
-                  }
-                  @if (row.type === AdminNotificationType.ORDER_PLACED && row.data?.order_id !== null) {
-                    <a
-                      [routerLink]="['/shop-management/orders']"
-                      aria-label="View Order"
-                      class="align-middle"
-                    >
-                      <i-tabler
-                        name="shopping-cart"
-                        class="size-4.5!"
-                      ></i-tabler>
-                    </a>
-                  }
-                  @if (row.type === AdminNotificationType.USER_REGISTERED && row.data?.user_id !== null) {
-                    <a
-                      [routerLink]="['/users-management/users']"
-                      aria-label="View Users"
-                      class="align-middle"
-                    >
-                      <i-tabler
-                        name="user"
-                        class="size-4.5!"
-                      ></i-tabler>
-                    </a>
-                  }
-                  @if (row.type === AdminNotificationType.VENDOR_APPLICATION_SUBMITTED && row.data?.vendor_id !== null) {
-                    <a
-                      [routerLink]="['/shop-management/vendors']"
-                      aria-label="View Vendors"
-                      class="align-middle"
-                    >
-                      <i-tabler
-                        name="building-store"
-                        class="size-4.5!"
-                      ></i-tabler>
-                    </a>
-                  }
-                  @if (row.type === AdminNotificationType.BROADCAST_CONCURRENCY_HIGH) {
-                    <a
-                      [routerLink]="['/live-streams-management/live-streams']"
-                      aria-label="View Live Streams"
-                      class="align-middle"
-                    >
-                      <i-tabler
-                        name="broadcast"
-                        class="size-4.5!"
-                      ></i-tabler>
-                    </a>
-                  }
-                  @if (row.type === AdminNotificationType.YOUTUBE_QUOTA_HIGH) {
-                    <a
-                      [routerLink]="['/live-streams-management/live-streams']"
-                      aria-label="View Live Streams"
-                      class="align-middle"
-                    >
-                      <i-tabler
-                        name="gauge"
-                        class="size-4.5!"
-                      ></i-tabler>
-                    </a>
-                  }
-                  @if (row.type === AdminNotificationType.SUPPORT_MESSAGE_SUBMITTED && row.data?.support_message_id !== null) {
-                    <a
-                      [routerLink]="['/support']"
-                      aria-label="View Support Messages"
-                      class="align-middle"
-                    >
-                      <i-tabler
-                        name="headset"
-                        class="size-4.5!"
-                      ></i-tabler>
-                    </a>
-                  }
-                </div>
-              </td>
-            </ng-container>
-            <tr
-              mat-header-row
-              *matHeaderRowDef="displayedColumns; sticky: true"
-            ></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: displayedColumns"
-            ></tr>
-          </table>
+            <ng-template #header>
+              <tr>
+                <th scope="col">#</th>
+                <th
+                  scope="col"
+                  pSortableColumn="type"
+                >
+                  Type <p-sort-icon field="type" />
+                </th>
+                <th scope="col">Message</th>
+                <th scope="col">Read</th>
+                <th
+                  scope="col"
+                  pSortableColumn="created_at"
+                >
+                  Created <p-sort-icon field="created_at" />
+                </th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+              let-i="rowIndex"
+            >
+              <tr>
+                <td>{{ totalRecords() - currentPage * pageSize - i }}</td>
+                <td>{{ typeLabel(row.type) }}</td>
+                <td class="max-w-[320px]">{{ messageText(row) }}</td>
+                <td>
+                  <app-status-chip
+                    [status]="row.read_at ? 'read' : 'unread'"
+                    [label]="row.read_at ? (row.read_at | date: 'yyyy-MM-dd HH:mm') : 'Unread'"
+                  />
+                </td>
+                <td class="whitespace-nowrap">
+                  {{ row.created_at ? (row.created_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                </td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    @if (!row.read_at) {
+                      <app-row-action-button
+                        ariaLabel="Mark As Read"
+                        (action)="markAsRead(row)"
+                      >
+                        <i-tabler
+                          name="check"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </app-row-action-button>
+                    }
+                    @if (row.type === AdminNotificationType.ORDER_PLACED && row.data?.order_id !== null) {
+                      <a
+                        [routerLink]="['/shop-management/orders']"
+                        aria-label="View Order"
+                        class="align-middle"
+                      >
+                        <i-tabler
+                          name="shopping-cart"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </a>
+                    }
+                    @if (row.type === AdminNotificationType.USER_REGISTERED && row.data?.user_id !== null) {
+                      <a
+                        [routerLink]="['/users-management/users']"
+                        aria-label="View Users"
+                        class="align-middle"
+                      >
+                        <i-tabler
+                          name="user"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </a>
+                    }
+                    @if (row.type === AdminNotificationType.VENDOR_APPLICATION_SUBMITTED && row.data?.vendor_id !== null) {
+                      <a
+                        [routerLink]="['/shop-management/vendors']"
+                        aria-label="View Vendors"
+                        class="align-middle"
+                      >
+                        <i-tabler
+                          name="building-store"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </a>
+                    }
+                    @if (row.type === AdminNotificationType.BROADCAST_CONCURRENCY_HIGH) {
+                      <a
+                        [routerLink]="['/live-streams-management/live-streams']"
+                        aria-label="View Live Streams"
+                        class="align-middle"
+                      >
+                        <i-tabler
+                          name="broadcast"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </a>
+                    }
+                    @if (row.type === AdminNotificationType.YOUTUBE_QUOTA_HIGH) {
+                      <a
+                        [routerLink]="['/live-streams-management/live-streams']"
+                        aria-label="View Live Streams"
+                        class="align-middle"
+                      >
+                        <i-tabler
+                          name="gauge"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </a>
+                    }
+                    @if (row.type === AdminNotificationType.SUPPORT_MESSAGE_SUBMITTED && row.data?.support_message_id !== null) {
+                      <a
+                        [routerLink]="['/support']"
+                        aria-label="View Support Messages"
+                        class="align-middle"
+                      >
+                        <i-tabler
+                          name="headset"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </a>
+                    }
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </app-table-wrapper>
       </div>
     }
 
     <app-paginator
-      [loading]="isLoading"
-      [length]="totalRecords"
+      [loading]="isLoading()"
+      [error]="hasError()"
+      errorMessage="Could not load notifications"
+      (retry)="loadHttpData()"
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
+      [noRecIcon]="emptyCopy.noRecIcon"
+      [noRecActionLabel]="emptyCopy.noRecActionLabel"
+      (noRecAction)="resetSearchForm()"
+      [length]="totalRecords()"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
       (page)="onPaginationChange($event)"
     ></app-paginator>
-  </mat-card-content>
-</mat-card>
+  </div>
+</app-list-page-card>

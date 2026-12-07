@@ -1,14 +1,15 @@
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { MatChipInputEvent } from '@angular/material/chips';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { AutoComplete, type AutoCompleteCompleteEvent, type AutoCompleteSelectEvent } from 'primeng/autocomplete';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 import { of, Subscription } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, finalize, startWith, switchMap } from 'rxjs/operators';
+import { catchError, finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { Country } from 'src/app/services/location.service';
 import { LocationService } from 'src/app/services/location.service';
 import type { Vendor, VendorSavePayload } from 'src/app/services/shop/vendor.service';
@@ -16,36 +17,55 @@ import { VendorService } from 'src/app/services/shop/vendor.service';
 import { type UserSearchRow, UsersService } from 'src/app/services/users.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { toKebabCase } from 'src/app/shared/functions/slug.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageVendorDialogData {
   mode: 'create' | 'edit';
   vendor?: Vendor;
 }
 
+const STATUS_OPTIONS = [
+  { value: 'pending', label: 'Pending' },
+  { value: 'approved', label: 'Approved' },
+];
+
 @Component({
   selector: 'app-manage-vendor-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    TablerIconsModule,
+    CommonSharedModule,
+    FormFieldComponent,
+    InputText,
+    InputNumber,
+    Select,
+    AutoComplete,
+    Textarea,
+  ],
   templateUrl: './manage-vendor-dialog.component.html',
 })
 export class ManageVendorDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageVendorDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageVendorDialogData>();
   private readonly vendorService = inject(VendorService);
   private readonly usersService = inject(UsersService);
   private readonly locationService = inject(LocationService);
-  private readonly dialogRef = inject(MatDialogRef<ManageVendorDialogComponent, boolean>);
+  private readonly destroyRef = inject(DestroyRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
   public countriesList: Country[] = [];
   public cities: { id: number; name: string }[] = [];
   public selectedUser: UserSearchRow | null = null;
   public userCandidates: UserSearchRow[] = [];
   public readonly userSearch = this.fb.nonNullable.control('');
-  public readonly roleChipSeparatorKeys = [ENTER, COMMA] as const;
-  public readonly roleChipInputAddOnBlur = false;
+  public readonly statusOptions = STATUS_OPTIONS;
 
   public get title(): string {
     return this.data.mode === 'edit' ? 'Edit Vendor' : 'Add Vendor';
@@ -63,25 +83,15 @@ export class ManageVendorDialogComponent implements OnInit, OnDestroy {
     this.initializeForm();
     this.loadCountries();
     this.sub.add(this.form.get('country')?.valueChanges.subscribe((countryName) => this.loadCitiesForCountry(countryName)));
-    this.form.get('store_name')?.valueChanges.subscribe((name) => {
-      this.form.patchValue({ slug: toKebabCase(name ?? '') }, { emitEvent: false });
-    });
+    this.form
+      .get('store_name')
+      ?.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((name) => {
+        this.form.patchValue({ slug: toKebabCase(name ?? '') }, { emitEvent: false });
+      });
 
-    if (!this.userSelectDisabled) {
-      this.sub.add(
-        this.userSearch.valueChanges
-          .pipe(
-            startWith(this.userSearch.value),
-            debounceTime(250),
-            distinctUntilChanged(),
-            switchMap((term) =>
-              this.usersService.adminUserSearch(term ?? '').pipe(catchError(() => of({ data: [] as UserSearchRow[] })))
-            )
-          )
-          .subscribe((res) => {
-            this.userCandidates = res.data ?? [];
-          })
-      );
+    if (this.userSelectDisabled) {
+      this.userSearch.disable({ emitEvent: false });
     }
   }
 
@@ -100,7 +110,6 @@ export class ManageVendorDialogComponent implements OnInit, OnDestroy {
       email: [v?.email ?? '', [Validators.email]],
       address: [v?.address ?? ''],
       country: [v?.country ?? ''],
-      // City starts disabled when no country is pre-selected; enabled reactively via loadCitiesForCountry.
       city: [{ value: v?.city ?? '', disabled: !v?.country }],
       commission_rate: [v?.commission_rate ?? null, [Validators.min(0), Validators.max(100)]],
       default_shipping_amount: [v?.default_shipping_amount ?? 0, [Validators.min(0)]],
@@ -119,10 +128,8 @@ export class ManageVendorDialogComponent implements OnInit, OnDestroy {
 
     if (this.userSelectDisabled) {
       this.form.get('user_id')?.disable({ emitEvent: false });
-      this.userSearch.disable({ emitEvent: false });
     }
 
-    // Status only editable on create
     if (this.isEdit) {
       this.form.get('status')?.disable({ emitEvent: false });
     }
@@ -186,13 +193,19 @@ export class ManageVendorDialogComponent implements OnInit, OnDestroy {
     return `${c.name} — ${tail}`;
   }
 
-  public onUserChipInputTokenEnd(event: MatChipInputEvent): void {
-    event.chipInput?.clear();
+  public onUserSearchComplete(event: AutoCompleteCompleteEvent): void {
+    if (this.userSelectDisabled) return;
+    this.usersService
+      .adminUserSearch(event.query ?? '')
+      .pipe(catchError(() => of({ data: [] as UserSearchRow[] })))
+      .subscribe((res) => {
+        this.userCandidates = res.data ?? [];
+      });
   }
 
-  public onUserSelected(event: MatAutocompleteSelectedEvent): void {
+  public onUserSelected(event: AutoCompleteSelectEvent): void {
     if (this.userSelectDisabled) return;
-    const user = event.option.value as UserSearchRow;
+    const user = event.value as UserSearchRow;
     if (!user?.id) return;
     this.selectedUser = user;
     this.form.patchValue({ user_id: user.id });
@@ -206,6 +219,10 @@ export class ManageVendorDialogComponent implements OnInit, OnDestroy {
     this.form.patchValue({ user_id: 0 });
     this.userSearch.setValue('', { emitEvent: false });
     this.userCandidates = [];
+  }
+
+  public userSearchPlaceholder(): string {
+    return this.selectedUser ? 'Search to replace…' : 'Search to assign…';
   }
 
   public onSubmit(): void {
@@ -236,13 +253,20 @@ export class ManageVendorDialogComponent implements OnInit, OnDestroy {
       payload.status = raw.status === 'approved' ? 'approved' : 'pending';
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const request$ =
       this.data.mode === 'create' ? this.vendorService.create(payload) : this.vendorService.update(this.data.vendor!.id, payload);
 
-    request$.pipe(finalize(() => (this.isSubmitting = false))).subscribe({
-      next: () => this.dialogRef.close(true),
-      error: () => this.dialogRef.close(false),
-    });
+    request$
+      .pipe(
+        finalize(() => this.isSubmitting.set(false)),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: () => this.dialogRef.close(true),
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
+        },
+      });
   }
 }

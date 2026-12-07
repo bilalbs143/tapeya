@@ -1,19 +1,22 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MatDialogRef } from '@angular/material/dialog';
+import { Button } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 import { of } from 'rxjs';
 import { finalize, map, switchMap } from 'rxjs/operators';
 
 import { CreateYoutubeStreamKeyDialogComponent } from '../../youtube-stream-keys/create-youtube-stream-key-dialog/create-youtube-stream-key-dialog.component';
 
-import { MaterialModule } from 'src/app/material.module';
 import { LiveStreamService, type LiveStreamProvider, type YoutubeStreamKey } from 'src/app/services/live-stream.service';
 import { MediaService } from 'src/app/services/media.service';
 import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { FileUploadComponent, type FileUploadValue } from 'src/app/shared/components/file-upload/file-upload.component';
 import { LIVE_STREAM_THUMBNAIL_UPLOAD_HINT } from 'src/app/shared/constants/thumbnail.constants';
+import { injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface LiveStreamCreateDialogResult {
   saved: boolean;
@@ -24,11 +27,21 @@ export interface LiveStreamCreateDialogResult {
 @Component({
   selector: 'app-live-stream-create-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    Button,
+    InputText,
+    Select,
+    Textarea,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+  ],
   templateUrl: './live-stream-create-dialog.component.html',
 })
 export class LiveStreamCreateDialogComponent {
-  private readonly dialogRef = inject<MatDialogRef<LiveStreamCreateDialogComponent, LiveStreamCreateDialogResult>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly streamApi = inject(LiveStreamService);
   private readonly mediaService = inject(MediaService);
   private readonly messageService = inject(MessageService);
@@ -39,11 +52,17 @@ export class LiveStreamCreateDialogComponent {
     { value: 'external', label: 'External URL (YouTube / HLS Link)' },
   ];
 
+  public readonly privacyOptions = [
+    { value: 'public', label: 'Public' },
+    { value: 'unlisted', label: 'Unlisted' },
+  ];
+
   public form: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly streamThumbnailHint = LIVE_STREAM_THUMBNAIL_UPLOAD_HINT;
   public availableKeys: YoutubeStreamKey[] = [];
-  public loadingKeys = false;
+  public readonly loadingKeys = signal(false);
 
   constructor() {
     this.form = this.fb.group({
@@ -51,7 +70,7 @@ export class LiveStreamCreateDialogComponent {
       title: ['', [Validators.required, Validators.maxLength(100)]],
       description: ['', Validators.maxLength(500)],
       streaming_url: ['', Validators.maxLength(2048)],
-      privacy: ['public' as 'public' | 'unlisted'],
+      privacy: ['public'],
       youtube_stream_key_id: [null as number | null],
       thumbnail: [null as FileUploadValue | null],
     });
@@ -66,14 +85,14 @@ export class LiveStreamCreateDialogComponent {
   }
 
   public loadAvailableKeys(): void {
-    this.loadingKeys = true;
+    this.loadingKeys.set(true);
     this.streamApi.listYoutubeStreamKeys().subscribe({
       next: (keys) => {
         this.availableKeys = keys.filter((key) => key.is_active && !key.in_use);
-        this.loadingKeys = false;
+        this.loadingKeys.set(false);
       },
       error: () => {
-        this.loadingKeys = false;
+        this.loadingKeys.set(false);
       },
     });
   }
@@ -88,14 +107,15 @@ export class LiveStreamCreateDialogComponent {
   }
 
   public submit(): void {
+    this.submitted = true;
     this.applyProviderValidators();
 
-    if (this.form.invalid || this.isSubmitting) {
+    if (this.form.invalid || this.isSubmitting()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const value = this.form.getRawValue();
     const provider = value.provider as LiveStreamProvider;
 
@@ -128,7 +148,7 @@ export class LiveStreamCreateDialogComponent {
 
           return this.mediaService.applyField('live-stream', streamId, 'thumbnail', thumbnailVal, false).pipe(map(() => payload));
         }),
-        finalize(() => (this.isSubmitting = false))
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: (payload) => {

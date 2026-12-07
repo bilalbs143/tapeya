@@ -1,33 +1,38 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { format } from 'date-fns';
-import { Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
-import { type DramaSerial, DramaSerialService } from 'src/app/services/drama-serial.service';
+import type { DramaSerial } from 'src/app/services/drama-serial.service';
+import { DramaSerialService } from 'src/app/services/drama-serial.service';
 import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { TableImageComponent } from 'src/app/shared/components/table-image/table-image.component';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { formatCalendarDate } from 'src/app/shared/functions/date-contract';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManageDramaSerialDialogComponent } from './manage-drama-serial-dialog/manage-drama-serial-dialog.component';
 
@@ -37,63 +42,61 @@ const DEFAULT_FILTERS = {
   created_after: null as Date | null,
   created_before: null as Date | null,
 } as const;
+const ENTITY_PLURAL = 'drama serials';
+
+const DEFAULT_SORT: SortLike = { active: 'created_at', direction: 'desc' };
+
+const ACTIVE_FILTER_OPTIONS = [
+  { value: '', label: 'All' },
+  { value: 'yes', label: 'Active' },
+  { value: 'no', label: 'Inactive' },
+] as const;
 
 @Component({
   selector: 'app-drama-serials',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
+    DecimalPipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDatepickerModule,
-    MatDialogModule,
     RouterLink,
     TablerIconsModule,
+    InputText,
+    Select,
+    DatePicker,
+    TableModule,
     TableImageComponent,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './drama-serials.component.html',
 })
 export class DramaSerialsComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly serialService = inject(DramaSerialService);
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
-
-  public searchForm!: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'poster',
-    'title',
-    'provider',
-    'episodes_count',
-    'is_active',
-    'created_at',
-    'actions',
-  ];
-  public dataSource = new MatTableDataSource<DramaSerial>([]);
+  public searchForm: FormGroup;
+  private readonly list = createListPageState<DramaSerial>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
+  public readonly tableColumnCount = 8;
   public readonly emptyCell = EMPTY_CELL;
-  public totalRecords = 0;
+  public readonly activeFilterOptions = [...ACTIVE_FILTER_OPTIONS];
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
 
   constructor() {
     this.searchForm = this.fb.group({
@@ -112,7 +115,10 @@ export class DramaSerialsComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -123,6 +129,19 @@ export class DramaSerialsComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
+
   private mapYesNo(value: string | undefined): string | null {
     if (value === 'yes') return '1';
     if (value === 'no') return '0';
@@ -130,31 +149,23 @@ export class DramaSerialsComponent implements OnInit, OnDestroy {
   }
 
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: DramaSerial[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value;
     let requestParams = {
-      ...buildListParams(page, perPage, this.sort ?? null, {
+      ...buildListParams(this.currentPage, this.pageSize, this.sortState, {
         search: filters.search ?? '',
-        created_after: filters.created_after ? format(filters.created_after, 'yyyy-MM-dd') : undefined,
-        created_before: filters.created_before ? format(filters.created_before, 'yyyy-MM-dd') : undefined,
+        created_after: formatCalendarDate(filters.created_after) ?? undefined,
+        created_before: formatCalendarDate(filters.created_before) ?? undefined,
       }),
     } as Record<string, unknown>;
     const isActiveFilter = this.mapYesNo(filters.is_active);
     if (isActiveFilter !== null) requestParams = { ...requestParams, 'filter[is_active]': isActiveFilter };
-
-    this.isLoading = true;
-    this.serialService.getList(requestParams).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed to load drama serials.');
-      },
-    });
+    return this.serialService.getList(requestParams);
   }
 
   public openCreateDialog(): void {
@@ -178,7 +189,11 @@ export class DramaSerialsComponent implements OnInit, OnDestroy {
   public openDeleteDialog(item: DramaSerial): void {
     this.sub.add(
       this.messageService
-        .prompt('Delete Drama Serial?', `Delete "${item.title}" and all its episodes?`, 'Delete', 'Cancel')
+        .prompt('Delete Drama Serial?', `Delete"${item.title}" and all its episodes?`, {
+          acceptText: 'Delete',
+          rejectText: 'Cancel',
+          danger: true,
+        })
         .afterClosed()
         .subscribe((confirmed) => {
           if (confirmed) {

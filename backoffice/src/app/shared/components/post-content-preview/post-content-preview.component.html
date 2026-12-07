@@ -16,7 +16,7 @@
         </div>
       </div>
 
-      <div class="overflow-hidden rounded-sm border border-default-border bg-black">
+      <div class="overflow-hidden rounded-sm border border-border bg-black">
         @if (progressiveVideoUrl(); as src) {
           <video
             class="max-h-[420px] w-full bg-black object-contain"
@@ -27,14 +27,14 @@
             preload="metadata"
           ></video>
         } @else if (posterUrl(); as poster) {
-          <div class="relative flex max-h-[420px] min-h-[200px] items-center justify-center bg-[#111]">
+          <div class="relative flex max-h-[420px] min-h-[200px] items-center justify-center bg-[var(--n-90)]">
             <img
               [src]="poster"
               alt="Video poster"
               class="max-h-[420px] w-full object-contain opacity-90"
             />
           </div>
-          <p class="text-muted m-0 border-t border-default-border bg-[var(--mat-sys-surface)] px-3 py-2 text-xs">
+          <p class="text-muted m-0 border-t border-border bg-[var(--n-00)] px-3 py-2 text-xs">
             Progressive original is unavailable. Open HLS/playback in a new tab (Chrome may not play HLS natively).
           </p>
         } @else {
@@ -44,7 +44,7 @@
         }
 
         @if (openUrl(); as href) {
-          <div class="flex flex-wrap justify-end gap-2 border-t border-default-border bg-[var(--mat-sys-surface)] px-3 py-2">
+          <div class="flex flex-wrap justify-end gap-2 border-t border-border bg-[var(--n-00)] px-3 py-2">
             @if (progressiveVideoUrl(); as progressive) {
               <app-ui-button
                 variant="ghost"
@@ -93,7 +93,7 @@
               <img
                 [src]="item.url"
                 alt="Post image"
-                class="h-36 w-auto max-w-full rounded-sm border border-default-border object-cover"
+                class="h-36 w-auto max-w-full rounded-sm border border-border object-cover"
               />
             </a>
           }
@@ -132,7 +132,7 @@
       <img
         [src]="post.cover_url"
         alt="Post cover"
-        class="mt-1 max-h-48 w-auto rounded-sm border border-default-border object-contain"
+        class="mt-1 max-h-48 w-auto rounded-sm border border-border object-contain"
       />
     </div>
   }

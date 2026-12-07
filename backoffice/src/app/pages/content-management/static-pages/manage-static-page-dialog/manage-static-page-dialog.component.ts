@@ -1,17 +1,17 @@
-import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { Editor, NgxEditorComponent, NgxEditorMenuComponent, type Toolbar } from 'ngx-editor';
+import { InputText } from 'primeng/inputtext';
 import { finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { StaticPage } from 'src/app/services/static-page.service';
 import { StaticPageService } from 'src/app/services/static-page.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { NGX_EDITOR_TOOLBAR } from 'src/app/shared/constants/editor.constants';
 import { toKebabCase } from 'src/app/shared/functions/slug.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageStaticPageDialogData {
   mode: 'create' | 'edit';
@@ -21,20 +21,22 @@ export interface ManageStaticPageDialogData {
 @Component({
   selector: 'app-manage-static-page-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, NgxEditorComponent, NgxEditorMenuComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, CommonSharedModule, NgxEditorComponent, NgxEditorMenuComponent, FormFieldComponent, InputText],
   templateUrl: './manage-static-page-dialog.component.html',
 })
 export class ManageStaticPageDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageStaticPageDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageStaticPageDialogData>();
   private readonly staticPageService = inject(StaticPageService);
-  private readonly dialogRef = inject<MatDialogRef<ManageStaticPageDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
 
   public form!: FormGroup;
   public editor!: Editor;
   public readonly toolbar: Toolbar = NGX_EDITOR_TOOLBAR;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
 
   private applyingFromApi = false;
   private slugOverridden = false;
@@ -91,6 +93,7 @@ export class ManageStaticPageDialogComponent implements OnInit, OnDestroy {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -103,13 +106,13 @@ export class ManageStaticPageDialogComponent implements OnInit, OnDestroy {
       content: raw.content?.trim() ? raw.content : null,
     };
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const request$ =
       this.data.mode === 'create'
         ? this.staticPageService.create(payload)
         : this.staticPageService.update(this.data.staticPage!.id, payload);
 
-    request$.pipe(finalize(() => (this.isSubmitting = false))).subscribe({
+    request$.pipe(finalize(() => this.isSubmitting.set(false))).subscribe({
       next: () => this.dialogRef.close(true),
       error: () => {
         // Validation/API errors are handled by the global error interceptor

@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, effect, signal } from '@angular/core';
 
 import { AppSettings, defaults } from '../config';
 
@@ -8,18 +8,23 @@ const STORAGE_KEY = 'tapeya-backoffice-settings';
   providedIn: 'root',
 })
 export class CoreService {
-  private optionsSignal = signal<AppSettings>(this.loadStoredOptions());
+  private readonly optionsSignal = signal<AppSettings>(this.loadStoredOptions());
+
+  /** Readonly layout options — mutate only via `setOptions`. */
+  public readonly options = this.optionsSignal.asReadonly();
+
+  constructor() {
+    effect(() => {
+      this.persistOptions(this.optionsSignal());
+    });
+  }
 
   public getOptions(): AppSettings {
     return this.optionsSignal();
   }
 
   public setOptions(options: Partial<AppSettings>): void {
-    this.optionsSignal.update((current) => {
-      const next = { ...current, ...options };
-      this.persistOptions(next);
-      return next;
-    });
+    this.optionsSignal.update((current) => ({ ...current, ...options }));
   }
 
   private loadStoredOptions(): AppSettings {

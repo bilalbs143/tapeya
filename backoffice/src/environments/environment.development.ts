@@ -1,6 +1,13 @@
 export const environment = {
   production: false,
   /**
+   * PrimeUI / PrimeNG 22 license key (community or commercial).
+   * Verified offline in the browser — not a server secret; still keep it here
+   * rather than inlining in `app.config.ts`. Renew community keys annually.
+   */
+  primeUiLicense:
+    'eyJpZCI6IjExNGViOGI2LTdkZDctNGFmMS05MDM1LTBjMjA1YzRhYTNhNyIsInByb2R1Y3QiOiJwcmltZXVpIiwidGllciI6ImNvbW11bml0eSIsInR5cGUiOiJkZXYiLCJpYXQiOjE3OTY1ODY3OTcsImV4cCI6MTgyODEyMjc5N30.chpXJ0FX7ywgQ_CZUCgOQDrIIKzJpGqV11VNV9FXuZXRHHiiJApod1ZyMK0coWNBj4aOd6Efi1fl7scTNjpSAg',
+  /**
    * Base URL for the Laravel API in local/dev.
    * Assuming the Laravel API runs on http://localhost:8000 with the /api prefix.
    */

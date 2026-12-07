@@ -1,14 +1,13 @@
 import { Component, ElementRef, EventEmitter, HostListener, Input, Output, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TablerIconsModule } from 'angular-tabler-icons';
-
-import { MaterialModule } from 'src/app/material.module';
+import { Button } from 'primeng/button';
 
 import { BrandingComponent } from './branding.component';
 
 @Component({
   selector: 'app-sidebar',
-  imports: [BrandingComponent, TablerIconsModule, MaterialModule, FormsModule],
+  imports: [BrandingComponent, TablerIconsModule, FormsModule, Button],
   templateUrl: './sidebar.component.html',
 })
 export class SidebarComponent {

@@ -1,3 +1,23 @@
+/** CSS class that zeros transitions (see theme.css). Shared by theme swap + route nav. */
+export const THEME_SWAP_CLASS = 'theme-swap-in-progress';
+
+/**
+ * Pause CSS transitions for two animation frames so color/background flips
+ * (theme tokens, late PrimeNG style injection) do not visibly animate.
+ */
+export function pauseDocumentTransitions(htmlElement: HTMLElement = document.documentElement): void {
+  htmlElement.classList.add(THEME_SWAP_CLASS);
+}
+
+/** Clear {@link pauseDocumentTransitions} after the next two frames. */
+export function resumeDocumentTransitions(htmlElement: HTMLElement = document.documentElement): void {
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      htmlElement.classList.remove(THEME_SWAP_CLASS);
+    });
+  });
+}
+
 /**
  * Applies light/dark document classes with transitions suppressed for two
  * animation frames (add class → toggle theme → paint → remove class).
@@ -17,7 +37,7 @@ export function applyDocumentTheme(theme: string, htmlElement: HTMLElement = doc
     return;
   }
 
-  htmlElement.classList.add('theme-swap-in-progress');
+  pauseDocumentTransitions(htmlElement);
   if (wantDark) {
     htmlElement.classList.add('dark-theme');
     htmlElement.classList.remove('light-theme');
@@ -25,9 +45,5 @@ export function applyDocumentTheme(theme: string, htmlElement: HTMLElement = doc
     htmlElement.classList.remove('dark-theme');
     htmlElement.classList.add('light-theme');
   }
-  requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      htmlElement.classList.remove('theme-swap-in-progress');
-    });
-  });
+  resumeDocumentTransitions(htmlElement);
 }

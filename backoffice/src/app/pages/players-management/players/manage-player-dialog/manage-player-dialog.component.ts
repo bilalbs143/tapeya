@@ -1,24 +1,27 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Subscription } from 'rxjs';
-import { of } from 'rxjs';
+import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Subscription, of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { EnumsService } from 'src/app/services/enums.service';
 import { Country, LocationService } from 'src/app/services/location.service';
 import { MediaService } from 'src/app/services/media.service';
 import { MessageService } from 'src/app/services/message.service';
-import type { CreatePlayerPayload, UpdatePlayerPayload } from 'src/app/services/players.service';
+import type { CreatePlayerPayload } from 'src/app/services/players.service';
 import { PlayersService } from 'src/app/services/players.service';
 import type { User } from 'src/app/services/users.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { AvatarUploaderComponent } from 'src/app/shared/components/avatar-uploader/avatar-uploader.component';
 import { PHONE_PATTERN } from 'src/app/shared/constants/validation.constants';
+import { formatCalendarDate, parseCalendarDate } from 'src/app/shared/functions/date-contract';
 import { normalizeEnumValue } from 'src/app/shared/functions/enum.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManagePlayerDialogData {
   mode: 'create' | 'edit';
@@ -30,22 +33,34 @@ export type ManagePlayerDialogResult = User | undefined;
 @Component({
   selector: 'app-manage-player-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, TablerIconsModule, AvatarUploaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AsyncPipe,
+    ReactiveFormsModule,
+    CommonSharedModule,
+    TablerIconsModule,
+    AvatarUploaderComponent,
+    FormFieldComponent,
+    InputText,
+    Select,
+    DatePicker,
+  ],
   templateUrl: './manage-player-dialog.component.html',
 })
 export class ManagePlayerDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManagePlayerDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManagePlayerDialogData>();
   private readonly playersService = inject(PlayersService);
   private readonly mediaService = inject(MediaService);
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
   private readonly locationService = inject(LocationService);
-  private readonly dialogRef = inject<MatDialogRef<ManagePlayerDialogComponent, ManagePlayerDialogResult>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public countriesList: Country[] = [];
   public cities: { id: number; name: string }[] = [];
 
@@ -53,15 +68,15 @@ export class ManagePlayerDialogComponent implements OnInit, OnDestroy {
   public readonly bowlingStyleOptions$ = this.enumsService.getOptions('bowling_style');
   public readonly battingStyleOptions$ = this.enumsService.getOptions('batting_style');
 
-  public readonly broadcastOptions = [
+  public readonly broadcastOptions: { value: boolean; label: string }[] = [
     { value: false, label: 'Not Allowed' },
     { value: true, label: 'Allowed (Go Live)' },
-  ] as const;
+  ];
 
-  public readonly officialOptions = [
+  public readonly officialOptions: { value: boolean; label: string }[] = [
     { value: false, label: 'Not Official' },
     { value: true, label: 'Official (Blue Tick)' },
-  ] as const;
+  ];
 
   /** Tracks the cropped file chosen in the avatar uploader (null = remove). */
   public pendingAvatarFile: File | null | undefined = undefined;
@@ -85,7 +100,6 @@ export class ManagePlayerDialogComponent implements OnInit, OnDestroy {
   }
 
   public onAvatarChange(file: File | null): void {
-    // undefined = no change, File = new upload, null = remove
     this.pendingAvatarFile = file ?? null;
   }
 
@@ -99,7 +113,7 @@ export class ManagePlayerDialogComponent implements OnInit, OnDestroy {
       ],
       email: [u?.email ?? ''],
       phone: [u?.phone ?? '', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
-      date_of_birth: [u?.date_of_birth ?? null],
+      date_of_birth: [parseCalendarDate(u?.date_of_birth ?? null)],
       playing_role: [normalizeEnumValue(u?.playing_role_enum ?? undefined, '')],
       bowling_style: [normalizeEnumValue(u?.bowling_style_enum ?? undefined, '')],
       batting_style: [normalizeEnumValue(u?.batting_style_enum ?? undefined, '')],
@@ -162,17 +176,18 @@ export class ManagePlayerDialogComponent implements OnInit, OnDestroy {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
     const payload = this.buildPayload();
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     const req$ =
       this.data.mode === 'create'
         ? this.playersService.create(payload as CreatePlayerPayload)
-        : this.playersService.update(this.data.user!.id, payload as UpdatePlayerPayload);
+        : this.playersService.update(this.data.user!.id, payload);
 
     req$
       .pipe(
@@ -185,7 +200,7 @@ export class ManagePlayerDialogComponent implements OnInit, OnDestroy {
             map(() => res)
           )
         ),
-        finalize(() => (this.isSubmitting = false))
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: (res) => this.dialogRef.close(res.data),
@@ -200,7 +215,7 @@ export class ManagePlayerDialogComponent implements OnInit, OnDestroy {
       nickname: raw.nickname,
       email: raw.email || null,
       phone: raw.phone,
-      date_of_birth: raw.date_of_birth || null,
+      date_of_birth: formatCalendarDate(raw.date_of_birth) || null,
       playing_role: raw.playing_role || null,
       bowling_style: raw.bowling_style || null,
       batting_style: raw.batting_style || null,

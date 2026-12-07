@@ -1,14 +1,15 @@
 <app-dialog-wrapper [title]="data.title">
-  <mat-dialog-content class="mat-typography">
+  <div class="dialog-body text-sm text-body">
     {{ data.message }}
-  </mat-dialog-content>
+  </div>
 
-  <mat-divider></mat-divider>
-  <mat-dialog-actions class="dialog-actions">
-    @if (data.rejectBtn) {
+  <div class="dialog-actions">
+    @if (data.rejectBtn !== false) {
       <app-ui-button
         variant="secondary"
-        mat-dialog-close
+        type="button"
+        [focusInitial]="!!data.danger || data.onlyCancel"
+        (click)="cancel()"
       >
         {{ data.rejectBtnText ?? 'Cancel' }}
       </app-ui-button>
@@ -16,11 +17,12 @@
 
     @if (!data.onlyCancel) {
       <app-submit-button
-        [isSubmitting]="isSubmitting"
+        buttonType="button"
         [text]="data.acceptBtnText ?? 'Yes'"
-        [focusInitial]="true"
-        (click)="accept()"
+        [variant]="data.danger ? 'danger-solid' : 'primary'"
+        [focusInitial]="!data.danger"
+        (action)="accept()"
       />
     }
-  </mat-dialog-actions>
+  </div>
 </app-dialog-wrapper>

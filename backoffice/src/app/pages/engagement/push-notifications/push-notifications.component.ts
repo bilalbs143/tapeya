@@ -1,33 +1,37 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { AsyncPipe, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { format } from 'date-fns';
-import { Observable, Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { map, Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import { MessageService } from 'src/app/services/message.service';
 import { type PushNotificationLog, PushNotificationService } from 'src/app/services/push-notification.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { formatCalendarDate } from 'src/app/shared/functions/date-contract';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { SendNotificationDialogComponent } from './send-notification-dialog/send-notification-dialog.component';
 
@@ -39,67 +43,64 @@ const DEFAULT_FILTERS = {
   created_after: null as Date | null,
   created_before: null as Date | null,
 } as const;
+const ENTITY_PLURAL = 'push notifications';
+
+const DEFAULT_SORT: SortLike = { active: 'created_at', direction: 'desc' };
 
 @Component({
   selector: 'app-push-notifications',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    AsyncPipe,
+    DatePipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
-    MatDatepickerModule,
     TablerIconsModule,
+    InputText,
+    Select,
+    DatePicker,
+    TableModule,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './push-notifications.component.html',
 })
 export class PushNotificationsComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly pushService = inject(PushNotificationService);
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
-  private readonly dialog = inject(MatDialog);
   private readonly sub = new Subscription();
-
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
+  private readonly destroyRef = inject(DestroyRef);
 
   public searchForm!: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'title',
-    'target_type',
-    'triggered_by',
-    'status',
-    'delivery',
-    'sent_at',
-    'created_at',
-  ];
-  public dataSource = new MatTableDataSource<PushNotificationLog>([]);
+  private readonly list = createListPageState<PushNotificationLog>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
-  public statusOptions$: Observable<EnumOption[]> = this.enumsService.getOptions('push_notification_status');
-  public triggeredByOptions$: Observable<EnumOption[]> = this.enumsService.getOptions('push_triggered_by');
-  public targetTypeOptions$: Observable<EnumOption[]> = this.enumsService.getOptions('push_target_type');
+  public readonly tableColumnCount = 8;
+  public statusOptions$: Observable<EnumOption[]> = this.enumsService
+    .getOptions('push_notification_status')
+    .pipe(map((opts) => [{ value: '', label: 'All Statuses' }, ...opts]));
+  public triggeredByOptions$: Observable<EnumOption[]> = this.enumsService
+    .getOptions('push_triggered_by')
+    .pipe(map((opts) => [{ value: '', label: 'All Sources' }, ...opts]));
+  public targetTypeOptions$: Observable<EnumOption[]> = this.enumsService
+    .getOptions('push_target_type')
+    .pipe(map((opts) => [{ value: '', label: 'All' }, ...opts]));
 
-  public totalRecords = 0;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
+
   constructor() {
     this.searchForm = this.fb.group({
       search: [DEFAULT_FILTERS.search],
@@ -119,7 +120,10 @@ export class PushNotificationsComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -130,27 +134,30 @@ export class PushNotificationsComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
-  public openSendDialog(): void {
-    const ref = this.dialog.open(SendNotificationDialogComponent, {
-      width: '560px',
-      disableClose: true,
-    });
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
 
-    this.sub.add(
-      ref.afterClosed().subscribe((sent) => {
+  public openSendDialog(): void {
+    this.messageService.openDialog<SendNotificationDialogComponent, boolean>(
+      SendNotificationDialogComponent,
+      {},
+      (sent) => {
         if (sent) {
           this.loadHttpData();
         }
-      })
+      },
+      { widthSize: 'md', disableClose: true }
     );
-  }
-
-  public formatDate(value: string | null | undefined): string {
-    if (!value) {
-      return this.emptyCell;
-    }
-
-    return format(new Date(value), 'dd MMM yyyy, HH:mm');
   }
 
   public deliverySummary(row: PushNotificationLog): string {
@@ -162,16 +169,19 @@ export class PushNotificationsComponent implements OnInit, OnDestroy {
   }
 
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
-    const filters = this.searchForm.value;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
 
+  private fetchList(): Observable<{ data?: PushNotificationLog[]; meta?: { total?: number } }> {
+    const filters = this.searchForm.value;
     const params = {
-      ...buildListParams(page, perPage, this.sort ?? null, {
+      ...buildListParams(this.currentPage, this.pageSize, this.sortState, {
         status: (filters.status as string)?.trim() || undefined,
         search: (filters.search as string)?.trim() || undefined,
-        created_after: filters.created_after ? format(filters.created_after as Date, 'yyyy-MM-dd') : undefined,
-        created_before: filters.created_before ? format(filters.created_before as Date, 'yyyy-MM-dd') : undefined,
+        created_after: formatCalendarDate(filters.created_after) ?? undefined,
+        created_before: formatCalendarDate(filters.created_before) ?? undefined,
       }),
     } as Record<string, unknown>;
 
@@ -183,20 +193,6 @@ export class PushNotificationsComponent implements OnInit, OnDestroy {
       params['filter[target_type]'] = (filters.target_type as string).trim();
     }
 
-    this.isLoading = true;
-
-    this.sub.add(
-      this.pushService.getList(params).subscribe({
-        next: (res) => {
-          this.dataSource.data = res.data ?? [];
-          this.totalRecords = res.meta?.total ?? 0;
-          this.isLoading = false;
-        },
-        error: () => {
-          this.messageService.error('Failed to load push notifications.');
-          this.isLoading = false;
-        },
-      })
-    );
+    return this.pushService.getList(params);
   }
 }

@@ -1,14 +1,6 @@
 /** Matches API `TournamentInterestFormFieldEnum` — user/account fields only. */
 export type InterestFormFieldKey =
-  | 'profile_picture'
-  | 'name'
-  | 'nickname'
-  | 'phone'
-  | 'email'
-  | 'date_of_birth'
-  | 'country'
-  | 'city'
-  | 'id_document';
+  'profile_picture' | 'name' | 'nickname' | 'phone' | 'email' | 'date_of_birth' | 'country' | 'city' | 'id_document';
 
 /** Matches API `TournamentInterestCustomFieldTypeEnum`. */
 export type InterestCustomFieldType = 'text' | 'select' | 'file';

@@ -2,10 +2,11 @@
   [type]="buttonType"
   [variant]="variant"
   [class]="className"
+  [block]="block"
   [disabled]="disabled"
   [loading]="isSubmitting"
   [focusInitial]="focusInitial"
-  (click)="onClick()"
+  (action)="onClick()"
 >
   {{ text }}
 </app-ui-button>

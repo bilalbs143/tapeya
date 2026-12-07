@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 
 type DeliveryChip = {
   trackKey: string;
@@ -10,6 +10,7 @@ type DeliveryChip = {
 @Component({
   selector: 'app-live-match-state',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [],
   templateUrl: './live-match-state.component.html',
   styleUrl: './live-match-state.component.scss',

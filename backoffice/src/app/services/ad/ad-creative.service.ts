@@ -55,7 +55,7 @@ export class AdCreativeService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<AdCreativesListResponse> {
     return this.http.get<AdCreativesListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

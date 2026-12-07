@@ -1,12 +1,9 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { MatTabsModule } from '@angular/material/tabs';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import { Select } from 'primeng/select';
+import { SelectButton } from 'primeng/selectbutton';
 import { EMPTY, Subject, Subscription } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 
@@ -25,6 +22,7 @@ import { CommonSharedModule } from 'src/app/shared/common.module';
 import { EmptyDataMessageComponent } from 'src/app/shared/components/empty-data-message/empty-data-message.component';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import { LIST_SEARCH_LIVE_DEBOUNCE_MS } from 'src/app/shared/functions/list-page-paging.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 interface StatRow {
   label: string;
@@ -35,15 +33,14 @@ interface StatRow {
   selector: 'app-player-stats',
   standalone: true,
   imports: [
-    CommonModule,
+    FormsModule,
     ReactiveFormsModule,
-    MatDividerModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatTabsModule,
     TablerIconsModule,
+    Select,
+    SelectButton,
     EmptyDataMessageComponent,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './player-stats.component.html',
 })
@@ -59,10 +56,16 @@ export class PlayerStatsComponent implements OnInit, OnDestroy {
 
   public readonly emptyCell = EMPTY_CELL;
 
+  public readonly tabOptions = [
+    { label: 'Batting', value: 'batting' as const },
+    { label: 'Bowling', value: 'bowling' as const },
+    { label: 'Fielding', value: 'fielding' as const },
+  ];
+
   public player: User | null = null;
   public stats: PlayerStatsResponse | null = null;
-  public isLoadingPlayer = true;
-  public isLoadingStats = false;
+  public readonly isLoadingPlayer = signal(true);
+  public readonly isLoadingStats = signal(false);
   public activeTab: 'batting' | 'bowling' | 'fielding' = 'batting';
 
   public tournamentTypeOptions: EnumOption[] = [];
@@ -84,12 +87,12 @@ export class PlayerStatsComponent implements OnInit, OnDestroy {
               return EMPTY;
             }
 
-            this.isLoadingStats = true;
+            this.isLoadingStats.set(true);
             this.stats = null;
 
             return this.playersService.getStats(this.player.id, { tournament_type }).pipe(
               catchError(() => {
-                this.isLoadingStats = false;
+                this.isLoadingStats.set(false);
                 this.messageService.error('Failed to load player stats.');
                 return EMPTY;
               })
@@ -98,7 +101,7 @@ export class PlayerStatsComponent implements OnInit, OnDestroy {
         )
         .subscribe((res) => {
           this.stats = res.data;
-          this.isLoadingStats = false;
+          this.isLoadingStats.set(false);
         })
     );
 
@@ -131,10 +134,10 @@ export class PlayerStatsComponent implements OnInit, OnDestroy {
               return EMPTY;
             }
 
-            this.isLoadingPlayer = true;
+            this.isLoadingPlayer.set(true);
             return this.playersService.getById(id).pipe(
               catchError(() => {
-                this.isLoadingPlayer = false;
+                this.isLoadingPlayer.set(false);
                 this.messageService.error('Could not load player.');
                 void this.router.navigate(['../../'], { relativeTo: this.route });
                 return EMPTY;
@@ -144,7 +147,7 @@ export class PlayerStatsComponent implements OnInit, OnDestroy {
         )
         .subscribe((res) => {
           this.player = res.data;
-          this.isLoadingPlayer = false;
+          this.isLoadingPlayer.set(false);
           this.loadStats();
         })
     );

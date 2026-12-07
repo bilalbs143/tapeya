@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnChanges, SimpleChanges, inject } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { TablerIconsModule } from 'angular-tabler-icons';
 
 import { liveStreamMonitorMessage, liveStreamOpenUrl } from '../live-stream-playback.utils';
 
@@ -11,7 +11,7 @@ import { CommonSharedModule } from 'src/app/shared/common.module';
 @Component({
   selector: 'app-live-stream-monitor-player',
   standalone: true,
-  imports: [CommonModule, MatIconModule, CommonSharedModule],
+  imports: [CommonModule, TablerIconsModule, CommonSharedModule],
   templateUrl: './live-stream-monitor-player.component.html',
 })
 export class LiveStreamMonitorPlayerComponent implements OnChanges {

@@ -4,38 +4,84 @@ html .topbar {
   position: sticky;
   top: 0;
   z-index: 9;
-  height: $header-height;
-  background: var(--n-00);
+  display: flex;
+  align-items: center;
+  height: var(--header-height);
+  padding-inline: var(--sp-5);
+  /* Frosted glass: content scrolls softly under the bar. */
+  background: var(--topbar-bg);
+  backdrop-filter: saturate(1.6) blur(12px);
+  -webkit-backdrop-filter: saturate(1.6) blur(12px);
   border-bottom: 1px solid var(--n-20);
+}
 
-  .notification-badge {
-    .mat-badge-content {
-      left: 80%;
-      bottom: 85%;
-      width: 16px;
-      height: 16px;
-    }
+.topbar-icon-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+/* Density for shell chrome — still PrimeNG p-button under the hood. */
+.topbar .topbar-icon-btn.p-button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: var(--r-md);
+  color: var(--n-70);
+}
+
+.topbar .topbar-icon-btn.p-button:not(:disabled):hover {
+  background: var(--n-10);
+  color: var(--n-90);
+}
+
+.topbar-menu {
+  position: relative;
+}
+
+.topbar-panel {
+  position: absolute;
+  top: calc(100% + var(--sp-4));
+  right: 0;
+  z-index: 20;
+  max-height: min(70vh, 480px);
+  overflow: auto;
+  background: var(--n-00);
+  border: 1px solid var(--n-20);
+  border-radius: var(--r-lg);
+  box-shadow: var(--e-popover);
+}
+
+.topbar-panel__item {
+  text-decoration: none;
+  color: inherit;
+
+  &:hover {
+    background: var(--n-05);
   }
 }
 
+.topbar-badge {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-1);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--sp-2);
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-on);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
+
 .topbar-dd {
-  min-width: 360px !important;
+  min-width: 360px;
 }
 
 .text-hover-primary:hover {
   .hover-text {
-    color: var(--mat-sys-primary);
-  }
-}
-
-.dark-theme {
-  .topbar {
-    .mat-mdc-icon-button {
-      color: $dark-text-secondary !important;
-    }
-
-    .mdc-button {
-      --mat-button-text-label-text-color: $dark-text-secondary !important;
-    }
+    color: var(--accent);
   }
 }

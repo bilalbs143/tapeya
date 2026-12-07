@@ -41,7 +41,7 @@ export class PlayersService {
   private readonly baseUrl = 'v1/admin/players';
 
   public getList(params: Partial<ListParams> & { all?: boolean } = {}): Observable<UsersListResponse> {
-    return this.http.get<UsersListResponse>(this.baseUrl, { params: toHttpParams(params as Record<string, unknown>) });
+    return this.http.get<UsersListResponse>(this.baseUrl, { params: toHttpParams(params) });
   }
 
   public getById(id: number): Observable<{ data: User }> {
@@ -86,7 +86,7 @@ export class PlayersService {
 
   public getStats(playerId: number, params: { tournament_type?: string } = {}): Observable<{ data: PlayerStatsResponse }> {
     return this.http.get<{ data: PlayerStatsResponse }>(`v1/users/${playerId}/stats`, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 }

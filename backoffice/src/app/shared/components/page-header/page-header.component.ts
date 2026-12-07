@@ -25,6 +25,11 @@ export class PageHeaderComponent {
   @Input() public subtitle = '';
   @Input() public badge: number | null = null;
   @Input() public breadcrumbs: PageHeaderBreadcrumb[] = [];
+  /**
+   * Detail pages: replaces the last crumb's title (e.g. the route's generic
+   * "Detail") with the record's name.
+   */
+  @Input() public currentCrumb = '';
   @Input() public showBreadcrumbs = true;
   @Input() public showFiltersToggle = true;
   @Input() public filtersOpen = false;
@@ -37,8 +42,12 @@ export class PageHeaderComponent {
   @Output() public readonly filtersToggled = new EventEmitter<void>();
 
   public get resolvedBreadcrumbs(): PageHeaderBreadcrumb[] {
-    if (this.breadcrumbs.length > 0) return this.breadcrumbs;
-    const urls = this.route.snapshot.data['urls'] as PageHeaderBreadcrumb[] | undefined;
-    return urls ?? [];
+    const crumbs =
+      this.breadcrumbs.length > 0
+        ? this.breadcrumbs
+        : ((this.route.snapshot.data['urls'] as PageHeaderBreadcrumb[] | undefined) ?? []);
+    const current = this.currentCrumb.trim();
+    if (!current || crumbs.length === 0) return crumbs;
+    return [...crumbs.slice(0, -1), { ...crumbs[crumbs.length - 1], title: current }];
   }
 }

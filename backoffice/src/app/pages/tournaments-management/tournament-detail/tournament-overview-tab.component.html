@@ -1,4 +1,4 @@
-@if (isLoading) {
+@if (isLoading()) {
   <app-loader-block
     label="Loading overview"
     class="py-12"
@@ -7,83 +7,56 @@
   <div>
     <!-- KPI strip -->
     <section
-      class="grid grid-cols-1 lg:grid-cols-3"
+      class="app-stat-strip grid grid-cols-1 lg:grid-cols-3"
       aria-label="Tournament Totals"
     >
-      <a
-        class="flex items-start justify-between gap-3 border-b border-border px-5 py-4 text-inherit no-underline transition-colors hover:bg-light-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 lg:border-b-0 lg:border-r"
-        routerLink="../teams"
-      >
-        <div class="min-w-0 flex flex-col gap-0.5">
-          <span class="text-xs font-medium text-muted">Teams</span>
-          <span class="text-[28px] font-semibold leading-tight tracking-tight tabular-nums">{{ teamCount }}</span>
-          <span class="mt-0.5 text-[11.5px] leading-snug text-muted">Registered — open Teams</span>
-        </div>
-        <span
-          class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
-          aria-hidden="true"
-        >
-          <i-tabler
-            name="users-group"
-            class="size-5"
-          />
-        </span>
-      </a>
+      <app-stat-card
+        label="Teams"
+        [value]="teamCount"
+        caption="Registered — open Teams"
+        icon="users-group"
+        tone="primary"
+        link="../teams"
+        flush
+      />
 
-      <div class="flex items-start justify-between gap-3 border-b border-border px-5 py-4 lg:border-b-0 lg:border-r">
-        <div class="min-w-0 flex flex-col gap-0.5">
-          <span class="text-xs font-medium text-muted">Matches</span>
-          <span class="text-[28px] font-semibold leading-tight tracking-tight tabular-nums">{{ matchCount }}</span>
-          <span class="mt-0.5 text-[11.5px] leading-snug text-muted">Scheduled or played</span>
-        </div>
-        <span
-          class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
-          aria-hidden="true"
-        >
-          <i-tabler
-            name="calendar-event"
-            class="size-5"
-          />
-        </span>
-      </div>
+      <app-stat-card
+        label="Matches"
+        [value]="matchCount"
+        caption="Scheduled or played"
+        icon="calendar-event"
+        tone="primary"
+        flush
+      />
 
-      <a
-        class="flex items-start justify-between gap-3 px-5 py-4 text-inherit no-underline transition-colors hover:bg-light-secondary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
-        routerLink="../teams"
-      >
-        <div class="min-w-0 flex flex-col gap-0.5">
-          <span class="text-xs font-medium text-muted">Players</span>
-          <span class="text-[28px] font-semibold leading-tight tracking-tight tabular-nums">{{
-            tournament.squad_player_count ?? 0
-          }}</span>
-          <span class="mt-0.5 text-[11.5px] leading-snug text-muted">On team squads</span>
-        </div>
-        <span
-          class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
-          aria-hidden="true"
-        >
-          <i-tabler
-            name="users"
-            class="size-5"
-          />
-        </span>
-      </a>
+      <app-stat-card
+        label="Players"
+        [value]="tournament.squad_player_count ?? 0"
+        caption="On team squads"
+        icon="users"
+        tone="primary"
+        link="../teams"
+        flush
+      />
     </section>
 
-    <mat-divider></mat-divider>
+    <div
+      class="border-t border-[var(--n-20)]"
+      role="presentation"
+    ></div>
 
     <!-- Details + chart -->
     <section class="grid grid-cols-1 items-stretch lg:grid-cols-2">
       <div class="min-w-0 px-5 py-5">
         <header class="mb-3.5">
-          <h2 class="m-0 text-[15px] font-semibold leading-snug">Tournament Details</h2>
+          <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Tournament Details</h2>
           <p class="m-0 mt-1 text-xs text-muted">Type, venue, schedule, and prize.</p>
         </header>
 
         <div class="mb-1 grid grid-cols-1 gap-4 border-b border-border pb-4 sm:grid-cols-2">
           <div class="flex min-w-0 items-start gap-3">
             <span
-              class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
+              class="app-icon-badge app-icon-badge--primary"
               aria-hidden="true"
             >
               <i-tabler
@@ -107,7 +80,7 @@
           </div>
           <div class="flex min-w-0 items-start gap-3">
             <span
-              class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
+              class="app-icon-badge app-icon-badge--primary"
               aria-hidden="true"
             >
               <i-tabler
@@ -204,7 +177,7 @@
 
       <div class="flex min-h-[22rem] min-w-0 flex-col border-t border-border px-5 py-5 lg:border-l lg:border-t-0">
         <header class="mb-3.5 shrink-0">
-          <h2 class="m-0 text-[15px] font-semibold leading-snug">Matches by Date</h2>
+          <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Matches by Date</h2>
           <p class="m-0 mt-1 text-xs text-muted">
             Each column is a match day; stacks show incoming, live, completed, and cancelled.
           </p>
@@ -232,7 +205,10 @@
       </div>
     </section>
 
-    <mat-divider></mat-divider>
+    <div
+      class="border-t border-[var(--n-20)]"
+      role="presentation"
+    ></div>
 
     <!-- Role assigners -->
     <section
@@ -241,102 +217,91 @@
     >
       <div class="min-w-0 px-5 py-5">
         <header class="mb-3.5">
-          <h2 class="m-0 text-[15px] font-semibold leading-snug">Broadcaster</h2>
+          <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Broadcaster</h2>
           <p class="m-0 mt-1 text-xs text-muted">
             Search by name, email, or phone. One broadcaster per tournament — pick again to replace.
           </p>
         </header>
-        <mat-form-field
-          appearance="outline"
-          class="w-full"
+        <app-form-field
+          [label]="broadcaster ? 'Broadcaster (Replace via Search)' : 'Assign Broadcaster'"
+          [hint]="!broadcaster ? 'No Broadcaster assigned yet.' : ''"
         >
-          <mat-label>{{ broadcaster ? 'Broadcaster (Replace via Search)' : 'Assign Broadcaster' }}</mat-label>
-          <mat-chip-grid
-            #broadcasterChipGrid
-            aria-label="Tournament Broadcaster"
-          >
-            @if (broadcaster) {
-              <mat-chip-row
-                (removed)="removeBroadcaster()"
-                class="text-sm"
+          @if (broadcaster) {
+            <div class="mb-2 flex flex-wrap items-center gap-2">
+              <span
+                class="inline-flex items-center gap-1.5 rounded-md border border-[var(--n-20)] bg-[var(--n-5)] px-2 py-1 text-sm"
               >
                 {{ userChipLabel(broadcaster) }}
-                <button
-                  type="button"
-                  matChipRemove
-                  [attr.aria-label]="'Remove Broadcaster ' + userChipLabel(broadcaster)"
+                <app-row-action-button
+                  [ariaLabel]="'Remove Broadcaster ' + userChipLabel(broadcaster)"
+                  (action)="removeBroadcaster()"
                 >
-                  <mat-icon>cancel</mat-icon>
-                </button>
-              </mat-chip-row>
-            }
-            <input
-              [formControl]="searchControl"
-              [matChipInputFor]="broadcasterChipGrid"
-              [matChipInputSeparatorKeyCodes]="roleChipSeparatorKeys"
-              [matChipInputAddOnBlur]="roleChipInputAddOnBlur"
-              (matChipInputTokenEnd)="onBroadcasterChipInputTokenEnd($event)"
-              [matAutocomplete]="autoBroadcaster"
-              [placeholder]="broadcaster ? 'Search to replace…' : 'Search to assign…'"
-            />
-          </mat-chip-grid>
-          <mat-autocomplete
-            #autoBroadcaster="matAutocomplete"
-            (optionSelected)="onBroadcasterSelected($event)"
-          >
-            @for (c of candidates; track c.id) {
-              <mat-option [value]="c">{{ userOptionLabel(c) }}</mat-option>
-            }
-          </mat-autocomplete>
-          @if (!broadcaster) {
-            <mat-hint>No Broadcaster assigned yet.</mat-hint>
+                  <i-tabler
+                    name="x"
+                    class="size-4!"
+                  ></i-tabler>
+                </app-row-action-button>
+              </span>
+            </div>
           }
-        </mat-form-field>
+          <p-autocomplete
+            [formControl]="searchControl"
+            [suggestions]="broadcasterCandidates"
+            (completeMethod)="onBroadcasterSearchComplete($event)"
+            (onSelect)="onBroadcasterSelected($event)"
+            [placeholder]="broadcasterSearchPlaceholder()"
+            class="w-full"
+            inputStyleClass="w-full"
+            [forceSelection]="false"
+            [dropdown]="false"
+          >
+            <ng-template
+              #item
+              let-c
+            >
+              {{ userOptionLabel(c) }}
+            </ng-template>
+          </p-autocomplete>
+        </app-form-field>
       </div>
 
       <div class="min-w-0 border-t border-border px-5 py-5 lg:border-l lg:border-t-0">
         <header class="mb-3.5">
-          <h2 class="m-0 text-[15px] font-semibold leading-snug">Organizer</h2>
+          <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Organizer</h2>
           <p class="m-0 mt-1 text-xs text-muted">
             Search sponsors by name, email, or phone. One organizer — pick again to replace.
           </p>
         </header>
-        <mat-form-field
-          appearance="outline"
-          class="w-full"
+        <app-form-field
+          [label]="tournament.organizer ? 'Organizer (Replace via Search)' : 'Assign Organizer'"
+          [hint]="!tournament.organizer ? 'No Organizer on record.' : ''"
         >
-          <mat-label>{{ tournament.organizer ? 'Organizer (Replace via Search)' : 'Assign Organizer' }}</mat-label>
-          <mat-chip-grid
-            #organizerChipGrid
-            aria-label="Tournament Organizer"
-          >
-            @if (tournament.organizer) {
-              <mat-chip-row class="text-sm">
+          @if (tournament.organizer) {
+            <div class="mb-2 flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center rounded-md border border-[var(--n-20)] bg-[var(--n-5)] px-2 py-1 text-sm">
                 {{ tournament.organizer.nickname || tournament.organizer.name }}
-              </mat-chip-row>
-            }
-            <input
-              [formControl]="organizerSearchControl"
-              [matChipInputFor]="organizerChipGrid"
-              [matChipInputSeparatorKeyCodes]="roleChipSeparatorKeys"
-              [matChipInputAddOnBlur]="roleChipInputAddOnBlur"
-              (matChipInputTokenEnd)="onOrganizerChipInputTokenEnd($event)"
-              [matAutocomplete]="autoOrganizer"
-              [placeholder]="tournament.organizer ? 'Search to replace…' : 'Search to assign…'"
-            />
-          </mat-chip-grid>
-          <mat-autocomplete
-            #autoOrganizer="matAutocomplete"
-            (optionSelected)="onOrganizerSelected($event)"
-          >
-            @for (c of organizerCandidates; track c.id) {
-              <mat-option [value]="c">{{ userOptionLabel(c) }}</mat-option>
-            }
-          </mat-autocomplete>
-          @if (!tournament.organizer) {
-            <mat-hint>No Organizer on record.</mat-hint>
+              </span>
+            </div>
           }
-        </mat-form-field>
+          <p-autocomplete
+            [formControl]="organizerSearchControl"
+            [suggestions]="organizerCandidates"
+            (completeMethod)="onOrganizerSearchComplete($event)"
+            (onSelect)="onOrganizerSelected($event)"
+            [placeholder]="organizerSearchPlaceholder()"
+            class="w-full"
+            inputStyleClass="w-full"
+            [forceSelection]="false"
+            [dropdown]="false"
+          >
+            <ng-template
+              #item
+              let-c
+            >
+              {{ userOptionLabel(c) }}
+            </ng-template>
+          </p-autocomplete>
+        </app-form-field>
       </div>
     </section>
   </div>

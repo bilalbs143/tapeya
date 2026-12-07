@@ -4,281 +4,242 @@
     (ngSubmit)="onSubmit()"
     aria-label="Backoffice User Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <div class="col-span-12 flex justify-center">
-          <app-avatar-uploader
-            [currentUrl]="currentAvatarUrl"
-            altText="User photo"
-            (fileChange)="onAvatarChange($event)"
-          />
-        </div>
-
-        <!-- Name | Nickname -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Name</mat-label>
-            <input
-              matInput
-              formControlName="name"
-              placeholder="Name"
-            />
-            @if (form.get('name')?.invalid && form.get('name')?.touched) {
-              <mat-error>Name is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Nickname</mat-label>
-            <input
-              matInput
-              formControlName="nickname"
-              placeholder="Letters only"
-            />
-            @if (form.get('nickname')?.invalid && form.get('nickname')?.touched) {
-              <mat-error>Required; letters only</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <!-- Email | Phone -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Email</mat-label>
-            <input
-              matInput
-              type="email"
-              formControlName="email"
-              placeholder="Email"
-            />
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Phone</mat-label>
-            <input
-              matInput
-              formControlName="phone"
-              placeholder="e.g. +921234567890"
-            />
-            @if (form.get('phone')?.invalid && form.get('phone')?.touched) {
-              <mat-error>Valid Phone is required (e.g. +92...)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <!-- Date of Birth | Status -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Date of Birth</mat-label>
-            <input
-              matInput
-              formControlName="date_of_birth"
-              [matDatepicker]="dobPicker"
-              placeholder="Select Date"
-            />
-            <mat-datepicker-toggle
-              matIconSuffix
-              [for]="dobPicker"
-            ></mat-datepicker-toggle>
-            <mat-datepicker #dobPicker></mat-datepicker>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Status</mat-label>
-            <mat-select
-              formControlName="status"
-              placeholder="Select Status"
-            >
-              @if (statusOptions$ | async; as statusOptions) {
-                @for (opt of statusOptions; track opt.value) {
-                  <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                }
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <!-- Account Type | Operator Roles (roles only when type=user) -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Account Type</mat-label>
-            <mat-select
-              formControlName="type"
-              placeholder="Select Type"
-            >
-              @for (opt of typeOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-            <mat-hint>
-              @if (isAdministratorType) {
-                Full backoffice access — no role needed.
-              } @else {
-                Limited backoffice access — pick an operator role.
-              }
-            </mat-hint>
-          </mat-form-field>
-        </div>
-        @if (isOperatorType) {
-          <div class="col-span-12 lg:col-span-6">
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-            >
-              <mat-label>Operator Role</mat-label>
-              <mat-select
-                formControlName="admin_role_ids"
-                multiple
-                placeholder="Required (e.g. Broadcast Operator)"
-              >
-                @if (adminRolesOptions$ | async; as adminRoleOptions) {
-                  @for (opt of adminRoleOptions; track opt.value) {
-                    <mat-option [value]="+opt.value">{{ opt.label }}</mat-option>
-                  }
-                }
-              </mat-select>
-              @if (form.get('admin_role_ids')?.invalid && form.get('admin_role_ids')?.touched) {
-                <mat-error>At least one operator role is required</mat-error>
-              }
-            </mat-form-field>
-          </div>
-        }
-
-        <!-- Broadcast | Official -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Broadcast</mat-label>
-            <mat-select
-              formControlName="can_broadcast"
-              placeholder="Select Broadcast Access"
-            >
-              @for (opt of broadcastOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Official Account</mat-label>
-            <mat-select
-              formControlName="is_official"
-              placeholder="Official badge"
-            >
-              @for (opt of officialOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-            <mat-hint>Blue tick beside the user’s name.</mat-hint>
-          </mat-form-field>
-        </div>
-
-        <!-- Country | City -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Country</mat-label>
-            <mat-select
-              formControlName="country"
-              placeholder="Select Country"
-            >
-              <mat-option value="">Select Country</mat-option>
-              @for (c of countriesList; track c.country_code) {
-                <mat-option [value]="c.name">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>City</mat-label>
-            <mat-select
-              formControlName="city"
-              placeholder="Select City"
-            >
-              <mat-option value="">Select City</mat-option>
-              @for (c of cities; track c.id) {
-                <mat-option [value]="c.name">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-
-        <!-- Password | Confirm Password -->
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>{{ isAdministratorType && data.mode === 'create' ? 'Password' : 'Password (Optional)' }}</mat-label>
-            <input
-              matInput
-              type="password"
-              formControlName="password"
-              placeholder="Min 8 characters"
-            />
-            @if (form.get('password')?.invalid && form.get('password')?.touched) {
-              <mat-error>Password is required for administrators (min 8)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Confirm Password</mat-label>
-            <input
-              matInput
-              type="password"
-              formControlName="password_confirmation"
-              placeholder="Confirm Password"
-            />
-          </mat-form-field>
-        </div>
+    <div class="dialog-form">
+      <div class="col-span-12 flex justify-center">
+        <app-avatar-uploader
+          [currentUrl]="currentAvatarUrl"
+          altText="User photo"
+          (fileChange)="onAvatarChange($event)"
+        />
       </div>
-    </mat-dialog-content>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Name"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="name"
+            placeholder="Name"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Nickname"
+          [submitted]="submitted"
+          errorOverride="Required; letters only"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="nickname"
+            placeholder="Letters only"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Email"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            type="email"
+            formControlName="email"
+            placeholder="Email"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Phone"
+          [submitted]="submitted"
+          errorOverride="Valid Phone is required (e.g. +92...)"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="phone"
+            placeholder="e.g. +921234567890"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Date of Birth"
+          [submitted]="submitted"
+        >
+          <p-datepicker
+            formControlName="date_of_birth"
+            dateFormat="yy-mm-dd"
+            [showIcon]="true"
+            placeholder="Select Date"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Status"
+          [submitted]="submitted"
+        >
+          <p-select
+            formControlName="status"
+            [options]="(statusOptions$ | async) ?? []"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Status"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Account Type"
+          [submitted]="submitted"
+          [hint]="accountTypeHint"
+        >
+          <p-select
+            formControlName="type"
+            [options]="typeOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Type"
+          />
+        </app-form-field>
+      </div>
+      @if (isOperatorType) {
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field
+            label="Operator Role"
+            [submitted]="submitted"
+            errorOverride="At least one operator role is required"
+          >
+            <p-multiselect
+              formControlName="admin_role_ids"
+              [options]="(adminRolesOptions$ | async) ?? []"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="Required (e.g. Broadcast Operator)"
+              display="chip"
+              styleClass="w-full"
+            />
+          </app-form-field>
+        </div>
+      }
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Broadcast"
+          [submitted]="submitted"
+        >
+          <p-select
+            formControlName="can_broadcast"
+            [options]="broadcastOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Select Broadcast Access"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Official Account"
+          [submitted]="submitted"
+          hint="Blue tick beside the user’s name."
+        >
+          <p-select
+            formControlName="is_official"
+            [options]="officialOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="Official badge"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Country"
+          [submitted]="submitted"
+        >
+          <p-select
+            formControlName="country"
+            [options]="countriesList"
+            optionLabel="name"
+            optionValue="name"
+            class="w-full"
+            placeholder="Select Country"
+            [showClear]="true"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="City"
+          [submitted]="submitted"
+        >
+          <p-select
+            formControlName="city"
+            [options]="cities"
+            optionLabel="name"
+            optionValue="name"
+            class="w-full"
+            placeholder="Select City"
+            [showClear]="true"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          [label]="isAdministratorType && data.mode === 'create' ? 'Password' : 'Password (Optional)'"
+          [submitted]="submitted"
+          errorOverride="Password is required for administrators (min 8)"
+        >
+          <input
+            pInputText
+            class="w-full"
+            type="password"
+            formControlName="password"
+            placeholder="Min 8 characters"
+            autocomplete="new-password"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Confirm Password"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            type="password"
+            formControlName="password_confirmation"
+            placeholder="Confirm Password"
+            autocomplete="new-password"
+          />
+        </app-form-field>
+      </div>
+    </div>
+
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Cancel
@@ -286,10 +247,9 @@
 
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         [text]="data.mode === 'edit' ? 'Save User' : 'Create User'"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

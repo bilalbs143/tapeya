@@ -77,7 +77,7 @@ export class AdCampaignService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<AdCampaignsListResponse> {
     return this.http.get<AdCampaignsListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 
@@ -109,13 +109,13 @@ export class AdCampaignService {
   ): Observable<{ data: AdCampaignEligibilityPreview } | AdCampaignEligibilityPreview> {
     return this.http.get<{ data: AdCampaignEligibilityPreview } | AdCampaignEligibilityPreview>(
       `${this.baseUrl}/${id}/eligibility-preview`,
-      { params: toHttpParams(params as Record<string, unknown>) }
+      { params: toHttpParams(params) }
     );
   }
 
   public stats(id: number, params: { from?: string; to?: string } = {}): Observable<{ data: AdCampaignStats } | AdCampaignStats> {
     return this.http.get<{ data: AdCampaignStats } | AdCampaignStats>(`${this.baseUrl}/${id}/stats`, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 }

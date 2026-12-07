@@ -53,8 +53,10 @@ class UserBuilder extends Builder
         }
 
         $safe = '%'.addcslashes(mb_strtolower($query), '%_\\').'%';
-        $digits = preg_replace('/\D/', '', $query);
-        $phoneLike = $digits !== '' ? '%'.$digits.'%' : null;
+        // Require enough digits so a stray "2" in "e2e" does not become LIKE '%2%'
+        // and match nearly every phone (which then blows out tournament free-search).
+        $digits = preg_replace('/\D/', '', $query) ?? '';
+        $phoneLike = strlen($digits) >= 3 ? '%'.$digits.'%' : null;
         $phoneExpr = "REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') LIKE ?";
 
         $this->where(function (Builder $q) use ($safe, $phoneLike, $phoneExpr) {

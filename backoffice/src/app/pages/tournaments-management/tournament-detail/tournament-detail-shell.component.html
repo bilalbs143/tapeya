@@ -1,4 +1,4 @@
-@if (isLoading) {
+@if (isLoading()) {
   <app-loader-block
     label="Loading tournament"
     class="py-16"
@@ -9,6 +9,7 @@
       <app-page-header
         [title]="headerTitle"
         [subtitle]="headerSubtitle"
+        [currentCrumb]="tournament.tournament_name"
         [showFiltersToggle]="false"
       >
         <app-status-chip
@@ -80,58 +81,53 @@
 
     <nav
       detailTabs
-      mat-tab-nav-bar
-      [tabPanel]="tabPanel"
-      mat-stretch-tabs="false"
-      mat-align-tabs="start"
+      class="app-detail-nav"
+      aria-label="Tournament sections"
     >
       <a
-        mat-tab-link
         routerLink="overview"
         routerLinkActive
         #rlaO="routerLinkActive"
-        [active]="rlaO.isActive"
+        class="app-detail-nav__link"
+        [class.is-active]="rlaO.isActive"
       >
         Overview
       </a>
       <a
-        mat-tab-link
         routerLink="teams"
         routerLinkActive
         #rlaT="routerLinkActive"
-        [active]="rlaT.isActive"
+        class="app-detail-nav__link"
+        [class.is-active]="rlaT.isActive"
         [routerLinkActiveOptions]="{ paths: 'subset', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
       >
         Teams
       </a>
       <a
-        mat-tab-link
         routerLink="matches"
         routerLinkActive
         #rlaM="routerLinkActive"
-        [active]="rlaM.isActive"
+        class="app-detail-nav__link"
+        [class.is-active]="rlaM.isActive"
       >
         Matches
       </a>
       <a
-        mat-tab-link
         routerLink="interest-campaigns"
         routerLinkActive
         #rlaIC="routerLinkActive"
-        [active]="rlaIC.isActive"
+        class="app-detail-nav__link"
+        [class.is-active]="rlaIC.isActive"
       >
         Interest Campaigns
       </a>
     </nav>
 
-    <mat-tab-nav-panel
-      detailBody
-      #tabPanel
-    >
+    <div detailBody>
       <router-outlet
         (activate)="onOutletActivate($event)"
         (deactivate)="onOutletDeactivate()"
       />
-    </mat-tab-nav-panel>
+    </div>
   </app-detail-page>
 }

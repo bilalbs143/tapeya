@@ -4,18 +4,16 @@
  *
  * How to add a new status tone:
  * 1. Pick the closest existing meaning — success/warning/error/info/neutral
- *    (neutral = muted, e.g. inactive, removed, dismissed — not a 5th brand
- *    color). Don't invent a new tone; this app's palette is one accent plus
- *    four status meanings.
+ * (neutral = muted, e.g. inactive, removed, dismissed — not a 5th brand
+ * color). Don't invent a new tone; this app's palette is one accent plus
+ * four status meanings.
  * 2. Add `your_status: 'bg-light-<tone> text-<tone>'` below — except neutral,
- *    which pairs `bg-light-secondary` with `text-muted`, not `text-secondary`.
- *    `--mat-sys-secondary` (what `text-secondary` reads) is a fixed hex, not
- *    theme-flipped — fine for a solid-fill+white-text button, unreadable
- *    paired with a light background tint in dark mode. `text-muted` reads
- *    `--n-60`, which is the token actually designed to flip per theme.
+ * which pairs `bg-light-secondary` with `text-muted`, not `text-secondary`.
+ * `text-secondary` reads a fixed secondary hex; with a light tint in dark
+ * mode it fails contrast. `text-muted` reads `--n-60`, which flips per theme.
  * 3. Nothing else to touch — those Tailwind classes already read the app's
- *    design tokens (src/globals.css `@theme`), so the new status is on-brand
- *    automatically in both light and dark.
+ * design tokens (src/globals.css `@theme`), so the new status is on-brand
+ * automatically in both light and dark.
  */
 const STATUS_CLASS_MAP: Record<string, string> = {
   active: 'bg-light-success text-success',
@@ -38,6 +36,7 @@ const STATUS_CLASS_MAP: Record<string, string> = {
   unread: 'bg-light-warning text-warning',
   upcoming: 'bg-light-info text-info',
   live: 'bg-light-primary text-primary',
+  starting: 'bg-light-warning text-warning',
   uploading: 'bg-light-warning text-warning',
   ready: 'bg-light-success text-success',
   failed: 'bg-light-error text-error',
@@ -68,7 +67,7 @@ const DEFAULT_STATUS_CLASS = 'bg-light-secondary text-muted';
 
 /**
  * Returns the badge CSS classes for a given status enum value (e.g. from API status_enum).
- * Normalizes to lowercase so API values like "ACTIVE" or "Verification_Pending" still match.
+ * Normalizes to lowercase so API values like"ACTIVE" or"Verification_Pending" still match.
  */
 export function getStatusClass(statusEnum: string | null | undefined): string {
   if (statusEnum == null || statusEnum === '') {

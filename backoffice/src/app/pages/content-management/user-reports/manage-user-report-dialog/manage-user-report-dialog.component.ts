@@ -1,14 +1,14 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Select } from 'primeng/select';
 import { finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { UserReport, UserReportStatus } from 'src/app/services/user-report.service';
 import { UserReportService } from 'src/app/services/user-report.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageUserReportDialogData {
   report: UserReport;
@@ -23,17 +23,19 @@ const REPORT_STATUS_OPTIONS: { value: UserReportStatus; label: string }[] = [
 @Component({
   selector: 'app-manage-user-report-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, CommonSharedModule, FormFieldComponent, Select],
   templateUrl: './manage-user-report-dialog.component.html',
 })
 export class ManageUserReportDialogComponent {
-  public readonly data = inject<ManageUserReportDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageUserReportDialogData>();
   private readonly userReportService = inject(UserReportService);
-  private readonly dialogRef = inject<MatDialogRef<ManageUserReportDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly emptyCell = EMPTY_CELL;
   public readonly statusOptions = REPORT_STATUS_OPTIONS;
 
@@ -53,16 +55,17 @@ export class ManageUserReportDialogComponent {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const status = this.form.getRawValue().status as UserReportStatus;
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     this.userReportService
       .update(this.report.id, { status })
-      .pipe(finalize(() => (this.isSubmitting = false)))
+      .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: () => this.dialogRef.close(true),
         error: () => {

@@ -1,13 +1,13 @@
 <app-dialog-wrapper title="Quick Match Details">
-  @if (isLoading) {
-    <mat-dialog-content>
+  @if (isLoading()) {
+    <div class="dialog-body">
       <app-loader-block
         label="Loading quick match"
         class="py-6"
       />
-    </mat-dialog-content>
+    </div>
   } @else if (match) {
-    <mat-dialog-content>
+    <div class="dialog-body">
       <div class="flex flex-col gap-2">
         <div class="shrink-0">
           <h2 class="text-base font-semibold m-0">Match Details</h2>
@@ -132,31 +132,29 @@
           </div>
         </div>
       </div>
-    </mat-dialog-content>
+    </div>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Close
       </app-ui-button>
       <app-submit-button
         text="Open Scorecard"
-        color="primary"
         buttonType="button"
         (action)="openScorecard()"
       />
       @if (canCancel) {
         <app-submit-button
           text="Cancel Match"
-          color="warn"
+          variant="danger-solid"
           buttonType="button"
           (action)="cancelMatch()"
         />
       }
-    </mat-dialog-actions>
+    </div>
   }
 </app-dialog-wrapper>

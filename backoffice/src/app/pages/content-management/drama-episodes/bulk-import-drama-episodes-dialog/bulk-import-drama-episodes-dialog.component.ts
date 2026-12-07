@@ -1,11 +1,10 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { InputNumber } from 'primeng/inputnumber';
+import { Select } from 'primeng/select';
 import { from, of } from 'rxjs';
 import { catchError, concatMap, finalize, map, toArray } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { DramaEpisodeService } from 'src/app/services/drama-episode.service';
 import type { DramaSerial } from 'src/app/services/drama-serial.service';
 import { MediaService } from 'src/app/services/media.service';
@@ -16,6 +15,8 @@ import {
   type FileUploadValue,
   fileUploadRequired,
 } from 'src/app/shared/components/file-upload/file-upload.component';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface BulkImportDramaEpisodesDialogData {
   serials: DramaSerial[];
@@ -34,15 +35,16 @@ type ImportRowResult = {
 @Component({
   selector: 'app-bulk-import-drama-episodes-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, CommonSharedModule, FileUploadComponent, FormFieldComponent, Select, InputNumber],
   templateUrl: './bulk-import-drama-episodes-dialog.component.html',
 })
 export class BulkImportDramaEpisodesDialogComponent {
-  public readonly data = inject<BulkImportDramaEpisodesDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<BulkImportDramaEpisodesDialogData>();
   private readonly episodeService = inject(DramaEpisodeService);
   private readonly mediaService = inject(MediaService);
   private readonly messageService = inject(MessageService);
-  private readonly dialogRef = inject(MatDialogRef<BulkImportDramaEpisodesDialogComponent, boolean>);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form: FormGroup = this.fb.group({
@@ -51,10 +53,15 @@ export class BulkImportDramaEpisodesDialogComponent {
     videos: [null as FileUploadValue | null, [fileUploadRequired]],
   });
 
-  public isSubmitting = false;
-  public progressLabel = '';
-  public uploadPercent: number | null = null;
-  public lastResults: ImportRowResult[] | null = null;
+  public submitted = false;
+  public readonly isSubmitting = signal(false);
+  public readonly progressLabel = signal('');
+  public readonly uploadPercent = signal<number | null>(null);
+  public readonly lastResults = signal<ImportRowResult[] | null>(null);
+
+  public get serialOptions(): { value: number; label: string }[] {
+    return this.data.serials.map((s) => ({ value: s.id, label: s.title }));
+  }
 
   public get previewRows(): { episodeNumber: number; title: string; fileName: string }[] {
     const videos = this.form.get('videos')?.value as FileUploadValue | null;
@@ -71,6 +78,7 @@ export class BulkImportDramaEpisodesDialogComponent {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -85,11 +93,11 @@ export class BulkImportDramaEpisodesDialogComponent {
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     this.form.disable({ emitEvent: false });
-    this.lastResults = null;
-    this.uploadPercent = null;
-    this.progressLabel = `Importing 0 / ${files.length}…`;
+    this.lastResults.set(null);
+    this.uploadPercent.set(null);
+    this.progressLabel.set(`Importing 0 / ${files.length}…`);
 
     let completed = 0;
     from(files)
@@ -97,8 +105,8 @@ export class BulkImportDramaEpisodesDialogComponent {
         concatMap((file, index) => {
           const episodeNumber = start + index;
           const title = `Episode ${episodeNumber}`;
-          this.uploadPercent = 0;
-          this.progressLabel = `File ${index + 1} / ${files.length}: ${title}`;
+          this.uploadPercent.set(0);
+          this.progressLabel.set(`File ${index + 1} / ${files.length}: ${title}`);
           return this.episodeService
             .create(
               {
@@ -116,20 +124,17 @@ export class BulkImportDramaEpisodesDialogComponent {
                 const episodeId = res.data.id;
                 return this.mediaService
                   .uploadField('drama-episode', episodeId, 'video', file, (percent) => {
-                    this.uploadPercent = percent;
-                    this.progressLabel = `File ${index + 1} / ${files.length}: ${title} — ${percent}%`;
+                    this.uploadPercent.set(percent);
+                    this.progressLabel.set(`File ${index + 1} / ${files.length}: ${title} — ${percent}%`);
                   })
                   .pipe(
-                    map(
-                      (): ImportRowResult => ({
-                        fileName: file.name,
-                        episodeNumber,
-                        title,
-                        ok: true,
-                      })
-                    ),
+                    map((): ImportRowResult => ({
+                      fileName: file.name,
+                      episodeNumber,
+                      title,
+                      ok: true,
+                    })),
                     catchError((err: unknown) =>
-                      // Roll back the empty episode so failed rows do not leave orphans.
                       this.episodeService.delete(episodeId, { silent: true }).pipe(
                         catchError(() => of(undefined)),
                         map(() => this.toFailResult(file.name, episodeNumber, title, err))
@@ -140,22 +145,22 @@ export class BulkImportDramaEpisodesDialogComponent {
               catchError((err: unknown) => of(this.toFailResult(file.name, episodeNumber, title, err))),
               finalize(() => {
                 completed += 1;
-                this.uploadPercent = null;
-                this.progressLabel = `Completed ${completed} / ${files.length}…`;
+                this.uploadPercent.set(null);
+                this.progressLabel.set(`Completed ${completed} / ${files.length}…`);
               })
             );
         }),
         toArray(),
         finalize(() => {
-          this.isSubmitting = false;
+          this.isSubmitting.set(false);
           this.form.enable({ emitEvent: false });
-          this.progressLabel = '';
-          this.uploadPercent = null;
+          this.progressLabel.set('');
+          this.uploadPercent.set(null);
         })
       )
       .subscribe({
         next: (results) => {
-          this.lastResults = results;
+          this.lastResults.set(results);
           const ok = results.filter((r) => r.ok).length;
           const failed = results.length - ok;
           if (failed === 0) {
@@ -175,7 +180,7 @@ export class BulkImportDramaEpisodesDialogComponent {
   }
 
   public closeAfterPartial(): void {
-    const anyOk = this.lastResults?.some((r) => r.ok) ?? false;
+    const anyOk = this.lastResults()?.some((r) => r.ok) ?? false;
     this.dialogRef.close(anyOk);
   }
 

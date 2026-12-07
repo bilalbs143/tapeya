@@ -1,17 +1,12 @@
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MatAutocompleteModule, MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { MatChipInputEvent, MatChipsModule } from '@angular/material/chips';
-import { MatDividerModule } from '@angular/material/divider';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { NgApexchartsModule } from 'ng-apexcharts';
+import { AutoComplete, type AutoCompleteCompleteEvent, type AutoCompleteSelectEvent } from 'primeng/autocomplete';
 import { forkJoin, of, Subscription } from 'rxjs';
-import { catchError, debounceTime, distinctUntilChanged, startWith, switchMap, take } from 'rxjs/operators';
+import { catchError, take } from 'rxjs/operators';
 
 import { MessageService } from 'src/app/services/message.service';
 import { TournamentMatchesService, type TournamentMatchRow } from 'src/app/services/tournament-matches.service';
@@ -20,22 +15,21 @@ import { TournamentsService, type Tournament } from 'src/app/services/tournament
 import { UsersService, type UserSearchRow } from 'src/app/services/users.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 @Component({
   selector: 'app-tournament-overview-tab',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    MatDividerModule,
-    MatFormFieldModule,
-    MatIconModule,
-    MatAutocompleteModule,
-    MatChipsModule,
+    AutoComplete,
     TablerIconsModule,
     RouterLink,
     NgApexchartsModule,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './tournament-overview-tab.component.html',
 })
@@ -46,12 +40,13 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
   private readonly matchesService = inject(TournamentMatchesService);
   private readonly usersService = inject(UsersService);
   private readonly messageService = inject(MessageService);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly sub = new Subscription();
 
   public tournament: Tournament | null = null;
   public teamCount = 0;
   public matchCount = 0;
-  public isLoading = true;
+  public readonly isLoading = signal(true);
 
   /** Matches loaded for overview (used for date chart). */
   public matches: TournamentMatchRow[] = [];
@@ -73,7 +68,7 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
   };
 
   public matchDateBarPlotOptions = {
-    bar: { horizontal: false, columnWidth: '88%', borderRadius: 2 },
+    bar: { horizontal: false, columnWidth: '56%', borderRadius: 4 },
   };
 
   public matchDateBarXaxis: { categories: string[]; labels: { rotate: number } } = {
@@ -89,15 +84,11 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
   };
 
   public broadcaster: UserSearchRow | null = null;
-  public candidates: UserSearchRow[] = [];
+  public broadcasterCandidates: UserSearchRow[] = [];
   public readonly searchControl = new FormControl('', { nonNullable: true });
 
   public organizerCandidates: UserSearchRow[] = [];
   public readonly organizerSearchControl = new FormControl('', { nonNullable: true });
-
-  /** Shared chip-input options (Broadcaster + Organizer pickers). */
-  public readonly roleChipSeparatorKeys = [ENTER, COMMA] as const;
-  public readonly roleChipInputAddOnBlur = false;
 
   public readonly emptyCell = EMPTY_CELL;
 
@@ -115,48 +106,39 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
         this.loadBroadcaster();
       })
     );
-    this.sub.add(
-      this.searchControl.valueChanges
-        .pipe(
-          debounceTime(250),
-          distinctUntilChanged(),
-          switchMap((term) => {
-            if (!this.tournamentId) {
-              return of({ data: [] as UserSearchRow[] });
-            }
-            return this.usersService.adminUserSearch(term ?? '').pipe(catchError(() => of({ data: [] as UserSearchRow[] })));
-          })
-        )
-        .subscribe((res) => {
-          const attachedId = this.broadcaster?.id;
-          this.candidates = (res.data ?? []).filter((u) => attachedId == null || u.id !== attachedId);
-        })
-    );
-    this.sub.add(
-      this.organizerSearchControl.valueChanges
-        .pipe(
-          startWith(''),
-          debounceTime(250),
-          distinctUntilChanged(),
-          switchMap((term) => {
-            if (!this.tournamentId) {
-              return of({ data: [] as UserSearchRow[] });
-            }
-            return this.usersService.adminUserSearch(term ?? '').pipe(catchError(() => of({ data: [] as UserSearchRow[] })));
-          })
-        )
-        .subscribe((res) => {
-          this.organizerCandidates = res.data ?? [];
-        })
-    );
   }
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
   }
 
+  public onBroadcasterSearchComplete(event: AutoCompleteCompleteEvent): void {
+    if (!this.tournamentId) return;
+
+    this.usersService
+      .adminUserSearch(event.query ?? '')
+      .pipe(catchError(() => of({ data: [] as UserSearchRow[] })))
+      .subscribe((res) => {
+        const attachedId = this.broadcaster?.id;
+        this.broadcasterCandidates = (res.data ?? []).filter((u) => attachedId == null || u.id !== attachedId);
+        this.cdr.markForCheck();
+      });
+  }
+
+  public onOrganizerSearchComplete(event: AutoCompleteCompleteEvent): void {
+    if (!this.tournamentId) return;
+
+    this.usersService
+      .adminUserSearch(event.query ?? '')
+      .pipe(catchError(() => of({ data: [] as UserSearchRow[] })))
+      .subscribe((res) => {
+        this.organizerCandidates = res.data ?? [];
+        this.cdr.markForCheck();
+      });
+  }
+
   private loadOverview(): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
     forkJoin({
       tournament: this.tournamentsService.getById(this.tournamentId),
       teams: this.teamsService.listTeams(this.tournamentId).pipe(catchError(() => of({ data: [] }))),
@@ -168,10 +150,10 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
         this.matches = matches.data ?? [];
         this.matchCount = this.matches.length;
         this.buildMatchesByDateChart(this.matches);
-        this.isLoading = false;
+        this.isLoading.set(false);
       },
       error: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.messageService.error('Could not load tournament overview.');
       },
     });
@@ -186,10 +168,10 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
       )
       .subscribe((res) => {
         this.broadcaster = res.data ?? null;
+        this.cdr.markForCheck();
       });
   }
 
-  /** Label shown on a user chip (broadcaster / organizer pickers). */
   public userChipLabel(u: UserSearchRow): string {
     const nick = u.nickname?.trim();
     if (nick) {
@@ -198,22 +180,21 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
     return u.name?.trim() || `#${u.id}`;
   }
 
-  /** Autocomplete line for a search row (name — email / phone / nickname / id). */
   public userOptionLabel(c: UserSearchRow): string {
     const tail = c.email || c.phone || c.nickname || `#${c.id}`;
     return `${c.name} — ${tail}`;
   }
 
-  public onBroadcasterChipInputTokenEnd(event: MatChipInputEvent): void {
-    event.chipInput?.clear();
+  public broadcasterSearchPlaceholder(): string {
+    return this.broadcaster ? 'Search to replace…' : 'Search to assign…';
   }
 
-  public onOrganizerChipInputTokenEnd(event: MatChipInputEvent): void {
-    event.chipInput?.clear();
+  public organizerSearchPlaceholder(): string {
+    return this.tournament?.organizer ? 'Search to replace…' : 'Search to assign…';
   }
 
-  public onBroadcasterSelected(event: MatAutocompleteSelectedEvent): void {
-    const user = event.option.value as UserSearchRow;
+  public onBroadcasterSelected(event: AutoCompleteSelectEvent): void {
+    const user = event.value as UserSearchRow;
     if (!user?.id) {
       return;
     }
@@ -223,7 +204,7 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
       .subscribe({
         next: () => {
           this.searchControl.setValue('', { emitEvent: false });
-          this.candidates = [];
+          this.broadcasterCandidates = [];
           this.loadBroadcaster();
         },
         error: () => this.messageService.error('Could not update the tournament broadcaster.'),
@@ -234,10 +215,6 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
     return this.matches.length > 0;
   }
 
-  /**
-   * Builds a stacked column chart: each match date on the X axis, stacks show status mix for that day.
-   * Uses 100% stack so busy days and quiet days are comparable; tooltip still shows counts.
-   */
   private buildMatchesByDateChart(rows: TournamentMatchRow[]): void {
     type DayBucket = { incoming: number; live: number; completed: number; cancelled: number };
     const emptyBucket = (): DayBucket => ({ incoming: 0, live: 0, completed: 0, cancelled: 0 });
@@ -294,7 +271,7 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
         { name: 'Completed', data: completed },
         { name: 'Cancelled', data: cancelled },
       ],
-      colors: ['var(--mat-sys-outline)', 'var(--mat-sys-secondary)', 'var(--mat-sys-primary)', 'var(--mat-sys-error)'],
+      colors: ['var(--chart-upcoming)', 'var(--chart-live)', 'var(--chart-completed)', 'var(--chart-cancelled)'],
     };
     this.matchDateBarXaxis = { categories, labels: { rotate: categories.length > 8 ? -50 : -35 } };
   }
@@ -312,8 +289,8 @@ export class TournamentOverviewTabComponent implements OnInit, OnDestroy {
       });
   }
 
-  public onOrganizerSelected(event: MatAutocompleteSelectedEvent): void {
-    const user = event.option.value as UserSearchRow;
+  public onOrganizerSelected(event: AutoCompleteSelectEvent): void {
+    const user = event.value as UserSearchRow;
     if (!user?.id) {
       return;
     }

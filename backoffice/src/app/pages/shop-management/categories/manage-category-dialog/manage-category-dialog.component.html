@@ -4,116 +4,88 @@
     (ngSubmit)="onSubmit()"
     aria-label="Category Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
+    <div class="dialog-form">
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Name">
+          <input
+            pInputText
             class="w-full"
-          >
-            <mat-label>Name</mat-label>
-            <input
-              matInput
-              formControlName="name"
-              placeholder="Category Name"
-            />
-            @if (form.get('name')?.invalid && form.get('name')?.touched) {
-              <mat-error>Name is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Slug</mat-label>
-            <input
-              matInput
-              formControlName="slug"
-              placeholder="Auto-Generated From Name"
-              readonly
-            />
-            @if (form.get('slug')?.invalid && form.get('slug')?.touched) {
-              <mat-error>Slug is required (enter a name to generate)</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Parent Category</mat-label>
-            <mat-select
-              formControlName="parent_id"
-              placeholder="None"
-            >
-              <mat-option [value]="null">None</mat-option>
-              @for (c of parentCategories; track c.id) {
-                <mat-option [value]="c.id">{{ c.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Sort Order</mat-label>
-            <input
-              matInput
-              type="number"
-              formControlName="sort_order"
-              min="0"
-            />
-            @if (form.get('sort_order')?.invalid && form.get('sort_order')?.touched) {
-              <mat-error>Must be 0 or greater</mat-error>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-span-12 lg:col-span-6">
-          <p
-            id="category-active-label"
-            class="field-group-label"
-          >
-            Active
-          </p>
-          <mat-slide-toggle
-            formControlName="is_active"
-            color="primary"
-            aria-labelledby="category-active-label"
-          ></mat-slide-toggle>
-        </div>
-        <div class="col-span-12">
-          <app-file-upload
-            formControlName="image"
-            label="Image"
-            accept="image/jpeg,image/png,image/webp"
-            acceptLabel="JPG, PNG, WebP"
-            [recommendedSize]="imageAspect"
-            [maxSizeMb]="2"
-          ></app-file-upload>
-        </div>
+            formControlName="name"
+            placeholder="Category Name"
+          />
+        </app-form-field>
       </div>
-    </mat-dialog-content>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Slug">
+          <input
+            pInputText
+            class="w-full"
+            formControlName="slug"
+            placeholder="Auto-Generated From Name"
+            readonly
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Parent Category">
+          <p-select
+            formControlName="parent_id"
+            [options]="parentOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+            placeholder="None"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Sort Order">
+          <p-inputnumber
+            formControlName="sort_order"
+            [min]="0"
+            [showButtons]="false"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <p
+          id="category-active-label"
+          class="field-group-label"
+        >
+          Active
+        </p>
+        <p-toggleswitch
+          formControlName="is_active"
+          ariaLabelledBy="category-active-label"
+        />
+      </div>
+      <div class="col-span-12">
+        <app-file-upload
+          formControlName="image"
+          label="Image"
+          accept="image/jpeg,image/png,image/webp"
+          acceptLabel="JPG, PNG, WebP"
+          [recommendedSize]="imageAspect"
+          [maxSizeMb]="2"
+        ></app-file-upload>
+      </div>
+    </div>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Cancel
       </app-ui-button>
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         [text]="data.mode === 'edit' ? 'Save Category' : 'Add Category'"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

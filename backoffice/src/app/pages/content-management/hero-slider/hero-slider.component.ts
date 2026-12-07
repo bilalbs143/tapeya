@@ -1,104 +1,96 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { AsyncPipe, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { map, Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
+import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import { HeroSliderService, type HeroSlider } from 'src/app/services/hero-slider.service';
 import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { TableImageComponent } from 'src/app/shared/components/table-image/table-image.component';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManageHeroSliderDialogComponent } from './manage-hero-slider-dialog/manage-hero-slider-dialog.component';
 
 const DEFAULT_FILTERS = {
   status: '',
 } as const;
+const ENTITY_PLURAL = 'hero sliders';
+
+const DEFAULT_SORT: SortLike = { active: 'created_at', direction: 'desc' };
 
 @Component({
   selector: 'app-hero-slider',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    AsyncPipe,
+    DatePipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
     TablerIconsModule,
+    Select,
+    TableModule,
     TableImageComponent,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './hero-slider.component.html',
 })
 export class HeroSliderComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly heroSliderService = inject(HeroSliderService);
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
+  private readonly destroyRef = inject(DestroyRef);
 
-  private readonly sortBinder = new SortReloadBinder(this);
+  public statusOptions$: Observable<EnumOption[]> = this.enumsService
+    .getOptions('status')
+    .pipe(map((opts) => [{ value: '', label: 'All' }, ...opts]));
 
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
-
-  public statusOptions$ = this.enumsService.getOptions('status');
   public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'image_mobile',
-    'image_desktop',
-    'cta_label',
-    'status',
-    'created_at',
-    'updated_at',
-    'actions',
-  ];
-  public dataSource = new MatTableDataSource<HeroSlider>([]);
+  private readonly list = createListPageState<HeroSlider>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
+  public readonly tableColumnCount = 8;
   public readonly emptyCell = EMPTY_CELL;
 
-  public totalRecords = 0;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
-  constructor() {
-    this.initialiseSearchForm();
-    this.pageSize = this.paginatorConfig.pageSize;
-  }
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
 
-  private initialiseSearchForm(): void {
-    this.searchForm = this.fb.group({
-      status: [DEFAULT_FILTERS.status],
-    });
+  constructor() {
+    this.searchForm = this.fb.group({ status: [DEFAULT_FILTERS.status] });
+    this.pageSize = this.paginatorConfig.pageSize;
   }
 
   public ngOnInit(): void {
@@ -108,7 +100,10 @@ export class HeroSliderComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -119,26 +114,31 @@ export class HeroSliderComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
+
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: HeroSlider[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value;
-    const requestParams = buildListParams(page, perPage, this.sort ?? null, {
+    const requestParams = buildListParams(this.currentPage, this.pageSize, this.sortState, {
       status: filters.status ?? '',
     });
-
-    this.isLoading = true;
-    this.heroSliderService.getList(requestParams).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed To Load Hero Sliders.');
-      },
-    });
+    return this.heroSliderService.getList(requestParams);
   }
 
   public openCreateDialog(): void {
@@ -168,7 +168,11 @@ export class HeroSliderComponent implements OnInit, OnDestroy {
   public openDeleteDialog(item: HeroSlider): void {
     this.sub.add(
       this.messageService
-        .prompt('Delete Hero Slider?', `Are you sure you want to delete this slide?`, 'Delete', 'Cancel')
+        .prompt('Delete Hero Slider?', `Are you sure you want to delete this slide?`, {
+          acceptText: 'Delete',
+          rejectText: 'Cancel',
+          danger: true,
+        })
         .afterClosed()
         .subscribe((confirmed) => {
           if (confirmed) {

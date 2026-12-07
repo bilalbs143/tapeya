@@ -1,15 +1,18 @@
 import { CommonModule } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { GraphicTheme, MatchGraphicSession, ThemeConfigProperty } from 'src/app/services/match-graphic.service';
 import { MatchGraphicService } from 'src/app/services/match-graphic.service';
 import { MessageService } from 'src/app/services/message.service';
 import type { TournamentMatchRow } from 'src/app/services/tournament-matches.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ControllerSettingsDialogData {
   matchId: number;
@@ -21,19 +24,27 @@ export interface ControllerSettingsDialogData {
 @Component({
   selector: 'app-controller-settings-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule],
+  imports: [
+    CommonModule,
+    ReactiveFormsModule,
+    InputText,
+    Select,
+    ToggleSwitch,
+    TablerIconsModule,
+    CommonSharedModule,
+    FormFieldComponent,
+  ],
   templateUrl: './controller-settings-dialog.component.html',
   styleUrl: './controller-settings-dialog.component.scss',
 })
 export class ControllerSettingsDialogComponent {
   private readonly fb = inject(FormBuilder);
-  private readonly dialogRef = inject(MatDialogRef<ControllerSettingsDialogComponent, boolean>);
+  public readonly dialogRef = injectDialogRef();
   private readonly matchGraphicService = inject(MatchGraphicService);
   private readonly messageService = inject(MessageService);
-  private readonly snackBar = inject(MatSnackBar);
-  public readonly data = inject<ControllerSettingsDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ControllerSettingsDialogData>();
 
-  public saving = false;
+  public readonly saving = signal(false);
   public urlCopied = false;
   private mutated = false;
 
@@ -104,7 +115,7 @@ export class ControllerSettingsDialogComponent {
         this.mutated = true;
         this.patchSessionGraphicsUrl(res.data.url, res.data.expires_at);
         if (autoCopy) {
-          this.copyUrlToClipboard(res.data.url);
+          this.copyUrlToClipboard(res.data.url, null);
         }
       },
       error: (err: unknown) => {
@@ -124,7 +135,7 @@ export class ControllerSettingsDialogComponent {
   }
 
   /** Resolve a human-readable label for a config property.
-   *  Color keys that contain 'home' / 'away' swap in the actual team names. */
+   * Color keys that contain 'home' / 'away' swap in the actual team names. */
   public propertyLabel(prop: ThemeConfigProperty): string {
     const home = this.data.match.home_team?.name ?? 'Home';
     const away = this.data.match.away_team?.name ?? 'Away';
@@ -136,24 +147,46 @@ export class ControllerSettingsDialogComponent {
     this.dialogRef.close(this.mutated);
   }
 
-  public copyGraphicsUrl(): void {
+  public copyGraphicsUrl(input?: HTMLInputElement | null): void {
     const url = this.signedGraphicsUrl();
     if (!url) {
       return;
     }
-    this.copyUrlToClipboard(url);
+    this.copyUrlToClipboard(url, input ?? null);
   }
 
-  private copyUrlToClipboard(url: string): void {
-    void navigator.clipboard.writeText(url).then(() => {
-      this.urlCopied = true;
-      this.snackBar.open('Graphics URL copied', undefined, { duration: 2000 });
-      setTimeout(() => (this.urlCopied = false), 2500);
-    });
+  private copyUrlToClipboard(url: string, input: HTMLInputElement | null): void {
+    void navigator.clipboard.writeText(url).then(
+      () => {
+        this.urlCopied = true;
+        this.messageService.info('Graphics URL copied', { durationMs: 2000 });
+        setTimeout(() => (this.urlCopied = false), 2500);
+      },
+      () => {
+        if (input && this.tryExecCommandCopy(input, url)) {
+          this.urlCopied = true;
+          this.messageService.info('Graphics URL copied', { durationMs: 2000 });
+          setTimeout(() => (this.urlCopied = false), 2500);
+          return;
+        }
+        this.messageService.error('Could not copy to clipboard.');
+      }
+    );
+  }
+
+  private tryExecCommandCopy(input: HTMLInputElement, value: string): boolean {
+    try {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, value.length);
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    }
   }
 
   public save(): void {
-    if (this.form.invalid || this.configForm.invalid || this.saving) {
+    if (this.form.invalid || this.configForm.invalid || this.saving()) {
       return;
     }
 
@@ -165,7 +198,7 @@ export class ControllerSettingsDialogComponent {
       config: configValues,
     };
 
-    this.saving = true;
+    this.saving.set(true);
     const isFirstSave = !this.sessionReady();
     const request$ = isFirstSave
       ? this.matchGraphicService.createSession(this.data.matchId, body)
@@ -173,7 +206,7 @@ export class ControllerSettingsDialogComponent {
 
     request$.subscribe({
       next: (res) => {
-        this.saving = false;
+        this.saving.set(false);
         this.mutated = true;
         if (isFirstSave) {
           this.data.session = res.data;
@@ -181,7 +214,7 @@ export class ControllerSettingsDialogComponent {
           const url = res.data.signed_overlay_url?.trim();
           if (url) {
             this.signedGraphicsUrl.set(url);
-            this.copyUrlToClipboard(url);
+            this.copyUrlToClipboard(url, null);
             return;
           }
           this.refreshSignedGraphicsUrl(true);
@@ -190,7 +223,7 @@ export class ControllerSettingsDialogComponent {
         this.dialogRef.close(true);
       },
       error: (err: unknown) => {
-        this.saving = false;
+        this.saving.set(false);
         this.messageService.httpError(err);
       },
     });

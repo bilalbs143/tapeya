@@ -1,11 +1,19 @@
 /* Tapeya Backoffice — design tokens
- * Single source of truth. Every other file (Tailwind, Material, component
+ * Single source of truth. Every other file (Tailwind, PrimeNG, component
  * styles) reads from here. Never hard-code a hex in a component.
  *
  * The `.dark-theme` block below is a provisional dark palette on the same
  * neutral/accent roles so the dark-mode toggle stays on-brand. Replace with a
  * designed ramp later if needed.
  */
+html.light-theme {
+  color-scheme: light;
+}
+
+html.dark-theme {
+  color-scheme: dark;
+}
+
 :root {
   /* ---- Neutrals ------------------------------------------------------- */
   --n-00: #ffffff; /* page / card surface        */
@@ -45,6 +53,16 @@
   --info: #3b6ca8;
   --info-tint: #ecf1f8;
 
+  /* ---- Chart lifecycle palette — one meaning per hue across every chart:
+     upcoming/scheduled blue · toss amber-tint · live amber · completed brand
+     green · cancelled red. (--success equals --accent, so never chart both.) */
+  --chart-upcoming: var(--info);
+  --chart-toss: color-mix(in srgb, var(--info) 45%, var(--n-00));
+  --chart-live: var(--warning);
+  --chart-completed: var(--accent);
+  --chart-cancelled: var(--danger);
+  --chart-neutral: var(--n-45);
+
   /* ---- Neutral status: inactive / muted / removed / scheduled / etc.
      Reuses the neutral ramp rather than inventing another brand hue. */
   --muted: var(--n-60);
@@ -62,16 +80,31 @@
   --sp-9: 32px;
   --sp-10: 40px;
 
-  /* Dialog form rows (.dialog-form). */
+  /* Dialog form grid (.dialog-form + Tailwind col-span-*). */
   --dialog-form-row-gap: var(--sp-6);
+  --dialog-form-col-gap: var(--sp-6);
   /* Air between a field’s hint/error band and the next row’s label. */
   --dialog-form-hint-gap: 3px;
 
   /* ---- Layout --------------------------------------------------------- */
+  --header-height: 54px;
   /* List-table scroll body: fill remaining viewport under topbar + typical
      list chrome (page padding, header, filters, paginator). Tuned ~20rem;
      embedded/detail tables share this token. */
   --table-viewport: calc(100dvh - 20rem);
+  /* Align live table rows with app-table-skeleton density. */
+  --table-row-min-height: 44px;
+  /* Live table + skeleton share these so loading → data never jumps. */
+  --table-header-height: 40px;
+  --table-row-height: 44px;
+  --table-cell-px: 14px;
+  /* Data reads in soft ink, not pure black — headers one step quieter. */
+  --table-text: var(--n-80);
+  --table-head-text: var(--n-60);
+
+  /* List / detail card bands (header · filters · footer). */
+  --band-px: var(--sp-6);
+  --band-py: var(--sp-5);
 
   /* ---- Radius --------------------------------------------------------- */
   --r-sm: 6px; /* chips, small buttons, menu items */
@@ -79,31 +112,56 @@
   --r-lg: 12px; /* cards, panels, dialogs           */
 
   /* ---- Control heights ------------------------------------------------ */
+  /* Reserved for rare non-Prime chrome; PrimeNG Aura owns control sizing. */
   --h-sm: 28px; /* toolbar, inline table actions */
-  --h-md: 34px; /* default buttons, form fields, primary CTA */
+  --h-md: 32px; /* inputs, selects, buttons (Aura padding at --fs-body) */
 
   /* ---- Elevation ------------------------------------------------------ */
-  --e-card: 0 1px 2px rgba(23, 26, 23, 0.04);
-  --e-popover: 0 6px 16px -6px rgba(23, 26, 23, 0.18);
-  --e-modal: 0 24px 48px -12px rgba(23, 26, 23, 0.28);
+  /* Two-layer shadows: a tight contact line + a soft ambient falloff. */
+  --e-card: 0 1px 2px rgba(23, 26, 23, 0.04), 0 1px 3px rgba(23, 26, 23, 0.03);
+  --e-card-hover: 0 2px 4px rgba(23, 26, 23, 0.05), 0 8px 20px -8px rgba(23, 26, 23, 0.12);
+  /* Inputs, secondary buttons — barely-there lift so controls read as tactile. */
+  --e-control: 0 1px 2px rgba(23, 26, 23, 0.05);
+  /* Solid primary: contact shadow + inner top highlight. */
+  --e-primary: 0 1px 2px rgba(13, 106, 87, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --e-popover: 0 1px 2px rgba(23, 26, 23, 0.05), 0 12px 28px -10px rgba(23, 26, 23, 0.2);
+  --e-modal: 0 1px 3px rgba(23, 26, 23, 0.06), 0 28px 56px -16px rgba(23, 26, 23, 0.32);
+  /* Fixed dialog header/footer over scrolled content (cast toward the body). */
+  --e-scroll-top: 0 8px 12px -10px rgba(23, 26, 23, 0.22);
+  --e-scroll-bottom: 0 -8px 12px -10px rgba(23, 26, 23, 0.22);
+  /* Sticky topbar glass. */
+  --topbar-bg: color-mix(in srgb, var(--n-00) 82%, transparent);
   --ring: 0 0 0 3px rgba(15, 107, 79, 0.18);
+  /* Modal scrim — ink-tinted rather than pure black. */
+  --mask: rgba(23, 26, 23, 0.42);
 
   /* ---- Type ----------------------------------------------------------- */
   --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
-  --fs-display: 30px;
+  /* Compact enterprise scale — each step reads as a distinct level:
+     display 26 · title 20 · section 14 · body 13 · meta 12 · caption 11.5 · label 10.5 */
+  --fs-display: 26px;
   --lh-display: 1.15;
   --tr-display: -0.025em;
-  --fs-title: 22px;
+  --fs-title: 20px;
   --lh-title: 1.2;
   --tr-title: -0.02em;
-  --fs-section: 15px;
-  --lh-section: 1.3;
-  --fs-body: 13.5px;
+  /* KPI / dashboard metric numerals (detail strips + dashboard cards). */
+  --fs-kpi: 24px;
+  --lh-kpi: 1.15;
+  --fs-section: 14px;
+  --lh-section: 1.35;
+  --fs-body: 13px;
+  /* Sidebar keeps its own size (tuned separately from content density). */
+  --fs-nav: 13.5px;
   --lh-body: 1.5;
   --fs-meta: 12px;
   --lh-meta: 1.45;
+  /* Table column captions, field labels in dense filters. */
+  --fs-caption: 11.5px;
   --fs-label: 10.5px;
   --tr-label: 0.07em;
+  /* Status/tint icon wells on KPI cards. */
+  --metric-icon-size: 36px;
 
   /* ---- Motion — never animate layout ---------------------------------- */
   --d-fast: 120ms;
@@ -174,8 +232,15 @@ html.dark-theme {
   --info: #79a9e0;
   --info-tint: #17263a;
 
-  --e-card: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --e-popover: 0 6px 16px -6px rgba(0, 0, 0, 0.55);
-  --e-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.65);
+  /* Dark: shadows barely read — depth comes from a 1px top highlight instead. */
+  --e-card: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --e-card-hover: 0 2px 4px rgba(0, 0, 0, 0.45), 0 10px 24px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --e-control: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --e-primary: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --e-popover: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 28px -10px rgba(0, 0, 0, 0.7);
+  --e-modal: 0 1px 3px rgba(0, 0, 0, 0.5), 0 28px 56px -16px rgba(0, 0, 0, 0.8);
+  --e-scroll-top: 0 8px 12px -10px rgba(0, 0, 0, 0.7);
+  --e-scroll-bottom: 0 -8px 12px -10px rgba(0, 0, 0, 0.7);
   --ring: 0 0 0 3px rgba(47, 179, 148, 0.35);
+  --mask: rgba(0, 0, 0, 0.62);
 }

@@ -4,36 +4,32 @@ import { RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { NgApexchartsModule } from 'ng-apexcharts';
 
-import { MaterialModule } from 'src/app/material.module';
-import type { CricketDashboardStats, LiveMatchRow, RecentMatchRow, TopTeamRow } from 'src/app/models/cricket-dashboard.models';
-import { AuthService } from 'src/app/services/auth.service';
+import type { CricketDashboardStats, LiveMatchRow, QuickMatchRow, RecentMatchRow } from 'src/app/models/cricket-dashboard.models';
 import { CricketDashboardService } from 'src/app/services/cricket/cricket-dashboard.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 
 @Component({
   selector: 'app-cricket-dashboard',
   standalone: true,
-  imports: [CommonModule, MaterialModule, TablerIconsModule, NgApexchartsModule, RouterLink, CommonSharedModule],
+  imports: [CommonModule, TablerIconsModule, NgApexchartsModule, RouterLink, CommonSharedModule],
   templateUrl: './cricket-dashboard.component.html',
 })
 export class CricketDashboardComponent implements OnInit {
   private readonly dashboardService = inject(CricketDashboardService);
-  private readonly auth = inject(AuthService);
 
-  public readonly user = this.auth.currentUser;
   public readonly loading = signal(true);
   public readonly error = signal<string | null>(null);
   public readonly stats = signal<CricketDashboardStats | null>(null);
 
-  // ── KPIs ──────────────────────────────────────────────────────────────────
   public readonly tournamentsTotal = computed(() => this.stats()?.tournaments_total ?? 0);
   public readonly tournamentsActive = computed(() => this.stats()?.tournaments_active ?? 0);
   public readonly matchesTotal = computed(() => this.stats()?.matches_total ?? 0);
   public readonly matchesCompleted = computed(() => this.stats()?.matches_completed ?? 0);
   public readonly teamsTotal = computed(() => this.stats()?.teams_total ?? 0);
-  public readonly playersTotal = computed(() => this.stats()?.players_total ?? 0);
+  public readonly quickMatchesTotal = computed(() => this.stats()?.quick_matches_total ?? 0);
+  public readonly quickMatchesLive = computed(() => this.stats()?.quick_matches_live ?? 0);
+  public readonly quickMatchesCompleted7d = computed(() => this.stats()?.quick_matches_completed_7d ?? 0);
 
-  // ── Phase / status breakdown ──────────────────────────────────────────────
   public readonly phaseCounts = computed(() => this.stats()?.phase_counts ?? { upcoming: 0, live: 0, completed: 0 });
   public readonly matchStatusCounts = computed(
     () =>
@@ -46,34 +42,22 @@ export class CricketDashboardComponent implements OnInit {
       }
   );
 
-  // ── Format breakdowns ─────────────────────────────────────────────────────
   public readonly tournamentsByType = computed(() => this.stats()?.tournaments_by_type ?? []);
-
-  // ── Top teams ─────────────────────────────────────────────────────────────
   public readonly topTeamsByWins = computed(() => this.stats()?.top_teams_by_wins ?? []);
   public readonly topTeamsMaxWins = computed(() => this.topTeamsByWins().reduce((m, t) => Math.max(m, t.wins), 1));
 
-  // ── Match activity (30d) ──────────────────────────────────────────────────
   public readonly matchActivityDates = computed(() => this.stats()?.match_activity_dates ?? []);
   public readonly matchActivityCounts = computed(() => this.stats()?.match_activity_counts ?? []);
-
-  // ── Player growth (6 months) ──────────────────────────────────────────────
-  public readonly playerGrowthLabels = computed(() => this.stats()?.player_growth_labels ?? []);
-  public readonly playerGrowthCounts = computed(() => this.stats()?.player_growth_counts ?? []);
+  public readonly quickMatchActivityDates = computed(() => this.stats()?.quick_matches_activity_dates ?? []);
+  public readonly quickMatchActivityCounts = computed(() => this.stats()?.quick_matches_activity_counts ?? []);
 
   public readonly tournamentsMonthlyLabels = computed(() => this.stats()?.tournaments_monthly_labels ?? []);
   public readonly tournamentsMonthlyCounts = computed(() => this.stats()?.tournaments_monthly_counts ?? []);
 
-  // ── Active platform ─────────────────────────────────────────────────────────
-  public readonly usersByActivePlatform = computed(() => this.stats()?.users_by_active_platform ?? []);
-  public readonly appUsersTotal = computed(() => this.stats()?.app_users_total ?? 0);
-
-  // ── Live / recent matches ─────────────────────────────────────────────────
   public readonly liveMatches = computed(() => this.stats()?.live_matches ?? []);
   public readonly recentMatches = computed(() => this.stats()?.recent_matches ?? []);
+  public readonly recentQuickMatches = computed(() => this.stats()?.recent_quick_matches ?? []);
   public readonly recentTournaments = computed(() => this.stats()?.recent_tournaments ?? []);
-
-  // ── Derived computed signals for ApexCharts ───────────────────────────────
 
   public readonly phaseSeries = computed(() => [
     {
@@ -103,10 +87,10 @@ export class CricketDashboardComponent implements OnInit {
     },
   ]);
 
-  public readonly playerGrowthSeries = computed(() => [
+  public readonly quickActivitySeries = computed(() => [
     {
-      name: 'New Players',
-      data: this.playerGrowthCounts(),
+      name: 'Quick Matches',
+      data: this.quickMatchActivityCounts(),
     },
   ]);
 
@@ -117,18 +101,12 @@ export class CricketDashboardComponent implements OnInit {
     },
   ]);
 
-  public readonly platformSeries = computed(() => this.usersByActivePlatform().map((row) => row.count));
-
-  public readonly platformLabels = computed(() => this.usersByActivePlatform().map((row) => row.label));
-
-  // ── Chart configs (static — no signals needed) ────────────────────────────
-
   public readonly phaseBarChart = {
     type: 'bar' as const,
     height: 280,
     toolbar: { show: false },
     fontFamily: 'inherit',
-    foreColor: 'var(--mat-sys-on-surface-variant)',
+    foreColor: 'var(--n-60)',
   };
 
   public readonly phaseBarPlotOptions = {
@@ -143,15 +121,15 @@ export class CricketDashboardComponent implements OnInit {
 
   public readonly phaseBarXaxis = {
     categories: ['Upcoming', 'Live', 'Completed'],
-    labels: { style: { fontSize: '12px', colors: 'var(--mat-sys-on-surface-variant)' } },
+    labels: { style: { fontSize: '12px', colors: 'var(--n-60)' } },
   };
 
   public readonly phaseBarYaxis = {
     decimalsInFloat: 0,
-    labels: { style: { colors: 'var(--mat-sys-on-surface-variant)' }, formatter: (v: number) => String(Math.round(v)) },
+    labels: { style: { colors: 'var(--n-60)' }, formatter: (v: number) => String(Math.round(v)) },
   };
 
-  public readonly phaseBarColors = ['var(--mat-sys-primary)', 'var(--mat-sys-secondary)', 'var(--mat-sys-tertiary)'];
+  public readonly phaseBarColors = ['var(--chart-upcoming)', 'var(--chart-live)', 'var(--chart-completed)'];
   public readonly phaseBarLegend = { show: false };
 
   public readonly matchStatusDonutChart = {
@@ -159,23 +137,23 @@ export class CricketDashboardComponent implements OnInit {
     height: 280,
     fontFamily: 'inherit',
     toolbar: { show: false },
-    foreColor: 'var(--mat-sys-on-surface-variant)',
+    foreColor: 'var(--n-60)',
   };
 
   public readonly matchStatusLabels = ['Scheduled', 'Toss Done', 'In Progress', 'Completed', 'Cancelled'];
 
   public readonly matchStatusColors = [
-    'var(--mat-sys-primary)',
-    'var(--mat-sys-tertiary)',
-    'var(--color-warning)',
-    'var(--color-success)',
-    'var(--mat-sys-error)',
+    'var(--chart-upcoming)',
+    'var(--chart-toss)',
+    'var(--chart-live)',
+    'var(--chart-completed)',
+    'var(--chart-cancelled)',
   ];
 
   public readonly matchStatusDonutLegend = {
     position: 'bottom' as const,
     fontSize: '12px',
-    labels: { colors: 'var(--mat-sys-on-surface-variant)' },
+    labels: { colors: 'var(--n-60)' },
   };
 
   public readonly matchStatusPlotOptions = {
@@ -184,12 +162,12 @@ export class CricketDashboardComponent implements OnInit {
         size: '62%',
         labels: {
           show: true,
-          name: { color: 'var(--mat-sys-on-surface-variant)' },
-          value: { color: 'var(--mat-sys-on-surface)' },
+          name: { color: 'var(--n-60)' },
+          value: { color: 'var(--n-90)' },
           total: {
             show: true,
             label: 'Matches',
-            color: 'var(--mat-sys-on-surface-variant)',
+            color: 'var(--n-60)',
             formatter: (w: { globals: { seriesTotals: number[] } }): string =>
               String(w.globals.seriesTotals.reduce((a, b) => a + b, 0)),
           },
@@ -207,14 +185,13 @@ export class CricketDashboardComponent implements OnInit {
   };
 
   public readonly matchStatusDataLabels = this.donutPercentDataLabels;
-  public readonly platformDataLabels = this.donutPercentDataLabels;
 
   public readonly formatBarChart = {
     type: 'bar' as const,
     height: 240,
     toolbar: { show: false },
     fontFamily: 'inherit',
-    foreColor: 'var(--mat-sys-on-surface-variant)',
+    foreColor: 'var(--n-60)',
   };
 
   public readonly formatBarPlotOptions = {
@@ -224,17 +201,17 @@ export class CricketDashboardComponent implements OnInit {
   public readonly formatBarDataLabels = { enabled: false };
 
   public readonly formatBarYaxis = {
-    labels: { style: { colors: 'var(--mat-sys-on-surface-variant)', fontSize: '12px' } },
+    labels: { style: { colors: 'var(--n-60)', fontSize: '12px' } },
   };
 
-  public readonly formatBarColors = ['var(--mat-sys-primary)'];
+  public readonly formatBarColors = ['var(--accent)'];
 
   public readonly activityAreaChart = {
     type: 'area' as const,
     height: 240,
     toolbar: { show: false },
     fontFamily: 'inherit',
-    foreColor: 'var(--mat-sys-on-surface-variant)',
+    foreColor: 'var(--n-60)',
     zoom: { enabled: false },
   };
 
@@ -245,83 +222,27 @@ export class CricketDashboardComponent implements OnInit {
     gradient: { shadeIntensity: 0.1, opacityFrom: 0.4, opacityTo: 0.05, stops: [0, 100] },
   };
 
-  public readonly activityAreaColors = ['var(--mat-sys-primary)'];
+  public readonly activityAreaColors = ['var(--accent)'];
+  public readonly quickActivityAreaColors = ['var(--info)'];
 
   public readonly activityAreaYaxis = {
     decimalsInFloat: 0,
-    labels: { style: { colors: 'var(--mat-sys-on-surface-variant)' }, formatter: (v: number) => String(Math.round(v)) },
+    labels: { style: { colors: 'var(--n-60)' }, formatter: (v: number) => String(Math.round(v)) },
   };
-
-  public readonly playerGrowthBarChart = {
-    type: 'bar' as const,
-    height: 240,
-    toolbar: { show: false },
-    fontFamily: 'inherit',
-    foreColor: 'var(--mat-sys-on-surface-variant)',
-  };
-
-  public readonly playerGrowthBarPlotOptions = {
-    bar: { horizontal: false, columnWidth: '55%', borderRadius: 4 },
-  };
-
-  public readonly playerGrowthBarColors = ['var(--mat-sys-tertiary)'];
 
   public readonly tournamentsCreatedLineChart = {
     type: 'line' as const,
     height: 240,
     toolbar: { show: false },
     fontFamily: 'inherit',
-    foreColor: 'var(--mat-sys-on-surface-variant)',
+    foreColor: 'var(--n-60)',
     zoom: { enabled: false },
   };
 
   public readonly tournamentsCreatedLineStroke = { curve: 'smooth' as const, width: 2 };
-  public readonly tournamentsCreatedLineColors = ['var(--mat-sys-secondary)'];
+  public readonly tournamentsCreatedLineColors = ['var(--info)'];
 
-  public readonly platformDonutChart = {
-    type: 'donut' as const,
-    height: 240,
-    fontFamily: 'inherit',
-    toolbar: { show: false },
-    foreColor: 'var(--mat-sys-on-surface-variant)',
-  };
-
-  public readonly platformColors = [
-    'var(--mat-sys-primary)',
-    'var(--mat-sys-secondary)',
-    'var(--color-success)',
-    'var(--mat-sys-outline-variant)',
-  ];
-
-  public readonly platformLegend = {
-    position: 'bottom' as const,
-    fontSize: '11px',
-    labels: { colors: 'var(--mat-sys-on-surface-variant)' },
-  };
-
-  public readonly platformPlotOptions = {
-    pie: {
-      donut: {
-        size: '58%',
-        labels: {
-          show: true,
-          name: { color: 'var(--mat-sys-on-surface-variant)' },
-          value: { color: 'var(--mat-sys-on-surface)' },
-          total: {
-            show: true,
-            label: 'Users',
-            color: 'var(--mat-sys-on-surface-variant)',
-            formatter: (w: { globals: { seriesTotals: number[] } }): string =>
-              String(w.globals.seriesTotals.reduce((a, b) => a + b, 0)),
-          },
-        },
-      },
-    },
-  };
-
-  public readonly chartGrid = { strokeDashArray: 4, borderColor: 'var(--mat-sys-outline-variant)' };
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
+  public readonly chartGrid = { strokeDashArray: 4, borderColor: 'var(--n-20)' };
 
   public ngOnInit(): void {
     this.dashboardService.getStats().subscribe({
@@ -349,16 +270,12 @@ export class CricketDashboardComponent implements OnInit {
     return this.hasSeries(this.matchActivityCounts());
   }
 
-  public hasPlayerGrowthData(): boolean {
-    return this.hasSeries(this.playerGrowthCounts());
+  public hasQuickActivityData(): boolean {
+    return this.hasSeries(this.quickMatchActivityCounts());
   }
 
   public hasTournamentsCreatedData(): boolean {
     return this.hasSeries(this.tournamentsMonthlyCounts());
-  }
-
-  public hasPlatformData(): boolean {
-    return this.appUsersTotal() > 0 && this.hasSeries(this.platformSeries());
   }
 
   public hasMatchStatusData(): boolean {
@@ -390,10 +307,6 @@ export class CricketDashboardComponent implements OnInit {
     }
   }
 
-  public maxWins(teams: TopTeamRow[]): number {
-    return teams.reduce((m, t) => Math.max(m, t.wins), 1);
-  }
-
   public winBarWidth(wins: number, max: number): string {
     return `${Math.round((wins / Math.max(max, 1)) * 100)}%`;
   }
@@ -403,5 +316,10 @@ export class CricketDashboardComponent implements OnInit {
     if (m.overs) parts.push(`${m.overs} ov`);
     if (m.match_date) parts.push(this.formatDate(m.match_date));
     return parts.join(' · ');
+  }
+
+  public quickMatchStatusLabel(m: QuickMatchRow): string {
+    if (!m.status) return '—';
+    return m.status.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   }
 }

@@ -203,39 +203,6 @@
   color: var(--n-60);
 }
 
-.file-upload__remove {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  margin: 0;
-  padding: 0;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--n-45);
-  cursor: pointer;
-}
-
-.file-upload__remove:hover {
-  background: var(--danger-tint);
-  color: var(--danger);
-}
-
-.file-upload__remove-icon {
-  width: 15px;
-  height: 15px;
-  display: block;
-  line-height: 0;
-}
-
-:host ::ng-deep .file-upload__remove-icon svg {
-  width: 15px;
-  height: 15px;
-  display: block;
-}
-
 .file-upload__errors {
   display: flex;
   flex-direction: column;

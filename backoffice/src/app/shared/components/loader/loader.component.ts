@@ -1,9 +1,9 @@
 import { Component, Input } from '@angular/core';
 
 /**
- * App-wide loading spinner — the single source of truth for "is something loading" UI.
- * Replaces every bare `mat-spinner` and plain "Loading…" text across the backoffice.
- * Never render a visible "Loading…" caption next to it — the ring is the only indicator;
+ * App-wide loading spinner — the single source of truth for"is something loading" UI.
+ * Replaces every bare `mat-spinner` and plain"Loading…" text across the backoffice.
+ * Never render a visible"Loading…" caption next to it — the ring is the only indicator;
  * `label` is screen-reader-only text carried via `role="status"/aria-label`.
  *
  * Decorative by default (`label=null`) — pass `label` only when nothing else on screen already
@@ -13,8 +13,8 @@ import { Component, Input } from '@angular/core';
  *
  * `[diameter]` mirrors the old `mat-spinner` API 1:1 (px), so existing call sites swap in unchanged.
  *
- * <app-loader />                        — bare decorative ring, drop inline (buttons, next to text)
- * <app-loader [tone]="'light'" />       — white ring for use inside a filled/colored button
+ * <app-loader /> — bare decorative ring, drop inline (buttons, next to text)
+ * <app-loader [tone]="'light'" /> — white ring for use inside a filled/colored button
  */
 @Component({
   selector: 'app-loader',
@@ -31,7 +31,7 @@ export class LoaderComponent {
   }
 
   public get glowStyle(): string {
-    return this.tone === 'light' ? '' : 'box-shadow: 0 0 14px -2px color-mix(in srgb, var(--mat-sys-primary) 45%, transparent)';
+    return this.tone === 'light' ? '' : 'box-shadow: 0 0 14px -2px color-mix(in srgb, var(--accent) 45%, transparent)';
   }
 
   public get borderWidth(): number {

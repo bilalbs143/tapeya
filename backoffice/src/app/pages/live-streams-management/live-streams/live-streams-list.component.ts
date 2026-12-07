@@ -1,18 +1,15 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
 import { RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { format } from 'date-fns';
-import { Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { EMPTY, Observable, Subscription } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import {
   liveStreamPresenceEligible,
   liveStreamStatusLabel,
@@ -21,15 +18,23 @@ import {
 import { LiveStreamService, type LiveStreamListItem, type LiveStreamStatus } from 'src/app/services/live-stream.service';
 import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import {
   LiveStreamCreateDialogComponent,
@@ -43,6 +48,9 @@ const DEFAULT_FILTERS = {
   self_serve: '',
   provider: '',
 } as const;
+const ENTITY_PLURAL = 'live streams';
+
+const DEFAULT_SORT: SortLike = { active: 'started_at', direction: 'desc' };
 
 const STATUS_OPTIONS = [
   { value: '', label: 'All Statuses' },
@@ -78,65 +86,51 @@ const WATCHING_REFRESH_MS = 15_000;
 @Component({
   selector: 'app-live-streams-list',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    DatePipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
     TablerIconsModule,
     RouterLink,
+    InputText,
+    Select,
+    TableModule,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './live-streams-list.component.html',
 })
 export class LiveStreamsListComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly streamApi = inject(LiveStreamService);
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
+  private readonly destroyRef = inject(DestroyRef);
   private watchingRefreshTimer: ReturnType<typeof setInterval> | null = null;
 
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
-
   public searchForm!: FormGroup;
-  public dataSource = new MatTableDataSource<LiveStreamListItem>([]);
-  public readonly displayedColumns = [
-    'sr',
-    'title',
-    'streaming_url',
-    'status',
-    'watching',
-    'provider',
-    'match',
-    'started_at',
-    'created_at',
-    'ended_at',
-    'actions',
-  ];
+  private readonly list = createListPageState<LiveStreamListItem>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
+  public readonly tableColumnCount = 11;
   public readonly statusOptions = STATUS_OPTIONS;
   public readonly selfServeOptions = SELF_SERVE_OPTIONS;
   public readonly providerOptions = PROVIDER_OPTIONS;
   public readonly emptyCell = EMPTY_CELL;
   public readonly matchControllerLink = matchControllerLink;
 
-  public totalRecords = 0;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
+
   constructor() {
     this.searchForm = this.fb.group({
       status: [DEFAULT_FILTERS.status],
@@ -151,7 +145,7 @@ export class LiveStreamsListComponent implements OnInit, OnDestroy {
     this.sub.add(bindListSearchFormLiveReload(this));
     this.loadHttpData();
     this.watchingRefreshTimer = setInterval(() => {
-      if (!this.isLoading) {
+      if (!this.isLoading()) {
         this.loadHttpData(undefined, undefined, { silent: true });
       }
     }, WATCHING_REFRESH_MS);
@@ -163,7 +157,10 @@ export class LiveStreamsListComponent implements OnInit, OnDestroy {
       this.watchingRefreshTimer = null;
     }
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -172,6 +169,19 @@ export class LiveStreamsListComponent implements OnInit, OnDestroy {
 
   public onPaginationChange(event: PageEvent): void {
     onListPaginationChange(this, event);
+  }
+
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
   }
 
   public openCreateDialog(): void {
@@ -212,14 +222,6 @@ export class LiveStreamsListComponent implements OnInit, OnDestroy {
     );
   }
 
-  public formatDate(value: string | null | undefined): string {
-    if (!value) {
-      return this.emptyCell;
-    }
-
-    return format(new Date(value), 'dd MMM yyyy, HH:mm');
-  }
-
   public statusLabel(status: LiveStreamStatus | null | undefined): string {
     return liveStreamStatusLabel(status);
   }
@@ -241,16 +243,30 @@ export class LiveStreamsListComponent implements OnInit, OnDestroy {
   }
 
   public loadHttpData(pageOverride?: number, perPageOverride?: number, options?: { silent?: boolean }): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
-    const filters = this.searchForm.value;
-    const silent = options?.silent === true;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
 
+    if (options?.silent) {
+      this.sub.add(
+        this.fetchList()
+          .pipe(catchError(() => EMPTY))
+          .subscribe((res) => {
+            this.list.completeSuccess(res.data ?? [], res.meta?.total ?? 0);
+          })
+      );
+      return;
+    }
+
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: LiveStreamListItem[]; meta?: { total?: number } }> {
+    const filters = this.searchForm.value;
     const selfServe = (filters.self_serve as string)?.trim();
     const provider = (filters.provider as string)?.trim();
 
     const params = {
-      ...buildListParams(page, perPage, this.sort ?? null, {
+      ...buildListParams(this.currentPage, this.pageSize, this.sortState, {
         status: (filters.status as string)?.trim() || undefined,
         search: (filters.search as string)?.trim() || undefined,
       }),
@@ -258,24 +274,6 @@ export class LiveStreamsListComponent implements OnInit, OnDestroy {
       ...(provider ? { 'filter[provider]': provider } : {}),
     } as Record<string, string | number>;
 
-    if (!silent) {
-      this.isLoading = true;
-    }
-
-    this.sub.add(
-      this.streamApi.listStreams(params).subscribe({
-        next: (res) => {
-          this.dataSource.data = res.data ?? [];
-          this.totalRecords = res.meta?.total ?? 0;
-          this.isLoading = false;
-        },
-        error: () => {
-          if (!silent) {
-            this.messageService.error('Failed to load live streams.');
-          }
-          this.isLoading = false;
-        },
-      })
-    );
+    return this.streamApi.listStreams(params);
   }
 }

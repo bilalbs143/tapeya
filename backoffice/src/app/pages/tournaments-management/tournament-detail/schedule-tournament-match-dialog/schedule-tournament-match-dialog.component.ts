@@ -1,12 +1,15 @@
-import { CommonModule, formatDate } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { AsyncPipe, CommonModule, formatDate } from '@angular/common';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { DatePicker } from 'primeng/datepicker';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { RadioButton } from 'primeng/radiobutton';
+import { Select } from 'primeng/select';
 import { forkJoin, merge } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { EnumsService } from 'src/app/services/enums.service';
 import { MediaService } from 'src/app/services/media.service';
 import { MessageService } from 'src/app/services/message.service';
@@ -18,6 +21,8 @@ import type { Tournament } from 'src/app/services/tournaments.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { FileUploadComponent, type FileUploadValue } from 'src/app/shared/components/file-upload/file-upload.component';
 import { LIVE_STREAM_THUMBNAIL_UPLOAD_HINT } from 'src/app/shared/constants/thumbnail.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ScheduleTournamentMatchDialogData {
   tournamentId: number;
@@ -28,12 +33,25 @@ export interface ScheduleTournamentMatchDialogData {
 @Component({
   selector: 'app-schedule-tournament-match-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AsyncPipe,
+    CommonModule,
+    ReactiveFormsModule,
+    InputText,
+    InputNumber,
+    DatePicker,
+    Select,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    RadioButton,
+  ],
   templateUrl: './schedule-tournament-match-dialog.component.html',
 })
 export class ScheduleTournamentMatchDialogComponent implements OnInit {
-  public readonly data = inject<ScheduleTournamentMatchDialogData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject(MatDialogRef<ScheduleTournamentMatchDialogComponent, boolean>);
+  public readonly data = injectDialogData<ScheduleTournamentMatchDialogData>();
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly tournamentsService = inject(TournamentsService);
   private readonly teamsService = inject(TournamentTeamsService);
@@ -42,6 +60,7 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   private readonly originalHasThumbnail = !!this.data.match?.has_custom_thumbnail;
 
@@ -49,9 +68,11 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
 
   public teams: TournamentTeamRow[] = [];
   public numberOfGroups = 1;
-  public isLoading = true;
-  public isSubmitting = false;
+  public readonly isLoading = signal(true);
+  public readonly isSubmitting = signal(false);
   public readonly streamThumbnailHint = LIVE_STREAM_THUMBNAIL_UPLOAD_HINT;
+
+  public readonly teamSelectPlaceholder = { value: 0, label: 'Select…' };
 
   public get isEditMode(): boolean {
     return this.data.mode === 'edit' && !!this.data.match;
@@ -71,7 +92,7 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
   }
 
   public form = this.fb.nonNullable.group({
-    match_group_mode: ['open' as 'open' | 'group_wise'],
+    match_group_mode: ['open'],
     group_index: [null as number | null],
     home_team_id: [0, [Validators.required, Validators.min(1)]],
     away_team_id: [0, [Validators.required, Validators.min(1)]],
@@ -89,6 +110,7 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
       .subscribe(() => {
         this.applyGroupModeValidators();
         this.pruneTeamSelections();
+        this.cdr.markForCheck();
       });
 
     merge(this.form.controls.home_team_id.valueChanges, this.form.controls.away_team_id.valueChanges)
@@ -96,7 +118,16 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
       .subscribe(() => {
         this.clearSameFixtureErrors();
         this.pruneTeamSelections();
+        this.cdr.markForCheck();
       });
+  }
+
+  public teamOptionsForFixture(): { value: number; label: string }[] {
+    return [this.teamSelectPlaceholder, ...this.teamsForFixture().map((t) => ({ value: t.id, label: t.name }))];
+  }
+
+  public get groupSelectOptions(): { value: number; label: string }[] {
+    return this.groupOptions.map((g) => ({ value: g, label: `Group ${g}` }));
   }
 
   private clearSameFixtureErrors(): void {
@@ -138,10 +169,10 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
         }
         this.applyGroupModeValidators();
         this.pruneTeamSelections();
-        this.isLoading = false;
+        this.isLoading.set(false);
       },
       error: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.messageService.error('Could not load tournament or teams.');
       },
     });
@@ -168,10 +199,7 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
     });
 
     if (match.thumbnail_url && match.has_custom_thumbnail) {
-      this.form.patchValue(
-        { thumbnail: { files: [], existingUrls: [match.thumbnail_url] } as FileUploadValue },
-        { emitEvent: false }
-      );
+      this.form.patchValue({ thumbnail: { files: [], existingUrls: [match.thumbnail_url] } }, { emitEvent: false });
     }
   }
 
@@ -183,7 +211,6 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
     return Array.from({ length: this.numberOfGroups }, (_, i) => i + 1);
   }
 
-  /** Teams available for home/away when group-wise stage is selected. */
   public teamsForFixture(): TournamentTeamRow[] {
     if (this.numberOfGroups <= 1) {
       return this.teams;
@@ -257,7 +284,7 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
 
     const thumbnailVal = this.form.getRawValue().thumbnail;
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const formData = this.buildFormData(groupIndex);
     const request$ = this.isEditMode
       ? this.matchesService.updateMatch(this.data.match!.id, formData)
@@ -268,7 +295,10 @@ export class ScheduleTournamentMatchDialogComponent implements OnInit {
         switchMap((res) =>
           this.mediaService.applyField('match', res.data.id, 'thumbnail', thumbnailVal, this.originalHasThumbnail)
         ),
-        finalize(() => (this.isSubmitting = false))
+        finalize(() => {
+          this.isSubmitting.set(false);
+          this.cdr.markForCheck();
+        })
       )
       .subscribe({
         next: () => {

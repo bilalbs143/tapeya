@@ -1,9 +1,9 @@
-<mat-card class="cardWithShadow overflow-hidden">
-  <mat-card-content>
+<app-list-page-card>
+  <div listHeader>
     <app-page-header
       title="Teams"
       subtitle="Manage cricket teams"
-      [badge]="totalRecords"
+      [badge]="totalRecords()"
       [showFiltersToggle]="false"
     >
       <ng-container pageActions>
@@ -23,11 +23,9 @@
         </app-ui-button>
       </ng-container>
     </app-page-header>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content>
+  <div listFilters>
     <form
       (ngSubmit)="loadHttpData()"
       [formGroup]="searchForm"
@@ -35,229 +33,146 @@
     >
       <app-search-filter-bar>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Search</mat-label>
+          <app-form-field label="Search">
             <input
-              matInput
+              pInputText
+              class="w-full"
               formControlName="search"
+              type="search"
               placeholder="Search by Name or Code"
+              autocomplete="off"
             />
-          </mat-form-field>
+          </app-form-field>
         </div>
       </app-search-filter-bar>
     </form>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content class="p-0 relative">
-    @if (isLoading) {
+  <div listBody>
+    @if (showSkeleton()) {
       <app-table-skeleton
-        [columns]="displayedColumns.length"
+        [columns]="tableColumnCount"
         label="Loading Teams"
       />
     } @else {
       <div class="sticky-header-table-container relative overflow-auto">
-        <app-table-wrapper>
-          <table
-            mat-table
-            matSort
-            [dataSource]="dataSource"
-            class="w-full min-w-[720px] text-sm"
+        <app-table-wrapper [loading]="showRefetchBar()">
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="rows()"
+            (onSort)="onSort($event)"
+            [sortField]="sortState.active"
+            [sortOrder]="sortState.direction === 'asc' ? 1 : -1"
+            sortMode="single"
+            dataKey="id"
+            ariaLabel="Teams List"
+            styleClass="w-full min-w-[720px] text-sm"
           >
-            <ng-container matColumnDef="sr">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold w-12"
-              >
-                #
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row; let i = index"
-              >
-                {{ rowNumber(i) }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="logo">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold w-16"
-              ></th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                @if (row.logo) {
-                  <img
-                    [src]="row.logo"
-                    alt=""
-                    width="28"
-                    height="28"
-                    class="size-7 shrink-0 rounded-sm object-cover border border-default-border"
-                    loading="lazy"
-                  />
-                } @else {
-                  <span class="text-muted">—</span>
-                }
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="name">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="name"
-                class="font-semibold"
-              >
-                Name
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="font-medium"
-              >
-                {{ row.name }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="code">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="code"
-                class="font-semibold"
-              >
-                Code
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.code }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="location">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="city"
-                class="font-semibold"
-              >
-                Location
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ cityCountryLine(row) }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="sponsor">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Sponsor
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.sponsor || emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="icons">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Icons
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.icon_players || emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="created_at">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="created_at"
-                class="font-semibold"
-              >
-                Created
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.created_at | date: 'mediumDate' }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Action
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                <button
-                  type="button"
-                  class="row-action"
-                  aria-label="Edit Team"
-                  (click)="openEditDialog(row)"
+            <ng-template #header>
+              <tr>
+                <th
+                  scope="col"
+                  class="w-12"
                 >
-                  <i-tabler
-                    name="edit"
-                    class="size-4.5!"
-                  ></i-tabler>
-                </button>
-                <button
-                  type="button"
-                  class="row-action row-action--danger"
-                  aria-label="Delete Team"
-                  (click)="openDeleteDialog(row)"
+                  #
+                </th>
+                <th scope="col"></th>
+                <th
+                  scope="col"
+                  pSortableColumn="name"
                 >
-                  <i-tabler
-                    name="trash"
-                    class="size-4.5!"
-                  ></i-tabler>
-                </button>
-              </td>
-            </ng-container>
-            <tr
-              mat-header-row
-              *matHeaderRowDef="displayedColumns; sticky: true"
-            ></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: displayedColumns"
-            ></tr>
-          </table>
+                  Name <p-sort-icon field="name" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="code"
+                >
+                  Code <p-sort-icon field="code" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="city"
+                >
+                  Location <p-sort-icon field="city" />
+                </th>
+                <th scope="col">Sponsor</th>
+                <th scope="col">Icons</th>
+                <th
+                  scope="col"
+                  pSortableColumn="created_at"
+                >
+                  Created <p-sort-icon field="created_at" />
+                </th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+              let-i="rowIndex"
+            >
+              <tr>
+                <td>{{ rowNumber(i) }}</td>
+                <td>
+                  @if (row.logo) {
+                    <app-table-image
+                      [src]="row.logo"
+                      alt="Team logo"
+                    />
+                  } @else {
+                    {{ emptyCell }}
+                  }
+                </td>
+                <td class="font-medium whitespace-nowrap">{{ row.name }}</td>
+                <td>{{ row.code }}</td>
+                <td>{{ cityCountryLine(row) }}</td>
+                <td>{{ row.sponsor || emptyCell }}</td>
+                <td>{{ row.icon_players || emptyCell }}</td>
+                <td>{{ row.created_at | date: 'mediumDate' }}</td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    <app-row-action-button
+                      ariaLabel="Edit Team"
+                      (action)="openEditDialog(row)"
+                    >
+                      <i-tabler
+                        name="edit"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                    <app-row-action-button
+                      ariaLabel="Delete Team"
+                      danger
+                      (action)="openDeleteDialog(row)"
+                    >
+                      <i-tabler
+                        name="trash"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </app-table-wrapper>
       </div>
     }
 
     <app-paginator
-      [loading]="isLoading"
-      [length]="totalRecords"
+      [loading]="isLoading()"
+      [error]="hasError()"
+      errorMessage="Could not load teams"
+      (retry)="loadHttpData()"
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
+      [noRecIcon]="emptyCopy.noRecIcon"
+      [noRecActionLabel]="emptyCopy.noRecActionLabel"
+      (noRecAction)="resetSearchForm()"
+      [length]="totalRecords()"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
       (page)="onPaginationChange($event)"
     ></app-paginator>
-  </mat-card-content>
-</mat-card>
+  </div>
+</app-list-page-card>

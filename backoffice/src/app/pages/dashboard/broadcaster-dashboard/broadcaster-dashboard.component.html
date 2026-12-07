@@ -1,28 +1,28 @@
 <section
-  class="grid grid-cols-12 gap-4"
+  class="app-dashboard-grid"
   aria-labelledby="broadcaster-dashboard-title"
 >
   <!-- Hero — same building blocks as angular-theme dashboard2 welcome-card -->
   <div class="col-span-12">
-    <mat-card
-      class="cardWithShadow shadow-none! bg-light-primary overflow-hidden mb-0!"
+    <section
+      class="app-surface-card app-surface-card--hero"
       role="region"
       aria-label="Broadcast Overview"
     >
-      <mat-card-content>
-        <div class="grid grid-cols-12 gap-4 items-start lg:items-center">
+      <div class="app-surface-card__body">
+        <div class="app-dashboard-grid items-start lg:items-center">
           <div class="col-span-12 lg:col-span-8">
             <p class="m-0 mb-2 text-xs font-semibold tracking-wide text-primary">Broadcast Operations</p>
-            <mat-card-title
+            <h3
               class="!m-0 text-2xl font-semibold leading-tight sm:text-3xl"
               id="broadcaster-dashboard-title"
             >
               Welcome{{ user()?.name ? ', ' + user()?.name : '' }}
-            </mat-card-title>
-            <mat-card-subtitle class="!m-0 mt-3 block max-w-2xl text-base leading-normal whitespace-normal text-muted">
+            </h3>
+            <p class="!m-0 mt-3 block max-w-2xl text-base leading-normal whitespace-normal text-muted">
               Track where your tournaments sit on the calendar and how fixtures are distributed. Jump into a tournament for
               squads, scheduling, and the match controller.
-            </mat-card-subtitle>
+            </p>
             <div class="mt-6 flex flex-wrap gap-2">
               <app-ui-button
                 variant="primary"
@@ -38,146 +38,53 @@
               </app-ui-button>
             </div>
           </div>
-          <div class="col-span-4 hidden justify-end lg:flex">
-            <div
-              class="flex size-16 shrink-0 items-center justify-center rounded-md border border-border bg-white/60 text-primary shadow-sm"
-              aria-hidden="true"
-            >
-              <i-tabler
-                name="chart-bar"
-                class="size-12"
-              />
-            </div>
-          </div>
         </div>
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
   </div>
 
-  <!-- KPI strip — angular-theme style: mat-card-content only (see dashboard1 customers / top-cards) -->
+  <!-- KPI strip -->
   <div class="col-span-12">
-    <div class="grid grid-cols-12 gap-4">
-      <div
-        class="col-span-12 sm:col-span-6 xl:col-span-3"
-        role="region"
-        aria-label="Upcoming Tournaments Count"
-      >
-        <mat-card class="cardWithShadow mb-0! h-full">
-          <mat-card-content>
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex min-w-0 flex-col">
-                @if (loadingPhaseCounts()) {
-                  <app-loader label="Loading upcoming count" />
-                } @else {
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ phaseCounts().upcoming }}</mat-card-title>
-                }
-                <mat-card-subtitle class="!m-0 mt-1 text-sm font-medium text-muted">Upcoming</mat-card-subtitle>
-                <span class="mt-1 block text-xs leading-snug text-muted">Starts After Today</span>
-              </div>
-              <span
-                class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
-                aria-hidden="true"
-              >
-                <i-tabler
-                  name="calendar-plus"
-                  class="size-5"
-                />
-              </span>
-            </div>
-          </mat-card-content>
-        </mat-card>
+    <div class="app-dashboard-grid">
+      <div class="col-span-12 sm:col-span-6 xl:col-span-3">
+        <app-stat-card
+          label="Upcoming"
+          [value]="phaseCounts().upcoming"
+          caption="Starts After Today"
+          icon="calendar-plus"
+          tone="primary"
+          [loading]="loadingPhaseCounts()"
+        />
       </div>
-      <div
-        class="col-span-12 sm:col-span-6 xl:col-span-3"
-        role="region"
-        aria-label="Live Window Tournament Count"
-      >
-        <mat-card class="cardWithShadow mb-0! h-full">
-          <mat-card-content>
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex min-w-0 flex-col">
-                @if (loadingPhaseCounts()) {
-                  <app-loader label="Loading live window count" />
-                } @else {
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ phaseCounts().live }}</mat-card-title>
-                }
-                <mat-card-subtitle class="!m-0 mt-1 text-sm font-medium text-muted">Live Window</mat-card-subtitle>
-                <span class="mt-1 block text-xs leading-snug text-muted">In Season Today</span>
-              </div>
-              <span
-                class="bg-light-secondary text-secondary flex size-9! shrink-0 items-center justify-center rounded-sm"
-                aria-hidden="true"
-              >
-                <i-tabler
-                  name="circle-dot"
-                  class="size-5"
-                />
-              </span>
-            </div>
-          </mat-card-content>
-        </mat-card>
+      <div class="col-span-12 sm:col-span-6 xl:col-span-3">
+        <app-stat-card
+          label="Live Window"
+          [value]="phaseCounts().live"
+          caption="In Season Today"
+          icon="circle-dot"
+          tone="muted"
+          [loading]="loadingPhaseCounts()"
+        />
       </div>
-      <div
-        class="col-span-12 sm:col-span-6 xl:col-span-3"
-        role="region"
-        aria-label="Completed Tournaments Count"
-      >
-        <mat-card class="cardWithShadow mb-0! h-full">
-          <mat-card-content>
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex min-w-0 flex-col">
-                @if (loadingPhaseCounts()) {
-                  <app-loader label="Loading completed count" />
-                } @else {
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ phaseCounts().completed }}</mat-card-title>
-                }
-                <mat-card-subtitle class="!m-0 mt-1 text-sm font-medium text-muted">Completed</mat-card-subtitle>
-                <span class="mt-1 block text-xs leading-snug text-muted">Ended Before Today</span>
-              </div>
-              <span
-                class="bg-light-success text-success flex size-9! shrink-0 items-center justify-center rounded-sm"
-                aria-hidden="true"
-              >
-                <i-tabler
-                  name="circle-check"
-                  class="size-5"
-                />
-              </span>
-            </div>
-          </mat-card-content>
-        </mat-card>
+      <div class="col-span-12 sm:col-span-6 xl:col-span-3">
+        <app-stat-card
+          label="Completed"
+          [value]="phaseCounts().completed"
+          caption="Ended Before Today"
+          icon="circle-check"
+          tone="success"
+          [loading]="loadingPhaseCounts()"
+        />
       </div>
-      <div
-        class="col-span-12 sm:col-span-6 xl:col-span-3"
-        role="region"
-        aria-label="Match Count Sample"
-      >
-        <mat-card class="cardWithShadow mb-0! h-full">
-          <mat-card-content>
-            <div class="flex items-start justify-between gap-3">
-              <div class="flex min-w-0 flex-col">
-                @if (loadingMatchMix()) {
-                  <app-loader label="Loading match count" />
-                } @else {
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ matchesTotal() }}</mat-card-title>
-                }
-                <mat-card-subtitle class="!m-0 mt-1 text-sm font-medium text-muted">Matches (Sample)</mat-card-subtitle>
-                <span class="mt-1 block text-xs leading-snug text-muted"
-                  >Across {{ matchesSampleTournamentCount() }} tournament(s)</span
-                >
-              </div>
-              <span
-                class="bg-light-warning text-warning flex size-9! shrink-0 items-center justify-center rounded-sm"
-                aria-hidden="true"
-              >
-                <i-tabler
-                  name="calendar-event"
-                  class="size-5"
-                />
-              </span>
-            </div>
-          </mat-card-content>
-        </mat-card>
+      <div class="col-span-12 sm:col-span-6 xl:col-span-3">
+        <app-stat-card
+          label="Matches (Sample)"
+          [value]="matchesTotal()"
+          [caption]="'Across ' + matchesSampleTournamentCount() + ' Tournament(s)'"
+          icon="calendar-event"
+          tone="warning"
+          [loading]="loadingMatchMix()"
+        />
       </div>
     </div>
   </div>
@@ -193,24 +100,27 @@
     </div>
   }
 
-  <!-- Charts — dashboard1 revenue-updates: mat-card-header.pb-3 + mat-card-content -->
+  <!-- Charts -->
   <div class="col-span-12 lg:col-span-6">
-    <mat-card
-      class="cardWithShadow mb-0! flex h-full min-h-0 flex-col"
+    <section
+      class="app-surface-card app-surface-card--nested flex min-h-0 flex-col"
       role="region"
       aria-labelledby="broadcaster-chart-tournaments-title"
     >
-      <mat-card-header class="pb-3">
-        <mat-card-title id="broadcaster-chart-tournaments-title">Tournaments by Schedule Phase</mat-card-title>
-        <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
+      <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+        <h3
+          class="!m-0 mb-1"
+          id="broadcaster-chart-tournaments-title"
+        >
+          Tournaments by Schedule Phase
+        </h3>
+        <p class="!m-0 mb-4 block text-sm whitespace-normal">
           Counts from your scoped tournament list (upcoming · live · completed). Cancelled is not a tournament phase — see matches
           chart for cancelled fixtures.
-        </mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content class="flex min-h-0 flex-1 flex-col">
+        </p>
         @if (loadingPhaseCounts()) {
           <app-loader-block
-            label="Loading phase counts"
+            label="Loading Phase Counts"
             class="flex-1 py-12"
           />
         } @else if (!hasAnyTournamentPhaseData()) {
@@ -239,31 +149,34 @@
               [yaxis]="tournamentBarYaxis"
               [colors]="tournamentBarColors"
               [legend]="tournamentBarLegend"
-              [grid]="{ strokeDashArray: 4, borderColor: 'var(--mat-sys-outline-variant)' }"
+              [grid]="{ strokeDashArray: 4, borderColor: 'var(--n-20)' }"
             ></apx-chart>
           </div>
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
   </div>
 
   <div class="col-span-12 lg:col-span-6">
-    <mat-card
-      class="cardWithShadow mb-0! flex h-full min-h-0 flex-col"
+    <section
+      class="app-surface-card app-surface-card--nested flex min-h-0 flex-col"
       role="region"
       aria-labelledby="broadcaster-chart-matches-title"
     >
-      <mat-card-header class="pb-3">
-        <mat-card-title id="broadcaster-chart-matches-title">Matches by Status</mat-card-title>
-        <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
+      <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+        <h3
+          class="!m-0 mb-1"
+          id="broadcaster-chart-matches-title"
+        >
+          Matches by Status
+        </h3>
+        <p class="!m-0 mb-4 block text-sm whitespace-normal">
           Aggregated across up to 28 tournaments (mix of upcoming, live, and completed rows). For deep per-tournament analytics,
           open the tournament overview.
-        </mat-card-subtitle>
-      </mat-card-header>
-      <mat-card-content class="flex min-h-0 flex-1 flex-col">
+        </p>
         @if (loadingMatchMix()) {
           <app-loader-block
-            label="Loading match mix"
+            label="Loading Match Mix"
             class="flex-1 py-12"
           />
         } @else if (matchMixError()) {
@@ -299,22 +212,22 @@
             ></apx-chart>
           </div>
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
   </div>
 
-  <!-- Next steps — mat-card-content + titles like recent-transactions -->
+  <!-- Next steps -->
   <div class="col-span-12">
-    <mat-card
-      class="cardWithShadow mb-0!"
+    <section
+      class="app-surface-card app-surface-card--nested"
       role="region"
       aria-labelledby="broadcaster-next-steps-title"
     >
-      <mat-card-content>
+      <div class="app-surface-card__body">
         <div class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div class="flex min-w-0 items-start gap-4">
             <span
-              class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
+              class="app-icon-badge app-icon-badge--primary"
               aria-hidden="true"
             >
               <i-tabler
@@ -323,15 +236,15 @@
               />
             </span>
             <div class="min-w-0">
-              <mat-card-title
+              <h3
                 class="!m-0 text-lg font-semibold leading-snug"
                 id="broadcaster-next-steps-title"
               >
                 Next Steps
-              </mat-card-title>
-              <mat-card-subtitle class="!m-0 mt-1 block text-sm leading-normal whitespace-normal text-muted">
+              </h3>
+              <p class="!m-0 mt-1 block text-sm leading-normal whitespace-normal text-muted">
                 Open fixtures from a tournament below, or go straight to teams to attach squads before match day.
-              </mat-card-subtitle>
+              </p>
             </div>
           </div>
           <div class="flex shrink-0 flex-wrap gap-2 md:justify-end">
@@ -349,44 +262,42 @@
             </app-ui-button>
           </div>
         </div>
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
   </div>
 
-  <!-- Lists — dashboard2 recent-transactions: title + subtitle in mat-card-content, then list with mt-6 -->
+  <!-- Lists -->
   <div class="col-span-12 lg:col-span-6">
-    <mat-card
-      class="cardWithShadow mb-0! flex h-full min-h-0 flex-col"
+    <section
+      class="app-surface-card app-surface-card--nested flex min-h-0 flex-col"
       role="region"
       aria-labelledby="broadcaster-list-live-title"
     >
-      <mat-card-content class="flex min-h-0 flex-1 flex-col">
-        <mat-card-title
-          class="!m-0"
+      <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+        <h3
+          class="!m-0 mb-1"
           id="broadcaster-list-live-title"
         >
           In Season
-        </mat-card-title>
-        <mat-card-subtitle class="!m-0 mt-1 block text-sm whitespace-normal"
-          >Live Window · Today Within Start–End</mat-card-subtitle
-        >
+        </h3>
+        <p class="!m-0 mb-4 block text-sm whitespace-normal">Live Window · Today Within Start–End</p>
         @if (loadingLive()) {
           <app-loader-block
-            label="Loading live matches"
+            label="Loading Live Matches"
             class="flex-1 py-10"
           />
         } @else if (liveListError()) {
           <p
-            class="m-0 mt-6 text-sm text-error"
+            class="m-0 text-sm text-error"
             role="alert"
           >
             {{ liveListError() }}
           </p>
         } @else if (liveTournaments().length === 0) {
-          <p class="m-0 mt-6 text-sm text-muted">No tournaments in the live window right now.</p>
+          <p class="m-0 text-sm text-muted">No tournaments in the live window right now.</p>
         } @else {
           <ul
-            class="m-0 mt-6 max-h-[min(24rem,50vh)] flex-1 list-none divide-y divide-border overflow-y-auto p-0"
+            class="m-0 max-h-[min(24rem,50vh)] flex-1 list-none divide-y divide-border overflow-y-auto p-0"
             aria-label="Tournaments in Live Window"
           >
             @for (t of liveTournaments(); track t.id) {
@@ -420,43 +331,41 @@
             }
           </ul>
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
   </div>
 
   <div class="col-span-12 lg:col-span-6">
-    <mat-card
-      class="cardWithShadow mb-0! flex h-full min-h-0 flex-col"
+    <section
+      class="app-surface-card app-surface-card--nested flex min-h-0 flex-col"
       role="region"
       aria-labelledby="broadcaster-list-upcoming-title"
     >
-      <mat-card-content class="flex min-h-0 flex-1 flex-col">
-        <mat-card-title
-          class="!m-0"
+      <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+        <h3
+          class="!m-0 mb-1"
           id="broadcaster-list-upcoming-title"
         >
           Upcoming
-        </mat-card-title>
-        <mat-card-subtitle class="!m-0 mt-1 block text-sm whitespace-normal"
-          >Starts After Today · Nearest First</mat-card-subtitle
-        >
+        </h3>
+        <p class="!m-0 mb-4 block text-sm whitespace-normal">Starts After Today · Nearest First</p>
         @if (loadingUpcoming()) {
           <app-loader-block
-            label="Loading upcoming matches"
+            label="Loading Upcoming Matches"
             class="flex-1 py-10"
           />
         } @else if (upcomingListError()) {
           <p
-            class="m-0 mt-6 text-sm text-error"
+            class="m-0 text-sm text-error"
             role="alert"
           >
             {{ upcomingListError() }}
           </p>
         } @else if (upcomingTournaments().length === 0) {
-          <p class="m-0 mt-6 text-sm text-muted">No upcoming tournaments in this view.</p>
+          <p class="m-0 text-sm text-muted">No upcoming tournaments in this view.</p>
         } @else {
           <ul
-            class="m-0 mt-6 max-h-[min(24rem,50vh)] flex-1 list-none divide-y divide-border overflow-y-auto p-0"
+            class="m-0 max-h-[min(24rem,50vh)] flex-1 list-none divide-y divide-border overflow-y-auto p-0"
             aria-label="Upcoming Tournaments"
           >
             @for (t of upcomingTournaments(); track t.id) {
@@ -490,8 +399,8 @@
             }
           </ul>
         }
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
   </div>
 
   <div class="col-span-12 pt-2">

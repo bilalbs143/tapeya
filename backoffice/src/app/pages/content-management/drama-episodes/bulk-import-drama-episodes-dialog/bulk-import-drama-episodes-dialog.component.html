@@ -4,7 +4,7 @@
     (ngSubmit)="onSubmit()"
     aria-label="Bulk Import Drama Episodes"
   >
-    <mat-dialog-content class="max-h-[70vh] overflow-y-auto">
+    <div class="dialog-body">
       <div
         class="mb-4 rounded-md border border-primary/30 bg-light-primary p-4 text-sm leading-relaxed"
         role="note"
@@ -19,36 +19,35 @@
 
       <div class="dialog-form">
         <div class="col-span-12 lg:col-span-8">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
+          <app-form-field
+            label="Serial"
+            [submitted]="submitted"
           >
-            <mat-label>Serial</mat-label>
-            <mat-select formControlName="drama_serial_id">
-              @for (s of data.serials; track s.id) {
-                <mat-option [value]="s.id">{{ s.title }}</mat-option>
-              }
-            </mat-select>
-            @if (form.get('drama_serial_id')?.invalid && form.get('drama_serial_id')?.touched) {
-              <mat-error>Serial is required</mat-error>
-            }
-          </mat-form-field>
+            <p-select
+              formControlName="drama_serial_id"
+              [options]="serialOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="Select serial"
+            />
+          </app-form-field>
         </div>
 
         <div class="col-span-12 lg:col-span-4">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
+          <app-form-field
+            label="Start Episode #"
+            hint="First file → this number"
+            [submitted]="submitted"
           >
-            <mat-label>Start Episode #</mat-label>
-            <input
-              matInput
-              type="number"
+            <p-inputnumber
               formControlName="start_episode_number"
-              min="1"
+              [min]="1"
+              [showButtons]="false"
+              styleClass="w-full"
+              inputStyleClass="w-full"
             />
-            <mat-hint>First file → this number</mat-hint>
-          </mat-form-field>
+          </app-form-field>
         </div>
 
         <div class="col-span-12">
@@ -84,33 +83,47 @@
         </section>
       }
 
-      @if (isSubmitting) {
+      @if (isSubmitting()) {
         <section
           class="mt-4 rounded-md border border-border p-3"
           role="status"
           aria-live="polite"
         >
           <div class="mb-1.5 flex items-center justify-between gap-3 text-sm">
-            <span class="min-w-0 flex-1 font-medium break-words">{{ progressLabel || 'Uploading…' }}</span>
-            @if (uploadPercent !== null) {
-              <span class="shrink-0 font-mono text-xs tabular-nums">{{ uploadPercent }}%</span>
+            <span class="min-w-0 flex-1 font-medium break-words">{{ progressLabel() || 'Uploading…' }}</span>
+            @if (uploadPercent() !== null) {
+              <span class="shrink-0 font-mono text-xs tabular-nums">{{ uploadPercent() }}%</span>
             }
           </div>
-          <mat-progress-bar
-            [mode]="uploadPercent === null ? 'indeterminate' : 'determinate'"
-            [value]="uploadPercent ?? 0"
-          ></mat-progress-bar>
+          @if (uploadPercent() === null) {
+            <div class="flex min-h-[6px] items-center">
+              <app-loader [label]="null" />
+            </div>
+          } @else {
+            <div
+              class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--n-20)]"
+              role="progressbar"
+              [attr.aria-valuenow]="uploadPercent()"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              <div
+                class="h-full rounded-full bg-primary transition-all"
+                [style.width.%]="uploadPercent()"
+              ></div>
+            </div>
+          }
         </section>
       }
 
-      @if (lastResults?.length) {
+      @if (lastResults()?.length) {
         <section
           class="mt-4 rounded-md border border-border p-3"
           aria-live="polite"
         >
           <p class="m-0 mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Results</p>
           <ul class="m-0 max-h-48 list-none space-y-1.5 overflow-y-auto p-0 text-sm">
-            @for (row of lastResults; track row.fileName + row.episodeNumber) {
+            @for (row of lastResults(); track row.fileName + row.episodeNumber) {
               <li [class.text-error]="!row.ok">
                 @if (row.ok) {
                   ✓ {{ row.title }} ({{ row.fileName }})
@@ -122,32 +135,32 @@
           </ul>
         </section>
       }
-    </mat-dialog-content>
+    </div>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
-      @if (lastResults?.length) {
+    <div class="dialog-actions">
+      @if (lastResults()?.length) {
         <app-ui-button
           type="button"
           variant="secondary"
           (click)="closeAfterPartial()"
-          >Close</app-ui-button
         >
+          Close
+        </app-ui-button>
       } @else {
         <app-ui-button
           type="button"
-          [mat-dialog-close]="false"
-          [disabled]="isSubmitting"
+          (click)="dialogRef.close(false)"
+          [disabled]="isSubmitting()"
           variant="secondary"
-          >Cancel</app-ui-button
         >
+          Cancel
+        </app-ui-button>
         <app-submit-button
-          [disabled]="form.invalid || isSubmitting"
-          [isSubmitting]="isSubmitting"
+          [disabled]="form.invalid || isSubmitting()"
+          [isSubmitting]="isSubmitting()"
           text="Import Episodes"
-          color="primary"
         />
       }
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

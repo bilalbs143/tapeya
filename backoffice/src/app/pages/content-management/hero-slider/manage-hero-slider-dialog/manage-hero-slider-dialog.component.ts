@@ -1,13 +1,15 @@
-import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { AbstractControl, ValidationErrors } from '@angular/forms';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Checkbox } from 'primeng/checkbox';
+import { InputText } from 'primeng/inputtext';
+import { RadioButton } from 'primeng/radiobutton';
+import { Select } from 'primeng/select';
 import { forkJoin } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { EnumsService } from 'src/app/services/enums.service';
 import type { HeroSlider, HeroSliderCtaType } from 'src/app/services/hero-slider.service';
 import { HeroSliderService } from 'src/app/services/hero-slider.service';
@@ -16,6 +18,9 @@ import { CommonSharedModule } from 'src/app/shared/common.module';
 import { FileUploadComponent, type FileUploadValue } from 'src/app/shared/components/file-upload/file-upload.component';
 import { HERO_DESKTOP_UPLOAD_HINT, HERO_MOBILE_UPLOAD_HINT } from 'src/app/shared/constants/thumbnail.constants';
 import { normalizeEnumValue } from 'src/app/shared/functions/enum.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageHeroSliderDialogData {
   mode: 'create' | 'edit';
@@ -75,25 +80,38 @@ function ctaTypeValidator(group: AbstractControl): ValidationErrors | null {
 @Component({
   selector: 'app-manage-hero-slider-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AsyncPipe,
+    ReactiveFormsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    Select,
+    Checkbox,
+    RadioButton,
+  ],
   templateUrl: './manage-hero-slider-dialog.component.html',
 })
 export class ManageHeroSliderDialogComponent {
-  public readonly data = inject<ManageHeroSliderDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageHeroSliderDialogData>();
   private readonly heroSliderService = inject(HeroSliderService);
   private readonly mediaService = inject(MediaService);
-  private readonly dialogRef = inject<MatDialogRef<ManageHeroSliderDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly enumsService = inject(EnumsService);
   private readonly destroyRef = inject(DestroyRef);
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly mobileImageHint = HERO_MOBILE_UPLOAD_HINT;
   public readonly desktopImageHint = HERO_DESKTOP_UPLOAD_HINT;
 
   private readonly originalHasMobile = !!this.data.heroSlider?.image_mobile;
   private readonly originalHasDesktop = !!this.data.heroSlider?.image_desktop;
+  private heroSliderId: number | null = this.data.heroSlider?.id ?? null;
 
   public readonly statusOptions$ = this.enumsService.getOptions('status');
   public readonly ctaTypeOptions$ = this.enumsService.getOptions('hero_slider_cta_type');
@@ -126,7 +144,7 @@ export class ManageHeroSliderDialogComponent {
         slide?.image_mobile ? ({ files: [], existingUrls: [slide.image_mobile] } as FileUploadValue) : null,
         this.data.mode === 'create' ? [Validators.required] : [],
       ],
-      image_desktop: [slide?.image_desktop ? ({ files: [], existingUrls: [slide.image_desktop] } as FileUploadValue) : null],
+      image_desktop: [slide?.image_desktop ? { files: [], existingUrls: [slide.image_desktop] } : null],
       status: [normalizeEnumValue(slide?.status_enum, 'active'), [Validators.required]],
       cta_type: [type, [Validators.required]],
       cta_label: [slide?.cta_label ?? ''],
@@ -163,7 +181,47 @@ export class ManageHeroSliderDialogComponent {
     this.form.updateValueAndValidity({ emitEvent: false });
   }
 
+  public ctaUrlError(): string | null {
+    const control = this.form.get('cta_url');
+    if (!control?.invalid || (!control.touched && !this.submitted)) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return 'CTA URL Is Required For A Link Slide.';
+    }
+    if (control.hasError('ctaUrlExternal')) {
+      return 'External Links Need A Full HTTP(S) URL (E.g. https://example.com/promo).';
+    }
+    if (control.hasError('ctaUrlInternal')) {
+      return 'In-App Links Need A Path Starting With / (E.g. /upcoming-tournaments).';
+    }
+    return null;
+  }
+
+  public ctaDialogKeyError(): string | null {
+    const control = this.form.get('cta_dialog_key');
+    if (!control?.invalid || (!control.touched && !this.submitted)) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return 'Dialog Key Is Required.';
+    }
+    return null;
+  }
+
+  public ctaDialogParamError(): string | null {
+    const control = this.form.get('cta_dialog_param');
+    if (!control?.invalid || (!control.touched && !this.submitted)) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return 'Interest Campaign Dialogs Need The Campaign Slug.';
+    }
+    return null;
+  }
+
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -185,27 +243,28 @@ export class ManageHeroSliderDialogComponent {
         type === 'dialog' && raw.cta_dialog_key === INTEREST_CAMPAIGN_KEY ? (raw.cta_dialog_param ?? '').trim() || null : null,
     };
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     const request$ =
-      this.data.mode === 'create'
+      this.heroSliderId == null
         ? this.heroSliderService.create(payload)
-        : this.heroSliderService.update(this.data.heroSlider!.id, payload);
+        : this.heroSliderService.update(this.heroSliderId, payload);
 
     request$
       .pipe(
-        switchMap((res) =>
-          forkJoin([
+        switchMap((res) => {
+          this.heroSliderId = res.data.id;
+          return forkJoin([
             this.mediaService.applyField('hero-slider', res.data.id, 'image_mobile', mobileVal, this.originalHasMobile),
             this.mediaService.applyField('hero-slider', res.data.id, 'image_desktop', desktopVal, this.originalHasDesktop),
-          ])
-        ),
-        finalize(() => (this.isSubmitting = false))
+          ]);
+        }),
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
-        error: () => {
-          // Validation/API errors are handled by the global error interceptor
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
         },
       });
   }

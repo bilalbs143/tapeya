@@ -1,9 +1,16 @@
+@layer theme, base, primeng, components, utilities;
+
 @import 'tailwindcss';
+@import 'tailwindcss-primeui';
 @import './styles/theme.css';
+
+/* `dark:` utilities follow the app's theme toggle (html.dark-theme), not the
+   OS prefers-color-scheme — otherwise they're wrong whenever the two differ. */
+@custom-variant dark (&:where(.dark-theme, .dark-theme *));
 
 :root {
   --font-body: var(--font-sans);
-  --border: var(--mat-sys-outline-variant);
+  --border: var(--n-20);
 }
 
 /* Tailwind utility names below (bg-primary, text-success, bg-light-success, …)
@@ -11,14 +18,14 @@
  * Values map to design tokens in theme.css. */
 @theme {
   /* Color */
-  --color-primary: var(--mat-sys-primary);
-  --color-secondary: var(--mat-sys-secondary);
-  --color-error: var(--mat-sys-error);
+  --color-primary: var(--accent);
+  --color-secondary: var(--n-70);
+  --color-error: var(--danger);
   --color-info: var(--info);
   --color-warning: var(--warning);
   --color-success: var(--success);
-  --color-dark: var(--mat-sys-on-background);
-  --color-light: var(--mat-sys-surface-bright);
+  --color-dark: var(--n-90);
+  --color-light: var(--n-00);
   --color-muted: var(--n-60);
   --color-ink: var(--n-90);
   --color-body: var(--n-80);
@@ -27,17 +34,32 @@
   --color-surface-sunk: var(--n-05);
 
   /* Light Color */
-  --color-light-primary: var(--mat-sys-primary-fixed-dim);
-  --color-light-secondary: var(--mat-sys-secondary-fixed-dim);
-  /* Prefer --danger-tint over --mat-sys-error-fixed-dim (M3 structural error
-     palette) so light-error matches our status tint. */
+  --color-light-primary: var(--accent-tint);
+  --color-light-secondary: var(--muted-tint);
   --color-light-error: var(--danger-tint);
   --color-light-success: var(--success-tint);
   --color-light-info: var(--info-tint);
   --color-light-warning: var(--warning-tint);
 
   /* Border */
-  --color-border: var(--mat-sys-outline-variant);
+  --color-border: var(--n-20);
+
+  /* Type scale — Tailwind sizes remapped onto the compact token scale so
+     the ~600 text-xs/sm/base call sites follow one hierarchy. */
+  --text-xs: var(--fs-meta);
+  --text-xs--line-height: var(--lh-meta);
+  --text-sm: var(--fs-body);
+  --text-sm--line-height: var(--lh-body);
+  --text-base: var(--fs-section);
+  --text-base--line-height: 1.45;
+  --text-lg: 16px;
+  --text-lg--line-height: 1.4;
+  --text-xl: 18px;
+  --text-xl--line-height: 1.3;
+  --text-2xl: var(--fs-title);
+  --text-2xl--line-height: var(--lh-title);
+  --text-3xl: var(--fs-display);
+  --text-3xl--line-height: var(--lh-display);
 
   /* Border radius — stay within --r-lg (12px). */
   --radius-sm: var(--r-sm);
@@ -65,6 +87,19 @@
   video {
     max-width: inherit;
     height: revert-layer;
+  }
+
+  /*
+   * Tailwind v4 defaults border-color to currentColor. Before PrimeNG's
+   * lazy control CSS arrives, inputs paint near-black borders then settle.
+   * Pin the token so the first paint matches the settled control chrome.
+   */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-border);
   }
 
   *,
@@ -160,16 +195,6 @@
     background-color: var(--color-light-secondary) !important;
   }
 
-  /*
-   * Table headers must use --table-header (#FAFBFB), not bg-light-secondary
-   * (--n-10 / #EDEFEF). These utilities live in @layer base with !important,
-   * which beats unlayered _table.scss overrides — so pin the fill here.
-   */
-  .mat-mdc-table .mat-mdc-header-cell,
-  .mat-mdc-table .mdc-data-table__header-cell {
-    background-color: var(--table-header) !important;
-  }
-
   .bg-light-error {
     background-color: var(--color-light-error) !important;
   }
@@ -187,8 +212,8 @@
   }
 
   /* Focus visibility — one ring for interactive elements that don't define their own.
-     .ui-btn owns :focus-visible — skip them here. */
-  :focus-visible:not(.ui-btn) {
+     PrimeNG buttons own :focus-visible — skip them here. */
+  :focus-visible:not(.p-button) {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
     border-radius: 4px;
@@ -199,110 +224,469 @@
     stroke-width: 1.5px;
   }
 
+  /*
+   * PrimeNG DatePicker / InputNumber default to `display: inline-flex`
+   * (content width). `styleClass="w-full"` alone does not stretch them —
+   * make form-field controls fill their filter/dialog column like p-select.
+   */
+  .app-form-field__control > p-datepicker,
+  .app-form-field__control > p-inputnumber,
+  .app-form-field__control > p-input-number {
+    display: block;
+    width: 100%;
+  }
+
+  .app-form-field__control .p-datepicker,
+  .app-form-field__control .p-inputnumber {
+    display: flex;
+    width: 100%;
+  }
+
   .row-actions {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    /* ~10% of the 28px hit target — a hair of air without spreading the column. */
+    gap: 3px;
     vertical-align: middle;
   }
 
-  .row-action,
-  td.action-link > a:has(i-tabler),
-  td.action-link > button:has(i-tabler),
-  td.mat-column-actions > a:has(i-tabler),
-  td.mat-column-actions > button:has(i-tabler) {
-    display: inline-grid;
-    place-items: center;
-    width: 27px;
-    height: 27px;
-    margin: 0 !important;
-    padding: 0;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--n-70);
-    cursor: pointer;
-    vertical-align: middle;
-    text-decoration: none;
-    opacity: 1;
-    transition:
-      background-color var(--d-fast) var(--ease-out),
-      color var(--d-fast) var(--ease-out);
+  /* PrimeNG toast — multi-line 422 details. Severity colors come from Aura. */
+  .p-toast-message-content .p-toast-detail,
+  .p-toast .p-toast-detail {
+    white-space: pre-line;
+  }
+}
+
+@layer components {
+  /* Surface cards — replaced mat-card; base chrome for dashboards / detail. */
+  .app-surface-card {
+    background: var(--n-00);
+    border: 1px solid var(--n-20);
+    border-radius: var(--r-lg);
+    box-shadow: var(--e-card);
   }
 
-  .row-action:hover,
-  td.action-link > a:has(i-tabler):hover,
-  td.action-link > button:has(i-tabler):hover,
-  td.mat-column-actions > a:has(i-tabler):hover,
-  td.mat-column-actions > button:has(i-tabler):hover {
-    background: var(--n-10);
+  /* ---- Control depth (layered over Aura — colors stay preset tokens) ---- */
+  /* Solid buttons: contact shadow + inner highlight. */
+  .p-button:not(.p-button-text, .p-button-link, .p-button-outlined, :disabled) {
+    box-shadow: var(--e-primary);
+  }
+
+  /* Outlined buttons sit on a surface fill so they read as buttons, not boxes. */
+  .p-button.p-button-outlined:not(.p-button-text, .p-button-link) {
+    background: var(--n-00);
+    box-shadow: var(--e-control);
+  }
+
+  .p-button.p-button-outlined:not(.p-button-text, .p-button-link):not(:disabled):hover {
+    background: var(--n-05);
+  }
+
+  .p-button:disabled {
+    box-shadow: none;
+  }
+
+  .app-surface-card__body {
+    padding: var(--sp-6);
+  }
+
+  /* Card section heading + its description (charts, detail panels). */
+  .app-surface-card__body > h3:not(.app-metric-value) {
+    font-size: var(--fs-section);
+    font-weight: 600;
+    line-height: var(--lh-section);
+    letter-spacing: -0.005em;
     color: var(--n-90);
-    opacity: 1;
   }
 
-  .row-action:focus-visible,
-  td.action-link > a:has(i-tabler):focus-visible,
-  td.action-link > button:has(i-tabler):focus-visible,
-  td.mat-column-actions > a:has(i-tabler):focus-visible,
-  td.mat-column-actions > button:has(i-tabler):focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+  .app-surface-card__body > h3:not(.app-metric-value) + p {
+    font-size: var(--fs-meta);
+    line-height: var(--lh-meta);
+    color: var(--n-60);
   }
 
-  .row-action--danger:hover,
-  .row-action[aria-label*='Delete' i]:hover,
-  .row-action[aria-label*='delete' i]:hover,
-  .row-action[aria-label*='Remove' i]:hover,
-  td.action-link > button[aria-label*='Delete' i]:hover,
-  td.action-link > button[aria-label*='delete' i]:hover,
-  td.action-link > button[aria-label*='Remove' i]:hover,
-  td.mat-column-actions > button[aria-label*='Delete' i]:hover,
-  td.mat-column-actions > button[aria-label*='delete' i]:hover,
-  td.mat-column-actions > button[aria-label*='Remove' i]:hover {
+  /* Field label → control → message. Labels sit one step below body so the
+     values (not the captions) carry the weight of a form. */
+  .app-form-field__label {
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    line-height: var(--lh-meta);
+    color: var(--n-70);
+  }
+
+  .app-form-field__message {
+    font-size: var(--fs-caption);
+    line-height: var(--lh-meta);
+  }
+
+  /* List-page outer shell (~30 pages). Token radius/border/surface — not ad-hoc utilities. */
+  .app-list-shell {
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--n-20);
+    background: var(--n-00);
+    box-shadow: var(--e-card);
+  }
+
+  /* Detail shells — router-link tab strip (tournament / live-stream). */
+  .app-detail-nav {
+    display: flex;
+    flex-wrap: wrap;
+    padding-inline: var(--sp-2);
+    border-bottom: 1px solid var(--n-20);
+    background: var(--n-00);
+  }
+
+  .app-detail-nav__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--table-row-min-height);
+    padding-inline: var(--sp-5);
+    font-size: var(--fs-body);
+    font-weight: 500;
+    line-height: var(--lh-body);
+    color: var(--n-80);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    transition: color var(--d-fast) var(--ease-out);
+  }
+
+  .app-detail-nav__link:hover {
+    color: var(--n-90);
+  }
+
+  /* Keyboard focus: inset ring inside the tab, not the global offset outline
+     (which drew a box around the tab and clipped against the strip). */
+  .app-detail-nav .app-detail-nav__link:focus-visible {
+    outline: none;
+    border-radius: var(--r-sm);
+    box-shadow: inset 0 0 0 1px var(--accent);
+    background: var(--n-05);
+  }
+  .app-detail-nav__link.is-active {
+    font-weight: 600;
+    color: var(--n-90);
+    border-bottom-color: var(--accent);
+  }
+
+  /* KPI strip inside a detail card: flush stat tiles split by hairlines
+     (1px grid gap over the border colour — wraps cleanly at any width). */
+  .app-stat-strip {
+    gap: 1px;
+    background: var(--n-20);
+  }
+
+  .app-stat-strip > app-stat-card {
+    background: var(--n-00);
+  }
+
+  /* Dashboard layout + card modifiers. */
+  .app-dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--sp-6);
+    align-items: stretch;
+  }
+
+  /* Dashboard intro: page-level greeting, not a tinted banner card. */
+  .app-surface-card--hero {
+    margin-bottom: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .app-surface-card--hero > .app-surface-card__body {
+    padding: var(--sp-2) 0 var(--sp-3);
+  }
+
+  .app-surface-card--nested {
+    margin-bottom: 0;
+    height: 100%;
+  }
+
+  .app-metric-value {
+    margin: 0;
+    font-size: var(--fs-kpi);
+    font-weight: 600;
+    line-height: var(--lh-kpi);
+    color: var(--n-90);
+  }
+
+  .app-icon-badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: var(--metric-icon-size);
+    height: var(--metric-icon-size);
+    border-radius: var(--r-sm);
+  }
+
+  .app-icon-badge--primary {
+    background: var(--accent-tint);
+    color: var(--accent);
+  }
+
+  .app-icon-badge--success {
+    background: var(--success-tint);
+    color: var(--success);
+  }
+
+  .app-icon-badge--warning {
+    background: var(--warning-tint);
+    color: var(--warning);
+  }
+
+  .app-icon-badge--danger {
     background: var(--danger-tint);
     color: var(--danger);
   }
 
-  .row-action:disabled,
-  .row-action[aria-disabled='true'] {
-    cursor: not-allowed;
-    opacity: 0.4;
+  .app-icon-badge--info {
+    background: var(--info-tint);
+    color: var(--info);
   }
 
-  .row-action i-tabler,
-  td.action-link > a i-tabler,
-  td.action-link > button i-tabler,
-  td.mat-column-actions > a i-tabler,
-  td.mat-column-actions > button i-tabler {
-    width: 15px !important;
-    height: 15px !important;
-    min-width: 15px;
-    min-height: 15px;
+  .app-icon-badge--muted {
+    background: var(--muted-tint);
+    color: var(--muted);
+  }
+
+  /*
+   * Dialog form chrome shared by ~40 dialogs.
+   * 12-col CSS grid so Tailwind `col-span-*` / `lg:col-span-6` work.
+   * PrimeNG does not ship a form grid — layout is Tailwind + this shell.
+   */
+  .dialog-form {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--dialog-form-col-gap);
+    row-gap: var(--dialog-form-row-gap);
+  }
+
+  /*
+   * Dialog layout — same rhythm as cards: 16px gutters, a 12/16 header band,
+   * a compact 8/16 footer band. Header and footer stay put; only the body
+   * scrolls (see "Dialog shell" below).
+   */
+  /* Outer shell inset only — nested `.dialog-form` groups keep gap, not padding. */
+  :not(.dialog-form) > .dialog-form {
+    padding: var(--sp-6);
+    box-sizing: border-box;
+  }
+
+  .field-group-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+  }
+
+  .field-group-label {
     display: block;
+    /* Same voice as .app-form-field__label — one label style per form. */
+    margin: 0 0 var(--sp-3);
+    padding: 0;
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    line-height: var(--lh-meta);
+    color: var(--n-70);
   }
 
-  /* Adjacent icon actions without .row-actions wrapper still get the 2px gap */
-  td.action-link > :is(a, button) + :is(a, button),
-  td.mat-column-actions > :is(a, button) + :is(a, button) {
-    margin-left: 2px !important;
+  /* Confirm / prompt copy block (sibling of .dialog-actions). */
+  .dialog-body {
+    padding: var(--sp-6);
+    box-sizing: border-box;
   }
 
-  /* Toast/snackbar type accent — MessageService sets panelClass "toast-{type}"; this is the only
-     place that styling is defined. Accent only (left edge), not a full repaint, so it stays
-     legible in both themes. */
-  .toast-success .mdc-snackbar__surface {
-    border-left: 4px solid var(--color-success);
+  /* A form grid inside a padded body block inherits its gutter — no double inset. */
+  .dialog-body > .dialog-form {
+    padding: 0;
   }
 
-  .toast-error .mdc-snackbar__surface {
-    border-left: 4px solid var(--color-error);
+  .dialog-body > * + .dialog-form {
+    margin-top: var(--sp-6);
   }
 
-  .toast-warning .mdc-snackbar__surface {
-    border-left: 4px solid var(--color-warning);
+  .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--sp-4);
+    padding: var(--sp-4) var(--sp-6);
+    box-sizing: border-box;
+    /* Footer band: actions sit on the sunken tone, separate from the form. */
+    background: var(--table-header);
+    border-top: 1px solid var(--n-20);
   }
 
-  .toast-info .mdc-snackbar__surface {
-    border-left: 4px solid var(--color-info);
+  /*
+   * Non-scrolling band between body and footer (upload progress, status strips).
+   * Without this, the scroll selector would treat it as a second scroller.
+   */
+  .dialog-sticky-band {
+    flex-shrink: 0;
+    padding: var(--sp-5) var(--sp-6);
+    box-sizing: border-box;
+    border-top: 1px solid var(--n-20);
+    background: var(--n-00);
   }
+
+  /*
+   * Dialog shell — header and footer fixed, body scrolls.
+   *
+   * .p-dialog (flex column, capped at 90dvh)
+   *   └ .p-dialog-content → dialog host → app-dialog-wrapper
+   *       ├ .dialog-wrapper__header        fixed
+   *       ├ form / branch div (holds actions) → flex column, passes height down
+   *       │   ├ body (.dialog-form / .dialog-body / …)   ← the one scroller
+   *       │   ├ .dialog-sticky-band (optional)          fixed
+   *       │   └ .dialog-actions            fixed
+   *
+   * Every box on the path from the panel to the action bar is a shrinkable
+   * flex column; the sibling(s) of the action bar become the scroll region.
+   * Written once here so all dialogs get it without per-template wrappers.
+   */
+  .p-dialog {
+    max-height: 90dvh;
+    /* Clip the header/footer bands to the dialog's rounded corners. */
+    overflow: hidden;
+  }
+
+  .p-dialog .p-dialog-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .p-dialog-content > *,
+  .p-dialog-content app-dialog-wrapper,
+  app-dialog-wrapper :has(.dialog-actions) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  app-dialog-wrapper > :not(.dialog-wrapper__header, .dialog-actions, .dialog-sticky-band):not(:has(.dialog-actions)),
+  app-dialog-wrapper :has(> .dialog-actions) > :not(.dialog-actions, .dialog-sticky-band):not(:has(.dialog-actions)) {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /*
+   * Scroll-edge cues — app-dialog-wrapper toggles these classes from its
+   * scroller. The fixed band nearest the hidden content casts the shadow:
+   * header when scrolled down; the sticky band (if any) else the footer when
+   * more content waits below. Lifted so the shadow paints over the body.
+   */
+  .dialog-wrapper__header,
+  .dialog-sticky-band,
+  .dialog-actions {
+    position: relative;
+    z-index: 1;
+    transition: box-shadow var(--d-fast) var(--ease-out);
+  }
+
+  app-dialog-wrapper.is-scrolled .dialog-wrapper__header {
+    box-shadow: var(--e-scroll-top);
+  }
+
+  app-dialog-wrapper.has-more-below .dialog-sticky-band,
+  app-dialog-wrapper.has-more-below .dialog-actions:not(.dialog-sticky-band ~ .dialog-actions) {
+    box-shadow: var(--e-scroll-bottom);
+  }
+
+  /*
+   * Multi-group footer (live-stream dialogs): one compact bar, not stacked rows.
+   *   [ destructive │ secondary ops ]  ·········  [ Close · Save ]
+   * Groups keep their markup order for screen readers; `order` only moves them
+   * visually. On narrow dialogs the groups wrap onto extra lines.
+   */
+  .dialog-actions--multi {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: var(--sp-4) var(--sp-5);
+  }
+
+  .dialog-actions__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-4);
+  }
+
+  .dialog-actions__row--danger {
+    order: 0;
+  }
+
+  .dialog-actions__row--ops {
+    order: 1;
+  }
+
+  .dialog-actions__row--primary {
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  /* Hairline between the destructive group and the operational group — only
+     where the bar fits on one line; once groups wrap it would dangle. */
+  @media (min-width: 768px) {
+    .dialog-actions--multi:has(.dialog-actions__row--ops) .dialog-actions__row--danger {
+      padding-inline-end: var(--sp-5);
+      border-inline-end: 1px solid var(--n-20);
+    }
+  }
+}
+
+/* ---- ApexCharts chrome (tokenised; options live in shared/config/chart-theme.ts)
+   Unlayered + `html` prefix on purpose: ApexCharts injects its own unlayered
+   CSS at runtime, which would beat anything inside @layer. */
+html .apexcharts-tooltip.apexcharts-theme-light,
+html .apexcharts-tooltip.apexcharts-theme-dark {
+  background: var(--n-00);
+  color: var(--n-90);
+  border: 1px solid var(--n-20);
+  border-radius: var(--r-md);
+  box-shadow: var(--e-popover);
+}
+
+html .apexcharts-tooltip .apexcharts-tooltip-title {
+  margin-bottom: 0;
+  padding: 6px 10px;
+  background: var(--n-05);
+  border-bottom: 1px solid var(--n-20);
+  font-weight: 600;
+  color: var(--n-90);
+}
+
+html .apexcharts-tooltip .apexcharts-tooltip-series-group {
+  padding: 0 10px;
+}
+
+html .apexcharts-tooltip .apexcharts-tooltip-text-y-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+html .apexcharts-legend-text {
+  color: var(--n-70) !important;
+}
+
+/* Donut / pie: segments separated by the card surface, not white. */
+html .apexcharts-pie-area {
+  stroke: var(--n-00);
+  stroke-width: 2px;
+}
+
+html .apexcharts-datalabel-value {
+  font-variant-numeric: tabular-nums;
 }

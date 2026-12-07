@@ -3,4 +3,4 @@
  */
 
 /** Placeholder shown in table cells when value is null/undefined/empty. */
-export const EMPTY_CELL = '-----';
+export const EMPTY_CELL = '—';

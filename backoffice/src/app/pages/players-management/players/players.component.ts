@@ -1,37 +1,41 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatDatepickerModule } from '@angular/material/datepicker';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { AsyncPipe, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { format, formatDistanceToNowStrict } from 'date-fns';
-import { Observable, Subscription } from 'rxjs';
+import { formatDistanceToNowStrict } from 'date-fns';
+import type { SortMeta } from 'primeng/api';
+import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { map, Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import { EnumsService } from 'src/app/services/enums.service';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { MessageService } from 'src/app/services/message.service';
 import { PlayersService } from 'src/app/services/players.service';
 import type { User } from 'src/app/services/users.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { formatCalendarDate } from 'src/app/shared/functions/date-contract';
 import { cityCountryLine } from 'src/app/shared/functions/display.helper';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ensureFakePlayersCached, isFakePlayer, type PlayerListRow } from './fake-players.util';
 import { ImportPlayersCsvDialogComponent } from './import-players-csv-dialog/import-players-csv-dialog.component';
@@ -48,6 +52,9 @@ const DEFAULT_FILTERS = {
   created_after: null as Date | null,
   created_before: null as Date | null,
 } as const;
+const ENTITY_PLURAL = 'players';
+
+const DEFAULT_SORT: SortLike = { active: 'id', direction: 'desc' };
 
 /** Unlock real-only list: /players-management/players?q=tapeya-players */
 const REAL_PLAYERS_QUERY = 'tapeya-players';
@@ -55,36 +62,40 @@ const REAL_PLAYERS_QUERY = 'tapeya-players';
 @Component({
   selector: 'app-players',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
+    AsyncPipe,
+    DatePipe,
     ReactiveFormsModule,
-    MaterialModule,
-    MatCardModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDatepickerModule,
-    MatDialogModule,
     TablerIconsModule,
+    InputText,
+    Select,
+    DatePicker,
+    TableModule,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './players.component.html',
 })
 export class PlayersComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly playersService = inject(PlayersService);
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  public readonly paginatorConfig = inject(PAGINATOR_CONFIG);
+  private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
-  private readonly sortBinder = new SortReloadBinder(this);
+  private readonly destroyRef = inject(DestroyRef);
 
-  public platformOptions$: Observable<EnumOption[]> = this.enumsService.getOptions('active_platform');
-  public statusOptions$: Observable<EnumOption[]> = this.enumsService.getOptions('user_status');
+  public platformOptions$: Observable<EnumOption[]> = this.enumsService
+    .getOptions('active_platform')
+    .pipe(map((opts) => [{ value: '', label: 'All' }, ...opts]));
+  public statusOptions$: Observable<EnumOption[]> = this.enumsService
+    .getOptions('user_status')
+    .pipe(map((opts) => [{ value: '', label: 'All' }, ...opts]));
 
   /**
    * Default `/players-management/players` = demo list (reals + client fakes).
@@ -94,37 +105,27 @@ export class PlayersComponent implements OnInit, OnDestroy {
   private demoAllRows: PlayerListRow[] = [];
   private needsDemoReload = true;
 
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
-
   public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'name',
-    'nickname',
-    'email',
-    'phone',
-    'date_of_birth',
-    'playing_role',
-    'bowling_style',
-    'batting_style',
-    'location',
-    'active_platform',
-    'last_active_at',
-    'actions',
-  ];
-  public dataSource = new MatTableDataSource<PlayerListRow>([]);
+  private readonly list = createListPageState<PlayerListRow>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
+  public readonly tableColumnCount = 13;
   public readonly emptyCell = EMPTY_CELL;
-  public totalRecords = 0;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
+
+  public readonly inactiveDaysOptions = [
+    { value: '', label: 'Any activity' },
+    { value: '7', label: '7+ days' },
+    { value: '14', label: '14+ days' },
+    { value: '30', label: '30+ days' },
+  ];
 
   constructor() {
     this.searchForm = this.fb.group({ ...DEFAULT_FILTERS });
@@ -135,15 +136,12 @@ export class PlayersComponent implements OnInit, OnDestroy {
     const q = this.route.snapshot.queryParamMap.get('q');
     if (q != null && q !== '') {
       if (q !== REAL_PLAYERS_QUERY) {
-        // Wrong secret → public demo URL
         void this.router.navigate(['/players-management/players'], { replaceUrl: true });
         return;
       }
-      // Correct secret → real players only
       this.isFakeListMode = false;
     } else {
       this.isFakeListMode = true;
-      // Warm fake cache while the all=true API request is in flight.
       void ensureFakePlayersCached();
     }
 
@@ -153,7 +151,10 @@ export class PlayersComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -164,36 +165,44 @@ export class PlayersComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    if (this.isFakeListMode) {
+      this.applyDemoPage();
+    } else {
+      this.loadHttpData();
+    }
+  }
+
   public loadHttpData(): void {
     if (this.isFakeListMode) {
       this.loadDemoModeData();
       return;
     }
 
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: PlayerListRow[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value;
-    this.isLoading = true;
-    this.playersService
-      .getList(
-        buildListParams(this.currentPage, this.pageSize, this.sort ?? null, {
-          search: (filters.search ?? '').trim(),
-          status: filters.status ?? '',
-          active_platform: filters.active_platform ?? '',
-          inactive_days: filters.inactive_days ?? '',
-          created_after: filters.created_after ? format(filters.created_after, 'yyyy-MM-dd') : undefined,
-          created_before: filters.created_before ? format(filters.created_before, 'yyyy-MM-dd') : undefined,
-        })
-      )
-      .subscribe({
-        next: (res) => {
-          this.dataSource.data = res.data ?? [];
-          this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-          this.isLoading = false;
-        },
-        error: () => {
-          this.isLoading = false;
-          this.messageService.error('Failed to Load Players.');
-        },
-      });
+    return this.playersService.getList(
+      buildListParams(this.currentPage, this.pageSize, this.sortState, {
+        search: (filters.search ?? '').trim(),
+        status: filters.status ?? '',
+        active_platform: filters.active_platform ?? '',
+        inactive_days: filters.inactive_days ?? '',
+        created_after: formatCalendarDate(filters.created_after) ?? undefined,
+        created_before: formatCalendarDate(filters.created_before) ?? undefined,
+      })
+    );
   }
 
   private loadDemoModeData(): void {
@@ -202,7 +211,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
       return;
     }
 
-    this.isLoading = true;
+    this.list.beginLoad();
     const fakesReady = ensureFakePlayersCached();
     this.playersService.getList({ all: true }).subscribe({
       next: (res) => {
@@ -215,15 +224,14 @@ export class PlayersComponent implements OnInit, OnDestroy {
             this.demoAllRows = real.concat(fakes);
             this.needsDemoReload = false;
             this.applyDemoPage();
-            this.isLoading = false;
           })
           .catch(() => {
-            this.isLoading = false;
+            this.list.completeError();
             this.messageService.error('Failed to Load Players.');
           });
       },
       error: () => {
-        this.isLoading = false;
+        this.list.completeError();
         this.messageService.error('Failed to Load Players.');
       },
     });
@@ -232,9 +240,8 @@ export class PlayersComponent implements OnInit, OnDestroy {
   private applyDemoPage(): void {
     const filtered = this.filterDemoRows(this.demoAllRows);
     const sorted = this.sortDemoRows(filtered);
-    this.totalRecords = sorted.length;
     const start = this.currentPage * this.pageSize;
-    this.dataSource.data = sorted.slice(start, start + this.pageSize);
+    this.list.completeSuccess(sorted.slice(start, start + this.pageSize), sorted.length);
   }
 
   private filterDemoRows(rows: PlayerListRow[]): PlayerListRow[] {
@@ -282,8 +289,8 @@ export class PlayersComponent implements OnInit, OnDestroy {
   }
 
   private sortDemoRows(rows: PlayerListRow[]): PlayerListRow[] {
-    const active = this.sort?.active;
-    const dir = this.sort?.direction;
+    const active = this.sortState.active;
+    const dir = this.sortState.direction;
     if (!active || !dir) return rows;
 
     const mul = dir === 'asc' ? 1 : -1;
@@ -348,8 +355,7 @@ export class PlayersComponent implements OnInit, OnDestroy {
         .prompt(
           'Ban Broadcaster?',
           `${user.name} will lose broadcast access and any active broadcast will be ended immediately. Continue?`,
-          'Ban',
-          'Cancel'
+          { acceptText: 'Ban', rejectText: 'Cancel', danger: true }
         )
         .afterClosed()
         .subscribe((confirmed) => {

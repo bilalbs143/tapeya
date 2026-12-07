@@ -370,7 +370,7 @@ function gmailFromName(first: string, last: string, n: number): string {
 
 /**
  * Client-only fake players (never written to DB).
- * Deterministic aside from last_active_at (anchored to Date.now() so "ago" stays fresh).
+ * Deterministic aside from last_active_at (anchored to Date.now() so"ago" stays fresh).
  * Order: newer first → oldest last (so after reals, oldest fakes sit at the bottom).
  */
 export function generateFakePlayers(count = FAKE_PLAYERS_COUNT): PlayerListRow[] {

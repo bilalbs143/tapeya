@@ -7,17 +7,56 @@
 }
 
 .page-header__titles {
+  /* Row 1: title | description | count. Row 2: breadcrumb trail.
+     Basis 0 keeps the actions on the same line; the description ellipsizes. */
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
+  flex: 1 1 0;
   min-width: 0;
+}
+
+.page-header__crumbs {
+  margin: 0;
+}
+
+/* A touch more air above the trail so it reads as a footnote to the title row. */
+.page-header__titles > .page-header__crumbs:not(:first-child) {
+  margin-top: var(--sp-2);
 }
 
 .page-header__identity {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-4);
   min-width: 0;
+}
+
+/* Projected status chip — leads with the same divider as the count. */
+.page-header__extra {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  flex: none;
+}
+
+.page-header__extra:empty {
+  display: none;
+}
+
+.page-header__extra::before {
+  content: '';
+  width: 1px;
+  height: 16px;
+  background: var(--n-20);
+}
+
+/* Hairline "|" between title, description and count. */
+.page-header__divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  background: var(--n-20);
 }
 
 .page-header__title {
@@ -31,34 +70,30 @@
   flex: none;
 }
 
-.page-header__rule {
-  width: 1px;
-  height: 15px;
-  background: var(--n-20);
-  flex: none;
-}
-
 .page-header__subtitle {
   margin: 0;
-  font-size: var(--fs-meta);
-  line-height: var(--lh-meta);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   color: var(--n-60);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
 .page-header__badge {
   display: inline-flex;
   align-items: center;
-  height: 22px;
+  height: 20px;
   padding: 0 8px;
-  border-radius: var(--r-sm);
-  background: var(--n-10);
-  color: var(--n-60);
-  font-size: 11.5px;
-  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid var(--n-20);
+  background: var(--n-05);
+  color: var(--n-70);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   flex: none;
 }
 
@@ -66,11 +101,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-5);
   flex-shrink: 0;
 }
 
-/* Phone: title + status chip on one row; actions stretch like dialog footers */
+/* Phone: title + status chip on one row, description wraps below it;
+   actions stretch like dialog footers */
 @media (max-width: 767px) {
   .page-header__main {
     flex-direction: column;
@@ -79,14 +115,21 @@
   }
 
   .page-header__identity {
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: var(--sp-3);
+    gap: var(--sp-1) var(--sp-3);
   }
 
-  .page-header__rule,
-  .page-header__subtitle,
-  .page-header__badge {
+  .page-header__badge,
+  .page-header__divider,
+  .page-header__extra::before {
     display: none;
+  }
+
+  .page-header__subtitle {
+    order: 1;
+    flex-basis: 100%;
+    white-space: normal;
   }
 
   .page-header__title {
@@ -101,14 +144,13 @@
     justify-content: flex-start;
   }
 
-  :host ::ng-deep .page-header__actions > app-ui-button {
+  /* Host elements — no ::ng-deep. Danger CTAs take a full row on mobile. */
+  .page-header__actions > app-ui-button {
     flex: 1 1 0;
     min-width: 0;
-    display: flex;
   }
 
-  :host ::ng-deep .page-header__actions > app-ui-button:has(.ui-btn--danger),
-  :host ::ng-deep .page-header__actions > app-ui-button:has(.ui-btn--danger-solid) {
+  .page-header__actions > app-ui-button:has(.p-button-danger) {
     flex: 1 1 100%;
   }
 }

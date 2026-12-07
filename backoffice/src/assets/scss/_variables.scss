@@ -6,41 +6,40 @@ $font-family:
   -apple-system,
   sans-serif;
 
-// light color variable
-
 // Sidenav — base 256px + 5%
 $sidenav-desktop: 269px !default;
 $sidenav-mini: 72px !default;
+/* Prefer CSS token; SCSS calc() interpolations still need a length. */
 $header-height: 54px !default;
 
-//BorderColor
-$borderColor: var(--mat-sys-outline-variant);
-$borderformColor: var(--mat-sys-outline-variant);
+// Border
+$borderColor: var(--n-20);
+$borderformColor: var(--n-20);
 
-// custom
-$primary: var(--mat-sys-primary);
-$secondary: var(--mat-sys-secondary);
-$accent: var(--mat-sys-secondary);
-$error: var(--mat-sys-error);
+// Brand / status (from src/styles/theme.css)
+$primary: var(--accent);
+$secondary: var(--n-70);
+$accent: var(--n-70);
+$error: var(--danger);
 $info: var(--info);
 $warning: var(--warning);
 $success: var(--success);
 
-$light: var(--mat-sys-surface-bright);
-$light-primary: var(--mat-sys-primary-fixed-dim);
-$light-secondary: var(--mat-sys-secondary-fixed-dim);
-$light-accent: var(--mat-sys-secondary-fixed-dim);
-$light-error: var(--mat-sys-error-fixed-dim);
+$light: var(--n-00);
+$light-primary: var(--accent-tint);
+$light-secondary: var(--muted-tint);
+$light-accent: var(--muted-tint);
+$light-error: var(--danger-tint);
 $light-warning: var(--warning-tint);
 $light-success: var(--success-tint);
 $light-info: var(--info-tint);
 
-// layout
-$border-radius: 7px;
+// layout — alias CSS radius token (do not invent a 7px scale)
+$border-radius: var(--r-md);
 
 $card-spacer: 16px;
 
-$text-color: var(--mat-sys-on-background);
+$text-color: var(--n-90);
 
 $dark-text-secondary: var(--n-60);
 $dark-body-bg: var(--n-05);

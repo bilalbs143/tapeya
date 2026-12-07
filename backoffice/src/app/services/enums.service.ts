@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { map, Observable, of, tap } from 'rxjs';
+import { Observable, map, shareReplay } from 'rxjs';
 
 export interface EnumOption {
   value: string;
@@ -14,19 +14,20 @@ export class EnumsService {
   private readonly http = inject(HttpClient);
   private readonly url = 'v1/admin/enums';
 
-  private cached: EnumsMap | null = null;
+  /** In-flight / completed request — prevents concurrent double-fetch before cache fills. */
+  private enumsRequest$: Observable<EnumsMap> | null = null;
 
   /**
-   * Fetch all enums once and cache. Returns cached data on subsequent calls.
+   * Fetch all enums once and share the result. Concurrent callers share one HTTP request.
    */
   public getEnums(): Observable<EnumsMap> {
-    if (this.cached !== null) {
-      return of(this.cached);
+    if (!this.enumsRequest$) {
+      this.enumsRequest$ = this.http.get<{ data: EnumsMap }>(this.url).pipe(
+        map((res) => res.data ?? {}),
+        shareReplay({ bufferSize: 1, refCount: false })
+      );
     }
-    return this.http.get<{ data: EnumsMap }>(this.url).pipe(
-      map((res) => res.data ?? {}),
-      tap((data) => (this.cached = data))
-    );
+    return this.enumsRequest$;
   }
 
   /**
@@ -40,6 +41,6 @@ export class EnumsService {
    * Clear cache (e.g. after logout) so next request refetches.
    */
   public clearCache(): void {
-    this.cached = null;
+    this.enumsRequest$ = null;
   }
 }

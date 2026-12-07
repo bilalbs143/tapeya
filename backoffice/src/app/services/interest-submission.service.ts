@@ -68,7 +68,7 @@ export class InterestSubmissionService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<InterestSubmissionListResponse> {
     return this.http.get<InterestSubmissionListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

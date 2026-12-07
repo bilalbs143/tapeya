@@ -1,17 +1,20 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { Button } from 'primeng/button';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { finalize, type Observable } from 'rxjs';
 
 import { liveStreamStatusLabel } from '../live-stream.utils';
 
-import { MaterialModule } from 'src/app/material.module';
 import { CreateYoutubeStreamKeyDialogComponent } from 'src/app/pages/live-streams-management/youtube-stream-keys/create-youtube-stream-key-dialog/create-youtube-stream-key-dialog.component';
 import { LiveStreamService, type LiveStreamPayload, type YoutubeStreamKey } from 'src/app/services/live-stream.service';
 import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface LiveStreamDialogData {
   matchId: number;
@@ -26,24 +29,28 @@ type CopyField = 'rtmp' | 'key' | 'backup';
 @Component({
   selector: 'app-live-stream-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MaterialModule, CommonSharedModule],
+  imports: [CommonModule, FormsModule, Button, InputText, Select, TablerIconsModule, CommonSharedModule, FormFieldComponent],
   templateUrl: './live-stream-dialog.component.html',
 })
 export class LiveStreamDialogComponent implements OnInit {
-  private readonly dialogRef = inject(MatDialogRef<LiveStreamDialogComponent>);
+  public readonly dialogRef = injectDialogRef();
   private readonly streamApi = inject(LiveStreamService);
   private readonly messageService = inject(MessageService);
-  private readonly snackBar = inject(MatSnackBar);
-  public readonly data = inject<LiveStreamDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<LiveStreamDialogData>();
 
   public payload: LiveStreamPayload | null = null;
-  public loading = true;
-  public activeAction: StreamAction | null = null;
+  public readonly loading = signal(true);
+  public readonly activeAction = signal<StreamAction | null>(null);
   public privacy: 'public' | 'unlisted' = 'public';
   public copiedField: CopyField | null = null;
   public availableKeys: YoutubeStreamKey[] = [];
-  public loadingKeys = false;
+  public readonly loadingKeys = signal(false);
   public youtubeStreamKeyId: number | null = null;
+
+  public readonly privacyOptions = [
+    { label: 'Public', value: 'public' as const },
+    { label: 'Unlisted', value: 'unlisted' as const },
+  ];
 
   private mutated = false;
 
@@ -52,15 +59,15 @@ export class LiveStreamDialogComponent implements OnInit {
   }
 
   public loadAvailableKeys(): void {
-    this.loadingKeys = true;
+    this.loadingKeys.set(true);
     this.streamApi.listYoutubeStreamKeys().subscribe({
       next: (keys) => {
         const currentId = this.youtubeStreamKeyId;
         this.availableKeys = keys.filter((key) => key.is_active && (!key.in_use || key.id === currentId));
-        this.loadingKeys = false;
+        this.loadingKeys.set(false);
       },
       error: () => {
-        this.loadingKeys = false;
+        this.loadingKeys.set(false);
       },
     });
   }
@@ -106,16 +113,16 @@ export class LiveStreamDialogComponent implements OnInit {
   }
 
   public loadStream(): void {
-    this.loading = true;
+    this.loading.set(true);
     this.streamApi.getStream(this.data.matchId).subscribe({
       next: (payload) => {
         this.payload = payload;
         this.youtubeStreamKeyId = payload.stream?.youtube_stream_key_id ?? null;
-        this.loading = false;
+        this.loading.set(false);
         this.loadAvailableKeys();
       },
       error: (err: unknown) => {
-        this.loading = false;
+        this.loading.set(false);
         this.messageService.httpError(err);
       },
     });
@@ -127,8 +134,7 @@ export class LiveStreamDialogComponent implements OnInit {
         .prompt(
           'Replace Stream Setup?',
           'This will delete the current YouTube broadcast and create a new one bound to the selected key.',
-          'Replace',
-          'Cancel'
+          { acceptText: 'Replace', rejectText: 'Cancel' }
         )
         .afterClosed()
         .subscribe((ok) => {
@@ -186,19 +192,43 @@ export class LiveStreamDialogComponent implements OnInit {
     );
   }
 
-  public copyField(field: CopyField, value: string | null | undefined): void {
+  public copyField(field: CopyField, value: string | null | undefined, input?: HTMLInputElement | null): void {
     if (!value?.trim()) {
       return;
     }
-    void navigator.clipboard.writeText(value).then(() => {
-      this.copiedField = field;
-      this.snackBar.open('Copied to clipboard', undefined, { duration: 2000 });
-      setTimeout(() => {
-        if (this.copiedField === field) {
-          this.copiedField = null;
-        }
-      }, 2500);
-    });
+    void navigator.clipboard.writeText(value).then(
+      () => this.onCopyFieldSuccess(field),
+      () => this.onCopyFieldFailure(field, value, input)
+    );
+  }
+
+  private onCopyFieldSuccess(field: CopyField): void {
+    this.copiedField = field;
+    this.messageService.info('Copied to clipboard', { durationMs: 2000 });
+    setTimeout(() => {
+      if (this.copiedField === field) {
+        this.copiedField = null;
+      }
+    }, 2500);
+  }
+
+  private onCopyFieldFailure(field: CopyField, value: string, input?: HTMLInputElement | null): void {
+    if (input && this.tryExecCommandCopy(input, value)) {
+      this.onCopyFieldSuccess(field);
+      return;
+    }
+    this.messageService.error('Could not copy to clipboard.');
+  }
+
+  private tryExecCommandCopy(input: HTMLInputElement, value: string): boolean {
+    try {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, value.length);
+      return document.execCommand('copy');
+    } catch {
+      return false;
+    }
   }
 
   public close(): void {
@@ -236,7 +266,11 @@ export class LiveStreamDialogComponent implements OnInit {
     action: StreamAction
   ): void {
     this.messageService
-      .prompt(title, message, confirmLabel, 'Cancel')
+      .prompt(title, message, {
+        acceptText: confirmLabel,
+        rejectText: 'Cancel',
+        danger: /^(end|delete|remove|replace)/i.test(confirmLabel),
+      })
       .afterClosed()
       .subscribe((ok) => {
         if (ok) {
@@ -246,9 +280,9 @@ export class LiveStreamDialogComponent implements OnInit {
   }
 
   private runAction<T>(action: StreamAction, request: () => Observable<T>, onSuccess: (result: T) => void): void {
-    this.activeAction = action;
+    this.activeAction.set(action);
     request()
-      .pipe(finalize(() => (this.activeAction = null)))
+      .pipe(finalize(() => this.activeAction.set(null)))
       .subscribe({
         next: onSuccess,
         error: (err: unknown) => this.messageService.httpError(err),

@@ -1,265 +1,101 @@
 @if (loading()) {
   <app-loader-block
-    label="Loading dashboard"
+    label="Loading Dashboard"
     class="min-h-[400px]"
   />
 } @else if (error()) {
-  <mat-card class="cardWithShadow">
-    <mat-card-content>
+  <section class="app-surface-card">
+    <div class="app-surface-card__body">
       <p
         class="text-error m-0"
         role="alert"
       >
         {{ error() }}
       </p>
-    </mat-card-content>
-  </mat-card>
+    </div>
+  </section>
 } @else {
   <section
-    class="grid grid-cols-12 gap-4 items-stretch"
-    aria-labelledby="cricket-dashboard-title"
+    class="app-dashboard-grid"
+    aria-label="Cricket Overview"
   >
-    <!-- ── Hero Welcome Card ── -->
     <div class="col-span-12">
-      <mat-card
-        class="cardWithShadow shadow-none! bg-light-primary overflow-hidden mb-0!"
-        role="region"
-        aria-label="Cricket Overview"
-      >
-        <mat-card-content>
-          <div class="grid grid-cols-12 gap-4 items-center">
-            <div class="col-span-12 md:col-span-8">
-              <p class="m-0 mb-2 text-xs font-semibold tracking-wide text-primary">Cricket Operations</p>
-              <mat-card-title
-                class="!m-0 text-2xl font-semibold leading-tight sm:text-3xl"
-                id="cricket-dashboard-title"
-              >
-                Welcome{{ user()?.name ? ', ' + user()?.name : '' }}
-              </mat-card-title>
-              <mat-card-subtitle class="!m-0 mt-3 block max-w-2xl text-base leading-normal whitespace-normal text-muted">
-                Full picture of every tournament, match, team, and player on the platform. Live matches update in real-time — open
-                a tournament to schedule fixtures, manage squads, or launch the match controller.
-              </mat-card-subtitle>
-              <div class="mt-6 flex flex-wrap gap-2">
-                <app-ui-button
-                  variant="primary"
-                  routerLink="/tournaments-management/tournaments"
-                >
-                  Tournaments
-                </app-ui-button>
-                <app-ui-button
-                  variant="secondary"
-                  routerLink="/players-management/players"
-                >
-                  Players
-                </app-ui-button>
-              </div>
-            </div>
-            <div class="col-span-4 hidden justify-end md:flex">
-              <div
-                class="flex size-16 shrink-0 items-center justify-center rounded-md border border-border bg-white/60 text-primary shadow-sm"
-                aria-hidden="true"
-              >
-                <i-tabler
-                  name="cricket"
-                  class="size-12"
-                />
-              </div>
-            </div>
-          </div>
-        </mat-card-content>
-      </mat-card>
-    </div>
-
-    <!-- ── KPI Strip: 6 cards ── -->
-    <div class="col-span-12">
-      <div class="grid grid-cols-12 gap-4">
-        <!-- Tournaments Total -->
+      <div class="app-dashboard-grid">
         <div class="col-span-6 sm:col-span-4 xl:col-span-2">
-          <mat-card
-            class="cardWithShadow mb-0! h-full"
-            role="region"
-            aria-label="Total Tournaments"
-          >
-            <mat-card-content>
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex flex-col min-w-0">
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ tournamentsTotal() }}</mat-card-title>
-                  <mat-card-subtitle class="!m-0 mt-1 text-xs font-medium text-muted">Tournaments</mat-card-subtitle>
-                  <span class="mt-1 block text-xs text-muted leading-snug">{{ tournamentsActive() }} active</span>
-                </div>
-                <span
-                  class="bg-light-primary text-primary flex size-9! shrink-0 items-center justify-center rounded-sm"
-                  aria-hidden="true"
-                >
-                  <i-tabler
-                    name="trophy"
-                    class="size-5"
-                  />
-                </span>
-              </div>
-            </mat-card-content>
-          </mat-card>
+          <app-stat-card
+            label="Tournaments"
+            [value]="tournamentsTotal()"
+            [caption]="tournamentsActive() + ' Active'"
+            icon="trophy"
+            tone="primary"
+            link="/tournaments-management/tournaments"
+          />
         </div>
-
-        <!-- Matches Total -->
         <div class="col-span-6 sm:col-span-4 xl:col-span-2">
-          <mat-card
-            class="cardWithShadow mb-0! h-full"
-            role="region"
-            aria-label="Total Matches"
-          >
-            <mat-card-content>
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex flex-col min-w-0">
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ matchesTotal() }}</mat-card-title>
-                  <mat-card-subtitle class="!m-0 mt-1 text-xs font-medium text-muted">Matches</mat-card-subtitle>
-                  <span class="mt-1 block text-xs text-muted leading-snug">{{ matchesCompleted() }} completed</span>
-                </div>
-                <span
-                  class="bg-light-secondary text-secondary flex size-9! shrink-0 items-center justify-center rounded-sm"
-                  aria-hidden="true"
-                >
-                  <i-tabler
-                    name="calendar-event"
-                    class="size-5"
-                  />
-                </span>
-              </div>
-            </mat-card-content>
-          </mat-card>
+          <app-stat-card
+            label="Matches"
+            [value]="matchesTotal()"
+            [caption]="matchesCompleted() + ' Completed'"
+            icon="calendar-event"
+            tone="muted"
+          />
         </div>
-
-        <!-- Teams -->
         <div class="col-span-6 sm:col-span-4 xl:col-span-2">
-          <mat-card
-            class="cardWithShadow mb-0! h-full"
-            role="region"
-            aria-label="Total Teams"
-          >
-            <mat-card-content>
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex flex-col min-w-0">
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ teamsTotal() }}</mat-card-title>
-                  <mat-card-subtitle class="!m-0 mt-1 text-xs font-medium text-muted">Teams</mat-card-subtitle>
-                  <span class="mt-1 block text-xs text-muted leading-snug">Platform-wide</span>
-                </div>
-                <span
-                  class="bg-light-success text-success flex size-9! shrink-0 items-center justify-center rounded-sm"
-                  aria-hidden="true"
-                >
-                  <i-tabler
-                    name="users-group"
-                    class="size-5"
-                  />
-                </span>
-              </div>
-            </mat-card-content>
-          </mat-card>
+          <app-stat-card
+            label="Live Now"
+            [value]="matchStatusCounts().in_progress"
+            caption="Tournament Fixtures"
+            icon="circle-dot"
+            [tone]="matchStatusCounts().in_progress ? 'danger' : 'muted'"
+          />
         </div>
-
-        <!-- Players -->
         <div class="col-span-6 sm:col-span-4 xl:col-span-2">
-          <mat-card
-            class="cardWithShadow mb-0! h-full"
-            role="region"
-            aria-label="Registered Players"
-          >
-            <mat-card-content>
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex flex-col min-w-0">
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ playersTotal() }}</mat-card-title>
-                  <mat-card-subtitle class="!m-0 mt-1 text-xs font-medium text-muted">Players</mat-card-subtitle>
-                  <span class="mt-1 block text-xs text-muted leading-snug">Registered</span>
-                </div>
-                <span
-                  class="bg-light-warning text-warning flex size-9! shrink-0 items-center justify-center rounded-sm"
-                  aria-hidden="true"
-                >
-                  <i-tabler
-                    name="user-star"
-                    class="size-5"
-                  />
-                </span>
-              </div>
-            </mat-card-content>
-          </mat-card>
+          <app-stat-card
+            label="Teams"
+            [value]="teamsTotal()"
+            caption="Platform-Wide"
+            icon="users-group"
+            tone="success"
+            link="/tournaments-management/teams"
+          />
         </div>
-
-        <!-- App Users -->
         <div class="col-span-6 sm:col-span-4 xl:col-span-2">
-          <mat-card
-            class="cardWithShadow mb-0! h-full"
-            role="region"
-            aria-label="App Users"
-          >
-            <mat-card-content>
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex flex-col min-w-0">
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{ appUsersTotal() }}</mat-card-title>
-                  <mat-card-subtitle class="!m-0 mt-1 text-xs font-medium text-muted">App Users</mat-card-subtitle>
-                  <span class="mt-1 block text-xs text-muted leading-snug">Registered accounts</span>
-                </div>
-                <span
-                  class="bg-light-error text-error flex size-9! shrink-0 items-center justify-center rounded-sm"
-                  aria-hidden="true"
-                >
-                  <i-tabler
-                    name="device-mobile"
-                    class="size-5"
-                  />
-                </span>
-              </div>
-            </mat-card-content>
-          </mat-card>
+          <app-stat-card
+            label="Quick Matches"
+            [value]="quickMatchesTotal()"
+            [caption]="quickMatchesCompleted7d() + ' Completed (7d)'"
+            icon="cricket"
+            tone="info"
+            link="/tournaments-management/quick-matches"
+          />
         </div>
-
-        <!-- Live Matches -->
         <div class="col-span-6 sm:col-span-4 xl:col-span-2">
-          <mat-card
-            class="cardWithShadow mb-0! h-full"
-            role="region"
-            aria-label="Matches in Progress"
-          >
-            <mat-card-content>
-              <div class="flex items-start justify-between gap-3">
-                <div class="flex flex-col min-w-0">
-                  <mat-card-title class="!m-0 text-2xl font-semibold leading-tight">{{
-                    matchStatusCounts().in_progress
-                  }}</mat-card-title>
-                  <mat-card-subtitle class="!m-0 mt-1 text-xs font-medium text-muted">Live Now</mat-card-subtitle>
-                  <span class="mt-1 block text-xs text-muted leading-snug">In progress</span>
-                </div>
-                <span
-                  class="bg-light-secondary text-secondary flex size-9! shrink-0 items-center justify-center rounded-sm"
-                  aria-hidden="true"
-                >
-                  <i-tabler
-                    name="circle-dot"
-                    class="size-5"
-                  />
-                </span>
-              </div>
-            </mat-card-content>
-          </mat-card>
+          <app-stat-card
+            label="Quick Live"
+            [value]="quickMatchesLive()"
+            caption="In Progress"
+            icon="circle-dot"
+            [tone]="quickMatchesLive() ? 'warning' : 'muted'"
+            link="/tournaments-management/quick-matches"
+          />
         </div>
       </div>
     </div>
 
-    <!-- ── Row 2: Tournament Phases + Match Status Donut ── -->
     <div
       class="col-span-12 lg:col-span-6"
       role="region"
       aria-labelledby="chart-phase-title"
     >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-header class="pb-3">
-          <mat-card-title id="chart-phase-title">Tournaments by Phase</mat-card-title>
-          <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
-            Upcoming · Live · Completed schedule windows
-          </mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content class="flex min-h-0 flex-1 flex-col">
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-phase-title"
+          >
+            Tournaments by Phase
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Upcoming · Live · Completed Schedule Windows</p>
           @if (!hasPhaseData()) {
             <div class="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
               <i-tabler
@@ -287,8 +123,8 @@
               ></apx-chart>
             </div>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
     <div
@@ -296,27 +132,23 @@
       role="region"
       aria-labelledby="chart-match-status-title"
     >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-header class="pb-3">
-          <mat-card-title id="chart-match-status-title">Matches by Status</mat-card-title>
-          <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
-            Distribution across all matches on the platform
-          </mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content class="flex min-h-0 flex-1 flex-col">
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col justify-center">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-match-status-title"
+          >
+            Match Status
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Tournament Fixtures Only</p>
           @if (!hasMatchStatusData()) {
-            <div class="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
-              <i-tabler
-                name="chart-donut-3"
-                class="mb-3 size-12 opacity-60"
-                aria-hidden="true"
-              />
-              <p class="m-0 text-sm">No matches yet.</p>
+            <div class="flex min-h-[240px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
+              <p class="m-0 text-sm">No tournament matches yet.</p>
             </div>
           } @else {
             <div
               role="img"
-              aria-label="Donut Chart of Match Counts by Status"
+              aria-label="Donut Chart of Tournament Match Status Counts"
             >
               <apx-chart
                 [series]="matchStatusSeries()"
@@ -329,32 +161,32 @@
               ></apx-chart>
             </div>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
-    <!-- ── Row 3: Tournaments by Type ── -->
     <div
-      class="col-span-12"
+      class="col-span-12 lg:col-span-6"
       role="region"
-      aria-labelledby="chart-t-format-title"
+      aria-labelledby="chart-format-title"
     >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-header class="pb-3">
-          <mat-card-title id="chart-t-format-title">Tournaments by Type</mat-card-title>
-          <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
-            Open Tournament · Private Tournament
-          </mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content class="flex min-h-0 flex-1 flex-col">
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-format-title"
+          >
+            Tournaments by Type
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Distribution Across Tournament Formats</p>
           @if (!hasFormatData()) {
-            <div class="flex min-h-[160px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-8">
-              <p class="m-0 text-sm">No format data yet.</p>
+            <div class="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
+              <p class="m-0 text-sm">No tournament types yet.</p>
             </div>
           } @else {
             <div
               role="img"
-              aria-label="Horizontal Bar Chart of Tournament Counts by Cricket Format"
+              aria-label="Horizontal bar chart of tournaments by type"
             >
               <apx-chart
                 [series]="formatBarSeries()"
@@ -363,7 +195,7 @@
                 [dataLabels]="formatBarDataLabels"
                 [xaxis]="{
                   categories: formatBarCategories(),
-                  labels: { style: { colors: 'var(--mat-sys-on-surface-variant)', fontSize: '12px' } },
+                  labels: { style: { colors: 'var(--n-60)', fontSize: '12px' } },
                 }"
                 [yaxis]="formatBarYaxis"
                 [colors]="formatBarColors"
@@ -371,24 +203,24 @@
               ></apx-chart>
             </div>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
-    <!-- ── Row 4: Match Activity (30d) — full width ── -->
     <div
-      class="col-span-12"
+      class="col-span-12 lg:col-span-6"
       role="region"
       aria-labelledby="chart-activity-title"
     >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-header class="pb-3">
-          <mat-card-title id="chart-activity-title">Match Activity — Last 30 Days</mat-card-title>
-          <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
-            Daily count of matches created on the platform
-          </mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content class="flex min-h-0 flex-1 flex-col">
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-activity-title"
+          >
+            Match Activity — 30 Days
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Tournament Fixtures Created Per Day</p>
           @if (!hasActivityData()) {
             <div class="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
               <i-tabler
@@ -401,7 +233,7 @@
           } @else {
             <div
               role="img"
-              aria-label="Area chart of daily match creation over the last 30 days"
+              aria-label="Area chart of daily tournament match creation over the last 30 days"
             >
               <apx-chart
                 [series]="activitySeries()"
@@ -415,118 +247,79 @@
                     rotate: -45,
                     rotateAlways: false,
                     hideOverlappingLabels: true,
-                    style: { colors: 'var(--mat-sys-on-surface-variant)', fontSize: '10px' },
+                    style: { colors: 'var(--n-60)', fontSize: '10px' },
                   },
                 }"
                 [yaxis]="activityAreaYaxis"
                 [grid]="chartGrid"
-                [tooltip]="{ theme: 'dark' }"
               ></apx-chart>
             </div>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
-    <!-- ── Row 5: Player Growth + Active Platforms (6 / 6) ── -->
     <div
       class="col-span-12 lg:col-span-6"
       role="region"
-      aria-labelledby="chart-player-growth-title"
+      aria-labelledby="chart-quick-activity-title"
     >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-header class="pb-3">
-          <mat-card-title id="chart-player-growth-title">Player Growth</mat-card-title>
-          <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
-            New player registrations — last 6 months
-          </mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content class="flex min-h-0 flex-1 flex-col">
-          @if (!hasPlayerGrowthData()) {
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-quick-activity-title"
+          >
+            Quick Match Activity — 30 Days
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Casual Quick Matches Created Per Day</p>
+          @if (!hasQuickActivityData()) {
             <div class="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
-              <p class="m-0 text-sm">No new players in this period.</p>
+              <p class="m-0 text-sm">No quick matches in the last 30 days.</p>
             </div>
           } @else {
             <div
               role="img"
-              aria-label="Bar Chart of New Player Registrations Per Month"
+              aria-label="Area chart of daily quick match creation over the last 30 days"
             >
               <apx-chart
-                [series]="playerGrowthSeries()"
-                [chart]="playerGrowthBarChart"
-                [plotOptions]="playerGrowthBarPlotOptions"
-                [dataLabels]="{ enabled: false }"
-                [colors]="playerGrowthBarColors"
+                [series]="quickActivitySeries()"
+                [chart]="activityAreaChart"
+                [stroke]="activityAreaStroke"
+                [fill]="activityAreaFill"
+                [colors]="quickActivityAreaColors"
                 [xaxis]="{
-                  categories: playerGrowthLabels(),
-                  labels: { style: { colors: 'var(--mat-sys-on-surface-variant)', fontSize: '11px' } },
+                  categories: quickMatchActivityDates(),
+                  labels: {
+                    rotate: -45,
+                    rotateAlways: false,
+                    hideOverlappingLabels: true,
+                    style: { colors: 'var(--n-60)', fontSize: '10px' },
+                  },
                 }"
-                [yaxis]="{ decimalsInFloat: 0, labels: { style: { colors: 'var(--mat-sys-on-surface-variant)' } } }"
+                [yaxis]="activityAreaYaxis"
                 [grid]="chartGrid"
-                [tooltip]="{ theme: 'dark' }"
               ></apx-chart>
             </div>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
     <div
       class="col-span-12 lg:col-span-6"
-      role="region"
-      aria-labelledby="chart-platforms-title"
-    >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-header class="pb-3">
-          <mat-card-title id="chart-platforms-title">Active Platforms</mat-card-title>
-          <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
-            App users by last known client — updated on login
-          </mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content class="flex min-h-0 flex-1 flex-col justify-center">
-          @if (!hasPlatformData()) {
-            <div class="flex min-h-[240px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
-              <i-tabler
-                name="devices"
-                class="mb-3 size-12 opacity-50"
-                aria-hidden="true"
-              ></i-tabler>
-              <p class="m-0 text-sm">No app users yet.</p>
-            </div>
-          } @else {
-            <div
-              role="img"
-              aria-label="Donut Chart of App Users by Active Platform Including Untracked"
-            >
-              <apx-chart
-                [series]="platformSeries()"
-                [chart]="platformDonutChart"
-                [labels]="platformLabels()"
-                [colors]="platformColors"
-                [legend]="platformLegend"
-                [plotOptions]="platformPlotOptions"
-                [dataLabels]="platformDataLabels"
-              ></apx-chart>
-            </div>
-          }
-        </mat-card-content>
-      </mat-card>
-    </div>
-
-    <!-- ── Row 6: Tournaments Created Trend ── -->
-    <div
-      class="col-span-12"
       role="region"
       aria-labelledby="chart-tournaments-created-title"
     >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-header class="pb-3">
-          <mat-card-title id="chart-tournaments-created-title">Tournaments Created — Last 6 Months</mat-card-title>
-          <mat-card-subtitle class="block max-w-none whitespace-normal text-sm leading-snug">
-            Monthly count of tournaments created in the app
-          </mat-card-subtitle>
-        </mat-card-header>
-        <mat-card-content class="flex min-h-0 flex-1 flex-col">
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-tournaments-created-title"
+          >
+            Tournaments Created — Last 6 Months
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Monthly Count of Tournaments Created</p>
           @if (!hasTournamentsCreatedData()) {
             <div class="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
               <p class="m-0 text-sm">No tournaments in this period.</p>
@@ -543,36 +336,32 @@
                 [colors]="tournamentsCreatedLineColors"
                 [xaxis]="{
                   categories: tournamentsMonthlyLabels(),
-                  labels: { style: { colors: 'var(--mat-sys-on-surface-variant)', fontSize: '12px' } },
+                  labels: { style: { colors: 'var(--n-60)', fontSize: '12px' } },
                 }"
-                [yaxis]="{ decimalsInFloat: 0, labels: { style: { colors: 'var(--mat-sys-on-surface-variant)' } } }"
+                [yaxis]="{ decimalsInFloat: 0, labels: { style: { colors: 'var(--n-60)' } } }"
                 [grid]="chartGrid"
                 [markers]="{ size: 4 }"
-                [tooltip]="{ theme: 'dark' }"
               ></apx-chart>
             </div>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
-    <!-- ── Row 6: Top Teams by Wins ── -->
     <div
       class="col-span-12"
       role="region"
       aria-labelledby="top-teams-title"
     >
-      <mat-card class="cardWithShadow mb-0!">
-        <mat-card-content>
-          <mat-card-title
+      <section class="app-surface-card app-surface-card--nested">
+        <div class="app-surface-card__body">
+          <h3
             class="!m-0 mb-1"
             id="top-teams-title"
           >
             Top Teams by Wins
-          </mat-card-title>
-          <mat-card-subtitle class="!m-0 mb-5 block text-sm whitespace-normal">
-            Most wins in completed matches — top 8
-          </mat-card-subtitle>
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Most Wins in Completed Tournament Fixtures — Top 8</p>
 
           @if (topTeamsByWins().length === 0) {
             <p class="m-0 text-sm text-muted">No completed matches with a winner yet.</p>
@@ -615,32 +404,31 @@
               }
             </div>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
-    <!-- ── Row 7: Live Matches + Recent Completed Matches ── -->
     <div
       class="col-span-12 lg:col-span-5"
       role="region"
       aria-labelledby="live-matches-title"
     >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-content class="flex min-h-0 flex-1 flex-col">
-          <div class="flex items-center gap-2 mb-1">
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <div class="mb-1 flex items-center gap-2">
             <i-tabler
               name="circle-dot"
               class="size-4 text-error animate-pulse"
               aria-hidden="true"
             />
-            <mat-card-title
+            <h3
               class="!m-0"
               id="live-matches-title"
             >
               Live Now
-            </mat-card-title>
+            </h3>
           </div>
-          <mat-card-subtitle class="!m-0 mb-4 block text-sm whitespace-normal"> Matches currently in progress </mat-card-subtitle>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Tournament Fixtures Currently in Progress</p>
 
           @if (liveMatches().length === 0) {
             <div class="flex flex-1 flex-col items-center justify-center py-10 text-center text-muted">
@@ -678,8 +466,8 @@
               }
             </ul>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
     <div
@@ -687,15 +475,15 @@
       role="region"
       aria-labelledby="recent-matches-title"
     >
-      <mat-card class="cardWithShadow mb-0! flex h-full min-h-0 flex-col">
-        <mat-card-content class="flex min-h-0 flex-1 flex-col">
-          <mat-card-title
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
             class="!m-0 mb-1"
             id="recent-matches-title"
           >
             Recent Results
-          </mat-card-title>
-          <mat-card-subtitle class="!m-0 mb-4 block text-sm whitespace-normal"> Last 8 completed matches </mat-card-subtitle>
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Last 8 Completed Tournament Fixtures</p>
 
           @if (recentMatches().length === 0) {
             <div class="flex flex-1 items-center justify-center py-8 text-center text-muted">
@@ -724,38 +512,69 @@
               }
             </ul>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
 
-    <!-- ── Row 8: Recent Tournaments ── -->
     <div
-      class="col-span-12"
+      class="col-span-12 lg:col-span-5"
+      role="region"
+      aria-labelledby="recent-quick-matches-title"
+    >
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="recent-quick-matches-title"
+          >
+            Recent Quick Matches
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Latest Casual Fixtures</p>
+
+          @if (recentQuickMatches().length === 0) {
+            <div class="flex flex-1 items-center justify-center py-8 text-center text-muted">
+              <p class="m-0 text-sm">No quick matches yet.</p>
+            </div>
+          } @else {
+            <ul
+              class="m-0 flex-1 list-none divide-y divide-border overflow-y-auto p-0"
+              aria-label="Recent Quick Matches"
+            >
+              @for (m of recentQuickMatches(); track m.id) {
+                <li class="py-3">
+                  <div class="flex items-start justify-between gap-2 mb-0.5">
+                    <span class="text-xs text-muted capitalize truncate">{{ quickMatchStatusLabel(m) }}</span>
+                    @if (m.match_date) {
+                      <span class="text-xs text-muted shrink-0">{{ formatDate(m.match_date) }}</span>
+                    }
+                  </div>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-sm font-medium text-dark truncate flex-1">{{ m.home_team ?? '—' }}</span>
+                    <span class="text-xs text-muted shrink-0">vs</span>
+                    <span class="text-sm font-medium text-dark truncate flex-1 text-right">{{ m.away_team ?? '—' }}</span>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div
+      class="col-span-12 lg:col-span-7"
       role="region"
       aria-labelledby="recent-tournaments-title"
     >
-      <mat-card class="cardWithShadow mb-0!">
-        <mat-card-content>
-          <div class="flex items-center justify-between gap-4 mb-4 flex-wrap">
-            <div>
-              <mat-card-title
-                class="!m-0 mb-1"
-                id="recent-tournaments-title"
-              >
-                Recent Tournaments
-              </mat-card-title>
-              <mat-card-subtitle class="!m-0 block text-sm whitespace-normal">
-                Latest 8 tournaments across all organizers
-              </mat-card-subtitle>
-            </div>
-            <app-ui-button
-              variant="secondary"
-              routerLink="/tournaments-management/tournaments"
-              class="shrink-0"
-            >
-              View All
-            </app-ui-button>
-          </div>
+      <section class="app-surface-card app-surface-card--nested">
+        <div class="app-surface-card__body">
+          <h3
+            class="!m-0 mb-1"
+            id="recent-tournaments-title"
+          >
+            Recent Tournaments
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Latest 8 Tournaments Across All Organizers</p>
 
           @if (recentTournaments().length === 0) {
             <p class="m-0 text-sm text-muted">No tournaments yet.</p>
@@ -797,8 +616,8 @@
               </table>
             </div>
           }
-        </mat-card-content>
-      </mat-card>
+        </div>
+      </section>
     </div>
   </section>
 }

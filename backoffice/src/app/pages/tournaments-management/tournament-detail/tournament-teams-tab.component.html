@@ -1,5 +1,5 @@
-<mat-card class="cardWithShadow overflow-hidden">
-  <mat-card-content>
+<app-list-page-card>
+  <div listFilters>
     <form
       (ngSubmit)="loadHttpData()"
       [formGroup]="searchForm"
@@ -7,30 +7,25 @@
     >
       <app-search-filter-bar>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="w-full hide-hint"
-          >
-            <mat-label>Search</mat-label>
+          <app-form-field label="Search">
             <input
-              matInput
+              pInputText
+              class="w-full"
               formControlName="search"
               type="search"
               placeholder="Search by Name or Code"
               autocomplete="off"
             />
-          </mat-form-field>
+          </app-form-field>
         </div>
       </app-search-filter-bar>
     </form>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content class="p-0 relative">
-    @if (isLoading) {
+  <div listBody>
+    @if (isLoading()) {
       <app-table-skeleton
-        [columns]="columns.length"
+        [columns]="5"
         label="Loading teams"
       />
     } @else if (hasNoTeams) {
@@ -50,167 +45,107 @@
     } @else {
       <div class="sticky-header-table-container relative overflow-auto">
         <app-table-wrapper>
-          <table
-            mat-table
-            matSort
-            matSortActive="name"
-            matSortDirection="asc"
-            matSortStart="asc"
-            [dataSource]="dataSource"
-            class="w-full min-w-[480px] text-sm"
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="pagedRows()"
+            (onSort)="onSort($event)"
+            [sortField]="sortState.active"
+            [sortOrder]="sortState.direction === 'asc' ? 1 : -1"
+            sortMode="single"
+            dataKey="id"
+            ariaLabel="Tournament Teams"
+            styleClass="min-w-[480px] w-full text-sm"
           >
-            <ng-container matColumnDef="name">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Team
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="font-medium"
-              >
-                {{ row.name }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="code">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Code
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.code || emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="sponsor">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Sponsor
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.sponsor || emptyCell }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="group">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header
-                class="font-semibold"
-              >
-                Group
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                {{ row.group_index ?? '—' }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="actions">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Action
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="action-link whitespace-nowrap"
-              >
-                <div class="row-actions">
-                  <button
-                    type="button"
-                    class="row-action"
-                    matTooltip="Edit Team"
-                    matTooltipShowDelay="300"
-                    aria-label="Edit Team"
-                    (click)="openEditTeam(row)"
-                  >
-                    <i-tabler
-                      name="edit"
-                      class="size-4.5!"
-                    ></i-tabler>
-                  </button>
-                  <button
-                    type="button"
-                    class="row-action"
-                    matTooltip="Manage Team Squad"
-                    matTooltipShowDelay="300"
-                    aria-label="Manage Team Squad"
-                    (click)="openTeamSquad(row)"
-                  >
-                    <i-tabler
-                      name="users"
-                      class="size-4.5!"
-                    ></i-tabler>
-                  </button>
-                  @if (numberOfGroups > 1) {
-                    <button
-                      type="button"
-                      class="row-action"
-                      matTooltip="Set Group"
-                      matTooltipShowDelay="300"
-                      aria-label="Set Group"
-                      (click)="openEditGroup(row)"
+            <ng-template #header>
+              <tr>
+                <th
+                  scope="col"
+                  pSortableColumn="name"
+                >
+                  Team <p-sort-icon field="name" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="code"
+                >
+                  Code <p-sort-icon field="code" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="sponsor"
+                >
+                  Sponsor <p-sort-icon field="sponsor" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="group"
+                >
+                  Group <p-sort-icon field="group" />
+                </th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+            >
+              <tr>
+                <td class="font-medium">{{ row.name }}</td>
+                <td>{{ row.code || emptyCell }}</td>
+                <td>{{ row.sponsor || emptyCell }}</td>
+                <td>{{ row.group_index ?? '—' }}</td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    <app-row-action-button
+                      ariaLabel="Edit Team"
+                      (action)="openEditTeam(row)"
                     >
                       <i-tabler
-                        name="layout-grid"
+                        name="edit"
                         class="size-4.5!"
                       ></i-tabler>
-                    </button>
-                  }
-                  <button
-                    type="button"
-                    class="row-action"
-                    matTooltip="Detach From Tournament"
-                    matTooltipShowDelay="300"
-                    aria-label="Detach from Tournament"
-                    (click)="confirmDetachTeam(row)"
-                  >
-                    <i-tabler
-                      name="unlink"
-                      class="size-4.5!"
-                    ></i-tabler>
-                  </button>
-                </div>
-              </td>
-            </ng-container>
-            <tr
-              mat-header-row
-              *matHeaderRowDef="columns"
-            ></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: columns"
-            ></tr>
-          </table>
+                    </app-row-action-button>
+                    <app-row-action-button
+                      ariaLabel="Manage Team Squad"
+                      (action)="openTeamSquad(row)"
+                    >
+                      <i-tabler
+                        name="users"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                    @if (numberOfGroups > 1) {
+                      <app-row-action-button
+                        ariaLabel="Set Group"
+                        (action)="openEditGroup(row)"
+                      >
+                        <i-tabler
+                          name="layout-grid"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </app-row-action-button>
+                    }
+                    <app-row-action-button
+                      ariaLabel="Detach from Tournament"
+                      (action)="confirmDetachTeam(row)"
+                    >
+                      <i-tabler
+                        name="unlink"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </app-table-wrapper>
       </div>
     }
 
     <app-paginator
-      [loading]="isLoading"
-      [length]="dataSource.data.length"
+      [loading]="isLoading()"
+      [length]="allRows.length"
       [pageIndex]="pageIndex"
       [pageSize]="pageSize"
       [pageSizeOptions]="pageSizeOptions"
@@ -218,5 +153,5 @@
       ariaLabel="Select page of teams"
       (page)="onPage($event)"
     />
-  </mat-card-content>
-</mat-card>
+  </div>
+</app-list-page-card>

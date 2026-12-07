@@ -1,19 +1,21 @@
 # Backoffice UI/UX Design Audit
 
-A grounded review of the Angular 21 + Angular Material 3 + Tailwind v4 admin panel. Every finding below was verified against the running codebase — file paths and class names are exact, not illustrative. This is the source of truth for bringing buttons, forms, tables, dialogs, and every other surface up to one consistent standard, without a rewrite.
+Visual contract for the Tapeya admin panel. Findings below were written against the pre-migration Material stack; headings marked **✅ Fixed** / **🟡 Partial** are authoritative for what shipped. Prose under those headings is historical.
 
-**Scope:** `backoffice/src/app`
-**Stack:** Angular 21 · Angular Material 3 · Tailwind CSS v4
+**Scope:** `backoffice/src/app`  
+**Stack (current):** Angular **22** · **PrimeNG 22** · Tailwind CSS **v4** · brand tokens in `src/styles/theme.css` (+ `globals.css` `@theme`) · Tabler icons (explicit pick) · Angular CDK only where needed (e.g. `BreakpointObserver`)  
 **Audience:** UI/UX design + frontend engineering
+
+> **Stack note (Phase 7 audit):** Angular Material, `--mat-sys-*`, and Material override partials (`_table.scss`, `_button.scss`, …) are **gone**. Prefer `theme.css` / `globals.css` / `shared/ui` / `override-component/` (ui-button, form, toast only). Ignore Implement steps that still say “mat-\*” or Material mixins unless the heading is unmarked backlog you are rewriting for PrimeNG.
 
 ## How to read this
 
 Each numbered section covers one interface concern. Findings use four fixed fields:
 
-- **Current** — what exists today, with exact file paths and class names
+- **Current** — what existed at audit time (often Material-era)
 - **Issue** — why it hurts the product
 - **Standard** — the one rule to converge on
-- **Implement** — the concrete change
+- **Implement** — historical change notes; prefer heading status over stale Implement paths
 
 Priority follows one rule:
 
@@ -24,24 +26,26 @@ Priority follows one rule:
 | **Medium** | Real but cosmetic; batch it into whichever page you're already touching |
 | **Low** | Nice-to-have polish, do last |
 
-**Current tally:** 3 Critical · 14 High · 21 Medium · 18 Low — 56 findings across 22 sections.
+**Current tally (original audit):** 3 Critical · 14 High · 21 Medium · 18 Low — 56 findings across 22 sections.
 
-**Progress:** Phases 0 through 3 are complete (see §21). Everything below still describes the original audit state; a finding marked "✅ Fixed" or "🟡 Partial" in its heading has already shipped — the rest of its writeup is left as-is as the historical record of what was wrong and why. A finding's own **Implement** line may still say "see §21 Phase N" even after that phase shipped — treat the heading's status marker as authoritative, not the prose below it (a few of these went stale between when a phase landed and when the heading was updated; caught and fixed as of the date below, but new drift is possible).
+**Progress:** Migration Phases **0–8** + Phase **0–7** audits are done (see [BACKOFFICE_PRIMENG_TAILWIND_MIGRATION.md](../../docs/BACKOFFICE_PRIMENG_TAILWIND_MIGRATION.md)). Treat heading status markers as authoritative.
 
-**What's actually still open, as of 2026-08-28:**
-- **Phase 4** (not started): shared list-page composable (§11.1, High — touches every list page's TypeScript, not just templates, so it's its own dedicated pass), skeleton loaders (§14.1), dedicated list-error state (§14.3), richer empty states (§14.2).
-- **Two High-priority findings never made it into any phase of §21's plan** and should get triaged into Phase 4 or their own pass: §5.2 (sticky table height's `69vh` magic number) and §8.1 (card-gap inconsistency below `mat-card`).
-- Everything else marked without a status suffix in its heading (mostly Medium/Low) is real but genuinely unscheduled backlog — batch into whichever page you're already touching, per each finding's own priority.
+**What's actually still open:**
+- §5.2 sticky height: largely addressed via `--table-viewport` in `custom.scss` — confirm any remaining magic `vh` usages.
+- Client-side tabs (e.g. tournament-teams-tab) are out of the Phase 8 list composable rollout.
+- Unmarked Medium/Low backlog — batch into whichever page you're already touching.
 
-**CSS placement rule for every fix below:** prefer `src/globals.css` (the real design-token source — Tailwind v4 `@theme` block, already wired to Material's `--mat-sys-*` tokens) or the specific Material override partial the concern belongs to (`override-component/_table.scss`, `_button.scss`, etc.). Avoid adding new rules to `src/assets/scss/custom.scss` — it's already a miscellaneous dumping ground with at least one real bug caused by that (§5.1), and the goal of this pass is to shrink it, not grow it.
+**Closed in PrimeNG Phase 8 (2026-12-07):** §11.1 `createListPageState` + paging helpers; §14.1 first-load skeleton + refetch bar; §14.2 filter-aware empty copy; §14.3 `hasError` + Retry — wired on ~31 server-paged list pages.
+
+**CSS placement rule for every new fix:** put tokens in `src/styles/theme.css` (and expose via `src/globals.css` `@theme` if needed). Component kit styles belong in `shared/ui`, `assets/scss/override-component/` (non-Material), or the feature SCSS. Avoid growing `src/assets/scss/custom.scss`. Do **not** add Material / `--mat-sys-*` / MDC selectors.
 
 ---
 
 ## 1. Design system & visual consistency
 
-The token layer is smaller and better than it looks — `src/globals.css` already defines a real Tailwind v4 `@theme` block wired to Material's system tokens. The problem isn't a missing design system; it's that a live theme-switcher lets any admin override it, and pages reach for raw Tailwind values instead of the tokens that already exist.
+Brand tokens live in `src/styles/theme.css`; Tailwind v4 maps them through `src/globals.css` `@theme`. PrimeNG reads the same roles via `TapeyaPreset`. The old Material `--mat-sys-*` bridge is removed.
 
-**Standard:** One brand, one radius scale, one shadow scale, no runtime color switching. All new UI reads color, radius, and shadow from the token groups already declared in `globals.css` (`--color-*`, `--radius-*`, `--shadow-*`) — never a hardcoded hex or an un-tokenized Tailwind class like `rounded-2xl` where `rounded-md` (already mapped to the token) exists.
+**Standard:** One brand, one radius scale, one shadow scale, light/dark only (no runtime accent switcher). New UI uses theme tokens / Tailwind utilities mapped from them — never a one-off hex where a token exists.
 
 ### 1.1 A live 6-color theme switcher ships to every admin user — **Critical** · ✅ Fixed
 
@@ -324,12 +328,12 @@ The single-card-with-`mat-divider` pattern (header / filter / table, one continu
 
 **Standard:** Filter actions live in the page header's `pageActions` slot (Clear, Search, plus any create action), not inside the filter row — the specific mid-session fix that's now the pattern to defend going forward.
 
-### 11.1 List-page filter/pagination boilerplate is copy-pasted ~25 times — **High**
+### 11.1 List-page filter/pagination boilerplate is copy-pasted ~25 times — **High** · ✅ Fixed
 
 - **Current:** `resetSearchForm()` (`this.searchForm.reset({...DEFAULT_FILTERS}); this.currentPage = 0; this.loadHttpData();`) is hand-copied near-verbatim across ~25 list components.
 - **Issue:** Not a live bug, but a correctness risk — any one of the 25 copies drifting (e.g. forgetting `currentPage = 0`) silently breaks "clear search" only on that page.
 - **Standard:** Extract the list-page filter/pagination boilerplate into a small reusable base (composable function or lightweight base class).
-- **Implement:** Scope as a dedicated TypeScript refactor (§21 Phase 4, not Phase 3 — this needs its own careful pass since it touches every list page's logic, not just templates) — higher risk/reward than most items here.
+- **Implement:** ✅ Done — `list-page-paging.function.ts` (`resetListSearchForm`, `bindListSearchFormLiveReload`, `onListPaginationChange`) + `list-page-state.ts` (`createListPageState`, empty/error helpers) on ~31 server-paged lists.
 
 ### 11.2 No debounce on free-text search inputs — **Medium, no action needed now**
 
@@ -403,24 +407,24 @@ Detail-shell tabs all use the same `mat-tab-nav-bar` + `router-outlet` pattern �
 
 Loading is covered (top progress-bar for tables, `app-loader-block` for full-page/section loads, an inline gold ring loader for buttons). Skeleton loading doesn't exist anywhere — every wait state is a spinner.
 
-### 14.1 No skeleton loaders — first-load tables show a bare progress bar over an empty shell — **Medium**
+### 14.1 No skeleton loaders — first-load tables show a bare progress bar over an empty shell — **Medium** · ✅ Fixed
 
 - **Current:** On a cold load, `app-table-wrapper` shows its indeterminate progress bar above an otherwise-empty table.
 - **Issue:** A blank rectangle reads as "did this load?" more than "this is loading."
 - **Standard:** Not urgent enough to block anything else here, but worth a scoped follow-up: a generic `app-table-skeleton [columns]="5" [rows]="6"`, shown only on true first-load (not on refetches, which should keep the current top-bar behavior).
-- **Implement:** §21 Phase 4.
+- **Implement:** ✅ Done — `showSkeleton` (first load) vs `showRefetchBar` → `app-table-wrapper [loading]` (refetch) via `createListPageState`.
 
-### 14.2 Empty-state message is plain text with no supporting visual — **Medium**
+### 14.2 Empty-state message is plain text with no supporting visual — **Medium** · ✅ Fixed
 
 - **Current:** `app-empty-data-message` renders `<p class="table-not-found-msg">{{ message }}</p>` — no icon, no illustration, no "clear filters" affordance when the empty state is filter-caused rather than genuinely-no-data.
 - **Standard:** Add a small muted icon above the message, and an optional filter-aware message override ("No campaigns match your filters." instead of the generic default).
-- **Implement:** Extend `EmptyDataMessageComponent` with an optional `icon` input; list pages pass a filter-aware message when `searchForm` has non-default values at query time.
+- **Implement:** ✅ Done — `app-empty-data-message` has icon/description/action; `listEmptyCopy` + paginator bindings on migrated lists (filter-active → Clear Search).
 
-### 14.3 No dedicated error state for a failed (not just empty) list request — **Medium**
+### 14.3 No dedicated error state for a failed (not just empty) list request — **Medium** · ✅ Fixed
 
 - **Current:** Every list page's error callback shows a toast but leaves the table showing "No Data Available" — identical to a genuinely empty result.
 - **Standard:** Track a distinct `hasError` flag; show "Couldn't load {X}. **Retry**" instead of the generic empty message when true.
-- **Implement:** §21 Phase 4, alongside §11.1's shared list-page base.
+- **Implement:** ✅ Done — `hasError` + paginator `[error]` / `(retry)` via `createListPageState.completeError()`.
 
 ### 14.4 Button-inline loader and table-progress-bar loader use different visual languages — **Low, no action**
 
@@ -625,14 +629,14 @@ Mechanical cleanups, rolled through pages in small verified batches (4–6 at a 
 - Table cell text-size / numeric alignment / actions-column naming — §5, §2.3 ✅ done (Medium)
 - Dialog width-tier documentation + audit — §9.1 ✅ done (Medium)
 
-### Phase 4 — New patterns (ongoing)
+### Phase 4 — New patterns — ✅ Complete (PrimeNG Phase 8)
 
-Net-new components — bigger lift, biggest long-term leverage.
+- Shared list-page composable — §11.1 ✅ (`list-page-state.ts` + paging helpers)
+- `app-table-skeleton` for first-load — §14.1 ✅
+- Dedicated list-error state — §14.3 ✅
+- Empty-state icon + filter-aware copy — §14.2 ✅
 
-- Shared list-page composable (search/reset/paginate boilerplate) — §11.1, §20
-- `app-table-skeleton` for first-load — §14.1
-- Dedicated list-error state (vs. generic empty) — §14.3
-- Empty-state icon + filter-aware copy — §14.2
+**Visual hardening (2026-12-07):** default border-color + nav transition pause; `trackByRowId` on all tables; `.app-surface-card` base CSS; table header token match; idle PrimeNG style preload; early dark-theme script; `--control-h` + dialog/form dead-class cleanup.
 
 ---
 
@@ -661,7 +665,7 @@ gap-6   24px   major section separation
 
 /* Radius — already in globals.css @theme */
 --radius-sm   7px    chips, badges, buttons, inputs
---radius-md   var(--mat-sys-corner-medium)   cards, dialogs, image tiles
+--radius-md   var(--r-md) / --radius-lg var(--r-lg)   inputs / cards+dialogs
 
 /* Dialog width tiers — §9.1, message.service.ts */
 xs   400px   confirmations only

@@ -1,13 +1,14 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBar } from '@angular/material/snack-bar';
+import { TablerIconsModule } from 'angular-tabler-icons';
+import { InputText } from 'primeng/inputtext';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 
-import { MaterialModule } from 'src/app/material.module';
 import { LiveStreamService, type YoutubeStreamKeyDetail } from 'src/app/services/live-stream.service';
 import { MessageService } from 'src/app/services/message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface EditYoutubeStreamKeyDialogData {
   keyId: number;
@@ -19,22 +20,23 @@ type KeyAction = 'save';
 @Component({
   selector: 'app-edit-youtube-stream-key-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, InputText, ToggleSwitch, TablerIconsModule, CommonSharedModule, FormFieldComponent],
   templateUrl: './edit-youtube-stream-key-dialog.component.html',
 })
 export class EditYoutubeStreamKeyDialogComponent implements OnInit {
-  private readonly dialogRef = inject<MatDialogRef<EditYoutubeStreamKeyDialogComponent, boolean>>(MatDialogRef);
-  public readonly data = inject<EditYoutubeStreamKeyDialogData>(MAT_DIALOG_DATA);
+  public readonly dialogRef = injectDialogRef();
+  public readonly data = injectDialogData<EditYoutubeStreamKeyDialogData>();
   private readonly streamApi = inject(LiveStreamService);
   private readonly messageService = inject(MessageService);
-  private readonly snackBar = inject(MatSnackBar);
   private readonly fb = inject(FormBuilder);
 
   public key: YoutubeStreamKeyDetail | null = null;
-  public loading = true;
+  public readonly loading = signal(true);
   public form!: FormGroup;
-  public activeAction: KeyAction | null = null;
+  public readonly activeAction = signal<KeyAction | null>(null);
   public copiedField: CopyField | null = null;
+  public submitted = false;
   private mutated = false;
 
   public ngOnInit(): void {
@@ -51,32 +53,33 @@ export class EditYoutubeStreamKeyDialogComponent implements OnInit {
   }
 
   public loadKey(): void {
-    this.loading = true;
+    this.loading.set(true);
     this.streamApi.getYoutubeStreamKey(this.data.keyId).subscribe({
       next: (key) => {
         this.key = key;
         this.form.patchValue({ title: key.title, is_active: key.is_active });
-        this.loading = false;
+        this.loading.set(false);
       },
       error: (err: unknown) => {
-        this.loading = false;
+        this.loading.set(false);
         this.messageService.httpError(err, 'Failed to load stream key.');
       },
     });
   }
 
   public save(): void {
-    if (this.form.invalid || this.activeAction) {
+    this.submitted = true;
+    if (this.form.invalid || this.activeAction()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.activeAction = 'save';
+    this.activeAction.set('save');
     const { title, is_active } = this.form.getRawValue();
 
     this.streamApi.updateYoutubeStreamKey(this.data.keyId, { title: (title as string).trim(), is_active }).subscribe({
       next: (updated) => {
-        this.activeAction = null;
+        this.activeAction.set(null);
         this.mutated = true;
         if (this.key) {
           this.key = { ...this.key, ...updated };
@@ -84,7 +87,7 @@ export class EditYoutubeStreamKeyDialogComponent implements OnInit {
         this.messageService.success('Stream key updated.');
       },
       error: (err: unknown) => {
-        this.activeAction = null;
+        this.activeAction.set(null);
         this.messageService.httpError(err);
       },
     });
@@ -96,7 +99,7 @@ export class EditYoutubeStreamKeyDialogComponent implements OnInit {
     }
     void navigator.clipboard.writeText(value).then(() => {
       this.copiedField = field;
-      this.snackBar.open('Copied to clipboard', undefined, { duration: 2000 });
+      this.messageService.info('Copied to clipboard', { durationMs: 2000 });
       setTimeout(() => {
         if (this.copiedField === field) {
           this.copiedField = null;

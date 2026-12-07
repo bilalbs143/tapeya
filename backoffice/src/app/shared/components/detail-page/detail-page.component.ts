@@ -1,31 +1,26 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
-import { MatDividerModule } from '@angular/material/divider';
 
 /**
  * Single-card detail chrome shared by tournament / campaign / live-stream / player-stats.
  *
  * Bands (list-page rhythm):
- *   [detailHeader] → divider → [detailTabs] → [detailBody]
- *
- * Parent owns `mat-tab-nav-bar` + `#tabPanel` (Material needs the local template ref).
+ * [detailHeader] → divider → [detailTabs] → [detailBody]
  */
 @Component({
   selector: 'app-detail-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatCardModule, MatDividerModule],
   template: `
-    <mat-card class="cardWithShadow detail-page overflow-hidden">
-      <mat-card-content class="p-6">
+    <section class="app-surface-card detail-page overflow-hidden">
+      <div class="app-surface-card__body">
         <ng-content select="[detailHeader]"></ng-content>
-      </mat-card-content>
-      <mat-divider></mat-divider>
+      </div>
+      <div class="border-t border-border" role="presentation"></div>
       <ng-content select="[detailTabs]"></ng-content>
       <div class="detail-page__body">
         <ng-content select="[detailBody]"></ng-content>
       </div>
-    </mat-card>
+    </section>
   `,
 })
 export class DetailPageComponent {}

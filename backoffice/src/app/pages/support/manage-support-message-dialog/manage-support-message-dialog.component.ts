@@ -1,17 +1,18 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Select } from 'primeng/select';
 import { Observable } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import type { SupportMessage, SupportMessageStatus } from 'src/app/services/support-message.service';
 import { SupportMessageService } from 'src/app/services/support-message.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageSupportMessageDialogData {
   message: SupportMessage;
@@ -20,18 +21,20 @@ export interface ManageSupportMessageDialogData {
 @Component({
   selector: 'app-manage-support-message-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [AsyncPipe, ReactiveFormsModule, Select, CommonSharedModule, FormFieldComponent],
   templateUrl: './manage-support-message-dialog.component.html',
 })
 export class ManageSupportMessageDialogComponent {
-  public readonly data = inject<ManageSupportMessageDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageSupportMessageDialogData>();
   private readonly supportMessageService = inject(SupportMessageService);
   private readonly enumsService = inject(EnumsService);
-  private readonly dialogRef = inject<MatDialogRef<ManageSupportMessageDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly emptyCell = EMPTY_CELL;
   public statusOptions$: Observable<EnumOption[]> = this.enumsService.getOptions('support_message_status');
 
@@ -50,16 +53,17 @@ export class ManageSupportMessageDialogComponent {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const status = this.form.getRawValue().status as SupportMessageStatus;
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     this.supportMessageService
       .update(this.message.id, { status })
-      .pipe(finalize(() => (this.isSubmitting = false)))
+      .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: () => this.dialogRef.close(true),
         error: () => {

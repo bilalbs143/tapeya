@@ -1,6 +1,5 @@
 import { CommonModule, DatePipe } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { MatTabsModule } from '@angular/material/tabs';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { EMPTY, Subscription, filter, merge, of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
@@ -19,7 +18,8 @@ import { TournamentTeamsTabComponent } from './tournament-teams-tab.component';
 @Component({
   selector: 'app-tournament-detail-shell',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, CommonSharedModule],
   providers: [DatePipe],
   templateUrl: './tournament-detail-shell.component.html',
 })
@@ -30,11 +30,12 @@ export class TournamentDetailShellComponent implements OnInit, OnDestroy {
   private readonly tournamentTeamsService = inject(TournamentTeamsService);
   private readonly messageService = inject(MessageService);
   private readonly datePipe = inject(DatePipe);
+  private readonly cdr = inject(ChangeDetectorRef);
   private readonly sub = new Subscription();
 
   public tournament: Tournament | null = null;
   public activeTeamName: string | null = null;
-  public isLoading = true;
+  public readonly isLoading = signal(true);
   public activeChild: unknown = null;
 
   public get headerTitle(): string {
@@ -84,13 +85,13 @@ export class TournamentDetailShellComponent implements OnInit, OnDestroy {
               return EMPTY;
             }
 
-            this.isLoading = true;
+            this.isLoading.set(true);
             this.tournament = null;
             this.activeTeamName = null;
 
             return this.tournamentsService.getById(id).pipe(
               catchError(() => {
-                this.isLoading = false;
+                this.isLoading.set(false);
                 this.messageService.error('Could not load tournament.');
                 void this.router.navigate(['/tournaments-management/tournaments']);
                 return EMPTY;
@@ -100,7 +101,7 @@ export class TournamentDetailShellComponent implements OnInit, OnDestroy {
         )
         .subscribe((res) => {
           this.tournament = res.data;
-          this.isLoading = false;
+          this.isLoading.set(false);
         })
     );
 
@@ -124,6 +125,7 @@ export class TournamentDetailShellComponent implements OnInit, OnDestroy {
         )
         .subscribe((name) => {
           this.activeTeamName = name;
+          this.cdr.markForCheck();
         })
     );
   }
@@ -134,10 +136,12 @@ export class TournamentDetailShellComponent implements OnInit, OnDestroy {
 
   public onOutletActivate(component: unknown): void {
     this.activeChild = component;
+    this.cdr.markForCheck();
   }
 
   public onOutletDeactivate(): void {
     this.activeChild = null;
+    this.cdr.markForCheck();
   }
 
   public runAttachTeams(): void {

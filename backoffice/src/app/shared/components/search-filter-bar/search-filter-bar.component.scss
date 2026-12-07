@@ -2,20 +2,8 @@ app-search-filter-bar {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  /* Match dialog form grids (`.dialog-form` column-gap → --sp-8). */
-  gap: var(--sp-8);
-}
-
-app-search-filter-bar .mat-mdc-form-field {
-  width: 100%;
-  margin-bottom: 0;
-}
-
-/* Every field in a filter bar hides its hint/error subscript row — filter fields never
-   show validation, and this keeps every field's height identical regardless of whether
-   its author remembered the `hide-hint` class. */
-app-search-filter-bar .mat-mdc-form-field-subscript-wrapper {
-  display: none;
+  /* Dense filter row: fields read as one toolbar, not a form. */
+  gap: var(--sp-5) var(--sp-6);
 }
 
 /* Desktop: 1–3 filters stay compact */
@@ -34,13 +22,13 @@ app-search-filter-bar:has(> :nth-child(4)) > * {
 
 @media (min-width: 768px) and (max-width: 1023px) {
   app-search-filter-bar > * {
-    flex: 1 1 calc(50% - 0.75rem);
+    flex: 1 1 calc(50% - var(--sp-6) / 2);
     max-width: none;
     min-width: 0;
   }
 
   app-search-filter-bar:not(:has(> :nth-child(4))) > * {
-    flex: 0 1 calc(50% - 0.75rem);
+    flex: 0 1 calc(50% - var(--sp-6) / 2);
     max-width: 22rem;
   }
 }

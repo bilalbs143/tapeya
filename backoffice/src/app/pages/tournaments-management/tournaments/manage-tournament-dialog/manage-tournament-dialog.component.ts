@@ -1,13 +1,16 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject, OnInit, OnDestroy } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
-import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { forkJoin, Subject, Subscription } from 'rxjs';
-import { debounceTime, distinctUntilChanged, finalize, switchMap } from 'rxjs/operators';
+import { AutoComplete, type AutoCompleteCompleteEvent, type AutoCompleteSelectEvent } from 'primeng/autocomplete';
+import { DatePicker } from 'primeng/datepicker';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { RadioButton } from 'primeng/radiobutton';
+import { Select } from 'primeng/select';
+import { forkJoin, of, Subscription } from 'rxjs';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { EnumsService } from 'src/app/services/enums.service';
 import { type Country, LocationService } from 'src/app/services/location.service';
 import { MediaService } from 'src/app/services/media.service';
@@ -21,7 +24,11 @@ import {
   TOURNAMENT_COVER_IMAGE_UPLOAD_HINT,
   TOURNAMENT_DISPLAY_IMAGE_UPLOAD_HINT,
 } from 'src/app/shared/constants/thumbnail.constants';
+import { formatCalendarDate, parseCalendarDate } from 'src/app/shared/functions/date-contract';
 import { normalizeEnumValue } from 'src/app/shared/functions/enum.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 function tournamentDateOrderValidator(group: AbstractControl): ValidationErrors | null {
   const start = group.get('start_date')?.value;
@@ -34,7 +41,6 @@ function tournamentDateOrderValidator(group: AbstractControl): ValidationErrors 
   return e < s ? { dateOrder: true } : null;
 }
 
-/** Require a selected organizer object (autocomplete); free text counts as invalid like {@link Validators.required}. */
 function organizerRequiredValidator(control: AbstractControl): ValidationErrors | null {
   const v = control.value;
   if (v == null || v === '') {
@@ -46,7 +52,6 @@ function organizerRequiredValidator(control: AbstractControl): ValidationErrors 
   return null;
 }
 
-/** Sponsor row from organizer search — same minimal shape as other admin user pickers. */
 export type OrganizerOption = UserSearchRow;
 
 export interface ManageTournamentDialogData {
@@ -57,16 +62,30 @@ export interface ManageTournamentDialogData {
 @Component({
   selector: 'app-manage-tournament-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, TablerIconsModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AsyncPipe,
+    ReactiveFormsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    InputNumber,
+    Select,
+    DatePicker,
+    AutoComplete,
+    RadioButton,
+    TablerIconsModule,
+  ],
   templateUrl: './manage-tournament-dialog.component.html',
 })
 export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageTournamentDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageTournamentDialogData>();
   private readonly tournamentsService = inject(TournamentsService);
   private readonly mediaService = inject(MediaService);
   private readonly usersService = inject(UsersService);
   private readonly locationService = inject(LocationService);
-  private readonly dialogRef = inject<MatDialogRef<ManageTournamentDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
   private readonly enumsService = inject(EnumsService);
   private readonly messageService = inject(MessageService);
@@ -74,15 +93,17 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
 
   private readonly originalHasDisplayImage = !!this.data.tournament?.display_image;
   private readonly originalHasCoverImage = !!this.data.tournament?.cover_image;
+  private tournamentId: number | null = this.data.tournament?.id ?? null;
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly organizerSearch = this.fb.nonNullable.control('');
+  public organizerOptions: OrganizerOption[] = [];
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly displayImageHint = TOURNAMENT_DISPLAY_IMAGE_UPLOAD_HINT;
   public readonly coverImageHint = TOURNAMENT_COVER_IMAGE_UPLOAD_HINT;
   public countriesList: Country[] = [];
   public cities: { id: number; name: string }[] = [];
-  public organizerOptions: OrganizerOption[] = [];
-  public organizerSearch$ = new Subject<string>();
   public readonly tournamentTypeOptions$ = this.enumsService.getOptions('tournament_type');
   public readonly groupModeOptions$ = this.enumsService.getOptions('group_mode');
   public readonly statusOptions$ = this.enumsService.getOptions('status');
@@ -99,46 +120,67 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
     return this.form?.get('group_mode')?.value === 'group_wise';
   }
 
+  public get selectedOrganizer(): OrganizerOption | null {
+    const v = this.form?.get('organizer')?.value;
+    if (v && typeof v === 'object' && 'id' in v && typeof (v as OrganizerOption).id === 'number') {
+      return v as OrganizerOption;
+    }
+    return null;
+  }
+
   constructor() {
     this.initializeForm();
   }
 
   public ngOnInit(): void {
     this.loadCountries();
-    this.setupOrganizerSearch();
-    // Load initial organizer options (for create mode dropdown)
-    this.organizerSearch$.next('');
     this.sub.add(this.form.get('country')?.valueChanges.subscribe((countryName) => this.loadCitiesForCountry(countryName)));
-  }
-
-  private setupOrganizerSearch(): void {
-    const hasDisplayName = (opt: OrganizerOption): boolean => {
-      const s = (opt.nickname || opt.name || '').toString().trim();
-      return s.length > 0;
-    };
-    this.sub.add(
-      this.organizerSearch$
-        .pipe(
-          debounceTime(300),
-          distinctUntilChanged(),
-          switchMap((term) => this.usersService.adminUserSearch(term))
-        )
-        .subscribe({
-          next: (res) => {
-            this.organizerOptions = (res.data ?? []).filter(hasDisplayName);
-            // Ensure current organizer (edit mode) is in options (only if they have a display name)
-            const org = this.form.get('organizer')?.value as OrganizerOption | null;
-            if (org && hasDisplayName(org) && !this.organizerOptions.some((o) => o.id === org.id)) {
-              this.organizerOptions = [org, ...this.organizerOptions];
-            }
-          },
-          error: () => (this.organizerOptions = []),
-        })
-    );
+    this.onOrganizerSearchComplete({ originalEvent: new Event('init'), query: '' });
   }
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
+  }
+
+  public organizerChipLabel(org: OrganizerOption): string {
+    return org.nickname || org.name || `#${org.id}`;
+  }
+
+  public organizerOptionLabel(opt: OrganizerOption): string {
+    const base = opt.nickname || opt.name;
+    return opt.phone ? `${base} (${opt.phone})` : base;
+  }
+
+  public onOrganizerSearchComplete(event: AutoCompleteCompleteEvent): void {
+    this.usersService
+      .adminUserSearch(event.query ?? '')
+      .pipe(catchError(() => of({ data: [] as OrganizerOption[] })))
+      .subscribe({
+        next: (res) => {
+          const hasDisplayName = (opt: OrganizerOption): boolean => (opt.nickname || opt.name || '').toString().trim().length > 0;
+          this.organizerOptions = (res.data ?? []).filter(hasDisplayName);
+          const org = this.selectedOrganizer;
+          if (org && hasDisplayName(org) && !this.organizerOptions.some((o) => o.id === org.id)) {
+            this.organizerOptions = [org, ...this.organizerOptions];
+          }
+        },
+        error: () => (this.organizerOptions = []),
+      });
+  }
+
+  public onOrganizerSelected(event: AutoCompleteSelectEvent): void {
+    const org = event.value as OrganizerOption;
+    this.form.patchValue({ organizer: org });
+    this.organizerSearch.setValue('', { emitEvent: false });
+  }
+
+  public removeOrganizer(): void {
+    this.form.patchValue({ organizer: null });
+    this.organizerSearch.setValue('', { emitEvent: false });
+  }
+
+  public organizerSearchPlaceholder(): string {
+    return this.selectedOrganizer ? 'Search to replace…' : 'Search by Nickname or Phone...';
   }
 
   private loadCountries(): void {
@@ -178,7 +220,6 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
         cityControl?.enable();
       },
       error: () => {
-        // Keep city enabled so required validator fires and prevents accidental submission.
         this.cities = [];
         cityControl?.enable();
       },
@@ -211,8 +252,14 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
         short_name: [source?.short_name ?? '', [Validators.maxLength(64)]],
         tournament_type: [normalizeEnumValue(source?.tournament_type, 'open_tournament'), [Validators.required]],
         venue_name: [source?.venue_name ?? 'TBD', [Validators.maxLength(255)]],
-        start_date: [source?.start_date ? this.parseDate(String(source.start_date)) : new Date(), [Validators.required]],
-        end_date: [source?.end_date ? this.parseDate(String(source.end_date)) : new Date(), [Validators.required]],
+        start_date: [
+          source?.start_date ? (parseCalendarDate(String(source.start_date)) ?? new Date()) : new Date(),
+          [Validators.required],
+        ],
+        end_date: [
+          source?.end_date ? (parseCalendarDate(String(source.end_date)) ?? new Date()) : new Date(),
+          [Validators.required],
+        ],
         number_of_teams: [source?.number_of_teams ?? 8, [Validators.required, Validators.min(1), Validators.max(500)]],
         group_mode: [groupMode, [Validators.required]],
         number_of_groups: [numberOfGroups, [Validators.min(2), Validators.max(16)]],
@@ -220,12 +267,8 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
         city: [{ value: source?.city ?? '', disabled: !source?.country }, [Validators.required, Validators.maxLength(100)]],
         status: [normalizeEnumValue(tournament?.status_enum ?? tournament?.status, 'active'), [Validators.required]],
         prize: [source?.prize ?? '', [Validators.maxLength(255)]],
-        display_image: [
-          tournament?.display_image ? ({ files: [], existingUrls: [tournament.display_image] } as FileUploadValue) : null,
-        ],
-        cover_image: [
-          tournament?.cover_image ? ({ files: [], existingUrls: [tournament.cover_image] } as FileUploadValue) : null,
-        ],
+        display_image: [tournament?.display_image ? { files: [], existingUrls: [tournament.display_image] } : null],
+        cover_image: [tournament?.cover_image ? { files: [], existingUrls: [tournament.cover_image] } : null],
       },
       { validators: [tournamentDateOrderValidator] }
     );
@@ -235,40 +278,13 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
     return !!(this.form.errors?.['dateOrder'] && (this.form.get('end_date')?.touched || this.form.get('start_date')?.touched));
   }
 
-  private parseDate(value: string): Date | null {
-    if (!value) return null;
-    const d = new Date(value);
-    return isNaN(d.getTime()) ? null : d;
-  }
-
-  private formatDateForApi(value: Date | null): string | null {
-    if (!value) return null;
-    const y = value.getFullYear();
-    const m = String(value.getMonth() + 1).padStart(2, '0');
-    const d = String(value.getDate()).padStart(2, '0');
-    return `${y}-${m}-${d}`;
-  }
-
-  public onOrganizerSearchInput(value: string): void {
-    this.organizerSearch$.next(value || '');
-  }
-
-  public onOrganizerSelected(ev: MatAutocompleteSelectedEvent): void {
-    const org = ev.option.value as OrganizerOption;
-    this.form.patchValue({ organizer: org });
-  }
-
-  public organizerDisplayFn(org: OrganizerOption | string | null): string {
-    return org && typeof org === 'object' && 'name' in org ? org.nickname || org.name : '';
-  }
-
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
-    // Use getRawValue() to include disabled controls (e.g., city while cities are loading).
     const v = this.form.getRawValue();
     const numGroups: number = v.group_mode === 'group_wise' ? Number(v.number_of_groups) || 2 : 1;
     const payload: TournamentUpdatePayload = {
@@ -277,8 +293,8 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
       short_name: String(v.short_name ?? '').trim() || null,
       tournament_type: v.tournament_type,
       venue_name: v.venue_name || 'TBD',
-      start_date: this.formatDateForApi(v.start_date) ?? '',
-      end_date: this.formatDateForApi(v.end_date) ?? '',
+      start_date: formatCalendarDate(v.start_date) ?? '',
+      end_date: formatCalendarDate(v.end_date) ?? '',
       number_of_teams: String(Number(v.number_of_teams)),
       number_of_groups: String(Math.max(1, Math.min(16, numGroups))),
       country: v.country ?? '',
@@ -289,17 +305,18 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
     const displayImageVal = v.display_image as FileUploadValue | null;
     const coverImageVal = v.cover_image as FileUploadValue | null;
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     const request$ =
-      this.data.mode === 'create'
+      this.tournamentId == null
         ? this.tournamentsService.create(payload)
-        : this.tournamentsService.update(this.data.tournament!.id, payload);
+        : this.tournamentsService.update(this.tournamentId, payload);
 
     request$
       .pipe(
-        switchMap((res) =>
-          forkJoin([
+        switchMap((res) => {
+          this.tournamentId = res.data.id;
+          return forkJoin([
             this.mediaService.applyField(
               'tournament',
               res.data.id,
@@ -308,13 +325,15 @@ export class ManageTournamentDialogComponent implements OnInit, OnDestroy {
               this.originalHasDisplayImage
             ),
             this.mediaService.applyField('tournament', res.data.id, 'cover_image', coverImageVal, this.originalHasCoverImage),
-          ])
-        ),
-        finalize(() => (this.isSubmitting = false))
+          ]);
+        }),
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
-        error: () => this.messageService.error('Failed to save tournament.'),
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
+        },
       });
   }
 }

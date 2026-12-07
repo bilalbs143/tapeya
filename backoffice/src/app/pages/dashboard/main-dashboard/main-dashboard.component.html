@@ -1,0 +1,339 @@
+@if (loading()) {
+  <app-loader-block
+    label="Loading Dashboard"
+    class="min-h-[400px]"
+  />
+} @else if (error()) {
+  <section class="app-surface-card">
+    <div class="app-surface-card__body">
+      <p
+        class="text-error m-0"
+        role="alert"
+      >
+        {{ error() }}
+      </p>
+    </div>
+  </section>
+} @else {
+  <section
+    class="app-dashboard-grid"
+    aria-label="Platform Overview"
+  >
+    <div class="col-span-12">
+      <div class="app-dashboard-grid">
+        <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+          <app-stat-card
+            label="App Users"
+            [value]="appUsersTotal()"
+            caption="Registered Accounts"
+            icon="users"
+            tone="primary"
+            link="/users-management/users"
+          />
+        </div>
+        <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+          <app-stat-card
+            label="New Users (7d)"
+            [value]="appUsersNew7d()"
+            caption="Joined This Week"
+            icon="device-mobile"
+            tone="info"
+            link="/users-management/users"
+          />
+        </div>
+        <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+          <app-stat-card
+            label="Live Streams"
+            [value]="liveStreamsOnAir()"
+            [caption]="liveStreamsTotal() + ' Total'"
+            icon="broadcast"
+            [tone]="liveStreamsOnAir() ? 'danger' : 'muted'"
+            link="/live-streams-management/live-streams"
+          />
+        </div>
+        <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+          <app-stat-card
+            label="Highlights"
+            [value]="highlightsPublished()"
+            [caption]="highlightsTotal() + ' Total'"
+            icon="photo"
+            tone="success"
+            link="/content-management/highlights"
+          />
+        </div>
+        <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+          <app-stat-card
+            label="Open Post Reports"
+            [value]="postReportsOpen()"
+            [caption]="userReportsOpen() + ' User Reports Open'"
+            icon="flag"
+            [tone]="postReportsOpen() || userReportsOpen() ? 'warning' : 'muted'"
+            link="/content-management/post-reports"
+          />
+        </div>
+        <div class="col-span-6 sm:col-span-4 xl:col-span-2">
+          <app-stat-card
+            label="Open Support"
+            [value]="supportOpen()"
+            caption="Open + In Progress"
+            icon="headset"
+            [tone]="supportOpen() ? 'warning' : 'muted'"
+            link="/support"
+          />
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="col-span-12 lg:col-span-6"
+      role="region"
+      aria-labelledby="chart-user-growth-title"
+    >
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-user-growth-title"
+          >
+            User Growth
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">New App Users — Last 6 Months</p>
+          @if (!hasUserGrowthData()) {
+            <div class="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
+              <p class="m-0 text-sm">No new users in this period.</p>
+            </div>
+          } @else {
+            <div
+              role="img"
+              aria-label="Bar chart of new user registrations per month"
+            >
+              <apx-chart
+                [series]="userGrowthSeries()"
+                [chart]="userGrowthBarChart"
+                [plotOptions]="userGrowthBarPlotOptions"
+                [dataLabels]="{ enabled: false }"
+                [colors]="userGrowthBarColors"
+                [xaxis]="{
+                  categories: userGrowthLabels(),
+                  labels: { style: { colors: 'var(--n-60)', fontSize: '11px' } },
+                }"
+                [yaxis]="{ decimalsInFloat: 0, labels: { style: { colors: 'var(--n-60)' } } }"
+                [grid]="chartGrid"
+              ></apx-chart>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div
+      class="col-span-12 lg:col-span-6"
+      role="region"
+      aria-labelledby="chart-platforms-title"
+    >
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col justify-center">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-platforms-title"
+          >
+            Active Platforms
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">App Users by Last Known Client — Updated on Login</p>
+          @if (!hasPlatformData()) {
+            <div class="flex min-h-[240px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
+              <i-tabler
+                name="devices"
+                class="mb-3 size-12 opacity-50"
+                aria-hidden="true"
+              ></i-tabler>
+              <p class="m-0 text-sm">No app users yet.</p>
+            </div>
+          } @else {
+            <div
+              role="img"
+              aria-label="Donut chart of app users by active platform"
+            >
+              <apx-chart
+                [series]="platformSeries()"
+                [chart]="platformDonutChart"
+                [labels]="platformLabels()"
+                [colors]="platformColors"
+                [legend]="platformLegend"
+                [plotOptions]="platformPlotOptions"
+                [dataLabels]="donutPercentDataLabels"
+              ></apx-chart>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div
+      class="col-span-12"
+      role="region"
+      aria-labelledby="chart-user-growth-30d-title"
+    >
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="chart-user-growth-30d-title"
+          >
+            User Growth — Last 30 Days
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">New App Users Created Each Day</p>
+          @if (!hasUserGrowth30dData()) {
+            <div class="flex min-h-[200px] flex-1 flex-col items-center justify-center text-center text-muted px-4 py-10">
+              <p class="m-0 text-sm">No new users in the last 30 days.</p>
+            </div>
+          } @else {
+            <div
+              role="img"
+              aria-label="Area chart of daily new user registrations over the last 30 days"
+            >
+              <apx-chart
+                [series]="userGrowth30dSeries()"
+                [chart]="userGrowth30dAreaChart"
+                [stroke]="userGrowth30dStroke"
+                [fill]="userGrowth30dFill"
+                [colors]="userGrowth30dColors"
+                [xaxis]="{
+                  categories: userGrowth30dDates(),
+                  labels: {
+                    rotate: -45,
+                    rotateAlways: false,
+                    hideOverlappingLabels: true,
+                    style: { colors: 'var(--n-60)', fontSize: '10px' },
+                  },
+                }"
+                [yaxis]="userGrowth30dYaxis"
+                [grid]="chartGrid"
+              ></apx-chart>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div
+      class="col-span-12 lg:col-span-4"
+      role="region"
+      aria-labelledby="recent-users-title"
+    >
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="recent-users-title"
+          >
+            Recent Signups
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Latest App Accounts</p>
+          @if (recentUsers().length === 0) {
+            <div class="flex flex-1 items-center justify-center py-8 text-center text-muted">
+              <p class="m-0 text-sm">No users yet.</p>
+            </div>
+          } @else {
+            <ul
+              class="m-0 flex-1 list-none divide-y divide-border overflow-y-auto p-0"
+              aria-label="Recent Signups"
+            >
+              @for (u of recentUsers(); track u.id) {
+                <li class="py-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-sm font-medium text-dark truncate">{{ displayName(u) }}</span>
+                    <span class="text-xs text-muted shrink-0">{{ formatDate(u.created_at) }}</span>
+                  </div>
+                  <p class="m-0 mt-0.5 text-xs text-muted">{{ platformLabel(u.active_platform) }}</p>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div
+      class="col-span-12 lg:col-span-4"
+      role="region"
+      aria-labelledby="live-streams-title"
+    >
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="live-streams-title"
+          >
+            Live Streams
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Recent Streams by Update Time</p>
+          @if (liveStreamsRecent().length === 0) {
+            <div class="flex flex-1 items-center justify-center py-8 text-center text-muted">
+              <p class="m-0 text-sm">No live streams yet.</p>
+            </div>
+          } @else {
+            <ul
+              class="m-0 flex-1 list-none divide-y divide-border overflow-y-auto p-0"
+              aria-label="Recent Live Streams"
+            >
+              @for (s of liveStreamsRecent(); track s.id) {
+                @let subtitle = streamSubtitle(s);
+                <li class="py-3">
+                  <div class="flex items-start justify-between gap-2 mb-0.5">
+                    <span class="text-sm font-medium text-dark truncate">{{ s.title ?? 'Untitled Stream' }}</span>
+                    <app-status-chip
+                      [status]="s.status"
+                      [label]="streamStatusLabel(s.status)"
+                    />
+                  </div>
+                  @if (subtitle) {
+                    <p class="m-0 text-xs text-muted">{{ subtitle }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+
+    <div
+      class="col-span-12 lg:col-span-4"
+      role="region"
+      aria-labelledby="highlights-title"
+    >
+      <section class="app-surface-card app-surface-card--nested flex min-h-0 flex-col">
+        <div class="app-surface-card__body flex min-h-0 flex-1 flex-col">
+          <h3
+            class="!m-0 mb-1"
+            id="highlights-title"
+          >
+            Recent Highlights
+          </h3>
+          <p class="!m-0 mb-4 block text-sm whitespace-normal">Latest Highlights on the Platform</p>
+          @if (highlightsRecent().length === 0) {
+            <div class="flex flex-1 items-center justify-center py-8 text-center text-muted">
+              <p class="m-0 text-sm">No highlights yet.</p>
+            </div>
+          } @else {
+            <ul
+              class="m-0 flex-1 list-none divide-y divide-border overflow-y-auto p-0"
+              aria-label="Recent Highlights"
+            >
+              @for (h of highlightsRecent(); track h.id) {
+                <li class="py-3">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="text-sm font-medium text-dark truncate">{{ h.title ?? 'Untitled' }}</span>
+                    <span class="text-xs text-muted shrink-0">{{ formatDate(h.created_at) }}</span>
+                  </div>
+                  <p class="m-0 mt-0.5 text-xs text-muted">{{ highlightViews(h) }}</p>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </section>
+    </div>
+  </section>
+}

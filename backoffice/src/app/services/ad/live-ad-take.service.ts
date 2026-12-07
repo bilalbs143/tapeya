@@ -56,7 +56,7 @@ export class LiveAdTakeService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<LiveAdTakesListResponse> {
     return this.http.get<LiveAdTakesListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

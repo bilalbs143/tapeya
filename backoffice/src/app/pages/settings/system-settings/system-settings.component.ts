@@ -1,17 +1,21 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
 
-import { MaterialModule } from 'src/app/material.module';
 import { EnumsService } from 'src/app/services/enums.service';
 import { MessageService } from 'src/app/services/message.service';
 import { SystemSettingService, type SystemSetting } from 'src/app/services/system-setting.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 @Component({
   selector: 'app-system-settings',
   standalone: true,
-  imports: [FormsModule, MaterialModule, TablerIconsModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, TablerIconsModule, CommonSharedModule, FormFieldComponent, InputText, Select, Textarea],
   templateUrl: './system-settings.component.html',
 })
 export class SystemSettingsComponent implements OnInit {
@@ -22,12 +26,13 @@ export class SystemSettingsComponent implements OnInit {
   private groupOrder: string[] = [];
   private groupLabelByValue: Record<string, string> = {};
 
-  public isLoading = false;
+  /** Signal so HTTP completion refreshes the view (plain `isLoading` left the spinner stuck). */
+  public readonly isLoading = signal(false);
 
-  public settings: SystemSetting[] = [];
+  public readonly settings = signal<SystemSetting[]>([]);
   public drafts: Record<string, string | number | null> = {};
   public originals: Record<string, string> = {};
-  public saving: Record<string, boolean> = {};
+  public readonly saving = signal<Record<string, boolean>>({});
 
   protected secretShown: Record<string, boolean> = {};
 
@@ -38,7 +43,7 @@ export class SystemSettingsComponent implements OnInit {
   }
 
   public load(): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
     this.enumsService.getOptions('system_setting_group').subscribe({
       next: (opts) => {
         this.groupOrder = opts.map((o) => o.value);
@@ -56,7 +61,7 @@ export class SystemSettingsComponent implements OnInit {
   private fetchSettings(): void {
     this.systemSettingService.getAll().subscribe({
       next: (res) => {
-        this.settings = [...(res.data ?? [])].sort((a, b) => {
+        const sorted = [...(res.data ?? [])].sort((a, b) => {
           const ga = this.groupOrder.indexOf(a.group);
           const gb = this.groupOrder.indexOf(b.group);
           const oa = ga === -1 ? 999 : ga;
@@ -69,7 +74,7 @@ export class SystemSettingsComponent implements OnInit {
         this.drafts = {};
         this.originals = {};
         this.secretShown = {};
-        for (const s of this.settings) {
+        for (const s of sorted) {
           const v = s.value;
           const asStr = v === null || v === undefined ? '' : String(v);
           if (s.field_type === 'dropdown') {
@@ -79,25 +84,27 @@ export class SystemSettingsComponent implements OnInit {
           }
           this.originals[s.key] = asStr;
         }
-        this.isLoading = false;
+        this.settings.set(sorted);
+        this.isLoading.set(false);
       },
       error: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.messageService.error('Failed to load system settings.');
       },
     });
   }
 
   public groupsInOrder(): string[] {
+    const rows = this.settings();
     const seen = new Set<string>();
     const ordered: string[] = [];
     for (const g of this.groupOrder) {
-      if (this.settings.some((s) => s.group === g)) {
+      if (rows.some((s) => s.group === g)) {
         ordered.push(g);
         seen.add(g);
       }
     }
-    for (const s of this.settings) {
+    for (const s of rows) {
       if (!seen.has(s.group)) {
         ordered.push(s.group);
         seen.add(s.group);
@@ -107,7 +114,7 @@ export class SystemSettingsComponent implements OnInit {
   }
 
   public settingsForGroup(group: string): SystemSetting[] {
-    return this.settings.filter((s) => s.group === group);
+    return this.settings().filter((s) => s.group === group);
   }
 
   public groupTitle(group: string): string {
@@ -143,14 +150,18 @@ export class SystemSettingsComponent implements OnInit {
 
   public save(s: SystemSetting): void {
     const payload = this.coercePayload(s);
-    this.saving[s.key] = true;
+    this.saving.update((map) => ({ ...map, [s.key]: true }));
     this.systemSettingService.patch(s.key, payload).subscribe({
       next: (res) => {
         const updated = res.data;
-        const idx = this.settings.findIndex((x) => x.key === s.key);
-        if (idx >= 0) {
-          this.settings[idx] = updated;
-        }
+        this.settings.update((rows) => {
+          const next = [...rows];
+          const idx = next.findIndex((x) => x.key === s.key);
+          if (idx >= 0) {
+            next[idx] = updated;
+          }
+          return next;
+        });
         const v = updated.value;
         const asStr = v === null || v === undefined ? '' : String(v);
         if (updated.field_type === 'dropdown') {
@@ -159,13 +170,13 @@ export class SystemSettingsComponent implements OnInit {
           this.drafts[s.key] = v === null || v === undefined ? '' : v;
         }
         this.originals[s.key] = asStr;
-        this.saving[s.key] = false;
+        this.saving.update((map) => ({ ...map, [s.key]: false }));
         if (this.isSecretField(s)) {
           delete this.secretShown[s.key];
         }
       },
       error: () => {
-        this.saving[s.key] = false;
+        this.saving.update((map) => ({ ...map, [s.key]: false }));
         this.messageService.error('Failed to save setting.');
       },
     });

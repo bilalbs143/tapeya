@@ -1,158 +1,127 @@
-@use '@angular/material' as mat;
+/* List tables — Aura owns chrome (colors, padding via preset tokens); this
+   layer owns density, no-wrap, the compact action column, and the vertical
+   scrollport with a sticky header. */
 
-@include mat.table-overrides(
-  (
-    background-color: var(--n-00),
-    header-container-height: 36px,
-    row-item-outline-color: var(--n-10),
-  )
-);
-
-/*
- * Table density:
- *   header 36px · bg --table-header · 11.5px/600 · --n-60 · border --n-20
- *   padding 0 14px (first 20 left, last 20 right)
- *   body cells 9px 14px · border --n-10
- *   row hover --n-05 — not --n-10
- *   sorted header label --n-90
- */
-.mat-mdc-table {
-  --mat-table-row-item-outline-color: var(--n-10);
-  background: var(--n-00);
-  box-shadow: none;
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 12.5px; // table body density (design mocks used ~13; product choice 12.5)
-
-  .mat-mdc-header-row {
-    min-height: 36px;
-    height: 36px;
-    background: var(--table-header); // sticky paint lives here; sticky position is in custom.scss
-  }
-
-  .mat-mdc-header-cell {
-    height: 36px;
-    padding: 0 14px !important;
-    background: var(--table-header) !important; // beats .bg-light-secondary
-    border-bottom: 1px solid var(--n-20) !important;
-    font-size: 11.5px !important;
-    font-weight: 600 !important;
-    letter-spacing: 0.01em;
-    line-height: 1.2;
-    color: var(--n-60) !important;
-    white-space: nowrap !important;
-    vertical-align: middle;
-  }
-
-  .mat-mdc-header-cell:first-of-type {
-    padding-left: 20px !important;
-  }
-
-  .mat-mdc-header-cell:last-of-type {
-    padding-right: 20px !important;
-  }
-
-  // Active sort reads as primary ink
-  .mat-sort-header-sorted,
-  .mat-mdc-header-cell.mat-sort-header-sorted,
-  .mat-sort-header-sorted .mat-sort-header-content {
-    color: var(--n-90) !important;
-  }
-
-  /*
-   * The design's mock arrow is 11×11 on a tight custom SVG. Material’s
-   * default glyph has heavy viewBox padding, so the same px reads much
-   * smaller — use 16px so it optically matches that mock (Material default
-   * was 12 box / 24 SVG). Opacities: inactive 22%, hover ~55%, active 100%.
-   */
-  .mat-sort-header-arrow {
-    width: 16px !important;
-    height: 16px !important;
-    color: currentColor;
-    opacity: 0.22;
-  }
-
-  .mat-sort-header-arrow > svg,
-  .mat-sort-header-arrow [matSortHeaderIcon] {
-    width: 16px !important;
-    height: 16px !important;
-    margin: -8px 0 0 -8px !important;
-  }
-
-  .mat-sort-header:hover .mat-sort-header-arrow,
-  .mat-sort-header.cdk-keyboard-focused .mat-sort-header-arrow,
-  .mat-sort-header.cdk-program-focused .mat-sort-header-arrow {
-    opacity: 0.55;
-  }
-
-  .mat-sort-header-sorted .mat-sort-header-arrow,
-  .mat-sort-header .mat-sort-header-sorted .mat-sort-header-arrow {
-    opacity: 1;
-  }
-
-  // Kill Material sort-header button chrome so column gutters stay even
-  .mat-sort-header-container {
-    justify-content: flex-start;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .mat-sort-header-content {
-    font-size: inherit;
-    font-weight: inherit;
-    letter-spacing: inherit;
-    color: inherit;
+.p-datatable {
+  /* Header captions and cell copy never wrap — rows stay one line and an even
+     height; wide tables scroll horizontally inside their scrollport instead. */
+  .p-datatable-thead > tr > th,
+  .p-datatable-tbody > tr > td {
     white-space: nowrap;
   }
 
-  .mat-sort-header-button {
-    padding: 0 !important;
-    letter-spacing: inherit;
-    font: inherit;
-    color: inherit;
+  /* Caption scale — Aura's columnTitle token only targets a span our templates
+     don't render; color/weight/background stay preset tokens. */
+  .p-datatable-thead > tr > th {
+    font-size: var(--fs-caption);
+    letter-spacing: 0.02em;
+    height: var(--table-header-height);
   }
 
-  .mat-mdc-row {
-    min-height: 44px;
-    background: var(--n-00);
+  /* Even row rhythm whether a row holds plain text, chips or icon actions.
+     Tabular numerals keep IDs, amounts and dates aligned down a column. */
+  .p-datatable-tbody > tr > td {
+    height: var(--table-row-height);
+    font-variant-numeric: tabular-nums;
+    vertical-align: middle;
+  }
+
+  .p-datatable-tbody > tr {
     transition: background-color var(--d-fast) var(--ease-out);
   }
 
-  .mat-mdc-row:hover {
-    background-color: var(--n-05);
+  /*
+   * Tables always fill their card (min-w-full); spare width is shared by the
+   * data columns. The action column only hugs its icons, and the icons start
+   * exactly under the "Action" caption — same left padding as the header.
+   */
+  .p-datatable-tbody > tr > td.action-link {
+    width: 1%;
+    text-align: start;
   }
 
-  .mat-mdc-cell {
-    padding: 9px 14px !important;
-    border-bottom: 1px solid var(--n-10) !important;
-    font-size: 12.5px !important;
-    line-height: 1.45;
-    color: var(--n-80);
-    vertical-align: middle;
-    white-space: nowrap !important;
+  &:has(.p-datatable-tbody > tr > td.action-link:last-child) .p-datatable-thead > tr > th:last-child {
+    width: 1%;
   }
 
-  .mat-mdc-cell:first-of-type {
-    padding-left: 20px !important;
-  }
-
-  .mat-mdc-cell:last-of-type {
-    padding-right: 20px !important;
+  /* Icon buttons carry their own hit-area padding; pull the first one back so
+     its glyph lines up with the header caption instead of sitting indented. */
+  .p-datatable-tbody > tr > td.action-link .row-actions {
+    margin-inline-start: -6px; /* (28px --h-sm − 16px glyph) / 2 */
   }
 }
 
-// Legacy selectors (Material MDC class aliases) — keep padding in sync
-.table-responsive td,
-.table-responsive mat-cell,
-.mdc-data-table__cell {
-  padding: 9px 14px !important;
-  white-space: nowrap !important;
+/*
+ * Shared icon-action chrome (unlayered so it beats Aura).
+ * Used by every app-row-action-button — tables, dialogs, inline copy — so hover
+ * matches topbar (.topbar-icon-btn): quiet ink + n-10 wash.
+ * Specificity must clear Aura's `.p-button-text:hover` surface tint.
+ */
+.row-action-btn.p-button.p-button-text {
+  width: var(--h-sm);
+  height: var(--h-sm);
+  padding: 0;
+  border-radius: var(--r-md);
+  color: var(--n-70);
+  background: transparent;
 }
 
-.table-responsive th,
-.table-responsive mat-header-cell,
-.mdc-data-table__header-cell {
-  padding: 0 14px !important;
-  height: 36px;
-  white-space: nowrap !important;
+.row-action-btn.p-button.p-button-rounded {
+  border-radius: var(--r-md);
+}
+
+.row-action-btn.p-button.p-button-text:not(:disabled):hover {
+  background: var(--n-10);
+  color: var(--n-90);
+}
+
+.row-action-btn.p-button.p-button-danger.p-button-text:not(:disabled):hover {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.row-action-btn i-tabler,
+.row-action-btn i-tabler svg,
+app-row-action-button i-tabler,
+app-row-action-button i-tabler svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+/*
+ * Vertical scrollport + sticky header.
+ *
+ * `.sticky-header-table-container` (height: --table-viewport, overflow: auto —
+ * see custom.scss) is the one element that scrolls, on both axes. PrimeNG wraps
+ * the <table> in `.p-datatable-table-container { overflow: auto }`; that inner
+ * box is as tall as the table so it never scrolls vertically, but it still
+ * becomes the sticky header's scroll ancestor — so the header "sticks" to a box
+ * that doesn't move. Letting it overflow visibly hands both axes to the outer
+ * scrollport, and `position: sticky; top: 0` then pins the header to it.
+ * PrimeNG writes that overflow as an inline style, hence the !important.
+ */
+.sticky-header-table-container {
+  .p-datatable-table-container {
+    overflow: visible !important;
+  }
+
+  /* PrimeNG makes the <thead> sticky too, and a sticky box always forms its own
+     stacking context — so the th z-index below only counts *inside* the thead,
+     and positioned row content (icon buttons are position: relative) painted
+     over the header while scrolling. Lift the whole thead above the body. */
+  .p-datatable-thead {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .p-datatable-thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--table-header);
+    /* Sticky cells lose their bottom border when the body scrolls under them
+       (border-collapse) — draw the rule as an inset shadow instead. */
+    box-shadow: inset 0 -1px 0 var(--n-20);
+  }
 }

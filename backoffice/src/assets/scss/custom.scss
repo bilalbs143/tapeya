@@ -1,12 +1,4 @@
-.mat-mdc-dialog-actions {
-  padding: 8px 24px !important;
-}
-
 @media (max-width: 767px) {
-  .mat-mdc-dialog-actions {
-    padding: 8px 16px !important;
-  }
-
   .sticky-header-table-container,
   app-table-skeleton {
     height: min(var(--table-viewport), 70dvh);
@@ -21,37 +13,26 @@ app-table-skeleton {
 .sticky-header-table-container {
   overflow: auto;
   width: 100%;
-
-  .mat-mdc-header-row {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
 }
 
-.pageWrapper > * > .cardWithShadow:has(.sticky-header-table-container),
-.pageWrapper > * > .cardWithShadow:has(app-table-skeleton) {
+.pageWrapper > * > .app-surface-card:has(.sticky-header-table-container),
+.pageWrapper > * > .app-surface-card:has(app-table-skeleton) {
   margin-bottom: 0;
-}
-
-// Snackbar: show multiple validation errors on separate lines
-.mat-mdc-snack-bar-container .mat-mdc-snack-bar-label {
-  white-space: pre-line;
 }
 
 // ngx-editor (e.g. product description)
 .NgxEditor__Wrapper {
-  border: 1px solid var(--mat-sys-outline-variant, rgba(0, 0, 0, 0.38));
-  border-radius: 4px;
+  border: 1px solid var(--n-20);
+  border-radius: var(--r-sm);
 }
 
 .NgxEditor__Seperator {
-  border-left: 1px solid var(--mat-sys-outline-variant, rgba(0, 0, 0, 0.38));
+  border-left: 1px solid var(--n-20);
 }
 
 .NgxEditor {
-  background: var(--mat-card-elevated-container-color, #fff);
-  color: var(--mat-sys-on-background, #000);
+  background: var(--n-00);
+  color: var(--n-90);
   min-height: 200px;
 }
 

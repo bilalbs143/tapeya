@@ -1,4 +1,4 @@
-@if (isLoadingPlayer) {
+@if (isLoadingPlayer()) {
   <app-loader-block
     label="Loading player"
     class="py-16"
@@ -42,35 +42,20 @@
       </div>
     </div>
 
-    <nav
+    <div
       detailTabs
-      mat-tab-nav-bar
-      [tabPanel]="tabPanel"
-      mat-stretch-tabs="false"
-      mat-align-tabs="start"
+      class="border-b border-[var(--n-20)] bg-[var(--n-00)] px-2 py-1"
     >
-      <a
-        mat-tab-link
-        (click)="setActiveTab('batting')"
-        [active]="activeTab === 'batting'"
-      >
-        Batting
-      </a>
-      <a
-        mat-tab-link
-        (click)="setActiveTab('bowling')"
-        [active]="activeTab === 'bowling'"
-      >
-        Bowling
-      </a>
-      <a
-        mat-tab-link
-        (click)="setActiveTab('fielding')"
-        [active]="activeTab === 'fielding'"
-      >
-        Fielding
-      </a>
-    </nav>
+      <p-selectbutton
+        [options]="tabOptions"
+        [ngModel]="activeTab"
+        (ngModelChange)="setActiveTab($event)"
+        [ngModelOptions]="{ standalone: true }"
+        optionLabel="label"
+        optionValue="value"
+        aria-label="Stats category"
+      />
+    </div>
 
     <div detailBody>
       <div class="p-6">
@@ -81,27 +66,22 @@
         >
           <app-search-filter-bar>
             <div>
-              <mat-form-field
-                appearance="outline"
-                class="w-full hide-hint"
-              >
-                <mat-label>Tournament Type</mat-label>
-                <mat-select formControlName="tournament_type">
-                  @for (opt of tournamentTypeOptions; track opt.value) {
-                    <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
+              <app-form-field label="Tournament Type">
+                <p-select
+                  formControlName="tournament_type"
+                  [options]="tournamentTypeOptions"
+                  optionLabel="label"
+                  optionValue="value"
+                  class="w-full"
+                />
+              </app-form-field>
             </div>
           </app-search-filter-bar>
         </form>
       </div>
-      <mat-divider></mat-divider>
-      <mat-tab-nav-panel
-        #tabPanel
-        class="block"
-      >
-        @if (isLoadingStats) {
+      <div class="border-t border-[var(--n-20)]"></div>
+      <div class="block">
+        @if (isLoadingStats()) {
           <app-loader-block
             label="Loading stats"
             class="py-12"
@@ -177,7 +157,7 @@
                     </span>
                   </div>
                 </section>
-                <mat-divider></mat-divider>
+                <div class="border-t border-[var(--n-20)]"></div>
                 <section class="px-5 py-5">
                   <header class="mb-3.5">
                     <h2 class="m-0 text-[15px] font-semibold leading-snug">Batting Details</h2>
@@ -260,7 +240,7 @@
                     </span>
                   </div>
                 </section>
-                <mat-divider></mat-divider>
+                <div class="border-t border-[var(--n-20)]"></div>
                 <section class="px-5 py-5">
                   <header class="mb-3.5">
                     <h2 class="m-0 text-[15px] font-semibold leading-snug">Bowling Details</h2>
@@ -356,7 +336,7 @@
                     </span>
                   </div>
                 </section>
-                <mat-divider></mat-divider>
+                <div class="border-t border-[var(--n-20)]"></div>
                 <section class="px-5 py-5">
                   <header class="mb-3.5">
                     <h2 class="m-0 text-[15px] font-semibold leading-snug">Fielding Details</h2>
@@ -375,7 +355,7 @@
             }
           }
         }
-      </mat-tab-nav-panel>
+      </div>
     </div>
   </app-detail-page>
 }

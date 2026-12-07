@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-import { MatDividerModule } from '@angular/material/divider';
 import { RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 
@@ -11,6 +10,7 @@ import {
   liveStreamStatusLabel,
   matchControllerLink,
 } from 'src/app/pages/tournaments-management/match-controller/live-stream.utils';
+import { StatCardComponent } from 'src/app/shared/components/stat-card/stat-card.component';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 
 import { LiveStreamDetailStateService } from './live-stream-detail-state.service';
@@ -23,7 +23,7 @@ const PROVIDER_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-live-stream-overview-tab',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatDividerModule, TablerIconsModule],
+  imports: [CommonModule, RouterLink, TablerIconsModule, StatCardComponent],
   templateUrl: './live-stream-overview-tab.component.html',
 })
 export class LiveStreamOverviewTabComponent {

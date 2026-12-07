@@ -44,7 +44,7 @@ export class StaticPageService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<StaticPagesListResponse> {
     return this.http.get<StaticPagesListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

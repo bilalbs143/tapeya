@@ -10,10 +10,10 @@
   <!-- Avatar circle -->
   <div class="relative size-28 shrink-0">
     <div
-      class="size-full overflow-hidden rounded-full border-2 border-dashed border-gray-300 bg-gray-100 dark:border-gray-600 dark:bg-gray-800"
+      class="size-full overflow-hidden rounded-full border-2 bg-surface-sunk"
+      [class.border-dashed]="!hasAvatar"
       [class.border-solid]="hasAvatar"
-      [class.border-gray-200]="hasAvatar"
-      [class.dark:border-gray-700]="hasAvatar"
+      [style.border-color]="hasAvatar ? 'var(--n-20)' : 'var(--n-30)'"
     >
       @if (displayUrl) {
         <img
@@ -23,7 +23,7 @@
         />
       } @else {
         <!-- Placeholder icon -->
-        <div class="flex size-full items-center justify-center text-gray-400 dark:text-gray-500">
+        <div class="flex size-full items-center justify-center text-[var(--n-45)]">
           <i-tabler
             name="user"
             class="size-12!"
@@ -33,29 +33,31 @@
     </div>
 
     <!-- Edit overlay button -->
-    <button
+    <p-button
       type="button"
-      mat-mini-fab
-      color="primary"
-      class="!absolute -bottom-1 -right-1 !size-7 !min-w-0 shadow-md"
-      [matTooltip]="hasAvatar ? 'Change Photo' : 'Upload Photo'"
-      (click)="triggerPicker()"
+      [text]="true"
+      [rounded]="true"
+      severity="primary"
+      styleClass="!absolute -bottom-1 -right-1 !size-7 !min-w-0 !border-0 !bg-primary !text-white shadow-md transition-opacity hover:opacity-90"
+      [attr.title]="hasAvatar ? 'Change Photo' : 'Upload Photo'"
+      [ariaLabel]="hasAvatar ? 'Change Photo' : 'Upload Photo'"
+      (onClick)="triggerPicker()"
     >
       <i-tabler
         name="camera"
         class="!size-4 flex!"
       ></i-tabler>
-    </button>
+    </p-button>
   </div>
 
   <!-- Remove link — only shown when an avatar exists -->
   @if (hasAvatar) {
-    <button
+    <p-button
       type="button"
-      class="text-xs text-gray-400 hover:text-gray-600 dark:text-gray-500 dark:hover:text-gray-300 transition-colors cursor-pointer"
-      (click)="remove()"
-    >
-      Remove Photo
-    </button>
+      [link]="true"
+      label="Remove Photo"
+      styleClass="!text-xs !text-muted hover:!text-body"
+      (onClick)="remove()"
+    />
   }
 </div>

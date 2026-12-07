@@ -1,8 +1,7 @@
-import { Component, inject } from '@angular/core';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { Component } from '@angular/core';
 
-import { MaterialModule } from 'src/app/material.module';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
 
 export interface PromptDialogData {
   title: string;
@@ -11,25 +10,25 @@ export interface PromptDialogData {
   rejectBtnText?: string;
   onlyCancel?: boolean;
   rejectBtn?: boolean;
+  /** Destructive confirm — Cancel gets autofocus; accept uses danger-solid. */
+  danger?: boolean;
 }
 
 @Component({
   selector: 'app-prompt-dialog',
   standalone: true,
-  imports: [MaterialModule, CommonSharedModule],
+  imports: [CommonSharedModule],
   templateUrl: './prompt-dialog.component.html',
 })
 export class PromptDialogComponent {
-  public readonly data: PromptDialogData = inject(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<PromptDialogComponent>>(MatDialogRef);
+  public readonly data = injectDialogData<PromptDialogData>();
+  public readonly dialogRef = injectDialogRef<boolean>();
 
-  public isSubmitting = false;
+  public cancel(): void {
+    this.dialogRef.close(false);
+  }
 
   public accept(): void {
-    this.isSubmitting = true;
-    setTimeout(() => {
-      this.isSubmitting = false;
-      this.dialogRef.close(true);
-    }, 1500);
+    this.dialogRef.close(true);
   }
 }

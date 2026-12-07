@@ -1,15 +1,17 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { InputText } from 'primeng/inputtext';
+import { Textarea } from 'primeng/textarea';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { finalize } from 'rxjs/operators';
 
 import { renderPushTemplate } from '../push-template-preview.util';
 
-import { MaterialModule } from 'src/app/material.module';
 import { MessageService } from 'src/app/services/message.service';
 import { type PushNotificationTemplate, PushNotificationService } from 'src/app/services/push-notification.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManagePushTemplateDialogData {
   template: PushNotificationTemplate;
@@ -18,18 +20,20 @@ export interface ManagePushTemplateDialogData {
 @Component({
   selector: 'app-manage-push-template-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, InputText, Textarea, ToggleSwitch, CommonSharedModule, FormFieldComponent],
   templateUrl: './manage-push-template-dialog.component.html',
 })
 export class ManagePushTemplateDialogComponent {
-  public readonly data = inject<ManagePushTemplateDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManagePushTemplateDialogData>();
   private readonly pushService = inject(PushNotificationService);
   private readonly messageService = inject(MessageService);
-  private readonly dialogRef = inject<MatDialogRef<ManagePushTemplateDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public previewTitle = '';
   public previewBody = '';
 
@@ -56,12 +60,13 @@ export class ManagePushTemplateDialogComponent {
   }
 
   public submit(): void {
-    if (this.form.invalid || this.isSubmitting) {
+    this.submitted = true;
+    if (this.form.invalid || this.isSubmitting()) {
       this.form.markAllAsTouched();
       return;
     }
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
     const value = this.form.getRawValue();
 
     this.pushService
@@ -70,15 +75,11 @@ export class ManagePushTemplateDialogComponent {
         body_template: value.body_template.trim(),
         is_active: value.is_active,
       })
-      .pipe(finalize(() => (this.isSubmitting = false)))
+      .pipe(finalize(() => this.isSubmitting.set(false)))
       .subscribe({
         next: () => this.dialogRef.close(true),
         error: () => this.messageService.error('Failed to save push notification template. Please try again.'),
       });
-  }
-
-  public cancel(): void {
-    this.dialogRef.close(false);
   }
 
   private updatePreview(): void {

@@ -1,192 +1,219 @@
-<mat-toolbar class="topbar gap-1">
-  <!-- --------------------------------------------------------------- -->
-  <!-- Desktop Menu -->
+<header class="topbar gap-1">
   @if (showToggle) {
-    <button
-      mat-icon-button
-      (click)="toggleCollapsed.emit()"
-      class="flex justify-center"
+    <p-button
+      type="button"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      styleClass="topbar-icon-btn"
+      ariaLabel="Collapse Sidebar"
+      (onClick)="toggleCollapsed.emit()"
     >
-      <i
-        class="iconify flex"
-        data-icon="solar:hamburger-menu-linear"
-      ></i>
-    </button>
+      <i-tabler
+        name="menu-2"
+        class="flex"
+      ></i-tabler>
+    </p-button>
   }
 
-  <!-- Mobile Menu -->
   @if (!showToggle) {
-    <button
-      mat-icon-button
-      (click)="toggleMobileNav.emit()"
-      class="flex justify-center"
+    <p-button
+      type="button"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      styleClass="topbar-icon-btn"
+      ariaLabel="Open Navigation"
+      (onClick)="toggleMobileNav.emit()"
     >
-      <i
-        class="iconify flex"
-        data-icon="solar:hamburger-menu-linear"
-      ></i>
-    </button>
+      <i-tabler
+        name="menu-2"
+        class="flex"
+      ></i-tabler>
+    </p-button>
   }
-  <!-- --------------------------------------------------------------- -->
 
   <span class="flex-1"></span>
 
   @if (options.theme === 'light') {
-    <button
-      mat-icon-button
-      aria-label="lightdark"
-      class="flex justify-center"
-      (click)="setlightDark('dark')"
+    <p-button
+      type="button"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      styleClass="topbar-icon-btn"
+      ariaLabel="Switch to dark theme"
+      (onClick)="setlightDark('dark')"
     >
       <i-tabler
         class="flex"
         [name]="'moon'"
       ></i-tabler>
-    </button>
+    </p-button>
   } @else {
-    <button
-      mat-icon-button
-      aria-label="lightdark"
-      class="flex justify-center"
-      (click)="setlightDark('light')"
+    <p-button
+      type="button"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      styleClass="topbar-icon-btn"
+      ariaLabel="Switch to light theme"
+      (onClick)="setlightDark('light')"
     >
       <i-tabler
         class="flex"
         [name]="'sun'"
       ></i-tabler>
-    </button>
+    </p-button>
   }
 
-  <!-- --------------------------------------------------------------- -->
-  <!-- Notification Dropdown -->
-  <!-- --------------------------------------------------------------- -->
   @if (isAdmin()) {
-    <button
-      mat-icon-button
-      [matBadge]="notificationsUnreadCount"
-      [matBadgeHidden]="notificationsUnreadCount === 0"
-      [matMenuTriggerFor]="notificationmenu"
-      aria-label="Notifications"
-      class="notification-badge"
-    >
-      <i
-        class="iconify"
-        data-icon="solar:bell-line-duotone"
-      ></i>
-    </button>
-    <mat-menu
-      #notificationmenu="matMenu"
-      class="topbar-dd cardWithShadow"
-      (opened)="loadNotifications()"
-    >
-      <div class="flex items-center px-6 py-4">
-        <h6 class="text-base font-semibold m-0">Notifications</h6>
-        @if (notificationsUnreadCount > 0) {
-          <span class="ms-auto">
-            <span class="bg-primary text-white px-2 py-1 font-medium rounded-sm text-xs">
-              {{ notificationsUnreadCount }} new
-            </span>
-          </span>
-        }
-      </div>
-      @if (notificationsLoading) {
-        <app-loader-block
-          label="Loading Notifications"
-          [diameter]="20"
-          class="px-6 py-4"
-        />
-      } @else if (apiNotifications.length === 0) {
-        <div class="px-6 py-4 text-muted text-sm">No notifications</div>
-      } @else {
-        @for (notification of apiNotifications; track notification.id) {
-          <a
-            mat-menu-item
-            class="px-5! py-2! block"
-            [routerLink]="['/notifications']"
-          >
-            <div class="flex items-start">
-              <span class="rounded-full bg-light-primary text-primary size-10! flex items-center justify-center shrink-0">
-                <i-tabler
-                  [name]="notificationIcon(notification.type)"
-                  class="size-5!"
-                ></i-tabler>
-              </span>
-              <div class="ms-4 min-w-0">
-                <h5 class="text-sm font-semibold m-0">
-                  {{ notificationTypeLabel(notification.type) }}
-                </h5>
-                <span class="text-xs text-body line-clamp-2">{{ notification.data.message ?? '' }}</span>
-              </div>
-            </div>
-          </a>
-        }
-      }
-      <div class="py-3 px-6">
-        <app-ui-button
-          variant="secondary"
-          class="w-full"
-          routerLink="/notifications"
+    <div class="topbar-menu">
+      <div class="topbar-icon-wrap">
+        <p-button
+          type="button"
+          [text]="true"
+          [rounded]="true"
+          severity="secondary"
+          styleClass="topbar-icon-btn"
+          [attr.aria-expanded]="openPanel() === 'notifications'"
+          aria-haspopup="true"
+          ariaLabel="Notifications"
+          (onClick)="togglePanel('notifications'); $event.stopPropagation()"
         >
-          See All Notifications
-        </app-ui-button>
+          <i-tabler
+            name="bell"
+            class="flex"
+          ></i-tabler>
+        </p-button>
+        @if (notificationsUnreadCount() > 0) {
+          <span class="topbar-badge">{{ notificationsUnreadCount() > 99 ? '99+' : notificationsUnreadCount() }}</span>
+        }
       </div>
-    </mat-menu>
-  }
-  <!-- --------------------------------------------------------------- -->
-  <!-- profile Dropdown -->
-  <!-- --------------------------------------------------------------- -->
-  <button
-    class="flex justify-center"
-    mat-icon-button
-    [matMenuTriggerFor]="profilemenu"
-    aria-label="Profile"
-  >
-    <img
-      src="/assets/images/profile/user-1.jpg"
-      alt="User profile"
-      class="rounded-full object-cover size-6!"
-      width="24"
-    />
-  </button>
-  <mat-menu
-    #profilemenu="matMenu"
-    class="topbar-dd cardWithShadow"
-  >
-    <ng-scrollbar class="relative">
-      <div class="px-6 py-4">
-        <h6 class="text-base font-semibold m-0">User Profile</h6>
-        <div class="flex items-center py-4 border-b border-border mt-4">
-          <img
-            src="/assets/images/profile/user-1.jpg"
-            [alt]="profileMenuUserName() + ' profile'"
-            class="rounded-full"
-            width="95"
-          />
-          <div class="ms-4">
-            <h6 class="text-sm font-semibold m-0">
-              {{ profileMenuUserName() }}
-            </h6>
-            <span class="text-sm block mb-1 text-muted">{{ profileMenuUserRole() }}</span>
-            <span class="flex items-center text-muted">
-              <i-tabler
-                name="mail"
-                class="size-3.5! me-1"
-              ></i-tabler>
-              {{ currentUser()?.email ?? '—' }}
-            </span>
+
+      @if (openPanel() === 'notifications') {
+        <div class="topbar-panel topbar-dd">
+          <div class="flex items-center px-6 py-4">
+            <h6 class="text-base font-semibold m-0">Notifications</h6>
+            @if (notificationsUnreadCount() > 0) {
+              <span class="ms-auto">
+                <span class="bg-primary text-white px-2 py-1 font-medium rounded-sm text-xs">
+                  {{ notificationsUnreadCount() }} new
+                </span>
+              </span>
+            }
+          </div>
+          @if (notificationsLoading()) {
+            <app-loader-block
+              label="Loading Notifications"
+              [diameter]="20"
+              class="px-6 py-4"
+            />
+          } @else if (apiNotifications().length === 0) {
+            <div class="px-6 py-4 text-muted text-sm">No notifications</div>
+          } @else {
+            @for (notification of apiNotifications(); track notification.id) {
+              <a
+                class="topbar-panel__item px-5 py-2 block"
+                [routerLink]="['/notifications']"
+                (click)="closePanels()"
+              >
+                <div class="flex items-start">
+                  <span class="rounded-full bg-light-primary text-primary size-10! flex items-center justify-center shrink-0">
+                    <i-tabler
+                      [name]="notificationIcon(notification.type)"
+                      class="size-5!"
+                    ></i-tabler>
+                  </span>
+                  <div class="ms-4 min-w-0">
+                    <h5 class="text-sm font-semibold m-0">
+                      {{ notificationTypeLabel(notification.type) }}
+                    </h5>
+                    <span class="text-xs text-body line-clamp-2">{{ notification.data.message ?? '' }}</span>
+                  </div>
+                </div>
+              </a>
+            }
+          }
+          <div class="py-3 px-6">
+            <a
+              routerLink="/notifications"
+              class="block"
+              (click)="closePanels()"
+            >
+              <app-ui-button
+                variant="secondary"
+                class="w-full"
+                type="button"
+              >
+                See All Notifications
+              </app-ui-button>
+            </a>
           </div>
         </div>
+      }
+    </div>
+  }
+
+  <div class="topbar-menu">
+    <p-button
+      type="button"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      styleClass="topbar-icon-btn topbar-icon-btn--profile"
+      [attr.aria-expanded]="openPanel() === 'profile'"
+      aria-haspopup="true"
+      ariaLabel="Profile"
+      (onClick)="togglePanel('profile'); $event.stopPropagation()"
+    >
+      <img
+        src="/assets/images/profile/user-1.jpg"
+        alt="User profile"
+        class="rounded-full object-cover size-6!"
+        width="24"
+      />
+    </p-button>
+
+    @if (openPanel() === 'profile') {
+      <div class="topbar-panel topbar-dd">
+        <ng-scrollbar class="relative">
+          <div class="px-6 py-4">
+            <h6 class="text-base font-semibold m-0">User Profile</h6>
+            <div class="flex items-center py-4 border-b border-border mt-4">
+              <img
+                src="/assets/images/profile/user-1.jpg"
+                [alt]="profileMenuUserName() + ' profile'"
+                class="rounded-full"
+                width="95"
+              />
+              <div class="ms-4">
+                <h6 class="text-sm font-semibold m-0">
+                  {{ profileMenuUserName() }}
+                </h6>
+                <span class="text-sm block mb-1 text-muted">{{ profileMenuUserRole() }}</span>
+                <span class="flex items-center text-muted">
+                  <i-tabler
+                    name="mail"
+                    class="size-3.5! me-1"
+                  ></i-tabler>
+                  {{ currentUser()?.email ?? '—' }}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div class="py-3 px-6">
+            <app-ui-button
+              variant="secondary"
+              type="button"
+              (click)="logout()"
+              class="w-full"
+            >
+              Logout
+            </app-ui-button>
+          </div>
+        </ng-scrollbar>
       </div>
-      <div class="py-3 px-6">
-        <app-ui-button
-          variant="secondary"
-          type="button"
-          (click)="logout()"
-          class="w-full"
-        >
-          Logout
-        </app-ui-button>
-      </div>
-    </ng-scrollbar>
-  </mat-menu>
-</mat-toolbar>
+    }
+  </div>
+</header>

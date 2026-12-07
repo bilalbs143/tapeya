@@ -5,24 +5,35 @@ import { NavItem } from './nav-item.model';
 /**
  * Section grouping (Overview / Operations / Workspace)
  * with the original Tapeya menu labels and routes.
+ * Icons are Tabler names registered in `tabler-icons.pick.ts`.
  */
 export const navItems: NavItem[] = [
   { navCap: 'Overview' },
   {
-    displayName: 'Cricket Dashboard',
-    iconName: 'solar:home-angle-line-duotone',
+    displayName: 'Dashboard',
+    iconName: 'home',
     route: '/dashboard',
   },
   {
+    displayName: 'Analytics Dashboard',
+    iconName: 'chart-area',
+    route: '/dashboard/analytics',
+  },
+  {
+    displayName: 'Cricket Dashboard',
+    iconName: 'cricket',
+    route: '/dashboard/cricket',
+  },
+  {
     displayName: 'eCommerce Dashboard',
-    iconName: 'solar:cart-large-2-line-duotone',
+    iconName: 'shopping-cart',
     route: '/ecommerce',
   },
 
   { navCap: 'Operations' },
   {
     displayName: 'Tournaments Management',
-    iconName: 'solar:calendar-date-line-duotone',
+    iconName: 'calendar-event',
     children: [
       {
         displayName: 'Tournaments',
@@ -44,7 +55,7 @@ export const navItems: NavItem[] = [
   },
   {
     displayName: 'Content Management',
-    iconName: 'solar:gallery-line-duotone',
+    iconName: 'photo',
     children: [
       {
         displayName: 'Hero Slider',
@@ -79,7 +90,7 @@ export const navItems: NavItem[] = [
 
   {
     displayName: 'Users Management',
-    iconName: 'solar:users-group-two-rounded-line-duotone',
+    iconName: 'users-group',
     children: [
       {
         displayName: 'Users',
@@ -93,7 +104,7 @@ export const navItems: NavItem[] = [
   },
   {
     displayName: 'Live Streams',
-    iconName: 'solar:videocamera-record-line-duotone',
+    iconName: 'live-view',
     children: [
       {
         displayName: 'Live Streams',
@@ -107,7 +118,7 @@ export const navItems: NavItem[] = [
   },
   {
     displayName: 'Ads Management',
-    iconName: 'solar:megaphone-line-duotone',
+    iconName: 'speakerphone',
     children: [
       {
         displayName: 'Brand Partners',
@@ -129,7 +140,7 @@ export const navItems: NavItem[] = [
   },
   {
     displayName: 'Shop',
-    iconName: 'solar:cart-large-2-line-duotone',
+    iconName: 'shopping-cart',
     children: [
       {
         displayName: 'Brands',
@@ -157,17 +168,17 @@ export const navItems: NavItem[] = [
   { navCap: 'Workspace' },
   {
     displayName: 'Notifications',
-    iconName: 'solar:bell-line-duotone',
+    iconName: 'bell',
     route: '/notifications',
   },
   {
     displayName: 'Support',
-    iconName: 'solar:chat-round-call-line-duotone',
+    iconName: 'headset',
     route: '/support',
   },
   {
     displayName: 'Engagement',
-    iconName: 'solar:chat-round-dots-line-duotone',
+    iconName: 'message',
     children: [
       {
         displayName: 'Push Notifications',
@@ -181,7 +192,7 @@ export const navItems: NavItem[] = [
   },
   {
     displayName: 'Settings',
-    iconName: 'solar:settings-line-duotone',
+    iconName: 'settings',
     children: [
       {
         displayName: 'System Settings',
@@ -196,28 +207,28 @@ export const broadcastStaffNavItems: NavItem[] = [
   { navCap: 'Overview' },
   {
     displayName: 'Dashboard',
-    iconName: 'solar:home-angle-line-duotone',
+    iconName: 'home',
     route: '/dashboard',
   },
   { navCap: 'Operations' },
   {
     displayName: 'Tournaments Management',
-    iconName: 'solar:calendar-date-line-duotone',
+    iconName: 'calendar-event',
     route: '/tournaments-management/tournaments',
   },
   {
     displayName: 'Teams Management',
-    iconName: 'solar:users-group-two-rounded-line-duotone',
+    iconName: 'users-group',
     route: '/tournaments-management/teams',
   },
   {
     displayName: 'Players Management',
-    iconName: 'solar:user-id-line-duotone',
+    iconName: 'id',
     route: '/players-management/players',
   },
   {
     displayName: 'Live Streams',
-    iconName: 'solar:videocamera-record-line-duotone',
+    iconName: 'live-view',
     children: [
       {
         displayName: 'Live Streams',

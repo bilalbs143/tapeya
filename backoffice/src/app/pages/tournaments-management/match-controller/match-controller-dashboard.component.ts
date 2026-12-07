@@ -1,14 +1,9 @@
 import { CommonModule, DOCUMENT } from '@angular/common';
-import { Component, DestroyRef, ElementRef, NgZone, OnInit, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, NgZone, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { MatCardModule } from '@angular/material/card';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatDialog } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatSelectModule } from '@angular/material/select';
-import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
+import { Select } from 'primeng/select';
 import { Subject, forkJoin, switchMap } from 'rxjs';
 
 import { BackofficeReverbService } from 'src/app/services/backoffice-reverb.service';
@@ -40,6 +35,7 @@ import {
 import { MessageService } from 'src/app/services/message.service';
 import { TournamentMatchesService, type TournamentMatchRow } from 'src/app/services/tournament-matches.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import {
   ControllerSettingsDialogComponent,
@@ -85,14 +81,11 @@ type CatalogLayoutBand = { id: string; groups: GraphicCatalogGroup[] };
   imports: [
     CommonModule,
     FormsModule,
-    MatCardModule,
-    MatChipsModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatTooltipModule,
+    Select,
     LiveMatchStateComponent,
     LiveStreamHeaderStatusComponent,
     CommonSharedModule,
+    FormFieldComponent,
   ],
   templateUrl: './match-controller-dashboard.component.html',
   styleUrl: './match-controller-dashboard.component.scss',
@@ -100,7 +93,6 @@ type CatalogLayoutBand = { id: string; groups: GraphicCatalogGroup[] };
 export class MatchControllerDashboardComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
   private readonly destroyRef = inject(DestroyRef);
   private readonly doc = inject(DOCUMENT);
   private readonly matchRows = inject(TournamentMatchesService);
@@ -112,17 +104,13 @@ export class MatchControllerDashboardComponent implements OnInit {
   /** Serializes context_hash refetches so stale responses cannot overwrite fresher session data. */
   private readonly sessionContextRefresh$ = new Subject<void>();
 
-  /** Root element for browser Fullscreen API (controller page only). */
-  private readonly fullscreenHost = viewChild<ElementRef<HTMLElement>>('fullscreenHost');
-
   public readonly isFullscreen = signal(false);
   /** Bumped when stream config dialog mutates setup so header status reloads. */
   public readonly streamRefreshToken = signal(0);
 
   private readonly onFullscreenChanged = (): void => {
     this.ngZone.run(() => {
-      const host = this.fullscreenHost()?.nativeElement ?? null;
-      this.isFullscreen.set(!!host && this.doc.fullscreenElement === host);
+      this.isFullscreen.set(!!this.doc.fullscreenElement);
     });
   };
 
@@ -135,15 +123,13 @@ export class MatchControllerDashboardComponent implements OnInit {
   public playerLists: MatchGraphicPlayerListsPayload | null = null;
   public selectedBatsman: MatchGraphicPlayerPick | null = null;
   public selectedBowler: MatchGraphicPlayerPick | null = null;
-  public loading = true;
-  public sendingKey: string | null = null;
-  public sendingPick: MatchGraphicPlayerPick | null = null;
+  public readonly loading = signal(true);
+  private readonly sendingKeys = signal<ReadonlySet<string>>(new Set());
   public clearingRecent = false;
+  private cachedBatsmanPickOptions: { key: string; value: MatchGraphicPlayerPick; label: string }[] = [];
+  private cachedBowlerPickOptions: { key: string; value: MatchGraphicPlayerPick; label: string }[] = [];
   /** Cleanup function returned by BackofficeReverbService.listenMatchGraphics. */
   private graphicsChannelCleanup: (() => void) | null = null;
-
-  public readonly comparePlayerPick = (a: MatchGraphicPlayerPick | null, b: MatchGraphicPlayerPick | null): boolean =>
-    !!a && !!b && a.team_id === b.team_id && a.user_id === b.user_id;
 
   /** At most one caption per match; API enforces the same. */
   public get caption(): MatchGraphicCaption | null {
@@ -223,13 +209,14 @@ export class MatchControllerDashboardComponent implements OnInit {
             this.selectedBatsman = null;
             this.selectedBowler = null;
           }
+          this.rebuildPickOptionsCache();
         },
         error: (err: unknown) => this.messageService.httpError(err),
       });
   }
 
   public loadAll(): void {
-    this.loading = true;
+    this.loading.set(true);
     forkJoin({
       match: this.matchRows.getById(this.matchId),
       session: this.graphicService.getSessionOptional(this.matchId),
@@ -247,7 +234,8 @@ export class MatchControllerDashboardComponent implements OnInit {
         this.playerLists = playerLists.data ?? null;
         this.selectedBatsman = null;
         this.selectedBowler = null;
-        this.loading = false;
+        this.rebuildPickOptionsCache();
+        this.loading.set(false);
         if (this.session) {
           this.subscribeToGraphicsChannel();
         } else {
@@ -256,7 +244,7 @@ export class MatchControllerDashboardComponent implements OnInit {
         }
       },
       error: (err: unknown) => {
-        this.loading = false;
+        this.loading.set(false);
         this.messageService.httpError(err);
       },
     });
@@ -267,16 +255,16 @@ export class MatchControllerDashboardComponent implements OnInit {
       matchId: this.matchId,
       caption: this.caption ?? undefined,
     };
-    const ref = this.dialog.open(MatchCaptionDialogComponent, {
-      width: '520px',
-      maxWidth: '95vw',
+    this.messageService.openDialog<MatchCaptionDialogComponent, boolean>(
+      MatchCaptionDialogComponent,
       data,
-    });
-    ref.afterClosed().subscribe((mutated) => {
-      if (mutated) {
-        this.refreshCaptions();
-      }
-    });
+      (mutated) => {
+        if (mutated) {
+          this.refreshCaptions();
+        }
+      },
+      { width: '520px', disableClose: false }
+    );
   }
 
   public captionManageTooltip(): string {
@@ -296,16 +284,16 @@ export class MatchControllerDashboardComponent implements OnInit {
       session: this.session,
       themes: this.themesList,
     };
-    const ref = this.dialog.open(ControllerSettingsDialogComponent, {
-      width: '640px',
-      maxWidth: '95vw',
+    this.messageService.openDialog<ControllerSettingsDialogComponent, boolean>(
+      ControllerSettingsDialogComponent,
       data,
-    });
-    ref.afterClosed().subscribe((saved) => {
-      if (saved) {
-        this.loadAll();
-      }
-    });
+      (saved) => {
+        if (saved) {
+          this.loadAll();
+        }
+      },
+      { width: '640px', disableClose: false }
+    );
   }
 
   public openStreamDialog(): void {
@@ -318,16 +306,16 @@ export class MatchControllerDashboardComponent implements OnInit {
       awayTeamName: this.match.away_team?.name ?? 'Away',
       onStreamMutated: () => this.streamRefreshToken.update((n) => n + 1),
     };
-    const ref = this.dialog.open(LiveStreamDialogComponent, {
-      width: '720px',
-      maxWidth: '95vw',
+    this.messageService.openDialog<LiveStreamDialogComponent, boolean>(
+      LiveStreamDialogComponent,
       data,
-    });
-    ref.afterClosed().subscribe((mutated) => {
-      if (mutated) {
-        this.streamRefreshToken.update((n) => n + 1);
-      }
-    });
+      (mutated) => {
+        if (mutated) {
+          this.streamRefreshToken.update((n) => n + 1);
+        }
+      },
+      { width: '720px', disableClose: false }
+    );
   }
 
   public send(action: GraphicCatalogAction): void {
@@ -350,14 +338,14 @@ export class MatchControllerDashboardComponent implements OnInit {
 
   /** Only the command in-flight is disabled; avoids dimming the whole catalog. */
   public isActionSending(a: GraphicCatalogAction): boolean {
-    return this.sendingKey === graphicActionKey(a);
+    return this.sendingKeys().has(graphicActionKey(a));
   }
 
   public isActionSendingForPick(a: GraphicCatalogAction, pick: MatchGraphicPlayerPick | null): boolean {
-    if (!pick || !this.isActionSending(a)) {
+    if (!pick) {
       return false;
     }
-    return Number(this.sendingPick?.user_id) === Number(pick.user_id);
+    return this.sendingKeys().has(`${graphicActionKey(a)}:${pick.user_id}`);
   }
 
   /** Primary styling only for the graphic currently on air. */
@@ -394,8 +382,8 @@ export class MatchControllerDashboardComponent implements OnInit {
       selectedBatsman: this.selectedBatsman,
       selectedBowler: this.selectedBowler,
       playerOfMatchUserId: playerOfMatchUserIdFromContext(matchSlice),
-      batsmanPickOptionsCount: this.batsmanPickOptions().length,
-      bowlerPickOptionsCount: this.bowlerPickOptions().length,
+      batsmanPickOptionsCount: this.cachedBatsmanPickOptions.length,
+      bowlerPickOptionsCount: this.cachedBowlerPickOptions.length,
     };
   }
 
@@ -407,11 +395,10 @@ export class MatchControllerDashboardComponent implements OnInit {
   }
 
   private dispatchGraphicCommand(action: GraphicCatalogAction, payload: Record<string, unknown> | null): void {
-    const key = graphicActionKey(action);
-    this.sendingKey = key;
+    const actionKey = graphicActionKey(action);
     const uid = typeof payload?.['user_id'] === 'number' ? payload['user_id'] : null;
-    const tid = typeof payload?.['team_id'] === 'number' ? payload['team_id'] : null;
-    this.sendingPick = uid != null && tid != null ? { user_id: uid, team_id: tid } : null;
+    const inflightKey = uid != null ? `${actionKey}:${uid}` : actionKey;
+    this.addSendingKey(inflightKey);
     this.graphicService
       .sendCommand(this.matchId, {
         command_type: action.command_type,
@@ -422,26 +409,75 @@ export class MatchControllerDashboardComponent implements OnInit {
       })
       .subscribe({
         next: (res) => {
-          this.sendingKey = null;
-          this.sendingPick = null;
+          this.removeSendingKey(inflightKey);
           this.messageService.success(`Sent: ${action.label}`);
-          if (this.session) {
-            const cmd = res.data;
-            const prev = this.session.recent_commands ?? [];
-            this.session = {
-              ...this.session,
-              active_command: cmd,
-              active_command_id: cmd.id,
-              recent_commands: [cmd, ...prev.filter((c) => c.id !== cmd.id)].slice(0, 30),
-            };
-          }
+          this.applyActiveCommandIfFresh(res.data);
         },
-        error: (err: unknown) => {
-          this.sendingKey = null;
-          this.sendingPick = null;
-          this.messageService.httpError(err);
+        error: () => {
+          this.removeSendingKey(inflightKey);
         },
       });
+  }
+
+  private addSendingKey(key: string): void {
+    this.sendingKeys.update((keys) => {
+      const next = new Set(keys);
+      next.add(key);
+      return next;
+    });
+  }
+
+  private removeSendingKey(key: string): void {
+    this.sendingKeys.update((keys) => {
+      if (!keys.has(key)) {
+        return keys;
+      }
+      const next = new Set(keys);
+      next.delete(key);
+      return next;
+    });
+  }
+
+  private currentActiveCommandId(): number {
+    const fromSession = this.session?.active_command_id;
+    if (typeof fromSession === 'number' && fromSession > 0) {
+      return fromSession;
+    }
+    const fromCmd = this.session?.active_command?.id;
+    if (typeof fromCmd === 'number' && fromCmd > 0) {
+      return fromCmd;
+    }
+    return 0;
+  }
+
+  /** Ignore out-of-order Reverb / HTTP updates when a newer command is already active. */
+  private shouldApplyActiveCommand(incomingId: number): boolean {
+    if (!incomingId || incomingId <= 0) {
+      return true;
+    }
+    const currentId = this.currentActiveCommandId();
+    if (!currentId || currentId <= 0) {
+      return true;
+    }
+    return incomingId >= currentId;
+  }
+
+  private applyActiveCommandIfFresh(cmd: MatchGraphicCommand): void {
+    const incomingId = cmd.id ?? 0;
+    if (!this.shouldApplyActiveCommand(incomingId)) {
+      return;
+    }
+    if (!this.session) {
+      return;
+    }
+    const prev = this.session.recent_commands ?? [];
+    const commandId = incomingId > 0 ? incomingId : cmd.id;
+    this.session = {
+      ...this.session,
+      active_command: cmd,
+      active_command_id: commandId > 0 ? commandId : this.session.active_command_id,
+      recent_commands: [cmd, ...prev.filter((c) => c.id !== cmd.id)].slice(0, 30),
+    };
   }
 
   private subscribeToGraphicsChannel(): void {
@@ -468,9 +504,8 @@ export class MatchControllerDashboardComponent implements OnInit {
             ...(graphicThemeId != null ? { graphic_theme_id: graphicThemeId } : {}),
             ...('config' in event ? { config: config ?? null } : {}),
             ...('pending_players' in event ? { pending_players: pendingPlayers ?? null } : {}),
-            active_command: this.commandFromGraphicActivatedEvent(event),
-            active_command_id: this.commandIdFromGraphicActivatedEvent(event),
           };
+          this.applyActiveCommandIfFresh(this.commandFromGraphicActivatedEvent(event));
 
           // Full context is not sent on WebSocket (Pusher payload limit).
           if (nextHash != null && nextHash !== prevHash) {
@@ -486,12 +521,9 @@ export class MatchControllerDashboardComponent implements OnInit {
   }
 
   public async toggleFullscreen(): Promise<void> {
-    const root = this.fullscreenHost()?.nativeElement;
-    if (!root) {
-      return;
-    }
+    const root = this.doc.documentElement;
     try {
-      if (this.doc.fullscreenElement === root) {
+      if (this.doc.fullscreenElement) {
         const d = this.doc as Document & { webkitExitFullscreen?: () => Promise<void> | void };
         if (typeof this.doc.exitFullscreen === 'function') {
           await this.doc.exitFullscreen();
@@ -521,12 +553,10 @@ export class MatchControllerDashboardComponent implements OnInit {
 
   public confirmClearRecentCommands(): void {
     this.messageService
-      .prompt(
-        'Clear Recent Commands',
-        'Remove all command history for this match? The active on-air graphic will be cleared.',
-        'Clear All',
-        'Cancel'
-      )
+      .prompt('Clear Recent Commands', 'Remove all command history for this match? The active on-air graphic will be cleared.', {
+        acceptText: 'Clear All',
+        rejectText: 'Cancel',
+      })
       .afterClosed()
       .subscribe((ok) => {
         if (!ok) {
@@ -752,6 +782,29 @@ export class MatchControllerDashboardComponent implements OnInit {
     }
   }
 
+  public playerPickKey(group: GraphicCatalogGroup): string | null {
+    const pick = this.playerPickValue(group);
+    if (!pick) {
+      return null;
+    }
+    return `${pick.team_id}-${pick.user_id}`;
+  }
+
+  public onPlayerPickKeyChange(group: GraphicCatalogGroup, key: string | null): void {
+    if (!key) {
+      this.onPlayerPickChange(group, null);
+      return;
+    }
+    const [teamRaw, userRaw] = key.split('-');
+    const team_id = Number(teamRaw);
+    const user_id = Number(userRaw);
+    if (!Number.isFinite(team_id) || !Number.isFinite(user_id)) {
+      this.onPlayerPickChange(group, null);
+      return;
+    }
+    this.onPlayerPickChange(group, { team_id, user_id });
+  }
+
   public playerPickLabel(group: GraphicCatalogGroup): string {
     const kind = groupPlayerPickKind(group);
     if (kind === 'batsman') {
@@ -774,31 +827,36 @@ export class MatchControllerDashboardComponent implements OnInit {
     return null;
   }
 
+  private rebuildPickOptionsCache(): void {
+    this.cachedBatsmanPickOptions = this.buildBatsmanPickOptions();
+    this.cachedBowlerPickOptions = this.buildBowlerPickOptions();
+  }
+
   /** Batting side for the live innings; bowlers are excluded from this list. */
-  public batsmanPickOptions(): { value: MatchGraphicPlayerPick; label: string }[] {
+  private buildBatsmanPickOptions(): { key: string; value: MatchGraphicPlayerPick; label: string }[] {
     const side = this.inningsSideForSelection();
     if (!side) {
-      return this.allPlayerPickOptions();
+      return this.buildAllPlayerPickOptions();
     }
     return this.playersOptionsForTeam(side.batting_team_id);
   }
 
   /** Bowling side for the live innings. */
-  public bowlerPickOptions(): { value: MatchGraphicPlayerPick; label: string }[] {
+  private buildBowlerPickOptions(): { key: string; value: MatchGraphicPlayerPick; label: string }[] {
     const side = this.inningsSideForSelection();
     if (!side) {
-      return this.allPlayerPickOptions();
+      return this.buildAllPlayerPickOptions();
     }
     return this.playersOptionsForTeam(side.bowling_team_id);
   }
 
-  public pickOptionsForGroup(group: GraphicCatalogGroup): { value: MatchGraphicPlayerPick; label: string }[] {
+  public pickOptionsForGroup(group: GraphicCatalogGroup): { key: string; value: MatchGraphicPlayerPick; label: string }[] {
     const kind = groupPlayerPickKind(group);
     if (kind === 'batsman') {
-      return this.batsmanPickOptions();
+      return this.cachedBatsmanPickOptions;
     }
     if (kind === 'bowler') {
-      return this.bowlerPickOptions();
+      return this.cachedBowlerPickOptions;
     }
     return [];
   }
@@ -811,7 +869,7 @@ export class MatchControllerDashboardComponent implements OnInit {
     return rows.find((r) => r.innings_number === this.liveInningsNumber()) ?? null;
   }
 
-  private playersOptionsForTeam(teamId: number): { value: MatchGraphicPlayerPick; label: string }[] {
+  private playersOptionsForTeam(teamId: number): { key: string; value: MatchGraphicPlayerPick; label: string }[] {
     if (!this.playerLists) {
       return [];
     }
@@ -823,17 +881,18 @@ export class MatchControllerDashboardComponent implements OnInit {
     return side.players.map((p) => {
       const role = p.playing_role ? ` (${p.playing_role})` : '';
       return {
+        key: `${side.id}-${p.user_id}`,
         value: { team_id: side.id, user_id: p.user_id },
         label: `${teamName} — ${p.name}${role}`,
       };
     });
   }
 
-  private allPlayerPickOptions(): { value: MatchGraphicPlayerPick; label: string }[] {
+  private buildAllPlayerPickOptions(): { key: string; value: MatchGraphicPlayerPick; label: string }[] {
     if (!this.playerLists) {
       return [];
     }
-    const out: { value: MatchGraphicPlayerPick; label: string }[] = [];
+    const out: { key: string; value: MatchGraphicPlayerPick; label: string }[] = [];
     for (const side of [this.playerLists.home_team, this.playerLists.away_team]) {
       out.push(...this.playersOptionsForTeam(side.id));
     }

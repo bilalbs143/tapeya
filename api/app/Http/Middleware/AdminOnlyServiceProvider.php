@@ -10,6 +10,7 @@ class AdminOnlyServiceProvider
     {
         $middleware->alias([
             'admin.only' => AdminOnly::class,
+            'admin.full' => AdminFull::class,
             'admin.permission' => EnsureAdminPermission::class,
             'vendor' => EnsureVendor::class,
             'touch.last_active' => TouchLastActive::class,

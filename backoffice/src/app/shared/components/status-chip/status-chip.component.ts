@@ -4,7 +4,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { getStatusClass } from 'src/app/utils/status-class.util';
 
 /**
- * The one status/boolean pill used across every table — see docs/BACKOFFICE_UX_AUDIT.md §1.3.
+ * The one status/boolean pill used across every table.
  * Accepts either a status string (uses its own label unless overridden) or a boolean
  * (Active/Inactive by default). Color always comes from the shared `getStatusClass` map,
  * never a page-local `[ngClass]`.
@@ -15,10 +15,8 @@ import { getStatusClass } from 'src/app/utils/status-class.util';
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <span class="status-chip rounded-sm px-1.5 font-semibold" [ngClass]="statusClass">
-      @if (showPulse) {
-        <span class="status-chip__pulse" aria-hidden="true"></span>
-      }
+    <span class="status-chip" [ngClass]="statusClass">
+      <span class="status-chip__dot" [class.status-chip__dot--pulse]="showPulse" aria-hidden="true"></span>
       {{ resolvedLabel }}
     </span>
   `,
@@ -37,7 +35,7 @@ export class StatusChipComponent {
   /** Display label when `status` is `false`. */
   @Input() public falseLabel = 'Inactive';
 
-  /** Live pulse dot for in-progress/streaming statuses. Auto-on for "live"; override to force either way. */
+  /** Live pulse dot for in-progress/streaming statuses. Auto-on for"live"; override to force either way. */
   @Input() public pulse: boolean | null = null;
 
   public get showPulse(): boolean {

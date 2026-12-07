@@ -1,21 +1,14 @@
-@use 'sass:meta';
 @use '../variables' as *;
 
 .dark-theme {
-  //   typography
   color: $dark-text-secondary;
 
   .text-muted {
     color: $dark-text-secondary !important;
   }
 
-  .mat-mdc-menu-panel {
-    color: var(--mat-sys-on-background) !important;
-  }
-
-  .bg-white,
-  .mdc-menu-surface {
-    background-color: var(--mat-sys-surface) !important;
+  .bg-white {
+    background-color: var(--n-00) !important;
   }
 }
 

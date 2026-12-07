@@ -8,6 +8,19 @@
       name="viewport"
       content="width=device-width, initial-scale=1"
     />
+    <script>
+      // Apply saved theme before first paint (avoids light flash for dark-mode users).
+      (function () {
+        try {
+          var raw = localStorage.getItem('tapeya-backoffice-settings');
+          if (!raw) return;
+          var theme = JSON.parse(raw).theme;
+          document.documentElement.classList.add(theme === 'dark' ? 'dark-theme' : 'light-theme');
+        } catch (e) {
+          /* ignore corrupt storage */
+        }
+      })();
+    </script>
     <link
       rel="icon"
       type="image/png"
@@ -31,14 +44,9 @@
       href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap"
       rel="stylesheet"
     />
-    <link
-      href="https://fonts.googleapis.com/icon?family=Material+Icons"
-      rel="stylesheet"
-    />
-    <script src="https://code.iconify.design/2/2.0.3/iconify.min.js"></script>
   </head>
 
-  <body class="mat-typography">
+  <body>
     <app-root></app-root>
   </body>
 </html>

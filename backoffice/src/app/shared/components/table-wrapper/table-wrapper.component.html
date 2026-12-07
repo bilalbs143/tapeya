@@ -1,14 +1,11 @@
-<div
-  #scrollContainer
-  class="table-responsive relative"
-  (mousedown)="startDragging($event)"
-  (mouseup)="stopDragging()"
->
+<div class="table-responsive relative">
   <ng-content></ng-content>
 
   @if (loading) {
-    <div class="absolute inset-x-0 top-0">
-      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
-    </div>
+    <div
+      class="table-wrapper-progress absolute inset-x-0 top-0"
+      role="progressbar"
+      aria-label="Loading table data"
+    ></div>
   }
 </div>

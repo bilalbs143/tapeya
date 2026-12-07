@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { MatDividerModule } from '@angular/material/divider';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { Observable, catchError, forkJoin, map, of, Subscription } from 'rxjs';
@@ -24,7 +23,7 @@ interface SubmissionStats {
 @Component({
   selector: 'app-campaign-overview-tab',
   standalone: true,
-  imports: [CommonModule, MatDividerModule, TablerIconsModule, RouterLink, CommonSharedModule],
+  imports: [CommonModule, TablerIconsModule, RouterLink, CommonSharedModule],
   templateUrl: './campaign-overview-tab.component.html',
 })
 export class CampaignOverviewTabComponent implements OnInit, OnDestroy {
@@ -40,7 +39,7 @@ export class CampaignOverviewTabComponent implements OnInit, OnDestroy {
   public stats: SubmissionStats = { total: 0, pending: 0, confirmed: 0 };
   public formFieldLabels: string[] = [];
   public customFieldsSummary = '';
-  public isLoading = true;
+  public readonly isLoading = signal(true);
   public readonly emptyCell = EMPTY_CELL;
 
   private campaignId = 0;
@@ -61,7 +60,7 @@ export class CampaignOverviewTabComponent implements OnInit, OnDestroy {
   }
 
   private loadOverview(): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
 
     // Reuse the campaign already fetched by the shell when available.
     const campaign$ = this.state.campaign ? of({ data: this.state.campaign }) : this.campaignService.getById(this.campaignId);
@@ -90,10 +89,10 @@ export class CampaignOverviewTabComponent implements OnInit, OnDestroy {
           confirmed,
           total: typeof fromApi === 'number' ? fromApi : sum,
         };
-        this.isLoading = false;
+        this.isLoading.set(false);
       },
       error: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.messageService.error('Could Not Load Campaign Overview.');
       },
     });

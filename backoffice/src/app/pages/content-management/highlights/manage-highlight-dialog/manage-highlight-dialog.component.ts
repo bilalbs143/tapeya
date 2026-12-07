@@ -1,11 +1,12 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { InputText } from 'primeng/inputtext';
+import { RadioButton } from 'primeng/radiobutton';
+import { Textarea } from 'primeng/textarea';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { forkJoin } from 'rxjs';
 import { finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { Highlight, HighlightVideoSource } from 'src/app/services/highlight.service';
 import { HighlightService } from 'src/app/services/highlight.service';
 import { MediaService } from 'src/app/services/media.service';
@@ -16,6 +17,9 @@ import {
   fileUploadRequired,
 } from 'src/app/shared/components/file-upload/file-upload.component';
 import { HIGHLIGHT_THUMBNAIL_UPLOAD_HINT } from 'src/app/shared/constants/thumbnail.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { applyServerValidationErrors } from 'src/app/shared/ui/form/apply-server-errors';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageHighlightDialogData {
   mode: 'create' | 'edit';
@@ -35,29 +39,41 @@ function youtubeUrlValidator(control: { value: string | null | undefined }) {
 @Component({
   selector: 'app-manage-highlight-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    Textarea,
+    RadioButton,
+    ToggleSwitch,
+  ],
   templateUrl: './manage-highlight-dialog.component.html',
 })
 export class ManageHighlightDialogComponent {
-  public readonly data = inject<ManageHighlightDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageHighlightDialogData>();
   private readonly highlightService = inject(HighlightService);
   private readonly mediaService = inject(MediaService);
-  private readonly dialogRef = inject<MatDialogRef<ManageHighlightDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly thumbnailHint = HIGHLIGHT_THUMBNAIL_UPLOAD_HINT;
 
   private readonly originalHasThumbnail = !!this.data.highlight?.thumbnail;
   private readonly originalHasVideo = this.data.highlight?.video_source === 'upload' && !!this.data.highlight?.video;
+  private highlightId: number | null = this.data.highlight?.id ?? null;
 
   public get title(): string {
     return this.data.mode === 'edit' ? 'Edit Highlight' : 'Add Highlight';
   }
 
   public get isEdit(): boolean {
-    return this.data.mode === 'edit';
+    return this.highlightId != null;
   }
 
   public get isYouTubeSource(): boolean {
@@ -83,8 +99,8 @@ export class ManageHighlightDialogComponent {
       video_url: [videoSource === 'youtube' ? (h?.video ?? '') : ''],
       duration: [h?.duration ?? '', [Validators.maxLength(32)]],
       is_active: [h?.is_active ?? true],
-      thumbnail: [h?.thumbnail ? ({ files: [], existingUrls: [h.thumbnail] } as FileUploadValue) : null],
-      video: [videoSource === 'upload' && h?.video ? ({ files: [], existingUrls: [h.video] } as FileUploadValue) : null],
+      thumbnail: [h?.thumbnail ? { files: [], existingUrls: [h.thumbnail] } : null],
+      video: [videoSource === 'upload' && h?.video ? { files: [], existingUrls: [h.video] } : null],
     });
 
     this.applyVideoSourceValidators(videoSource);
@@ -114,7 +130,25 @@ export class ManageHighlightDialogComponent {
     video.updateValueAndValidity();
   }
 
+  public youtubeUrlError(): string | null {
+    const control = this.form.get('video_url');
+    if (!control?.invalid || (!control.touched && !this.submitted)) {
+      return null;
+    }
+    if (control.hasError('required')) {
+      return 'YouTube embed URL is required';
+    }
+    if (control.hasError('youtubeUrl')) {
+      return 'Enter a YouTube embed URL (e.g. https://www.youtube.com/embed/VIDEO_ID)';
+    }
+    if (control.hasError('maxlength')) {
+      return 'URL is too long';
+    }
+    return null;
+  }
+
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -134,16 +168,15 @@ export class ManageHighlightDialogComponent {
       is_active: raw.is_active ?? true,
     };
 
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     const request$ =
-      this.data.mode === 'create'
-        ? this.highlightService.create(payload)
-        : this.highlightService.update(this.data.highlight!.id, payload);
+      this.highlightId == null ? this.highlightService.create(payload) : this.highlightService.update(this.highlightId, payload);
 
     request$
       .pipe(
         switchMap((res) => {
+          this.highlightId = res.data.id;
           const id = res.data.id;
           const mediaTasks = [
             this.mediaService.applyField('highlight', id, 'thumbnail', thumbnailVal, this.originalHasThumbnail),
@@ -155,12 +188,12 @@ export class ManageHighlightDialogComponent {
 
           return forkJoin(mediaTasks);
         }),
-        finalize(() => (this.isSubmitting = false))
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: () => this.dialogRef.close(true),
-        error: () => {
-          // Validation/API errors are handled by the global error interceptor
+        error: (err: unknown) => {
+          applyServerValidationErrors(this.form, err);
         },
       });
   }

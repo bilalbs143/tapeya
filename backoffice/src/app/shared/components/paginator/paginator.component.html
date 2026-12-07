@@ -20,13 +20,14 @@
 
 <div class="list-paginator">
   <p class="list-paginator__range">{{ rangeLabel }}</p>
-  <mat-paginator
-    [length]="length"
-    [pageIndex]="pageIndex"
-    [pageSize]="pageSize"
-    [pageSizeOptions]="pageSizeOptions"
-    [showFirstLastButtons]="showFirstLastButtons"
-    [aria-label]="ariaLabel"
-    (page)="page.emit($event)"
-  ></mat-paginator>
+  <p-paginator
+    [first]="first"
+    [rows]="pageSize"
+    [totalRecords]="length"
+    [rowsPerPageOptions]="effectiveRowsPerPageOptions"
+    [showFirstLastIcon]="effectiveShowFirstLast"
+    [showCurrentPageReport]="false"
+    [attr.aria-label]="ariaLabel"
+    (onPageChange)="onPrimePage($event)"
+  />
 </div>

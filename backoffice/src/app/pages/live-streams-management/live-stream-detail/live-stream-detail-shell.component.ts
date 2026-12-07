@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnDestroy, OnInit, inject } from '@angular/core';
-import { MatTabsModule } from '@angular/material/tabs';
+import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { Subscription } from 'rxjs';
@@ -37,7 +36,7 @@ const PROVIDER_LABELS: Record<string, string> = {
 @Component({
   selector: 'app-live-stream-detail-shell',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, MatTabsModule, TablerIconsModule, CommonSharedModule],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, TablerIconsModule, CommonSharedModule],
   providers: [LiveStreamDetailStateService],
   templateUrl: './live-stream-detail-shell.component.html',
 })
@@ -52,16 +51,16 @@ export class LiveStreamDetailShellComponent implements OnInit, OnDestroy {
   private readonly sub = new Subscription();
 
   public payload: LiveStreamPayload | null = null;
-  public isLoading = true;
+  public readonly isLoading = signal(true);
   public viewerCount = 0;
-  public activeAction: StreamHeaderAction | null = null;
+  public readonly activeAction = signal<StreamHeaderAction | null>(null);
 
   private streamChannelCleanup: (() => void) | null = null;
   private presenceChannelCleanup: (() => void) | null = null;
 
   public ngOnInit(): void {
     this.destroyRef.onDestroy(() => {
-      this.activeAction = null;
+      this.activeAction.set(null);
       this.teardownChannels();
     });
 
@@ -121,14 +120,14 @@ export class LiveStreamDetailShellComponent implements OnInit, OnDestroy {
 
   public syncStatus(): void {
     const id = this.state.streamId;
-    if (!id || this.activeAction) {
+    if (!id || this.activeAction()) {
       return;
     }
 
-    this.activeAction = 'sync';
+    this.activeAction.set('sync');
     this.streamApi
       .syncStreamById(id)
-      .pipe(finalize(() => (this.activeAction = null)))
+      .pipe(finalize(() => this.activeAction.set(null)))
       .subscribe({
         next: ({ status }) => {
           if (this.payload?.stream) {
@@ -147,22 +146,26 @@ export class LiveStreamDetailShellComponent implements OnInit, OnDestroy {
 
   public endStream(): void {
     const id = this.state.streamId;
-    if (!id || this.activeAction) {
+    if (!id || this.activeAction()) {
       return;
     }
 
     this.messageService
-      .prompt('End Stream', 'End this broadcast immediately for all viewers?', 'End Stream', 'Cancel')
+      .prompt('End Stream', 'End this broadcast immediately for all viewers?', {
+        acceptText: 'End Stream',
+        rejectText: 'Cancel',
+        danger: true,
+      })
       .afterClosed()
       .subscribe((ok) => {
         if (!ok) {
           return;
         }
 
-        this.activeAction = 'end';
+        this.activeAction.set('end');
         this.streamApi
           .endStreamById(id)
-          .pipe(finalize(() => (this.activeAction = null)))
+          .pipe(finalize(() => this.activeAction.set(null)))
           .subscribe({
             next: () => {
               this.state.patchStatus('ended');
@@ -207,7 +210,7 @@ export class LiveStreamDetailShellComponent implements OnInit, OnDestroy {
   }
 
   private loadStream(id: number): void {
-    this.isLoading = true;
+    this.isLoading.set(true);
     this.payload = null;
     this.state.streamId = id;
     this.viewerCount = 0;
@@ -218,11 +221,11 @@ export class LiveStreamDetailShellComponent implements OnInit, OnDestroy {
         this.payload = payload;
         this.state.patchPayload(payload);
         this.viewerCount = payload.watching_count ?? 0;
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.subscribeToRealtime(id);
       },
       error: () => {
-        this.isLoading = false;
+        this.isLoading.set(false);
         this.messageService.error('Could not load live stream.');
         void this.router.navigate(['/live-streams-management/live-streams']);
       },

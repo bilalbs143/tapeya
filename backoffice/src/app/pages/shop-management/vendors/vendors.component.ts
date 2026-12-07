@@ -1,35 +1,40 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
-import { ReactiveFormsModule, FormBuilder, FormGroup } from '@angular/forms';
-import { MatDialogModule } from '@angular/material/dialog';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { PageEvent } from '@angular/material/paginator';
-import { MatSelectModule } from '@angular/material/select';
-import { MatSort, MatSortModule } from '@angular/material/sort';
-import { MatTableDataSource, MatTableModule } from '@angular/material/table';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, DestroyRef } from '@angular/core';
+import { FormBuilder, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Subscription } from 'rxjs';
+import type { SortMeta } from 'primeng/api';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { TableModule } from 'primeng/table';
+import { Observable, Subscription } from 'rxjs';
 
-import { MaterialModule } from 'src/app/material.module';
 import { MessageService } from 'src/app/services/message.service';
 import type { Vendor } from 'src/app/services/shop/vendor.service';
 import { VendorService } from 'src/app/services/shop/vendor.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import type { PageEvent } from 'src/app/shared/components/paginator/page-event';
 import { PAGINATOR_CONFIG } from 'src/app/shared/config/paginator.config';
 import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import {
   bindListSearchFormLiveReload,
-  SortReloadBinder,
   onListPaginationChange,
   resetListSearchForm,
 } from 'src/app/shared/functions/list-page-paging.function';
-import { buildListParams } from 'src/app/shared/functions/list-params.function';
+import {
+  bindListPageLoads,
+  createListPageState,
+  listEmptyCopy,
+  listFiltersActive,
+} from 'src/app/shared/functions/list-page-state';
+import { buildListParams, type SortLike } from 'src/app/shared/functions/list-params.function';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 import { ManageVendorDialogComponent } from './manage-vendor-dialog/manage-vendor-dialog.component';
 import { VendorReasonDialogComponent } from './vendor-reason-dialog/vendor-reason-dialog.component';
 
 const DEFAULT_FILTERS = { search: '', status: '' } as const;
+const ENTITY_PLURAL = 'vendors';
+const DEFAULT_SORT: SortLike = { active: 'id', direction: 'desc' };
 
 const STATUS_FILTER_OPTIONS = [
   { value: '', label: 'All' },
@@ -37,63 +42,40 @@ const STATUS_FILTER_OPTIONS = [
   { value: 'approved', label: 'Approved' },
   { value: 'suspended', label: 'Suspended' },
   { value: 'rejected', label: 'Rejected' },
-] as const;
+];
 
 @Component({
   selector: 'app-vendors',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    MaterialModule,
-    MatTableModule,
-    MatSortModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
-    TablerIconsModule,
-    CommonSharedModule,
-  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ReactiveFormsModule, TablerIconsModule, InputText, Select, TableModule, CommonSharedModule, FormFieldComponent],
   templateUrl: './vendors.component.html',
 })
 export class VendorsComponent implements OnInit, OnDestroy {
+  public readonly trackByRowId = trackByRowId;
+
   private readonly vendorService = inject(VendorService);
   private readonly messageService = inject(MessageService);
   private readonly paginatorConfig = inject(PAGINATOR_CONFIG);
   private readonly fb = inject(FormBuilder);
   private readonly sub = new Subscription();
-
-  private readonly sortBinder = new SortReloadBinder(this);
-
-  @ViewChild(MatSort)
-  public set sort(value: MatSort | undefined) {
-    this.sortBinder.bind(value);
-  }
-
-  public get sort(): MatSort | undefined {
-    return this.sortBinder.current;
-  }
+  private readonly destroyRef = inject(DestroyRef);
 
   public searchForm: FormGroup;
-  public readonly displayedColumns: string[] = [
-    'sr',
-    'store_name',
-    'slug',
-    'user',
-    'phone',
-    'status',
-    'commission_rate',
-    'is_platform',
-    'actions',
-  ];
-  public dataSource = new MatTableDataSource<Vendor>([]);
+  private readonly list = createListPageState<Vendor>();
+  private readonly reloadList = bindListPageLoads(this.list, () => this.fetchList(), this.destroyRef);
+  public readonly rows = this.list.rows;
+  public readonly hasError = this.list.hasError;
+  public readonly showSkeleton = this.list.showSkeleton;
+  public readonly showRefetchBar = this.list.showRefetchBar;
   public readonly emptyCell = EMPTY_CELL;
   public readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
-  public totalRecords = 0;
+  public readonly totalRecords = this.list.totalRecords;
   public currentPage = 0;
   public pageSize: number;
-  public isLoading = false;
+  public readonly isLoading = this.list.isLoading;
+  public sortState: SortLike = { ...DEFAULT_SORT };
+
   constructor() {
     this.searchForm = this.fb.group({
       search: [DEFAULT_FILTERS.search],
@@ -109,7 +91,10 @@ export class VendorsComponent implements OnInit, OnDestroy {
 
   public ngOnDestroy(): void {
     this.sub.unsubscribe();
-    this.sortBinder.destroy();
+  }
+
+  public get emptyCopy() {
+    return listEmptyCopy(ENTITY_PLURAL, listFiltersActive(this.searchForm.getRawValue(), DEFAULT_FILTERS));
   }
 
   public resetSearchForm(): void {
@@ -120,29 +105,35 @@ export class VendorsComponent implements OnInit, OnDestroy {
     onListPaginationChange(this, event);
   }
 
+  public onSort(event: SortMeta | SortMeta[] | null): void {
+    const meta = Array.isArray(event) ? event[0] : event;
+    if (!meta?.field) return;
+    const direction: SortLike['direction'] = meta.order === 1 ? 'asc' : meta.order === -1 ? 'desc' : '';
+    const next: SortLike = { active: meta.field, direction };
+    if (this.sortState.active === next.active && this.sortState.direction === next.direction) {
+      return;
+    }
+    this.sortState = next;
+    this.currentPage = 0;
+    this.loadHttpData();
+  }
+
   public loadHttpData(pageOverride?: number, perPageOverride?: number): void {
-    const page = pageOverride ?? this.currentPage;
-    const perPage = perPageOverride ?? this.pageSize;
+    if (pageOverride !== undefined) this.currentPage = pageOverride;
+    if (perPageOverride !== undefined) this.pageSize = perPageOverride;
+    this.reloadList();
+  }
+
+  private fetchList(): Observable<{ data?: Vendor[]; meta?: { total?: number } }> {
     const filters = this.searchForm.value;
-    let params = { ...buildListParams(page, perPage, this.sort ?? null, {}) } as Record<string, unknown>;
+    let params = { ...buildListParams(this.currentPage, this.pageSize, this.sortState, {}) } as Record<string, unknown>;
     if ((filters.search ?? '').trim() !== '') {
       params = { ...params, 'filter[search]': (filters.search as string).trim() };
     }
     if ((filters.status ?? '') !== '') {
       params = { ...params, 'filter[status]': filters.status };
     }
-    this.isLoading = true;
-    this.vendorService.getList(params).subscribe({
-      next: (res) => {
-        this.dataSource.data = res.data ?? [];
-        this.totalRecords = res.meta?.total ?? res.data?.length ?? 0;
-        this.isLoading = false;
-      },
-      error: () => {
-        this.isLoading = false;
-        this.messageService.error('Failed to load vendors.');
-      },
-    });
+    return this.vendorService.getList(params);
   }
 
   public statusLabel(vendor: Vendor): string {
@@ -190,7 +181,7 @@ export class VendorsComponent implements OnInit, OnDestroy {
   public approveVendor(vendor: Vendor): void {
     this.sub.add(
       this.messageService
-        .prompt('Approve Vendor?', `Approve "${vendor.store_name}"?`, 'Approve', 'Cancel')
+        .prompt('Approve Vendor?', `Approve"${vendor.store_name}"?`, { acceptText: 'Approve', rejectText: 'Cancel' })
         .afterClosed()
         .subscribe((confirmed) => {
           if (confirmed) {
@@ -208,7 +199,7 @@ export class VendorsComponent implements OnInit, OnDestroy {
       VendorReasonDialogComponent,
       {
         title: 'Suspend Vendor',
-        message: `Suspend "${vendor.store_name}"? Products from this store will be hidden from shoppers.`,
+        message: `Suspend"${vendor.store_name}"? Products from this store will be hidden from shoppers.`,
         confirmText: 'Suspend',
         reasonLabel: 'Suspension Reason',
       },
@@ -227,7 +218,7 @@ export class VendorsComponent implements OnInit, OnDestroy {
       VendorReasonDialogComponent,
       {
         title: 'Reject Vendor',
-        message: `Reject application for "${vendor.store_name}"?`,
+        message: `Reject application for"${vendor.store_name}"?`,
         confirmText: 'Reject',
         reasonLabel: 'Rejection Reason',
       },
@@ -249,9 +240,8 @@ export class VendorsComponent implements OnInit, OnDestroy {
       this.messageService
         .prompt(
           'Delete Vendor?',
-          `Delete "${vendor.store_name}"? Vendors with existing products can't be deleted — remove or reassign their products first.`,
-          'Delete',
-          'Cancel'
+          `Delete"${vendor.store_name}"? Vendors with existing products can't be deleted — remove or reassign their products first.`,
+          { acceptText: 'Delete', rejectText: 'Cancel', danger: true }
         )
         .afterClosed()
         .subscribe((confirmed) => {

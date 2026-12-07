@@ -6,7 +6,6 @@ import { MessageService } from '../message.service';
 
 import { toHttpParams } from 'src/app/shared/functions/http-params.function';
 import type { ListParams } from 'src/app/shared/functions/list-params.function';
-
 export interface ProductImage {
   id: number;
   path: string;
@@ -78,7 +77,7 @@ export class ProductService {
 
   public getList(params: Partial<ListParams> & Record<string, unknown> = {}): Observable<ProductsListResponse> {
     return this.http.get<ProductsListResponse>(this.baseUrl, {
-      params: toHttpParams(params as Record<string, unknown>),
+      params: toHttpParams(params),
     });
   }
 

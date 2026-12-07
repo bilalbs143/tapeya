@@ -1,21 +1,26 @@
-import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TablerIconsModule } from 'angular-tabler-icons';
-import { Subscription, of } from 'rxjs';
-import { catchError, finalize, map, switchMap } from 'rxjs/operators';
+import { DatePicker } from 'primeng/datepicker';
+import { InputText } from 'primeng/inputtext';
+import { MultiSelect } from 'primeng/multiselect';
+import { Select } from 'primeng/select';
+import { map, Observable, of, Subscription } from 'rxjs';
+import { catchError, finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import { EnumsService } from 'src/app/services/enums.service';
 import { Country, LocationService } from 'src/app/services/location.service';
 import { MediaService } from 'src/app/services/media.service';
 import { MessageService } from 'src/app/services/message.service';
-import { CreateUserPayload, UpdateUserPayload, User, UsersService } from 'src/app/services/users.service';
+import { CreateUserPayload, User, UsersService } from 'src/app/services/users.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { AvatarUploaderComponent } from 'src/app/shared/components/avatar-uploader/avatar-uploader.component';
 import { PHONE_PATTERN } from 'src/app/shared/constants/validation.constants';
+import { formatCalendarDate, parseCalendarDate } from 'src/app/shared/functions/date-contract';
 import { normalizeEnumValue } from 'src/app/shared/functions/enum.function';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageUserDialogData {
   mode: 'create' | 'edit';
@@ -28,27 +33,42 @@ export type ManageUserDialogResult = User | undefined;
 @Component({
   selector: 'app-manage-user-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, TablerIconsModule, AvatarUploaderComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    AsyncPipe,
+    ReactiveFormsModule,
+    CommonSharedModule,
+    TablerIconsModule,
+    AvatarUploaderComponent,
+    FormFieldComponent,
+    InputText,
+    Select,
+    MultiSelect,
+    DatePicker,
+  ],
   templateUrl: './manage-user-dialog.component.html',
 })
 export class ManageUserDialogComponent implements OnInit, OnDestroy {
-  public readonly data = inject<ManageUserDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageUserDialogData>();
   private readonly usersService = inject(UsersService);
   private readonly mediaService = inject(MediaService);
   private readonly messageService = inject(MessageService);
   private readonly enumsService = inject(EnumsService);
   private readonly locationService = inject(LocationService);
-  private readonly dialogRef = inject<MatDialogRef<ManageUserDialogComponent, ManageUserDialogResult>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public countriesList: Country[] = [];
   public cities: { id: number; name: string }[] = [];
   private readonly sub = new Subscription();
 
   public readonly statusOptions$ = this.enumsService.getOptions('user_status');
-  public readonly adminRolesOptions$ = this.enumsService.getOptions('admin_roles');
+  public readonly adminRolesOptions$: Observable<{ label: string; value: number }[]> = this.enumsService
+    .getOptions('admin_roles')
+    .pipe(map((opts) => opts.map((o) => ({ label: o.label, value: Number(o.value) }))));
 
   /**
    * Maps to API `UserTypeEnum` values. UI labels match how backoffice access works:
@@ -57,17 +77,17 @@ export class ManageUserDialogComponent implements OnInit, OnDestroy {
   public readonly typeOptions = [
     { value: 'administrator', label: 'Administrator' },
     { value: 'user', label: 'Operator' },
-  ] as const;
+  ];
 
   public readonly broadcastOptions = [
     { value: false, label: 'Not Allowed' },
     { value: true, label: 'Allowed (Go Live)' },
-  ] as const;
+  ];
 
   public readonly officialOptions = [
     { value: false, label: 'Not Official' },
     { value: true, label: 'Official (Blue Tick)' },
-  ] as const;
+  ];
 
   public pendingAvatarFile: File | null | undefined = undefined;
 
@@ -86,6 +106,12 @@ export class ManageUserDialogComponent implements OnInit, OnDestroy {
 
   public get isAdministratorType(): boolean {
     return this.form?.get('type')?.value === 'administrator';
+  }
+
+  public get accountTypeHint(): string {
+    return this.isAdministratorType
+      ? 'Full backoffice access — no role needed.'
+      : 'Limited backoffice access — pick an operator role.';
   }
 
   public onAvatarChange(file: File | null): void {
@@ -138,7 +164,7 @@ export class ManageUserDialogComponent implements OnInit, OnDestroy {
       ],
       email: [user?.email ?? ''],
       phone: [user?.phone ?? '', [Validators.required, Validators.pattern(PHONE_PATTERN)]],
-      date_of_birth: [user?.date_of_birth ?? null],
+      date_of_birth: [parseCalendarDate(user?.date_of_birth) ?? null],
       type: [type, [Validators.required]],
       status: [normalizeEnumValue(user?.status_enum, 'active'), [Validators.required]],
       admin_role_ids: [adminRoleIds, type === 'user' ? [Validators.required] : []],
@@ -200,18 +226,19 @@ export class ManageUserDialogComponent implements OnInit, OnDestroy {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
 
     const payload = this.buildPayload();
-    this.isSubmitting = true;
+    this.isSubmitting.set(true);
 
     const request$ =
       this.data.mode === 'create'
         ? this.usersService.create(payload as unknown as CreateUserPayload)
-        : this.usersService.update(this.data.user!.id, payload as unknown as UpdateUserPayload);
+        : this.usersService.update(this.data.user!.id, payload);
 
     request$
       .pipe(
@@ -224,7 +251,7 @@ export class ManageUserDialogComponent implements OnInit, OnDestroy {
             map(() => res)
           )
         ),
-        finalize(() => (this.isSubmitting = false))
+        finalize(() => this.isSubmitting.set(false))
       )
       .subscribe({
         next: (res) => this.dialogRef.close(res.data),
@@ -242,7 +269,7 @@ export class ManageUserDialogComponent implements OnInit, OnDestroy {
       nickname: raw.nickname || null,
       email: raw.email || null,
       phone: raw.phone || null,
-      date_of_birth: raw.date_of_birth || null,
+      date_of_birth: formatCalendarDate(raw.date_of_birth) ?? null,
       type: raw.type,
       status: raw.status,
       // Administrators access backoffice by type; operators need admin-guard role ids.

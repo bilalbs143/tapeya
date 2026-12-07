@@ -20,60 +20,46 @@
           <span class="block text-sm mt-2">Your Personal Backoffice</span>
 
           <form
-            class="mt-8"
+            class="mt-8 flex flex-col gap-4"
             [formGroup]="form"
             (ngSubmit)="submit()"
           >
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-              color="primary"
+            <app-form-field
+              label="Email"
+              [submitted]="submitted"
             >
-              <mat-label>Email</mat-label>
               <input
-                matInput
+                pInputText
+                class="w-full"
                 type="email"
                 formControlName="email"
+                autocomplete="username"
               />
-              @if (f['email'].touched && f['email'].invalid) {
-                <mat-error>
-                  @if (f['email'].errors?.['required']) {
-                    Email is required.
-                  } @else if (f['email'].errors?.['email']) {
-                    Please enter a valid email address.
-                  }
-                </mat-error>
-              }
-            </mat-form-field>
+            </app-form-field>
 
-            <mat-form-field
-              appearance="outline"
-              class="w-full"
-              color="primary"
+            <app-form-field
+              label="Password"
+              [submitted]="submitted"
             >
-              <mat-label>Password</mat-label>
               <input
-                matInput
+                pInputText
+                class="w-full"
                 type="password"
                 formControlName="password"
+                autocomplete="current-password"
               />
-              @if (f['password'].touched && f['password'].invalid) {
-                <mat-error>
-                  @if (f['password'].errors?.['required']) {
-                    Password is required.
-                  }
-                </mat-error>
-              }
-            </mat-form-field>
+            </app-form-field>
 
-            <div class="flex items-center mb-3">
-              <mat-checkbox color="primary">Remember this Device</mat-checkbox>
-            </div>
+            <label class="flex items-center gap-3 text-sm">
+              <p-toggleswitch formControlName="remember" />
+              <span>Remember this Device</span>
+            </label>
+
             <app-submit-button
-              [isSubmitting]="loading"
+              [isSubmitting]="loading()"
               [disabled]="!form.valid"
               text="Sign In"
-              className="w-full"
+              block
             />
           </form>
         </div>

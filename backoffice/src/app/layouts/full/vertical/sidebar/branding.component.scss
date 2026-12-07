@@ -17,3 +17,9 @@
   object-fit: contain;
   display: block;
 }
+
+/* Sidebar brand row: fit the 54px bar with air above and below. */
+:host-context(.sidebar-brand-row) .branding-logo {
+  width: auto;
+  height: 34px;
+}

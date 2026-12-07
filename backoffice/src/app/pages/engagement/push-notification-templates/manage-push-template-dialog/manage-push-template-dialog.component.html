@@ -4,92 +4,78 @@
     (ngSubmit)="submit()"
     aria-label="Edit Push Template Form"
   >
-    <mat-dialog-content>
-      <div class="dialog-form">
-        @if (availableVariables.length) {
-          <div class="col-span-12">
-            <p class="field-group-label">Available Variables</p>
-            <div class="flex flex-wrap gap-1.5">
-              @for (variable of availableVariables; track variable) {
-                <code class="text-xs text-muted">{{ formatVariable(variable) }}</code>
-              }
-            </div>
-          </div>
-        }
-
-        <!-- Title Template -->
+    <div class="dialog-form">
+      @if (availableVariables.length) {
         <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Title Template</mat-label>
-            <input
-              matInput
-              formControlName="title_template"
-              maxlength="255"
-              placeholder="e.g. Order #{{ '{{' }}order_number{{ '}}' }} Placed"
-            />
-            <mat-hint align="end">{{ form.get('title_template')?.value?.length || 0 }}/255</mat-hint>
-            @if (form.get('title_template')?.hasError('required') && form.get('title_template')?.touched) {
-              <mat-error>Title template is required</mat-error>
+          <p class="field-group-label">Available Variables</p>
+          <div class="flex flex-wrap gap-1.5">
+            @for (variable of availableVariables; track variable) {
+              <code class="text-xs text-muted">{{ formatVariable(variable) }}</code>
             }
-          </mat-form-field>
-        </div>
-
-        <!-- Body Template -->
-        <div class="col-span-12">
-          <mat-form-field
-            appearance="outline"
-            class="w-full"
-          >
-            <mat-label>Body Template</mat-label>
-            <textarea
-              matInput
-              rows="4"
-              formControlName="body_template"
-              maxlength="2000"
-              placeholder="e.g. Your order has been placed successfully."
-            ></textarea>
-            <mat-hint align="end">{{ form.get('body_template')?.value?.length || 0 }}/2000</mat-hint>
-            @if (form.get('body_template')?.hasError('required') && form.get('body_template')?.touched) {
-              <mat-error>Body template is required</mat-error>
-            }
-          </mat-form-field>
-        </div>
-
-        <!-- Active toggle -->
-        <div class="col-span-12">
-          <p
-            id="push-template-active-label"
-            class="field-group-label"
-          >
-            Active
-          </p>
-          <mat-slide-toggle
-            formControlName="is_active"
-            color="primary"
-            aria-labelledby="push-template-active-label"
-          ></mat-slide-toggle>
-        </div>
-
-        <!-- Live Preview -->
-        <div class="col-span-12">
-          <p class="text-sm font-semibold mb-2">Live Preview</p>
-          <div class="rounded-md bg-[#111827] px-4 py-3 text-white shadow-sm">
-            <p class="mb-1 text-sm font-semibold">{{ previewTitle || '—' }}</p>
-            <p class="m-0 text-sm text-[#D1D5DB]">{{ previewBody || '—' }}</p>
           </div>
-          <p class="mt-1.5 text-xs text-muted">Preview uses sample data from the API for this template key.</p>
         </div>
+      }
+
+      <div class="col-span-12">
+        <app-form-field
+          label="Title Template"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="title_template"
+            maxlength="255"
+            placeholder="e.g. Order #{{ '{{' }}order_number{{ '}}' }} Placed"
+          />
+          <p class="m-0 mt-1 text-right text-xs text-muted">{{ form.get('title_template')?.value?.length || 0 }}/255</p>
+        </app-form-field>
       </div>
-    </mat-dialog-content>
 
-    <mat-divider></mat-divider>
-    <mat-dialog-actions class="dialog-actions">
+      <div class="col-span-12">
+        <app-form-field
+          label="Body Template"
+          [submitted]="submitted"
+        >
+          <textarea
+            pTextarea
+            class="w-full"
+            rows="4"
+            formControlName="body_template"
+            maxlength="2000"
+            placeholder="e.g. Your order has been placed successfully."
+          ></textarea>
+          <p class="m-0 mt-1 text-right text-xs text-muted">{{ form.get('body_template')?.value?.length || 0 }}/2000</p>
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12">
+        <p
+          id="push-template-active-label"
+          class="field-group-label"
+        >
+          Active
+        </p>
+        <p-toggleswitch
+          formControlName="is_active"
+          ariaLabelledBy="push-template-active-label"
+        />
+      </div>
+
+      <div class="col-span-12">
+        <p class="text-sm font-semibold mb-2">Live Preview</p>
+        <div class="rounded-md bg-[var(--n-90)] px-4 py-3 text-[var(--n-00)] shadow-sm">
+          <p class="mb-1 text-sm font-semibold">{{ previewTitle || '—' }}</p>
+          <p class="m-0 text-sm text-[var(--n-30)]">{{ previewBody || '—' }}</p>
+        </div>
+        <p class="mt-1.5 text-xs text-muted">Preview uses sample data from the API for this template key.</p>
+      </div>
+    </div>
+
+    <div class="dialog-actions">
       <app-ui-button
         type="button"
-        [mat-dialog-close]="false"
+        (click)="dialogRef.close(false)"
         variant="secondary"
       >
         Cancel
@@ -97,10 +83,9 @@
 
       <app-submit-button
         [disabled]="form.invalid"
-        [isSubmitting]="isSubmitting"
+        [isSubmitting]="isSubmitting()"
         text="Save Template"
-        color="primary"
       />
-    </mat-dialog-actions>
+    </div>
   </form>
 </app-dialog-wrapper>

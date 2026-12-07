@@ -1,12 +1,13 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { MatDialogRef } from '@angular/material/dialog';
 import { TablerIconsModule } from 'angular-tabler-icons';
+import { Accordion, AccordionContent, AccordionHeader, AccordionPanel } from 'primeng/accordion';
+import { Checkbox } from 'primeng/checkbox';
+import { TableModule } from 'primeng/table';
 import { Subscription, take } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { EnumOption } from 'src/app/services/enums.service';
 import { EnumsService } from 'src/app/services/enums.service';
 import type { City } from 'src/app/services/location.service';
@@ -14,15 +15,30 @@ import { LocationService } from 'src/app/services/location.service';
 import { MessageService } from 'src/app/services/message.service';
 import { PlayersService, type PlayerCsvImportResult } from 'src/app/services/players.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
+import { trackByRowId } from 'src/app/shared/functions/table-track-by.function';
+import { injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
 
 @Component({
   selector: 'app-import-players-csv-dialog',
   standalone: true,
-  imports: [ReactiveFormsModule, MaterialModule, CommonSharedModule, TablerIconsModule],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    CommonSharedModule,
+    TablerIconsModule,
+    Accordion,
+    AccordionPanel,
+    AccordionHeader,
+    AccordionContent,
+    Checkbox,
+    TableModule,
+  ],
   templateUrl: './import-players-csv-dialog.component.html',
 })
 export class ImportPlayersCsvDialogComponent implements OnInit, OnDestroy {
-  private readonly dialogRef = inject(MatDialogRef<ImportPlayersCsvDialogComponent>);
+  public readonly trackByRowId = trackByRowId;
+
+  public readonly dialogRef = injectDialogRef();
   private readonly playersService = inject(PlayersService);
   private readonly enumsService = inject(EnumsService);
   private readonly locationService = inject(LocationService);
@@ -37,14 +53,12 @@ export class ImportPlayersCsvDialogComponent implements OnInit, OnDestroy {
   public pakistanCities: City[] = [];
   public citiesLoadError = false;
 
-  public readonly enumColumns: string[] = ['value', 'label'];
-
   public readonly sampleCsvHref = 'assets/samples/sample-players-import.csv';
   public readonly sampleCsvDownloadName = 'tapeya-sample-players-import.csv';
 
   public lastDryRun: PlayerCsvImportResult | null = null;
   public dryRunRequestError: string | null = null;
-  public importInProgress = false;
+  public readonly importInProgress = signal(false);
 
   public ngOnInit(): void {
     this.sub.add(
@@ -96,13 +110,13 @@ export class ImportPlayersCsvDialogComponent implements OnInit, OnDestroy {
       this.dryRunRequestError = null;
     }
 
-    this.importInProgress = true;
+    this.importInProgress.set(true);
     this.playersService
       .importPlayersCsv(file, dryRun)
       .pipe(
         take(1),
         finalize(() => {
-          this.importInProgress = false;
+          this.importInProgress.set(false);
           input.value = '';
         })
       )

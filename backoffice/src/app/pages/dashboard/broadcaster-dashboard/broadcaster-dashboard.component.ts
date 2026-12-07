@@ -1,6 +1,5 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { MatCardModule } from '@angular/material/card';
 import { RouterLink } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 import { NgApexchartsModule } from 'ng-apexcharts';
@@ -34,7 +33,7 @@ type MatchMix = {
 @Component({
   selector: 'app-broadcaster-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatCardModule, TablerIconsModule, NgApexchartsModule, CommonSharedModule],
+  imports: [CommonModule, RouterLink, TablerIconsModule, NgApexchartsModule, CommonSharedModule],
   templateUrl: './broadcaster-dashboard.component.html',
 })
 export class BroadcasterDashboardComponent implements OnInit {
@@ -84,7 +83,7 @@ export class BroadcasterDashboardComponent implements OnInit {
     toolbar: { show: false },
     fontFamily: 'inherit',
     zoom: { enabled: false },
-    foreColor: 'var(--mat-sys-on-surface-variant)',
+    foreColor: 'var(--n-60)',
   };
 
   public readonly tournamentBarPlotOptions = {
@@ -106,7 +105,7 @@ export class BroadcasterDashboardComponent implements OnInit {
     style: {
       fontSize: '12px',
       fontWeight: 600,
-      colors: ['var(--mat-sys-on-primary)', 'var(--mat-sys-on-secondary)', 'var(--mat-sys-on-tertiary)'],
+      colors: ['var(--accent-on)'],
     },
   };
 
@@ -115,7 +114,7 @@ export class BroadcasterDashboardComponent implements OnInit {
     labels: {
       style: {
         fontSize: '12px',
-        colors: 'var(--mat-sys-on-surface-variant)',
+        colors: 'var(--n-60)',
       },
     },
   };
@@ -123,13 +122,13 @@ export class BroadcasterDashboardComponent implements OnInit {
   public readonly tournamentBarYaxis = {
     decimalsInFloat: 0,
     labels: {
-      style: { colors: 'var(--mat-sys-on-surface-variant)' },
+      style: { colors: 'var(--n-60)' },
       formatter: (val: number): string => String(Math.round(val)),
     },
   };
 
-  /** M3 palette roles — track theme / dark mode with Material tokens */
-  public readonly tournamentBarColors = ['var(--mat-sys-primary)', 'var(--mat-sys-secondary)', 'var(--mat-sys-tertiary)'];
+  /** Lifecycle palette (theme.css --chart-*) — same hue per phase in every chart. */
+  public readonly tournamentBarColors = ['var(--chart-upcoming)', 'var(--chart-live)', 'var(--chart-completed)'];
 
   public readonly tournamentBarLegend = { show: false };
 
@@ -145,21 +144,21 @@ export class BroadcasterDashboardComponent implements OnInit {
     height: 320,
     fontFamily: 'inherit',
     toolbar: { show: false },
-    foreColor: 'var(--mat-sys-on-surface-variant)',
+    foreColor: 'var(--n-60)',
   };
 
   public readonly matchDonutColors = [
-    'var(--mat-sys-primary)',
-    'var(--mat-sys-tertiary)',
-    'var(--color-warning)',
-    'var(--color-success)',
-    'var(--mat-sys-error)',
+    'var(--chart-upcoming)',
+    'var(--chart-toss)',
+    'var(--chart-live)',
+    'var(--chart-completed)',
+    'var(--chart-cancelled)',
   ];
 
   public readonly matchDonutLegend = {
     position: 'bottom' as const,
     fontSize: '12px',
-    labels: { colors: 'var(--mat-sys-on-surface-variant)' },
+    labels: { colors: 'var(--n-60)' },
   };
 
   public readonly matchDonutDataLabels = {
@@ -176,12 +175,12 @@ export class BroadcasterDashboardComponent implements OnInit {
         size: '62%',
         labels: {
           show: true,
-          name: { color: 'var(--mat-sys-on-surface-variant)' },
-          value: { color: 'var(--mat-sys-on-surface)' },
+          name: { color: 'var(--n-60)' },
+          value: { color: 'var(--n-90)' },
           total: {
             show: true,
             label: 'Matches',
-            color: 'var(--mat-sys-on-surface-variant)',
+            color: 'var(--n-60)',
             formatter: (w: { globals: { seriesTotals: number[] } }): string =>
               String(w.globals.seriesTotals.reduce((a, b) => a + b, 0)),
           },

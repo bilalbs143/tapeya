@@ -1,11 +1,13 @@
-import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Textarea } from 'primeng/textarea';
+import { ToggleSwitch } from 'primeng/toggleswitch';
 import { of, throwError } from 'rxjs';
 import { catchError, concatMap, finalize, switchMap } from 'rxjs/operators';
 
-import { MaterialModule } from 'src/app/material.module';
 import type { DramaEpisode, DramaVideoSource } from 'src/app/services/drama-episode.service';
 import { DramaEpisodeService } from 'src/app/services/drama-episode.service';
 import type { DramaSerial } from 'src/app/services/drama-serial.service';
@@ -17,6 +19,8 @@ import {
   fileUploadRequired,
 } from 'src/app/shared/components/file-upload/file-upload.component';
 import { DRAMA_EPISODE_THUMBNAIL_UPLOAD_HINT } from 'src/app/shared/constants/thumbnail.constants';
+import { injectDialogData, injectDialogRef } from 'src/app/shared/ui/dialog/inject-dialog';
+import { FormFieldComponent } from 'src/app/shared/ui/form/form-field.component';
 
 export interface ManageDramaEpisodeDialogData {
   mode: 'create' | 'edit';
@@ -35,23 +39,42 @@ function youtubeUrlValidator(control: { value: string | null | undefined }) {
 @Component({
   selector: 'app-manage-drama-episode-dialog',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MaterialModule, CommonSharedModule, FileUploadComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [
+    ReactiveFormsModule,
+    CommonSharedModule,
+    FileUploadComponent,
+    FormFieldComponent,
+    InputText,
+    InputNumber,
+    Select,
+    ToggleSwitch,
+    Textarea,
+  ],
   templateUrl: './manage-drama-episode-dialog.component.html',
 })
 export class ManageDramaEpisodeDialogComponent {
-  public readonly data = inject<ManageDramaEpisodeDialogData>(MAT_DIALOG_DATA);
+  public readonly data = injectDialogData<ManageDramaEpisodeDialogData>();
   private readonly episodeService = inject(DramaEpisodeService);
   private readonly mediaService = inject(MediaService);
-  private readonly dialogRef = inject<MatDialogRef<ManageDramaEpisodeDialogComponent>>(MatDialogRef);
+  public readonly dialogRef = injectDialogRef();
   private readonly fb = inject(FormBuilder);
 
   public form!: FormGroup;
-  public isSubmitting = false;
+  public readonly isSubmitting = signal(false);
+  public submitted = false;
   public readonly thumbnailHint = DRAMA_EPISODE_THUMBNAIL_UPLOAD_HINT;
-  public uploadPercent: number | null = null;
-  public uploadLabel = '';
+  public readonly uploadPercent = signal<number | null>(null);
+  public readonly uploadLabel = signal('');
   private readonly originalHasThumbnail = !!this.data.episode?.thumbnail;
   private readonly originalHasVideo = this.data.episode?.video_source === 'upload' && !!this.data.episode?.video;
+
+  public readonly serialOptions = computed(() => this.data.serials.map((s) => ({ value: s.id, label: s.title })));
+
+  public readonly videoSourceOptions = [
+    { value: 'youtube' as const, label: 'YouTube' },
+    { value: 'upload' as const, label: 'Upload Video' },
+  ];
 
   public get title(): string {
     return this.data.mode === 'edit' ? 'Edit Episode' : 'Add Episode';
@@ -69,6 +92,14 @@ export class ManageDramaEpisodeDialogComponent {
     return this.form?.get('video_source')?.value === 'upload';
   }
 
+  public get youtubeUrlErrorOverride(): string | null {
+    const control = this.form.get('video_url');
+    if (!control?.hasError('youtubeUrl')) {
+      return null;
+    }
+    return 'Enter a YouTube embed URL';
+  }
+
   constructor() {
     const e = this.data.episode;
     const videoSource: DramaVideoSource = e?.video_source ?? 'youtube';
@@ -80,8 +111,8 @@ export class ManageDramaEpisodeDialogComponent {
       video_source: [videoSource, [Validators.required]],
       video_url: [videoSource === 'youtube' ? (e?.video ?? '') : ''],
       is_active: [e?.is_active ?? true],
-      thumbnail: [e?.thumbnail ? ({ files: [], existingUrls: [e.thumbnail] } as FileUploadValue) : null],
-      video: [videoSource === 'upload' && e?.video ? ({ files: [], existingUrls: [e.video] } as FileUploadValue) : null],
+      thumbnail: [e?.thumbnail ? { files: [], existingUrls: [e.thumbnail] } : null],
+      video: [videoSource === 'upload' && e?.video ? { files: [], existingUrls: [e.video] } : null],
     });
     this.applyVideoSourceValidators(videoSource);
     this.form.get('video_source')!.valueChanges.subscribe((source: DramaVideoSource) => {
@@ -109,6 +140,7 @@ export class ManageDramaEpisodeDialogComponent {
   }
 
   public onSubmit(): void {
+    this.submitted = true;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -128,9 +160,9 @@ export class ManageDramaEpisodeDialogComponent {
       is_active: raw.is_active ?? true,
     };
 
-    this.isSubmitting = true;
-    this.uploadPercent = null;
-    this.uploadLabel = '';
+    this.isSubmitting.set(true);
+    this.uploadPercent.set(null);
+    this.uploadLabel.set('');
     const request$ =
       this.data.mode === 'create'
         ? this.episodeService.create(payload)
@@ -151,8 +183,8 @@ export class ManageDramaEpisodeDialogComponent {
             this.originalHasThumbnail,
             hasNewThumbnail
               ? (percent) => {
-                  this.uploadLabel = 'Uploading thumbnail…';
-                  this.uploadPercent = percent;
+                  this.uploadLabel.set('Uploading thumbnail…');
+                  this.uploadPercent.set(percent);
                 }
               : undefined
           );
@@ -167,21 +199,19 @@ export class ManageDramaEpisodeDialogComponent {
                   this.originalHasVideo,
                   hasNewVideo
                     ? (percent) => {
-                        this.uploadLabel = 'Uploading video…';
-                        this.uploadPercent = percent;
+                        this.uploadLabel.set('Uploading video…');
+                        this.uploadPercent.set(percent);
                       }
                     : undefined
                 )
               : of(undefined);
 
-          // Sequential so the progress bar reflects one file at a time.
           return thumb$.pipe(
             concatMap(() => video$),
             catchError((err) => {
               if (this.data.mode !== 'create') {
                 return throwError(() => err);
               }
-              // Roll back a brand-new episode if media upload fails.
               return this.episodeService.delete(id, { silent: true }).pipe(
                 catchError(() => of(undefined)),
                 switchMap(() => throwError(() => err))
@@ -190,9 +220,9 @@ export class ManageDramaEpisodeDialogComponent {
           );
         }),
         finalize(() => {
-          this.isSubmitting = false;
-          this.uploadPercent = null;
-          this.uploadLabel = '';
+          this.isSubmitting.set(false);
+          this.uploadPercent.set(null);
+          this.uploadLabel.set('');
         })
       )
       .subscribe({

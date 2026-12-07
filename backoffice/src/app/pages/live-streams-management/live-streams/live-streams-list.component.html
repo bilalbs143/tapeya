@@ -1,9 +1,9 @@
-<mat-card class="cardWithShadow overflow-hidden">
-  <mat-card-content>
+<app-list-page-card>
+  <div listHeader>
     <app-page-header
       title="Live Streams"
       subtitle="Manage and monitor live streams"
-      [badge]="totalRecords"
+      [badge]="totalRecords()"
       [showFiltersToggle]="false"
     >
       <ng-container pageActions>
@@ -23,11 +23,9 @@
         </app-ui-button>
       </ng-container>
     </app-page-header>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content>
+  <div listFilters>
     <form
       (ngSubmit)="loadHttpData()"
       [formGroup]="searchForm"
@@ -35,350 +33,241 @@
     >
       <app-search-filter-bar>
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="hide-hint w-full"
-          >
-            <mat-label>Search</mat-label>
+          <app-form-field label="Search">
             <input
-              matInput
+              pInputText
+              class="w-full"
               formControlName="search"
+              type="search"
               placeholder="Search by Title or Description"
+              autocomplete="off"
             />
-          </mat-form-field>
+          </app-form-field>
         </div>
 
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="hide-hint w-full"
-          >
-            <mat-label>Status</mat-label>
-            <mat-select formControlName="status">
-              @for (opt of statusOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Status">
+            <p-select
+              formControlName="status"
+              [options]="statusOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All Statuses"
+            />
+          </app-form-field>
         </div>
 
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="hide-hint w-full"
-          >
-            <mat-label>Kind</mat-label>
-            <mat-select formControlName="self_serve">
-              @for (opt of selfServeOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Kind">
+            <p-select
+              formControlName="self_serve"
+              [options]="selfServeOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All Streams"
+            />
+          </app-form-field>
         </div>
 
         <div>
-          <mat-form-field
-            appearance="outline"
-            class="hide-hint w-full"
-          >
-            <mat-label>Provider</mat-label>
-            <mat-select formControlName="provider">
-              @for (opt of providerOptions; track opt.value) {
-                <mat-option [value]="opt.value">{{ opt.label }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+          <app-form-field label="Provider">
+            <p-select
+              formControlName="provider"
+              [options]="providerOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All Providers"
+            />
+          </app-form-field>
         </div>
       </app-search-filter-bar>
     </form>
-  </mat-card-content>
+  </div>
 
-  <mat-divider></mat-divider>
-
-  <mat-card-content class="p-0 relative">
-    @if (isLoading) {
+  <div listBody>
+    @if (showSkeleton()) {
       <app-table-skeleton
-        [columns]="displayedColumns.length"
+        [columns]="tableColumnCount"
         label="Loading Live Streams"
       />
     } @else {
       <div class="sticky-header-table-container relative overflow-auto">
-        <app-table-wrapper>
-          <table
-            mat-table
-            matSort
-            aria-label="Live Streams List"
-            matSortActive="started_at"
-            matSortStart="desc"
-            matSortDirection="desc"
-            [dataSource]="dataSource"
-            class="min-w-full text-sm"
+        <app-table-wrapper [loading]="showRefetchBar()">
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="rows()"
+            (onSort)="onSort($event)"
+            [sortField]="sortState.active"
+            [sortOrder]="sortState.direction === 'asc' ? 1 : -1"
+            sortMode="single"
+            dataKey="id"
+            ariaLabel="Live Streams List"
+            styleClass="min-w-full text-sm"
           >
-            <ng-container matColumnDef="sr">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                #
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row; let i = index"
-              >
-                {{ totalRecords - currentPage * pageSize - i }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="title">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="title"
-                class="font-semibold"
-              >
-                Title
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="max-w-xs truncate whitespace-nowrap"
-                [title]="row.title || ''"
-              >
-                <a
-                  [routerLink]="['/live-streams-management/live-streams', row.id, 'overview']"
-                  class="text-primary font-medium hover:underline"
+            <ng-template #header>
+              <tr>
+                <th scope="col">#</th>
+                <th
+                  scope="col"
+                  pSortableColumn="title"
                 >
-                  {{ row.title || emptyCell }}
-                </a>
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="streaming_url">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Stream URL
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="max-w-xs truncate"
-              >
-                @if (row.streaming_url) {
-                  <a
-                    [href]="row.streaming_url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="text-primary"
-                    [title]="row.streaming_url"
-                  >
-                    {{ row.streaming_url }}
-                  </a>
-                } @else {
-                  {{ emptyCell }}
-                }
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="status">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="status"
-                class="font-semibold"
-              >
-                Status
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-              >
-                <app-status-chip
-                  [status]="row.status"
-                  [label]="statusLabel(row.status)"
-                />
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="watching">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-                title="Real authenticated viewers on the presence channel"
-              >
-                Watching
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap tabular-nums"
-              >
-                {{ watchingDisplay(row) }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="provider">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="provider"
-                class="font-semibold"
-              >
-                Provider
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ providerLabel(row.provider) }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="match">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Match
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                @if (row.match_id) {
-                  <a
-                    [routerLink]="matchControllerLink(row.match_id)"
-                    class="text-primary font-medium hover:underline"
-                  >
-                    {{ row.match_id }}
-                  </a>
-                } @else if (row.owner_user_id) {
-                  Self-serve
-                } @else {
-                  Standalone
-                }
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="started_at">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="started_at"
-                class="font-semibold"
-              >
-                Started At
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ formatDate(row.started_at) }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="created_at">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="created_at"
-                class="font-semibold"
-              >
-                Created At
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ formatDate(row.created_at) }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="ended_at">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                mat-sort-header="ended_at"
-                class="font-semibold"
-              >
-                Ended At
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="whitespace-nowrap"
-              >
-                {{ formatDate(row.ended_at) }}
-              </td>
-            </ng-container>
-
-            <ng-container matColumnDef="actions">
-              <th
-                mat-header-cell
-                *matHeaderCellDef
-                class="font-semibold"
-              >
-                Action
-              </th>
-              <td
-                mat-cell
-                *matCellDef="let row"
-                class="action-link whitespace-nowrap"
-              >
-                <div class="row-actions">
+                  Title <p-sort-icon field="title" />
+                </th>
+                <th scope="col">Stream URL</th>
+                <th
+                  scope="col"
+                  pSortableColumn="status"
+                >
+                  Status <p-sort-icon field="status" />
+                </th>
+                <th
+                  scope="col"
+                  title="Real authenticated viewers on the presence channel"
+                >
+                  Watching
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="provider"
+                >
+                  Provider <p-sort-icon field="provider" />
+                </th>
+                <th scope="col">Match</th>
+                <th
+                  scope="col"
+                  pSortableColumn="started_at"
+                >
+                  Started At <p-sort-icon field="started_at" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="created_at"
+                >
+                  Created At <p-sort-icon field="created_at" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="ended_at"
+                >
+                  Ended At <p-sort-icon field="ended_at" />
+                </th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+              let-i="rowIndex"
+            >
+              <tr>
+                <td>{{ totalRecords() - currentPage * pageSize - i }}</td>
+                <td
+                  class="max-w-xs truncate whitespace-nowrap"
+                  [title]="row.title || ''"
+                >
                   <a
                     [routerLink]="['/live-streams-management/live-streams', row.id, 'overview']"
-                    class="row-action"
-                    aria-label="View Live Stream"
+                    class="text-primary font-medium hover:underline"
                   >
-                    <i-tabler
-                      name="eye"
-                      class="size-4.5!"
-                    ></i-tabler>
+                    {{ row.title || emptyCell }}
                   </a>
-                  <button
-                    type="button"
-                    class="row-action"
-                    aria-label="Quick Manage Live Stream"
-                    (click)="openManageDialog(row)"
-                  >
-                    <i-tabler
-                      name="edit"
-                      class="size-4.5!"
-                    ></i-tabler>
-                  </button>
-                </div>
-              </td>
-            </ng-container>
-
-            <tr
-              mat-header-row
-              *matHeaderRowDef="displayedColumns; sticky: true"
-            ></tr>
-            <tr
-              mat-row
-              *matRowDef="let row; columns: displayedColumns"
-            ></tr>
-          </table>
+                </td>
+                <td class="max-w-xs truncate">
+                  @if (row.streaming_url) {
+                    <a
+                      [href]="row.streaming_url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-primary"
+                      [title]="row.streaming_url"
+                    >
+                      {{ row.streaming_url }}
+                    </a>
+                  } @else {
+                    {{ emptyCell }}
+                  }
+                </td>
+                <td>
+                  <app-status-chip
+                    [status]="row.status"
+                    [label]="statusLabel(row.status)"
+                  />
+                </td>
+                <td class="whitespace-nowrap tabular-nums">
+                  {{ watchingDisplay(row) }}
+                </td>
+                <td class="whitespace-nowrap">
+                  {{ providerLabel(row.provider) }}
+                </td>
+                <td class="whitespace-nowrap">
+                  @if (row.match_id) {
+                    <a
+                      [routerLink]="matchControllerLink(row.match_id)"
+                      class="text-primary font-medium hover:underline"
+                    >
+                      {{ row.match_id }}
+                    </a>
+                  } @else if (row.owner_user_id) {
+                    Self-serve
+                  } @else {
+                    Standalone
+                  }
+                </td>
+                <td class="whitespace-nowrap">
+                  {{ row.started_at ? (row.started_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                </td>
+                <td class="whitespace-nowrap">
+                  {{ row.created_at ? (row.created_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                </td>
+                <td class="whitespace-nowrap">
+                  {{ row.ended_at ? (row.ended_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                </td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    <app-row-action-button
+                      ariaLabel="View Live Stream"
+                      [routerLink]="['/live-streams-management/live-streams', row.id, 'overview']"
+                    >
+                      <i-tabler
+                        name="eye"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                    <app-row-action-button
+                      ariaLabel="Quick Manage Live Stream"
+                      (action)="openManageDialog(row)"
+                    >
+                      <i-tabler
+                        name="edit"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
         </app-table-wrapper>
       </div>
     }
 
     <app-paginator
-      [loading]="isLoading"
-      [length]="totalRecords"
+      [loading]="isLoading()"
+      [error]="hasError()"
+      errorMessage="Could not load live streams"
+      (retry)="loadHttpData()"
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
+      [noRecIcon]="emptyCopy.noRecIcon"
+      [noRecActionLabel]="emptyCopy.noRecActionLabel"
+      (noRecAction)="resetSearchForm()"
+      [length]="totalRecords()"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
       (page)="onPaginationChange($event)"
     />
-  </mat-card-content>
-</mat-card>
+  </div>
+</app-list-page-card>
