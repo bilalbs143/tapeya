@@ -85,6 +85,11 @@ class AdEventIngestService
             return 'rejected';
         }
 
+        $campaignSurfaces = $creative->campaign?->surfaces ?? [];
+        if (! is_array($campaignSurfaces) || ! in_array($surface->value, $campaignSurfaces, true)) {
+            return 'rejected';
+        }
+
         $watchedMs = isset($payload['watched_ms']) ? (int) $payload['watched_ms'] : null;
         if ($watchedMs !== null) {
             $watchedMs = max(0, min($watchedMs, 3_600_000));

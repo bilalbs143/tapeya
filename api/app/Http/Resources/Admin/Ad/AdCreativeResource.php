@@ -28,6 +28,10 @@ class AdCreativeResource extends JsonResource
             'reviewed_by_admin_id' => $this->reviewed_by_admin_id,
             'reviewed_at' => $this->reviewed_at?->toIso8601String(),
             'campaign' => $this->whenLoaded('campaign', fn () => new AdCampaignResource($this->campaign)),
+            'post' => $this->whenLoaded('post', fn () => $this->post ? [
+                'id' => $this->post->id,
+                'type' => $this->post->type?->value,
+            ] : null),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

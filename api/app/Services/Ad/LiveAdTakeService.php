@@ -4,6 +4,7 @@ namespace App\Services\Ad;
 
 use App\Enums\Ad\AdCampaignStatusEnum;
 use App\Enums\Ad\AdCreativeStatusEnum;
+use App\Enums\Ad\AdProductFamilyEnum;
 use App\Enums\Ad\BrandPartnerStatusEnum;
 use App\Enums\Ad\LiveAdTakeModeEnum;
 use App\Enums\Ad\LiveAdTakeStatusEnum;
@@ -22,6 +23,7 @@ class LiveAdTakeService
     public function __construct(
         private readonly AdEligibilityService $eligibility,
         private readonly AdAuditLogger $auditLogger,
+        private readonly AdCreativeFormatValidator $formatValidator,
     ) {}
 
     /**
@@ -79,14 +81,24 @@ class LiveAdTakeService
             ]);
         }
 
-        $requiredSurface = $mode->toSurface()->value;
+        if ($campaign->product_family !== AdProductFamilyEnum::Watch) {
+            throw ValidationException::withMessages([
+                'creative_id' => ['Live Takes Require A Watch Campaign.'],
+            ]);
+        }
+
+        $requiredSurface = $mode->toSurface();
         $surfaces = $campaign->surfaces ?? [];
-        // Feed-only campaigns may still air on live if ops picks them; require live surface when set.
-        $liveSurfaces = ['live_overlay', 'live_break'];
-        $campaignLiveSurfaces = array_values(array_intersect($surfaces, $liveSurfaces));
-        if ($campaignLiveSurfaces !== [] && ! in_array($requiredSurface, $campaignLiveSurfaces, true)) {
+        if (! in_array($requiredSurface->value, $surfaces, true)) {
             throw ValidationException::withMessages([
                 'mode' => ['Mode Does Not Match Campaign Live Surfaces.'],
+            ]);
+        }
+
+        $formatProblems = $this->formatValidator->problemsForSurface($post, $requiredSurface);
+        if ($formatProblems !== []) {
+            throw ValidationException::withMessages([
+                'creative_id' => $formatProblems,
             ]);
         }
 

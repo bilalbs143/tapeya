@@ -12,7 +12,8 @@ import { DialogHost } from '@/shared/dialogs/DialogHost';
 import { KeyboardInsetProvider } from '@/shared/native/KeyboardInsetProvider';
 import { hideNativeSplash } from '@/shared/native/splash';
 import { hydrateAuthSession } from '@/shared/store/authSession';
-import { useAppDispatch } from '@/shared/store/hooks';
+import { selectIsAuthenticated } from '@/shared/store/authSlice';
+import { useAppDispatch, useAppSelector } from '@/shared/store/hooks';
 import { store } from '@/shared/store/store';
 import { ToastHost } from '@/shared/ui/toast';
 
@@ -44,14 +45,19 @@ function AuthHydration({ children }: { children: ReactNode }) {
   return children;
 }
 
-/** Warm public boot data so chips / CDN / OTP limits are ready early. */
+/** Warm boot data: system-settings before login (OTP); enums only when signed in. */
 function BootPrefetch({ children }: { children: ReactNode }) {
   const dispatch = useAppDispatch();
+  const isAuthenticated = useAppSelector(selectIsAuthenticated);
 
   useEffect(() => {
-    void dispatch(enumsApi.util.prefetch('getEnums', undefined, { force: false }));
     void dispatch(systemSettingsApi.util.prefetch('getPublicSystemSettings', undefined, { force: false }));
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    void dispatch(enumsApi.util.prefetch('getEnums', undefined, { force: false }));
+  }, [dispatch, isAuthenticated]);
 
   return children;
 }

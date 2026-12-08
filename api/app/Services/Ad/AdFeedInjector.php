@@ -16,8 +16,9 @@ class AdFeedInjector
     ) {}
 
     /**
-     * Merge at most one (or max_ads_per_response) sponsored post into organic items.
+     * Merge at most one sponsored post into organic items.
      * Cursor must remain derived from the organic paginator — never from this list.
+     * (`max_ads_per_response` is capped at 1; multi-insert is not implemented.)
      *
      * @param  array<int, Post>|Collection<int, Post>  $organicItems
      * @return list<Post>
@@ -60,19 +61,14 @@ class AdFeedInjector
 
         $campaign = $creative->campaign;
         $slotEveryN = max(3, (int) ($campaign?->slot_every_n ?: $this->adsSettings->slotEveryN));
-        $maxAds = max(1, min(5, (int) ($campaign?->max_ads_per_response ?: $this->adsSettings->maxAdsPerResponse)));
-
-        $adsToInsert = $maxAds;
-
         $insertAfterIndex = min($slotEveryN, $organicCount) - 1;
         $sponsored = $this->eligibility->attachSponsorship($creative->post, $creative);
 
         $merged = [];
         foreach ($items as $i => $item) {
             $merged[] = $item;
-            if ($adsToInsert > 0 && $i === $insertAfterIndex) {
+            if ($i === $insertAfterIndex) {
                 $merged[] = $sponsored;
-                $adsToInsert--;
             }
         }
 

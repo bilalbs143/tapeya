@@ -16,6 +16,8 @@ type UploadVideoPlayerProps = {
    */
   suppressed?: boolean | undefined;
   suppressMode?: PlaybackSuppressMode | undefined;
+  onTimeUpdate?: ((currentTimeSec: number) => void) | undefined;
+  onDuration?: ((durationSec: number) => void) | undefined;
 };
 
 /** CMS upload video with the same connecting / retry chrome as stream players. */
@@ -25,12 +27,24 @@ export function UploadVideoPlayer({
   className,
   suppressed = false,
   suppressMode = 'pause',
+  onTimeUpdate,
+  onDuration,
 }: UploadVideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const onTimeUpdateRef = useRef(onTimeUpdate);
+  const onDurationRef = useRef(onDuration);
   const [sessionKey, setSessionKey] = useState(0);
   const [failed, setFailed] = useState(false);
   const [isLoading, markReady] = useStreamVideoLoading(failed ? null : src, { sessionKey });
   const showCover = isLoading && !failed;
+
+  useEffect(() => {
+    onTimeUpdateRef.current = onTimeUpdate;
+  }, [onTimeUpdate]);
+
+  useEffect(() => {
+    onDurationRef.current = onDuration;
+  }, [onDuration]);
 
   useEffect(() => {
     if (!suppressed) return undefined;
@@ -51,6 +65,15 @@ export function UploadVideoPlayer({
         playsInline
         onCanPlay={markReady}
         onPlaying={markReady}
+        onLoadedMetadata={(event) => {
+          const duration = event.currentTarget.duration;
+          if (Number.isFinite(duration) && duration > 0) {
+            onDurationRef.current?.(duration);
+          }
+        }}
+        onTimeUpdate={(event) => {
+          onTimeUpdateRef.current?.(event.currentTarget.currentTime || 0);
+        }}
         onError={() => setFailed(true)}
       />
       <StreamVideoLoading

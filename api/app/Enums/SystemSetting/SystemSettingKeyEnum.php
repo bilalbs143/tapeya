@@ -81,6 +81,12 @@ enum SystemSettingKeyEnum: string
     case ADS_SLOT_EVERY_N = 'ads_slot_every_n';
     case ADS_MIN_ORGANIC_BEFORE_AD = 'ads_min_organic_before_ad';
     case ADS_MAX_ADS_PER_RESPONSE = 'ads_max_ads_per_response';
+    case ADS_VOD_MIDROLL_INTERVAL_SEC = 'ads_vod_midroll_interval_sec';
+    case ADS_VOD_MIDROLL_MIN_DURATION_SEC = 'ads_vod_midroll_min_duration_sec';
+    case ADS_VOD_MIDROLL_TAIL_BUFFER_SEC = 'ads_vod_midroll_tail_buffer_sec';
+    case ADS_VOD_MIDROLL_MAX_CUES = 'ads_vod_midroll_max_cues';
+    case ADS_VOD_MIDROLL_MIN_FIRST_CUE_SEC = 'ads_vod_midroll_min_first_cue_sec';
+    case ADS_VOD_MIDROLL_MIN_GAP_SEC = 'ads_vod_midroll_min_gap_sec';
 
     case PUSH_ENABLED = 'push_enabled';
     case PUSH_PROVIDER = 'push_provider';

@@ -7,6 +7,7 @@ use App\Enums\Event\MatchKindEnum;
 use App\Models\TournamentMatch;
 use App\Models\User;
 use App\Services\Notifications\SmsSender;
+use App\Support\EnsureSpatieSettingsDatabaseProperties;
 use App\Support\Media\MediaCdn;
 use App\Support\Media\MediaDisk;
 use App\Utils\Services\OtpService;
@@ -35,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
     {
         MediaCdn::applyToFilesystemConfig();
         MediaDisk::configureFilesystem();
+        // Backfill Spatie settings rows when new typed properties are added (e.g. Ads VOD mid-roll).
+        EnsureSpatieSettingsDatabaseProperties::ensure();
 
         $this->configureRateLimiting();
 

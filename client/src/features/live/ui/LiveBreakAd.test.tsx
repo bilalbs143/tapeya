@@ -6,7 +6,7 @@ import { resetAdMetricsSessionForTests } from '@/features/ads/lib/adMetricsSessi
 
 import { renderWithProviders } from '@/test/renderWithProviders';
 
-import { DEFAULT_BREAK_MAX_HOLD_MS, type LiveAdTake, toLiveAdTake } from '../model/liveAdTake';
+import { type LiveAdTake, toLiveAdTake } from '../model/liveAdTake';
 import { LiveBreakAd } from './LiveBreakAd';
 
 const enqueueAdEvent = vi.hoisted(() => vi.fn());
@@ -78,51 +78,30 @@ describe('LiveBreakAd', () => {
   });
 
   it('shows a visible Sponsored disclosure', () => {
-    renderWithProviders(<LiveBreakAd take={imageBreak()} onFinished={vi.fn()} />);
+    renderWithProviders(<LiveBreakAd take={imageBreak()} />);
     expect(screen.getByText('Sponsored')).toBeInTheDocument();
   });
 
   it('survives StrictMode effect replay and logs one impression', () => {
-    const onFinished = vi.fn();
     renderWithProviders(
       <StrictMode>
-        <LiveBreakAd take={imageBreak()} onFinished={onFinished} />
+        <LiveBreakAd take={imageBreak()} />
       </StrictMode>
     );
 
     expect(screen.getByRole('region', { name: /Sponsored: Half-time/ })).toBeInTheDocument();
-    expect(onFinished).not.toHaveBeenCalled();
     expect(eventTypes()).toEqual(['impression']);
   });
 
-  it('returns to live after the max hold without recording a skip', () => {
-    const onFinished = vi.fn();
-    renderWithProviders(<LiveBreakAd take={imageBreak()} onFinished={onFinished} />);
-
-    act(() => vi.advanceTimersByTime(DEFAULT_BREAK_MAX_HOLD_MS));
-
-    expect(onFinished).toHaveBeenCalledOnce();
-    expect(onFinished).toHaveBeenCalledWith(777);
-    expect(eventTypes()).toEqual(['impression']);
+  it('does not offer Skip to viewers', () => {
+    renderWithProviders(<LiveBreakAd take={imageBreak({ allow_skip: true })} />);
+    expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
   });
 
   it('records nothing extra when the producer ends the take (unmount)', () => {
-    const onFinished = vi.fn();
-    const { unmount } = renderWithProviders(<LiveBreakAd take={imageBreak()} onFinished={onFinished} />);
+    const { unmount } = renderWithProviders(<LiveBreakAd take={imageBreak()} />);
     unmount();
-
-    expect(onFinished).not.toHaveBeenCalled();
     expect(eventTypes()).toEqual(['impression']);
-  });
-
-  it('records a skip when the viewer skips', () => {
-    const onFinished = vi.fn();
-    renderWithProviders(<LiveBreakAd take={imageBreak({ allow_skip: true })} onFinished={onFinished} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Skip' }));
-
-    expect(onFinished).toHaveBeenCalledWith(777);
-    expect(eventTypes()).toEqual(['impression', 'skip']);
   });
 
   it('falls back to muted Tap for Sound when unmuted autoplay is blocked', async () => {
@@ -130,7 +109,7 @@ describe('LiveBreakAd', () => {
       .mockRejectedValueOnce(new Error('autoplay'))
       .mockResolvedValue(undefined);
 
-    renderWithProviders(<LiveBreakAd take={videoBreak()} onFinished={vi.fn()} />);
+    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
 
     await act(async () => {
       await vi.runOnlyPendingTimersAsync();
@@ -147,10 +126,9 @@ describe('LiveBreakAd', () => {
     expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
   });
 
-  it('records complete when the video ends', async () => {
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-    const onFinished = vi.fn();
-    renderWithProviders(<LiveBreakAd take={videoBreak()} onFinished={onFinished} />);
+  it('records complete and replays when the video ends (ops still control take end)', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
 
     await act(async () => {
       await vi.runOnlyPendingTimersAsync();
@@ -159,15 +137,17 @@ describe('LiveBreakAd', () => {
 
     const video = document.querySelector('video');
     if (!(video instanceof HTMLVideoElement)) throw new Error('expected video element');
+    const playsBeforeEnd = play.mock.calls.length;
     fireEvent.ended(video);
 
-    expect(onFinished).toHaveBeenCalledWith(888);
     expect(eventTypes()).toEqual(['impression', 'complete']);
+    expect(play.mock.calls.length).toBeGreaterThan(playsBeforeEnd);
+    expect(screen.getByRole('region', { name: /Sponsored: Mid-roll/ })).toBeInTheDocument();
   });
 
   it('falls back to the still image when video playback fails', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('fail'));
-    renderWithProviders(<LiveBreakAd take={videoBreak()} onFinished={vi.fn()} />);
+    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
 
     await act(async () => {
       await vi.runOnlyPendingTimersAsync();
@@ -187,7 +167,7 @@ describe('LiveBreakAd', () => {
 
   it('records a view after 3s watched', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-    renderWithProviders(<LiveBreakAd take={videoBreak()} onFinished={vi.fn()} />);
+    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
 
     await act(async () => {
       await vi.runOnlyPendingTimersAsync();

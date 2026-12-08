@@ -18,6 +18,7 @@ class DramaSerialResource extends JsonResource
             'provider' => $this->provider,
             'description' => $this->description,
             'poster' => $this->posterUrl(),
+            'ads_allowed' => (bool) ($this->ads_allowed ?? true),
             'episodes_count' => (int) $this->episodes_count,
             'first_episode_id' => $this->resolveFirstEpisodeId(),
             'episodes' => $this->whenLoaded('episodes', fn () => DramaEpisodeSummaryResource::collection($this->episodes)),

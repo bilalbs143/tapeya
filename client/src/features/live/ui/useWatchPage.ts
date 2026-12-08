@@ -66,9 +66,10 @@ export function useWatchPage(streamId: number, valid: boolean) {
   const overlayTake = activeTake?.mode === 'overlay' ? activeTake : null;
   const breakTake = activeTake?.mode === 'break' ? activeTake : null;
   const { dismissedTakeId, dismissTake, overlayShowCount } = useDismissedLiveTake(overlayTake?.id ?? null);
-  // Dismiss / complete is local per take id — a later take with a new id shows again.
+  // Overlay dismiss is local per take id — a later take with a new id shows again.
   const showOverlayTake = Boolean(overlayTake && overlayTake.id !== dismissedTakeId);
-  const showBreakTake = Boolean(breakTake && breakTake.id !== dismissedTakeId);
+  // Break stays until the operator ends the take — viewers cannot dismiss locally.
+  const showBreakTake = Boolean(breakTake);
 
   const onHeartEvent = useCallback(
     (payload: HeartEventPayload) => {

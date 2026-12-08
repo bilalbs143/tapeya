@@ -1,6 +1,17 @@
 import { z } from 'zod';
 
-export const adSurfaceSchema = z.enum(['home_feed', 'reels_feed', 'live_overlay', 'live_break']);
+export const adSurfaceSchema = z.enum([
+  'home_feed',
+  'reels_feed',
+  'live_overlay',
+  'live_break',
+  'highlight_preroll',
+  'highlight_overlay',
+  'highlight_midroll',
+  'entertainment_preroll',
+  'entertainment_overlay',
+  'entertainment_midroll',
+]);
 export type AdSurface = z.infer<typeof adSurfaceSchema>;
 
 export const adEventTypeSchema = z.enum(['impression', 'view', 'click', 'report', 'skip', 'complete', 'dismiss']);

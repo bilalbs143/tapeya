@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  breakMaxHoldMs,
-  DEFAULT_BREAK_MAX_HOLD_MS,
-  isBreakSkippable,
-  resolveBreakPlayback,
-  toLiveAdTake,
-} from './liveAdTake';
+import { resolveBreakPlayback, toLiveAdTake } from './liveAdTake';
 
 const overlayWire = {
   id: 501,
@@ -126,22 +120,5 @@ describe('toLiveAdTake', () => {
     expect(
       toLiveAdTake({ ...overlayWire, sponsorship: { is_sponsored: false, campaign_id: 1, creative_id: 2 } })
     ).toBeNull();
-  });
-});
-
-describe('isBreakSkippable', () => {
-  it('reads presentation flags', () => {
-    expect(isBreakSkippable(null)).toBe(false);
-    expect(isBreakSkippable({ allow_skip: true })).toBe(true);
-    expect(isBreakSkippable({ skippable: true })).toBe(true);
-    expect(isBreakSkippable({ position: 'bottom' })).toBe(false);
-  });
-});
-
-describe('breakMaxHoldMs', () => {
-  it('defaults to 90s and honors presentation caps', () => {
-    expect(breakMaxHoldMs(null)).toBe(DEFAULT_BREAK_MAX_HOLD_MS);
-    expect(breakMaxHoldMs({ max_hold_seconds: 45 })).toBe(45_000);
-    expect(breakMaxHoldMs({ max_hold_ms: 12_000 })).toBe(12_000);
   });
 });

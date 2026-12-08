@@ -111,7 +111,7 @@ function AppShellChrome({ bare = false, className }: AppShellProps) {
       >
         {deskBare ? (
           <div className="flex h-full min-h-0 flex-1">
-            {isAuthenticated ? <SideNav user={sideUser} /> : null}
+            <SideNav user={sideUser} />
             <div className="relative min-w-0 flex-1">
               <Outlet key={contentRefreshKey} />
             </div>
@@ -136,22 +136,11 @@ function AppShellChrome({ bare = false, className }: AppShellProps) {
 
   return (
     <div data-shell-canvas="" className={cn('bg-page fixed inset-0 flex flex-col overflow-hidden', className)}>
-      {isAuthenticated ? (
-        <>
-          <ShellTopNav user={topUser} />
-          <MainDrawer />
-        </>
-      ) : null}
+      <ShellTopNav user={topUser} />
+      <MainDrawer />
 
-      {/* Guest CMS/legal: no TopBar — pad the notch so ScreenBar stays layout-dumb. */}
-      <div
-        data-shell-body=""
-        className={cn(
-          'bg-surface flex min-h-0 flex-1 overflow-hidden',
-          !isAuthenticated && 'pt-[env(safe-area-inset-top)]'
-        )}
-      >
-        {isAuthenticated ? <SideNav className="hidden tab:flex" user={sideUser} /> : null}
+      <div data-shell-body="" className="bg-surface flex min-h-0 flex-1 overflow-hidden">
+        <SideNav className="hidden tab:flex" user={sideUser} />
 
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <div className="flex min-h-0 flex-1 overflow-hidden">

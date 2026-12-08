@@ -5,14 +5,19 @@
   />
 } @else if (player) {
   <app-detail-page>
-    <div
-      detailHeader
-      class="flex flex-col gap-3"
-    >
+    <ng-container detailHeader>
       <app-page-header
-        [showTitle]="false"
+        [title]="player.name"
+        [subtitle]="headerSubtitle"
+        [currentCrumb]="player.name"
         [showFiltersToggle]="false"
       >
+        <span
+          titleBadge
+          class="rounded-sm font-semibold px-2 py-1 text-xs shrink-0 bg-light-primary text-primary"
+        >
+          {{ bucketLabel }}
+        </span>
         <ng-container pageActions>
           <app-ui-button
             type="button"
@@ -23,24 +28,7 @@
           </app-ui-button>
         </ng-container>
       </app-page-header>
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <h1 class="text-xl font-semibold m-0 truncate">{{ player.name }}</h1>
-          <p class="text-sm text-muted m-0 mt-1">
-            {{ player.playing_role ?? 'Player' }}
-            @if (player.phone) {
-              <span class="text-muted"> · {{ player.phone }}</span>
-            }
-            @if (player.city) {
-              <span class="text-muted"> · {{ player.city }}</span>
-            }
-          </p>
-        </div>
-        <span class="rounded-sm font-semibold px-2 py-1 text-xs shrink-0 bg-light-primary text-primary">
-          {{ bucketLabel }}
-        </span>
-      </div>
-    </div>
+    </ng-container>
 
     <div
       detailTabs

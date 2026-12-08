@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Ad\LiveAdTakeModeEnum;
 use App\Enums\Ad\LiveAdTakeStatusEnum;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Spatie\QueryBuilder\AllowedFilter;
@@ -74,6 +75,15 @@ class LiveAdTake extends BaseModel
             AllowedFilter::exact('mode'),
             AllowedFilter::exact('creative_id'),
             AllowedFilter::exact('campaign_id'),
+            AllowedFilter::callback('stream_id', function (Builder $query, mixed $value): void {
+                $streamId = (int) $value;
+                if ($streamId <= 0) {
+                    return;
+                }
+                $query->whereHas('streams', static function (Builder $streams) use ($streamId): void {
+                    $streams->where('live_streams.id', $streamId);
+                });
+            }),
         ];
     }
 

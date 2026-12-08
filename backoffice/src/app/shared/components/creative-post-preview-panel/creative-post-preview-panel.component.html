@@ -1,0 +1,17 @@
+<div class="overflow-hidden rounded-lg border border-border bg-[var(--n-00)]">
+  @if (heading()) {
+    <div class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
+      <p class="m-0 truncate text-xs font-semibold text-ink">{{ heading() }}</p>
+      <span class="shrink-0 text-[10px] font-semibold tracking-wide text-muted uppercase">Preview</span>
+    </div>
+  }
+  <div class="max-h-72 overflow-y-auto px-3 py-3 [&_video]:max-h-48 [&_img]:max-h-40">
+    @if (isLoading()) {
+      <p class="m-0 text-sm text-muted">Loading media…</p>
+    } @else if (loadFailed()) {
+      <p class="m-0 text-sm text-error">Could not load creative media.</p>
+    } @else if (post(); as p) {
+      <app-post-content-preview [post]="p" />
+    }
+  </div>
+</div>

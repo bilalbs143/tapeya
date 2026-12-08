@@ -1,9 +1,10 @@
-# In-Feed + Live Stream Ad System — Design
+# In-Feed + Watch Ad System — Design
 
-**Status:** design locked; API + backoffice implemented; client in-feed ads implemented (live watch client still pending)  
+**Status:** design locked; API + backoffice + `client/` in-feed, live takes, and Watch VOD (highlights/entertainment **hybrid**: preroll + midroll + overlay) implemented  
 **Audience:** product + API + app + backoffice  
 **Creative formats in scope:** **image poster** and **video**  
 **Related:**
+- [`ADS_MANAGEMENT_FAMILY_REVIEW.md`](./ADS_MANAGEMENT_FAMILY_REVIEW.md) — product family split (`in_feed` / `watch`) + operator desk
 - [`SPONSORED_BRAND_POSTS.md`](./SPONSORED_BRAND_POSTS.md) — locked in-feed campaign plan (Home + Reels)
 - [`SOCIAL_FEED_ARCHITECTURE.md`](./SOCIAL_FEED_ARCHITECTURE.md) §6.7
 - [`LIVE_STREAM_INDEPENDENT_STREAMS.md`](./LIVE_STREAM_INDEPENDENT_STREAMS.md)
@@ -11,28 +12,49 @@
 - [`SPONSOR_PITCH_DECK_GUIDE.md`](./SPONSOR_PITCH_DECK_GUIDE.md) — inventory sold to brands
 - [`GRAPHICS_OVERLAY_ISOLATION_PLAN.md`](./GRAPHICS_OVERLAY_ISOLATION_PLAN.md) — match overlay pipeline
 
-This doc answers: **how Tapeya places paid creatives** in **feed** (simple / automatic) and **live watch** (ops-driven / situational) — grounded in posts spine, YouTube/HLS playback, Reverb, and graphics overlays.
+This doc answers: **how Tapeya places paid creatives** in **feed** (automatic) and **Watch** (live manual takes + VOD auto resolve) — grounded in posts spine, YouTube/HLS playback, Reverb, and graphics overlays.
+
+### Shipped refinements (2026-12)
+
+| Area | Lock |
+|------|------|
+| **VOD hybrid** | Surfaces include `*_preroll`, `*_overlay`, **`*_midroll`**. Detail embeds `ad: { preroll, overlay, midroll, midroll_cues_sec, midroll_cues_auto, midroll_policy? }`. |
+| **Mid-roll cues** | `null` on content → **Ads system settings** schedule (`ads_vod_midroll_*`); `[]` → **no** mid-rolls; custom list → sanitized against the same policy. When `duration_seconds` is missing, server sends empty cues + `midroll_policy` so the client can schedule after the player reports duration. Seek-past claims all due cues, fires one wall. Upload only (YouTube mid-roll gated server-side). |
+| **Live mode from creative** | Image/banner → **overlay**; video → **break**. Ops do **not** pick mode in UI; API still receives derived `mode`. |
+| **Live break dismiss** | Viewers **cannot Skip**. Wall stays (video may loop) until **ops End take**. Overlay may still dismiss locally for that viewer only. |
+| **Operator desk** | **Primary start/stop:** stream Settings Ad Take panel (monitor + Play / Preview / Stop). **`/ads-management/live-takes`:** list/monitor/filter/End only (no Make Live form); eye → stream Settings. |
+| **Client kit** | `features/ads` = sponsorship schema, metrics pipeline, VOD walls, **`useVodAdPlayback`** (shared by highlights + drama). Live take UI stays in `features/live`. |
 
 ---
 
-## 1. Goal — two different products under one brand catalog
+## 1. Goal — two product families under one brand catalog
 
-| Surface family | Product surfaces | Control model |
+Campaigns require `product_family`: `in_feed` | `watch`. Surfaces must match the family. Brands running both create **two campaigns** (same `post_id` may be reused).
+
+| Product family | Product surfaces | Control model |
 |----------------|------------------|---------------|
-| **In-feed** | Home mixed feed, Reels | **Automatic** — campaign eligibility + density injector |
-| **Live** | Watch / Go Live viewer | **Manual take** — ops picks creative + stream(s), presses Go / Stop based on the match situation |
+| **In-Feed** | `home_feed`, `reels_feed` | **Automatic** — eligibility + density injector + weighted creative pick |
+| **Watch** | `live_overlay`, `live_break` | **Manual take** — ops picks creative on stream Settings (mode auto from media type); Live Takes list for End / filters |
+| **Watch** | `highlight_preroll`, `highlight_overlay`, `highlight_midroll`, `entertainment_preroll`, `entertainment_overlay`, `entertainment_midroll` | **Automatic on Play** — authenticated detail embeds hybrid `ad` bundle (preroll / overlay / midroll + cues) |
 
 Shared principles:
 
 1. Campaign + creative tables own the **catalog** — not a lone `is_sponsored` flag.
 2. Simple **Sponsored** label on every paid creative (no “Why am I seeing this?” sheet).
-3. Metrics only in `ad_events` (never inflate organic `views_count` / Trending).
-4. Global kill switch `ads_enabled`.
-5. Phase 1 = authenticated users only for measurable delivery.
-6. Feed: no hide-ad / frequency caps / suppressions — density + flight windows are enough.
-7. Live: **no auto-scheduler as the product** — humans decide when an ad is on air.
+3. Metrics only in `ad_events` (never inflate organic `views_count` / Trending); event `surface` must be on the campaign.
+4. Global kill switch `ads_enabled`; content-level `ads_allowed` on live streams, highlights, drama serials (episodes inherit).
+5. Phase 1 = authenticated users only (highlight / entertainment detail requires `auth:api`).
+6. Feed: no hide-ad / frequency caps — density + flight windows + weighted rotation.
+7. **“No auto-scheduler” applies to live only** — humans decide live takes. VOD uses automatic eligibility on Play (with client pre-roll cooldown).
 
-**Feed stays simple. Live is a control-room problem.** Same creatives; different decision engines.
+**Feed stays simple. Live is a control-room problem. VOD Watch is automatic on Play.** Same catalog; family-scoped decision engines.
+
+### 1.1 YouTube presentation (Watch)
+
+- **Pre-roll / live break wall:** allowed for upload **and** YouTube — run before the YouTube player loads, or mute/pause under a break wall.
+- **VOD mid-roll:** **upload only** (server gates YouTube); client does not schedule mid-rolls on YouTube embeds.
+- **Overlay:** do **not** place chrome on top of the YouTube iframe; use under-player / companion banner (upload on-stage overlay OK).
+- **VOD preroll/midroll Skip:** after ~5s; fire `skip` / `complete`. **Live break:** no viewer Skip — ops End only.
 
 ---
 
@@ -59,10 +81,10 @@ Facebook Live mixes join interstitials, L-banners, timed mid-rolls, host breaks,
 | Capability | On Tapeya? | Notes |
 |------------|------------|-------|
 | **Manual take: overlay / L-banner** | **Yes — core** | Corner/strip companion over viewer chrome while stream stays live |
-| **Manual take: break / mid-roll video** | **Yes — core** | Client-side ad wall; does **not** splice YouTube RTMP |
-| **Multi-stream same take** | **Yes** | One action → N selected streams (e.g. all cameras on a match) |
+| **Manual take: break / mid-roll video** | **Yes — core** | Client-side ad wall; does **not** splice YouTube RTMP; **no viewer Skip** |
+| **Multi-stream same take** | **Ops list / API** | Settings panel is single-stream; multi-stream start via API if needed; list page Ends |
 | **Late joiner sees current take** | **Yes** | Stream bootstrap returns *active take*, not a campaign lottery |
-| **Manual terminate** | **Yes — core** | Instant clear for all viewers on those streams |
+| **Manual terminate** | **Yes — core** | Ops End on Settings or Live Takes list — only way to clear a live **break** for everyone |
 | Auto join interstitial every open | Optional later | Not Phase 1 live product |
 | Timer every N minutes mid-roll | **Not the product** | Situation-based human trigger instead |
 | True SSAI into YouTube encode | **No** | Needs first-party HLS; deferred |
@@ -134,8 +156,8 @@ LiveAdTake
   id
   creative_id          → approved ad_creatives (+ post media)
   campaign_id          → denormalized for reporting
-  mode                 → overlay | break
-  presentation hints   → position, skip policy, etc. (light)
+  mode                 → overlay | break (derived from creative media: image→overlay, video→break)
+  presentation hints   → position, etc. (light; viewer skip not used for live break)
   stream_ids[]         → one or many live_streams / match streams
   status               → draft | live | ended | cancelled
   started_by / ended_by
@@ -153,22 +175,27 @@ LiveAdTake
 
 ### 5.2 Control plane (ops / host)
 
-Primary UX is a **Live takes console** (backoffice; later optional host strip):
+**Primary UX — stream Settings desk** (`/live-streams-management/live-streams/:id/settings`):
 
-1. Filter **live streams** (match, title, status=live).
-2. Pick **approved creative** (image/video preview).
-3. Pick **mode** (overlay vs break).
-4. Select stream(s) — single or multi.
-5. **Make live** → persist take → broadcast to those stream channels.
-6. Console shows **On air** rows with elapsed time → **End take**.
-7. Panic: **End all takes** (global or per match).
+1. Live monitor (player) + **Ad Take** panel (same page).
+2. Pick **approved Watch creative** (labels show Image / Video).
+3. **Mode is automatic** — image/banner → overlay; video → break (no mode dropdown).
+4. Optional **Preview** (inline media) → **Play** → on-air card with elapsed → **Stop**.
+5. Respect `ads_allowed` (disable Play when off).
+
+**Secondary — Live Ad Takes list** (`/ads-management/live-takes`):
+
+1. Filters: status (default Live), mode, stream.
+2. On-air / history table → **End** / **End all**.
+3. Eye → open that stream’s Settings (desk).
+4. **No Make Live form** on this page (start only from Settings).
 
 Situation examples (why manual wins):
 
-- Wicket → quick Pepsi overlay for 20s → End  
-- Innings break → break video mid-roll → End on complete or manual  
-- Wrong creative → End immediately, start another  
-- Sponsor only wants *this* derby stream, not every Go Live
+- Wicket → image creative → auto overlay → End when ready  
+- Innings break → video creative → auto break wall → **ops End** (viewers cannot Skip)  
+- Wrong creative → End immediately, Play another  
+- Sponsor only wants *this* derby stream
 
 ### 5.3 Viewer plane
 
@@ -202,10 +229,10 @@ Player owns **live A/V**. Take layer owns **UI creative**. Never mutate the YouT
 
 | Mode | Intent | Viewer behaviour |
 |------|--------|------------------|
-| `overlay` | Companion while live continues | L-banner / corner; Sponsored + CTA; optional local dismiss for *that viewer only* (does not end the take for others) |
-| `break` | Attention interrupt | Dim/hold live chrome → play creative → return to live (“rejoin in progress” honesty) |
+| `overlay` | Companion while live continues | Strip / landscape companion; Sponsored + CTA; optional **local dismiss** for that viewer only (does not end the take for others; may re-show after cool-down) |
+| `break` | Attention interrupt | Full-bleed wall over live; video may **loop**; **no Skip**; wall clears only when **ops Ends** the take |
 
-Ops chooses mode **per take**, not as a campaign auto-surface lottery.
+Mode is **derived from creative media** (image → overlay, video → break), with fallback to an available live surface on the campaign.
 
 ### 5.5 Who may press the button
 
@@ -255,38 +282,39 @@ Same event types as feed where they apply; live tags **take_id** + stream + mode
 | Event | Meaning on live |
 |-------|-----------------|
 | `impression` / `view` / `click` | Same visibility / dwell / CTA rules as feed, applied to take chrome |
-| `complete` | Break video finished |
-| `skip` | Viewer skipped break (if allowed) |
+| `complete` | Break video reached natural end (may loop; take still on air until ops Ends) |
+| `skip` | **VOD** preroll/midroll only — **not** used for live break (viewers cannot skip) |
 | `dismiss` | Viewer closed *local* overlay (take may still be live for others) |
 
 Ops also needs **take-level** reporting: started_at, ended_at, duration on air, streams covered, unique viewers exposed — not only raw pixel events. Feed dashboards stay campaign/creative; live adds a **takes** lens.
 
 ---
 
-## 8. Client touchpoints (directional)
+## 8. Client touchpoints
 
 | Area | Role |
 |------|------|
-| Feed / Reels | Sponsored envelope only ([`SPONSORED_BRAND_POSTS.md`](./SPONSORED_BRAND_POSTS.md)) |
-| Watch / Go Live viewer | Subscribe to take channel; render overlay/break/end from `active_take` + events |
-| iOS YouTube native overlay | Take chrome in **React layer** above Cap player; respect LIVE / Exit safe zones |
-| Events | Shared `/ads/events` + take_id |
-| Feature flags | `ads_enabled`; per-stream ads allowed |
+| Feed / Reels | Sponsored envelope + metrics ([`SPONSORED_BRAND_POSTS.md`](./SPONSORED_BRAND_POSTS.md)); server inventory, not a client scheduler |
+| Live Watch | `active_take` + Reverb; `LiveOverlayAd` / `LiveBreakAd` in `features/live` |
+| VOD (highlight / drama) | Shared `useVodAdPlayback` + walls in `features/ads` (preroll / midroll / overlay) |
+| Events | Shared `/ads/events` (+ `take_id` on live) |
+| Feature flags | `ads_enabled`; per-stream / content `ads_allowed` |
 
-No client-side “every 10 min fire mid-roll” scheduler as product behaviour.
+**Architecture note:** no single AdsProvider that routes feed vs live vs VOD — the *when* models differ. Shared kit = sponsorship schema, event pipeline, VOD walls/hook. Live takes stay stream-session owned.
+
+VOD mid-roll cues are content-configured (or defaults), not a global “every 10 min” live product.
 
 ---
 
-## 9. Admin / backoffice (directional)
+## 9. Admin / backoffice
 
-Two modules, one catalog:
+One catalog + two ops surfaces:
 
-1. **Ads catalog** (already planned): partners → campaigns → creatives → approve — shared with feed.
-2. **Live takes board** (new live product): live streams list → pick creative → mode → Make live / End take → on-air monitor.
+1. **Ads catalog:** partners → campaigns (`product_family`) → creatives → approve.
+2. **Stream Settings Ad Take panel:** primary Play / Preview / Stop with monitor (mode from creative).
+3. **Live Ad Takes list:** filter + End / End all + deep-link to Settings (no start form).
 
-Preview: phone frame mock for overlay vs break. Stats: feed surfaces vs live takes breakdown.
-
-Compose-as-brand still creates the underlying post used by feed injection **and** live takes.
+Compose-as-brand still creates the underlying post used by feed injection **and** live / VOD creatives.
 
 ---
 
@@ -353,17 +381,17 @@ Ship [`SPONSORED_BRAND_POSTS.md`](./SPONSORED_BRAND_POSTS.md) — automatic Home
 
 ---
 
-## 13. Open product decisions (lock before Live Phase 1 build)
+## 13. Open product decisions
 
-1. **Replace vs reject** when starting a take on a stream that already has one?  
-2. **Viewer dismiss overlay** — local only (recommended) vs request-to-end (no)?  
-3. **Break honesty copy** — keep “live continues — rejoin in progress”?  
-4. **Host start/stop** in Phase 1 or Phase 2?  
-5. **Same creative** on feed + live same day — allowed (metrics split by surface / take)?  
+1. **Replace vs reject** when starting a take on a stream that already has one? (**Locked UI:** replace with confirm on Settings.)  
+2. **Viewer dismiss overlay** — **locked:** local only (may re-show); does not end take.  
+3. **Live break Skip** — **locked:** viewers cannot skip; ops End only.  
+4. **Host start/stop** — Phase 2 (backoffice Settings desk is enough for v1).  
+5. **Same creative on feed + live** — **locked:** one family per campaign; brand creates two campaigns; `post_id` may be shared.  
 6. **Go Live (UGC) streams** — ops-only takes, host opt-in, or ads off by default?
 
 ---
 
 ## 14. One-sentence summary
 
-**Feed ads are a simple automatic injector over approved sponsored posts; live ads are an ops take board — pick creative, pick stream(s), Make live / End take over a client UI layer — so on-air presence follows the match situation without needing SSAI or YouTube burn-in.**
+**In-Feed ads are an automatic injector over approved sponsored posts; Watch live ads are an ops Settings take desk (mode from creative, break ends only when ops stops); Watch VOD is automatic hybrid preroll/midroll/overlay on Highlights and Entertainment — same brand catalog, family-scoped surfaces, no SSAI or YouTube burn-in.**

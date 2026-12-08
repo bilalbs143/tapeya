@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin\Highlight;
 
 use App\Enums\Highlight\HighlightVideoSourceEnum;
 use App\Rules\YouTubeUrl;
+use App\Support\Ad\VodMidrollCueValidation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -31,8 +32,11 @@ class StoreHighlightRequest extends FormRequest
                 new YouTubeUrl,
             ],
             'duration' => ['nullable', 'string', 'max:32'],
+            'duration_seconds' => ['nullable', 'integer', 'min:1', 'max:86400'],
             'tournament_id' => ['nullable', 'integer', 'exists:tournaments,id'],
             'is_active' => ['nullable', 'boolean'],
+            'ads_allowed' => ['nullable', 'boolean'],
+            ...VodMidrollCueValidation::rules(),
         ];
     }
 }

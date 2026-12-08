@@ -56,6 +56,18 @@
             />
           </app-form-field>
         </div>
+        <div>
+          <app-form-field label="Family">
+            <p-select
+              formControlName="product_family"
+              [options]="familyOptions"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
+        </div>
       </app-search-filter-bar>
     </form>
   </div>
@@ -90,6 +102,7 @@
                   Name <p-sort-icon field="name" />
                 </th>
                 <th scope="col">Brand Partner</th>
+                <th scope="col">Family</th>
                 <th scope="col">Status</th>
                 <th scope="col">Surfaces</th>
                 <th scope="col">Flight</th>
@@ -113,6 +126,7 @@
                 <td class="whitespace-nowrap">
                   {{ row.brand_partner?.name ?? '#' + row.brand_partner_id }}
                 </td>
+                <td class="whitespace-nowrap">{{ familyLabel(row) }}</td>
                 <td>
                   <app-status-chip
                     [status]="row.status"

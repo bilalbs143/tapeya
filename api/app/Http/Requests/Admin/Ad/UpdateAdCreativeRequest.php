@@ -3,6 +3,10 @@
 namespace App\Http\Requests\Admin\Ad;
 
 use App\Enums\Ad\AdCtaTypeEnum;
+use App\Models\AdCampaign;
+use App\Models\AdCreative;
+use App\Models\Post;
+use App\Services\Ad\AdCreativeFormatValidator;
 use App\Support\Ad\AdCtaUrl;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -50,6 +54,29 @@ class UpdateAdCreativeRequest extends FormRequest
             }
             if (! AdCtaUrl::isValid((string) $type, $url)) {
                 $v->errors()->add('cta_url', AdCtaUrl::validationMessage((string) $type));
+            }
+
+            if (! $this->filled('campaign_id') && ! $this->filled('post_id')) {
+                return;
+            }
+
+            /** @var AdCreative|null $creative */
+            $creative = $this->route('ad_creative');
+            if (! $creative instanceof AdCreative) {
+                return;
+            }
+
+            $campaignId = (int) $this->input('campaign_id', $creative->campaign_id);
+            $postId = (int) $this->input('post_id', $creative->post_id);
+            $campaign = AdCampaign::query()->find($campaignId);
+            $post = Post::query()->with(['media', 'video'])->find($postId);
+            if (! $campaign || ! $post) {
+                return;
+            }
+
+            $problems = app(AdCreativeFormatValidator::class)->problems($post, $campaign);
+            foreach ($problems as $problem) {
+                $v->errors()->add('post_id', $problem);
             }
         });
     }

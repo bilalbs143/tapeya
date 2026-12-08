@@ -20,6 +20,8 @@ class AdCampaignResource extends JsonResource
             'status_label' => $this->status?->label(),
             'objective' => $this->objective?->value,
             'objective_label' => $this->objective?->label(),
+            'product_family' => $this->product_family?->value,
+            'product_family_label' => $this->product_family?->label(),
             'starts_at' => $this->starts_at?->toIso8601String(),
             'ends_at' => $this->ends_at?->toIso8601String(),
             'priority' => (int) $this->priority,

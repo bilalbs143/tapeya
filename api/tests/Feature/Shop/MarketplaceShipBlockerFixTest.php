@@ -101,14 +101,22 @@ class MarketplaceShipBlockerFixTest extends TestCase
         $this->makeProduct($vendorA, 'shared-bat');
         $this->makeProduct($vendorB, 'shared-bat');
 
-        $this->getJson('/api/v1/shop/products/shared-bat')
+        $viewer = User::factory()->create([
+            'type' => UserTypeEnum::USER,
+            'status' => UserStatusEnum::ACTIVE,
+        ]);
+
+        $this->actingAs($viewer, 'api')
+            ->getJson('/api/v1/shop/products/shared-bat')
             ->assertNotFound();
 
-        $this->getJson('/api/v1/shop/products/shared-bat?vendor='.$vendorA->slug)
+        $this->actingAs($viewer, 'api')
+            ->getJson('/api/v1/shop/products/shared-bat?vendor='.$vendorA->slug)
             ->assertOk()
             ->assertJsonPath('data.vendor.slug', $vendorA->slug);
 
-        $this->getJson('/api/v1/shop/vendors/'.$vendorB->slug.'/products/shared-bat')
+        $this->actingAs($viewer, 'api')
+            ->getJson('/api/v1/shop/vendors/'.$vendorB->slug.'/products/shared-bat')
             ->assertOk()
             ->assertJsonPath('data.vendor.slug', $vendorB->slug);
     }
@@ -120,8 +128,13 @@ class MarketplaceShipBlockerFixTest extends TestCase
             'status' => UserStatusEnum::ACTIVE,
         ]));
         $product = $this->makeProduct($vendor, 'unique-bat');
+        $viewer = User::factory()->create([
+            'type' => UserTypeEnum::USER,
+            'status' => UserStatusEnum::ACTIVE,
+        ]);
 
-        $this->getJson('/api/v1/shop/products/unique-bat')
+        $this->actingAs($viewer, 'api')
+            ->getJson('/api/v1/shop/products/unique-bat')
             ->assertOk()
             ->assertJsonPath('data.id', $product->id);
     }

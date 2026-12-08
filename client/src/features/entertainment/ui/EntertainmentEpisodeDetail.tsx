@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 
+import { VodMidrollWall, VodOverlayBanner, VodPrerollWall } from '@/features/ads';
 import { CommentComposer, CommentThread } from '@/features/feed';
 import { UploadVideoPlayer, YoutubeProxyPlayer } from '@/features/live';
 
@@ -33,6 +34,13 @@ export function EntertainmentEpisodeDetail({ episode, routeSerialId }: Entertain
     commentsError,
     refetchComments,
     playing,
+    showingPreroll,
+    showingMidroll,
+    awaitingContinue,
+    activeMidrollCue,
+    preroll,
+    overlay,
+    midroll,
     playSession,
     landscape,
     deviceLandscape,
@@ -42,6 +50,10 @@ export function EntertainmentEpisodeDetail({ episode, routeSerialId }: Entertain
     isUpload,
     poster,
     startPlayback,
+    finishPreroll,
+    finishMidroll,
+    onContentTimeUpdate,
+    onContentDuration,
     backTo,
     comments,
     commentsTotal,
@@ -124,20 +136,44 @@ export function EntertainmentEpisodeDetail({ episode, routeSerialId }: Entertain
               />
             ) : null}
             {playing && isUpload && episode.videoUrl ? (
-              <UploadVideoPlayer key={playSession} src={episode.videoUrl} posterUrl={poster} />
+              <UploadVideoPlayer
+                key={playSession}
+                src={episode.videoUrl}
+                posterUrl={poster}
+                suppressed={showingMidroll}
+                suppressMode="pause"
+                onTimeUpdate={onContentTimeUpdate}
+                onDuration={onContentDuration}
+              />
             ) : null}
-            {!playing ? (
+            {showingPreroll && preroll ? (
+              <VodPrerollWall
+                key={`preroll-${playSession}`}
+                slot={preroll}
+                onFinished={finishPreroll}
+                metricOccurrence={playSession}
+              />
+            ) : null}
+            {showingMidroll && midroll && activeMidrollCue != null ? (
+              <VodMidrollWall
+                key={`midroll-${activeMidrollCue}`}
+                slot={midroll}
+                onFinished={finishMidroll}
+                metricOccurrence={activeMidrollCue}
+              />
+            ) : null}
+            {!playing && !showingPreroll ? (
               <button
                 type="button"
                 onClick={startPlayback}
                 disabled={!hasVideo}
-                aria-label={hasVideo ? 'Play video' : 'No video available'}
+                aria-label={!hasVideo ? 'No video available' : awaitingContinue ? 'Continue Watching' : 'Play Video'}
                 className="absolute inset-0 z-10 grid place-items-center bg-black/25 disabled:cursor-default"
               >
                 {hasVideo ? (
                   <span className="flex h-[54px] items-center gap-2.5 rounded-full bg-black/55 px-5 text-2xs font-bold text-white backdrop-blur-[10px]">
                     <PlayFillIcon size="xs" />
-                    Play Video
+                    {awaitingContinue ? 'Continue Watching' : 'Play Video'}
                   </span>
                 ) : null}
               </button>
@@ -149,6 +185,8 @@ export function EntertainmentEpisodeDetail({ episode, routeSerialId }: Entertain
             </span>
           ) : null}
         </div>
+
+        {playing && overlay && !showingMidroll && !landscape ? <VodOverlayBanner slot={overlay} /> : null}
 
         {!landscape ? (
           <>

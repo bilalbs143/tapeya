@@ -81,30 +81,12 @@ use App\Http\Controllers\Vendor\Shop\ProductController as VendorProductControlle
 use App\Http\Controllers\Vendor\Shop\StoreController as VendorStoreController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('enums', [EnumController::class, 'index']);
-Route::get('hero-sliders', [HeroSliderController::class, 'index']);
+// Pre-login boot only (OTP allowlists / app versions). Not a product surface.
 Route::get('system-settings', [SystemSettingController::class, 'index']);
-Route::get('static-pages/{slug}', [StaticPageController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
-Route::get('highlights', [HighlightController::class, 'index']);
-Route::get('highlights/{highlight}', [HighlightController::class, 'show']);
-Route::get('drama-serials', [DramaSerialController::class, 'index']);
-Route::get('drama-serials/{drama_serial}', [DramaSerialController::class, 'show']);
-Route::get('drama-episodes/{drama_episode}', [DramaEpisodeController::class, 'show']);
-Route::get('interest-campaigns/sidebar', [InterestCampaignController::class, 'sidebar']);
-Route::get('graphic-sessions/access/{token}', [SignedGraphicSessionController::class, 'showByToken'])->where('token', '\d+-\d+-[a-f0-9]{64}');
 
-// Public shop catalog (Phase 2) — cart/checkout/orders remain behind auth:api
-Route::prefix('shop')->group(function () {
-    Route::get('vendors', [UserVendorController::class, 'index']);
-    Route::get('vendors/{vendor:slug}', [UserVendorController::class, 'show']);
-    Route::get('vendors/{vendor:slug}/products/{product}', [ProductController::class, 'showForVendor']);
-    Route::get('products', [ProductController::class, 'index']);
-    Route::get('products/{product}', [ProductController::class, 'show']);
-    Route::get('brands', [BrandController::class, 'index']);
-    Route::get('brands/{brand}', [BrandController::class, 'show']);
-    Route::get('categories', [CategoryController::class, 'index']);
-    Route::get('categories/{category}', [CategoryController::class, 'show']);
-});
+// OBS / vMix graphics — authenticated by signed token, not Sanctum.
+Route::get('graphic-sessions/access/{token}', [SignedGraphicSessionController::class, 'showByToken'])
+    ->where('token', '\d+-\d+-[a-f0-9]{64}');
 
 Route::prefix('auth')->group(function () {
     // IP throttle → Turnstile → global (custom middleware; not throttle:* — priority would reorder it).
@@ -118,9 +100,6 @@ Route::prefix('auth')->group(function () {
     Route::post('/logout', [UserAuthController::class, 'logout'])->middleware('auth:api');
 });
 
-// Public live watch teaser — share links load metadata; playback stays behind auth:api.
-Route::get('live/streams/{stream}', [LiveStreamController::class, 'show'])->middleware('throttle:60,1');
-
 Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::get('/me', [UserAuthController::class, 'me']);
     Route::post('device-tokens', [DeviceTokenController::class, 'store']);
@@ -128,7 +107,25 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::delete('profile', [ProfileController::class, 'destroy']);
     Route::match(['patch', 'post'], 'profile', [ProfileController::class, 'update']);
 
+    Route::get('enums', [EnumController::class, 'index']);
+    Route::get('hero-sliders', [HeroSliderController::class, 'index']);
+    Route::get('static-pages/{slug}', [StaticPageController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+    Route::get('interest-campaigns/sidebar', [InterestCampaignController::class, 'sidebar']);
+
+    Route::prefix('shop')->group(function () {
+        Route::get('vendors', [UserVendorController::class, 'index']);
+        Route::get('vendors/{vendor:slug}', [UserVendorController::class, 'show']);
+        Route::get('vendors/{vendor:slug}/products/{product}', [ProductController::class, 'showForVendor']);
+        Route::get('products', [ProductController::class, 'index']);
+        Route::get('products/{product}', [ProductController::class, 'show']);
+        Route::get('brands', [BrandController::class, 'index']);
+        Route::get('brands/{brand}', [BrandController::class, 'show']);
+        Route::get('categories', [CategoryController::class, 'index']);
+        Route::get('categories/{category}', [CategoryController::class, 'show']);
+    });
+
     Route::post('ads/events', [AdEventController::class, 'store'])->middleware('throttle:120,1');
+    Route::get('live/streams/{stream}', [LiveStreamController::class, 'show'])->middleware('throttle:60,1');
     // Mid-take join / reconnect without reloading full stream show.
     Route::get('live/streams/{stream}/active-take', [LiveStreamController::class, 'activeTake'])
         ->middleware('throttle:60,1');
@@ -199,10 +196,15 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::patch('notifications/{id}/read', [NotificationController::class, 'markAsRead']);
     Route::delete('notifications', [NotificationController::class, 'flush']);
 
+    Route::get('highlights', [HighlightController::class, 'index']);
+    Route::get('highlights/{highlight}', [HighlightController::class, 'show']);
     Route::post('highlights/{highlight}/like', [HighlightController::class, 'like']);
     Route::post('highlights/{highlight}/dislike', [HighlightController::class, 'dislike']);
     Route::post('highlights/{highlight}/share', [HighlightController::class, 'share']);
 
+    Route::get('drama-serials', [DramaSerialController::class, 'index']);
+    Route::get('drama-serials/{drama_serial}', [DramaSerialController::class, 'show']);
+    Route::get('drama-episodes/{drama_episode}', [DramaEpisodeController::class, 'show']);
     Route::post('drama-episodes/{drama_episode}/like', [DramaEpisodeController::class, 'like']);
     Route::post('drama-episodes/{drama_episode}/dislike', [DramaEpisodeController::class, 'dislike']);
     Route::post('drama-episodes/{drama_episode}/share', [DramaEpisodeController::class, 'share']);

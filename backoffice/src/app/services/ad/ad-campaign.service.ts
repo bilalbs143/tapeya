@@ -8,7 +8,18 @@ import { toHttpParams } from 'src/app/shared/functions/http-params.function';
 import type { ListParams } from 'src/app/shared/functions/list-params.function';
 
 export type AdCampaignStatus = 'draft' | 'scheduled' | 'active' | 'paused' | 'ended';
-export type AdCampaignSurface = 'home_feed' | 'reels_feed';
+export type AdProductFamily = 'in_feed' | 'watch';
+export type AdCampaignSurface =
+  | 'home_feed'
+  | 'reels_feed'
+  | 'live_overlay'
+  | 'live_break'
+  | 'highlight_preroll'
+  | 'highlight_overlay'
+  | 'highlight_midroll'
+  | 'entertainment_preroll'
+  | 'entertainment_overlay'
+  | 'entertainment_midroll';
 
 export interface AdCampaignTargeting {
   platforms?: string[];
@@ -22,6 +33,8 @@ export interface AdCampaign {
   name: string;
   status: AdCampaignStatus;
   status_label?: string | null;
+  product_family: AdProductFamily;
+  product_family_label?: string | null;
   starts_at: string | null;
   ends_at: string | null;
   priority: number;
@@ -44,6 +57,7 @@ export interface AdCampaignSavePayload {
   brand_partner_id: number;
   name: string;
   status: AdCampaignStatus;
+  product_family: AdProductFamily;
   starts_at?: string | null;
   ends_at?: string | null;
   priority?: number;

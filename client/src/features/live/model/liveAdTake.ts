@@ -84,23 +84,6 @@ export function resolveBreakPlayback(creative: LiveAdTakeCreative | null): {
   return null;
 }
 
-export function isBreakSkippable(presentation: Record<string, unknown> | null): boolean {
-  if (!presentation) return false;
-  return presentation.skippable === true || presentation.allow_skip === true;
-}
-
-/** Client escape hatch when ops/socket never ends the take (image hold, failed video, missed ended). */
-export const DEFAULT_BREAK_MAX_HOLD_MS = 90_000;
-
-export function breakMaxHoldMs(presentation: Record<string, unknown> | null): number {
-  if (!presentation) return DEFAULT_BREAK_MAX_HOLD_MS;
-  const ms = Number(presentation.max_hold_ms);
-  if (Number.isFinite(ms) && ms > 0) return Math.min(ms, 5 * 60_000);
-  const seconds = Number(presentation.max_hold_seconds);
-  if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, 5 * 60_000);
-  return DEFAULT_BREAK_MAX_HOLD_MS;
-}
-
 export type LiveAdTake = {
   id: number;
   mode: LiveAdTakeMode;

@@ -1,4 +1,4 @@
-import { CommonModule } from '@angular/common';
+import { CommonModule, DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
@@ -37,7 +37,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   selector: 'app-live-stream-detail-shell',
   standalone: true,
   imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, TablerIconsModule, CommonSharedModule],
-  providers: [LiveStreamDetailStateService],
+  providers: [LiveStreamDetailStateService, DatePipe],
   templateUrl: './live-stream-detail-shell.component.html',
 })
 export class LiveStreamDetailShellComponent implements OnInit, OnDestroy {
@@ -48,6 +48,7 @@ export class LiveStreamDetailShellComponent implements OnInit, OnDestroy {
   private readonly reverbService = inject(BackofficeReverbService);
   private readonly state = inject(LiveStreamDetailStateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly datePipe = inject(DatePipe);
   private readonly sub = new Subscription();
 
   public payload: LiveStreamPayload | null = null;
@@ -96,6 +97,15 @@ export class LiveStreamDetailShellComponent implements OnInit, OnDestroy {
 
   public kindLabel(): string {
     return liveStreamKindLabel(this.stream?.match_id, this.stream?.owner_user_id);
+  }
+
+  public headerSubtitle(): string {
+    const parts = [this.providerLabel(), this.kindLabel()];
+    const started = this.stream?.started_at;
+    if (started) {
+      parts.push(`Started ${this.datePipe.transform(started, 'medium') ?? started}`);
+    }
+    return parts.join(' · ');
   }
 
   public watchingDisplay(): string {

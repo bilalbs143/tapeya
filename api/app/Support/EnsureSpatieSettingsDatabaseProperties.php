@@ -80,6 +80,12 @@ final class EnsureSpatieSettingsDatabaseProperties
                         'slotEveryN' => 8,
                         'minOrganicBeforeAd' => 3,
                         'maxAdsPerResponse' => 1,
+                        'vodMidrollIntervalSec' => 480,
+                        'vodMidrollMinDurationSec' => 480,
+                        'vodMidrollTailBufferSec' => 60,
+                        'vodMidrollMaxCues' => 3,
+                        'vodMidrollMinFirstCueSec' => 60,
+                        'vodMidrollMinGapSec' => 120,
                         default => 0,
                     };
                 }

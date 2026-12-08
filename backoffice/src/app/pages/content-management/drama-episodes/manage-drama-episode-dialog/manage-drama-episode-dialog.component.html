@@ -109,6 +109,48 @@
         </div>
       }
 
+      <div class="col-span-12 lg:col-span-4">
+        <app-form-field label="Duration (Seconds)">
+          <input
+            pInputText
+            class="w-full"
+            formControlName="duration_seconds"
+            placeholder="e.g. 1200"
+            inputmode="numeric"
+          />
+        </app-form-field>
+        <p class="mt-1 mb-0 text-xs leading-snug text-muted">{{ midrollDurationHintText() }}</p>
+      </div>
+
+      <div class="col-span-12 lg:col-span-4">
+        <p
+          id="episode-midroll-off-label"
+          class="field-group-label"
+        >
+          No Mid-Rolls
+        </p>
+        <p-toggleswitch
+          formControlName="midroll_disabled"
+          ariaLabelledBy="episode-midroll-off-label"
+        />
+        <p class="mt-1 mb-0 text-xs leading-snug text-muted">{{ midrollDefaultsHintText() }}</p>
+      </div>
+
+      <div class="col-span-12 lg:col-span-4">
+        <app-form-field label="Mid-Roll Cues">
+          <input
+            pInputText
+            class="w-full"
+            formControlName="ad_midroll_cues_sec"
+            placeholder="e.g. 8:00, 16:00"
+          />
+        </app-form-field>
+        <p class="mt-1 mb-0 text-xs leading-snug text-muted">{{ midrollCuesHintText() }}</p>
+        @if (cueError()) {
+          <p class="text-error text-xs mt-1 m-0">{{ cueError() }}</p>
+        }
+      </div>
+
       <div class="col-span-12">
         <p
           id="episode-active-label"

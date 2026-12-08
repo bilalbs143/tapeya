@@ -18,12 +18,11 @@ class LiveStreamResource extends JsonResource
     public function toArray(Request $request): array
     {
         $stream = $this->resource;
-        $canWatch = $request->user('api') !== null;
-        // Only on single-stream show (avoid N+1 on hub index). Guests get null (no creative leak).
+        // Only on single-stream show (avoid N+1 on hub index).
         $onStreamShow = $this->shouldIncludeActiveTake($request, $stream);
 
         $activeTake = null;
-        if ($onStreamShow && $canWatch && app(AdEligibilityService::class)->adsEnabled()) {
+        if ($onStreamShow && app(AdEligibilityService::class)->adsEnabled()) {
             $take = app(LiveAdTakeService::class)->activeTakeForStream((int) $stream->id);
             $activeTake = $take ? LiveAdTakeViewerPayload::fromTake($take) : null;
         }
@@ -36,8 +35,7 @@ class LiveStreamResource extends JsonResource
             'orientation' => $stream->resolvedOrientation(),
             'title' => $stream->displayTitle(),
             'description' => $stream->displayDescription(),
-            // Guests get the teaser (title + thumbnail) only — playback requires login.
-            'streaming_url' => $this->when($canWatch, $stream->streaming_url),
+            'streaming_url' => $stream->streaming_url,
             'thumbnail_url' => $stream->thumbnailUrl(),
             'ads_allowed' => (bool) ($stream->ads_allowed ?? true),
             'broadcaster' => $this->when(
@@ -53,10 +51,10 @@ class LiveStreamResource extends JsonResource
             'active_take' => $this->when($onStreamShow, $activeTake),
             'stream' => [
                 'status' => $stream->status,
-                'provider' => $this->when($canWatch, $stream->provider),
-                'embed_id' => $this->when($canWatch, $stream->provider_playback_id),
+                'provider' => $stream->provider,
+                'embed_id' => $stream->provider_playback_id,
                 'playback' => $this->when(
-                    $canWatch && in_array($stream->status, ['live', 'ended'], true),
+                    in_array($stream->status, ['live', 'ended'], true),
                     fn () => $stream->playbackForApp(),
                 ),
                 'started_at' => $stream->started_at?->toIso8601String(),

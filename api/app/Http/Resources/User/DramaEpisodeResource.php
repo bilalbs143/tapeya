@@ -30,15 +30,30 @@ class DramaEpisodeResource extends JsonResource
             'my_reaction' => $this->my_reaction instanceof \BackedEnum
                 ? $this->my_reaction->value
                 : ($this->my_reaction ?? null),
+            'ads_allowed' => $this->resolveAdsAllowed(),
+            'ad' => $this->ad ?? null,
             'serial' => $this->whenLoaded('serial', fn () => $this->serial ? [
                 'id' => $this->serial->id,
                 'title' => $this->serial->title,
                 'provider' => $this->serial->provider,
                 'poster' => $this->serial->posterUrl(),
+                'ads_allowed' => (bool) ($this->serial->ads_allowed ?? true),
             ] : null),
             'prev_episode_id' => $this->when(isset($this->prev_episode_id), fn () => $this->prev_episode_id),
             'next_episode_id' => $this->when(isset($this->next_episode_id), fn () => $this->next_episode_id),
             'created_at' => $this->created_at?->toIso8601String(),
         ];
+    }
+
+    /**
+     * Episodes inherit ads_allowed from their serial.
+     */
+    private function resolveAdsAllowed(): bool
+    {
+        if ($this->relationLoaded('serial') && $this->serial) {
+            return (bool) ($this->serial->ads_allowed ?? true);
+        }
+
+        return true;
     }
 }

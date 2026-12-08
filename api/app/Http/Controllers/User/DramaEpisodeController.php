@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\Drama\DramaVideoSourceEnum;
 use App\Enums\Tournament\ReactionEnum;
 use App\Http\Controllers\BaseControllerTrait;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\User\DramaEpisodeResource;
 use App\Models\DramaEpisode;
 use App\Models\DramaEpisodeUserReaction;
+use App\Services\Ad\VodAdResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +55,17 @@ class DramaEpisodeController extends Controller
 
         $drama_episode->setAttribute('prev_episode_id', $prev);
         $drama_episode->setAttribute('next_episode_id', $next);
+
+        $drama_episode->setAttribute(
+            'ad',
+            app(VodAdResolver::class)->resolveForEntertainment(
+                $request,
+                (bool) ($drama_episode->serial?->ads_allowed ?? true),
+                $drama_episode->duration_seconds !== null ? (int) $drama_episode->duration_seconds : null,
+                is_array($drama_episode->ad_midroll_cues_sec) ? $drama_episode->ad_midroll_cues_sec : null,
+                $drama_episode->video_source === DramaVideoSourceEnum::UPLOAD,
+            ),
+        );
 
         return $this->success(new DramaEpisodeResource($drama_episode));
     }

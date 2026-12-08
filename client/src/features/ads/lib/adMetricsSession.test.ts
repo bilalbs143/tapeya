@@ -29,4 +29,12 @@ describe('adMetricsSession', () => {
     markAdMetric('live_overlay', 9, 'impression', 501, 1);
     expect(hasTrackedAdMetric('live_overlay', 9, 'impression', 501, 1)).toBe(true);
   });
+
+  it('scopes vod break metrics per occurrence so mid-roll cues count', () => {
+    markAdMetric('highlight_midroll', 9, 'impression', undefined, 480);
+    expect(hasTrackedAdMetric('highlight_midroll', 9, 'impression', undefined, 480)).toBe(true);
+    expect(hasTrackedAdMetric('highlight_midroll', 9, 'impression', undefined, 960)).toBe(false);
+    markAdMetric('highlight_preroll', 9, 'impression', undefined, 1);
+    expect(hasTrackedAdMetric('highlight_preroll', 9, 'impression', undefined, 2)).toBe(false);
+  });
 });

@@ -47,6 +47,21 @@
       </div>
       <div class="col-span-12 lg:col-span-6">
         <app-form-field
+          label="Product Family"
+          [submitted]="submitted"
+          hint="In-Feed or Watch. A campaign cannot span both."
+        >
+          <p-select
+            formControlName="product_family"
+            [options]="familyOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
           label="Priority"
           hint="Higher wins when multiple campaigns compete for a feed slot."
         >
@@ -121,10 +136,11 @@
         <app-form-field
           label="Surfaces"
           [submitted]="submitted"
+          hint="Options depend on product family."
         >
           <p-multiselect
             formControlName="surfaces"
-            [options]="surfaceOptions"
+            [options]="surfaceOptions()"
             optionLabel="label"
             optionValue="value"
             class="w-full"
@@ -135,34 +151,22 @@
         </app-form-field>
       </div>
 
-      <div class="col-span-12 lg:col-span-6">
-        <app-form-field
-          label="Slot Every N"
-          hint="Insert an ad about every N organic posts."
-        >
-          <p-inputnumber
-            formControlName="slot_every_n"
-            [min]="3"
-            [showButtons]="false"
-            styleClass="w-full"
-            inputStyleClass="w-full"
-          />
-        </app-form-field>
-      </div>
-      <div class="col-span-12 lg:col-span-6">
-        <app-form-field
-          label="Max Ads Per Response"
-          hint="Max sponsored items in one feed page (usually 1)."
-        >
-          <p-inputnumber
-            formControlName="max_ads_per_response"
-            [min]="1"
-            [showButtons]="false"
-            styleClass="w-full"
-            inputStyleClass="w-full"
-          />
-        </app-form-field>
-      </div>
+      @if (isInFeedFamily()) {
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field
+            label="Slot Every N"
+            hint="Insert an ad about every N organic posts."
+          >
+            <p-inputnumber
+              formControlName="slot_every_n"
+              [min]="3"
+              [showButtons]="false"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+            />
+          </app-form-field>
+        </div>
+      }
 
       <div class="col-span-12 lg:col-span-6">
         <app-form-field

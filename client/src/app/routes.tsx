@@ -28,19 +28,14 @@ import { shellRouteObjects } from './shellRoutes';
 /** Aggregates every feature route table (same deliberate exception as dialog registry). */
 
 /**
- * Auth model (no guest product shell):
+ * Auth model (signed-in only):
  * - `/login` `/register` `/otp` — guests only (`RequireGuest`)
- * - `/pages/*` `/legal/*` — public Terms/Privacy for the terms gate (shell without TopBar/nav)
  * - everything else — `RequireAuth` (hydrate → login/register, then `/me` before Outlet)
  */
 export const routes: RouteObject[] = [
   {
     element: <RequireGuest />,
     children: authRouteObjects,
-  },
-  {
-    element: <AppShell />,
-    children: cmsRouteObjects,
   },
   {
     element: <RequireAuth />,
@@ -74,6 +69,7 @@ export const routes: RouteObject[] = [
       {
         element: <AppShell />,
         children: [
+          ...cmsRouteObjects,
           ...feedRouteObjects,
           ...reelShellRouteObjects,
           ...exploreRouteObjects,

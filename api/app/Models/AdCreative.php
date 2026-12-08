@@ -76,6 +76,15 @@ class AdCreative extends BaseModel
             AllowedFilter::exact('campaign_id'),
             AllowedFilter::exact('post_id'),
             AllowedFilter::partial('name'),
+            AllowedFilter::callback('product_family', function (Builder $query, mixed $value): void {
+                $family = is_string($value) ? trim($value) : '';
+                if ($family === '') {
+                    return;
+                }
+                $query->whereHas('campaign', static function (Builder $campaignQuery) use ($family): void {
+                    $campaignQuery->where('product_family', $family);
+                });
+            }),
             AllowedFilter::callback('search', function (Builder $query, mixed $value): void {
                 $term = '%'.addcslashes(mb_strtolower((string) $value), '%_\\').'%';
                 $query->whereRaw('LOWER(name) LIKE ?', [$term]);

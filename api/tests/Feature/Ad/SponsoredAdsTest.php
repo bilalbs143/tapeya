@@ -6,6 +6,7 @@ use App\Enums\Ad\AdCampaignObjectiveEnum;
 use App\Enums\Ad\AdCampaignStatusEnum;
 use App\Enums\Ad\AdCreativeStatusEnum;
 use App\Enums\Ad\AdCtaTypeEnum;
+use App\Enums\Ad\AdProductFamilyEnum;
 use App\Enums\Ad\AdSurfaceEnum;
 use App\Enums\Ad\BrandPartnerStatusEnum;
 use App\Enums\Ad\LiveAdTakeModeEnum;
@@ -112,12 +113,32 @@ class SponsoredAdsTest extends TestCase
         );
     }
 
+    public function test_live_ad_take_rejects_in_feed_campaign(): void
+    {
+        $admin = User::factory()->create(['type' => UserTypeEnum::ADMINISTRATOR]);
+        $setup = $this->createServableCreative(family: AdProductFamilyEnum::InFeed);
+        $stream = LiveStream::factory()->create([
+            'status' => 'live',
+            'ads_allowed' => true,
+            'started_at' => now(),
+        ]);
+
+        $this->actingAs($admin, 'api')
+            ->postJson('/api/v1/admin/live-ad-takes', [
+                'creative_id' => $setup['creative']->id,
+                'mode' => LiveAdTakeModeEnum::Overlay->value,
+                'stream_ids' => [$stream->id],
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['creative_id']);
+    }
+
     public function test_live_ad_take_start_and_end_broadcasts(): void
     {
         Event::fake([LiveAdTakeStarted::class, LiveAdTakeEnded::class]);
 
         $admin = User::factory()->create(['type' => UserTypeEnum::ADMINISTRATOR]);
-        $setup = $this->createServableCreative();
+        $setup = $this->createServableCreative(family: AdProductFamilyEnum::Watch);
         $stream = LiveStream::factory()->create([
             'status' => 'live',
             'ads_allowed' => true,
@@ -150,7 +171,7 @@ class SponsoredAdsTest extends TestCase
     {
         $admin = User::factory()->create(['type' => UserTypeEnum::ADMINISTRATOR]);
         $viewer = User::factory()->create();
-        $setup = $this->createServableCreative(withImageMedia: true);
+        $setup = $this->createServableCreative(withImageMedia: true, family: AdProductFamilyEnum::Watch);
         $stream = LiveStream::factory()->create([
             'status' => 'live',
             'ads_allowed' => true,
@@ -164,14 +185,10 @@ class SponsoredAdsTest extends TestCase
             'presentation' => ['position' => 'bottom'],
         ])->assertCreated();
 
-        // Drop prior actingAs so the teaser request is truly anonymous.
         auth('api')->forgetUser();
         $this->app['auth']->forgetGuards();
 
-        $guest = $this->getJson('/api/v1/live/streams/'.$stream->id);
-        $guest->assertOk()
-            ->assertJsonPath('data.ads_allowed', true)
-            ->assertJsonPath('data.active_take', null);
+        $this->getJson('/api/v1/live/streams/'.$stream->id)->assertUnauthorized();
 
         $watch = $this->actingAs($viewer, 'api')->getJson('/api/v1/live/streams/'.$stream->id);
         $watch->assertOk()
@@ -215,7 +232,7 @@ class SponsoredAdsTest extends TestCase
     {
         $admin = User::factory()->create(['type' => UserTypeEnum::ADMINISTRATOR]);
         $viewer = User::factory()->create();
-        $setup = $this->createServableCreative();
+        $setup = $this->createServableCreative(family: AdProductFamilyEnum::Watch);
         $stream = LiveStream::factory()->create([
             'status' => 'live',
             'ads_allowed' => true,
@@ -236,7 +253,7 @@ class SponsoredAdsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.active_take', null);
 
-        $setup2 = $this->createServableCreative();
+        $setup2 = $this->createServableCreative(family: AdProductFamilyEnum::Watch);
         $this->actingAs($admin, 'api')->postJson('/api/v1/admin/live-ad-takes', [
             'creative_id' => $setup2['creative']->id,
             'mode' => LiveAdTakeModeEnum::Overlay->value,
@@ -294,8 +311,10 @@ class SponsoredAdsTest extends TestCase
     /**
      * @return array{partner: BrandPartner, campaign: AdCampaign, creative: AdCreative, post: Post}
      */
-    private function createServableCreative(bool $withImageMedia = false): array
-    {
+    private function createServableCreative(
+        bool $withImageMedia = false,
+        AdProductFamilyEnum $family = AdProductFamilyEnum::InFeed,
+    ): array {
         $brandUser = User::factory()->create(['is_official' => true, 'nickname' => 'pepsi-'.Str::lower(Str::random(6))]);
 
         $partner = BrandPartner::query()->create([
@@ -305,40 +324,44 @@ class SponsoredAdsTest extends TestCase
             'status' => BrandPartnerStatusEnum::Active,
         ]);
 
+        // Watch overlay/break require image (landscape) or short video — never bare text.
+        $needsImage = $withImageMedia || $family === AdProductFamilyEnum::Watch;
+
         $post = Post::query()->create([
             'user_id' => $brandUser->id,
-            'type' => $withImageMedia ? PostTypeEnum::Image : PostTypeEnum::Text,
+            'type' => $needsImage ? PostTypeEnum::Image : PostTypeEnum::Text,
             'body' => 'Drink Pepsi',
             'status' => PostStatusEnum::Ready,
             'distribution' => PostDistributionEnum::SponsoredOnly,
             'published_at' => now(),
         ]);
 
-        if ($withImageMedia) {
+        if ($needsImage) {
             PostMedia::query()->create([
                 'post_id' => $post->id,
                 'kind' => 'image',
                 'path' => 'ads/pepsi-card.jpg',
-                'width' => 1080,
-                'height' => 1350,
+                // Landscape for overlay/break; portrait feed cards stay in-feed-only helpers.
+                'width' => $family === AdProductFamilyEnum::Watch ? 1920 : 1080,
+                'height' => $family === AdProductFamilyEnum::Watch ? 600 : 1350,
                 'sort_order' => 0,
             ]);
         }
+
+        $surfaces = $family === AdProductFamilyEnum::Watch
+            ? [AdSurfaceEnum::LiveOverlay->value, AdSurfaceEnum::LiveBreak->value]
+            : [AdSurfaceEnum::HomeFeed->value, AdSurfaceEnum::ReelsFeed->value];
 
         $campaign = AdCampaign::query()->create([
             'brand_partner_id' => $partner->id,
             'name' => 'Pepsi Summer',
             'status' => AdCampaignStatusEnum::Active,
             'objective' => AdCampaignObjectiveEnum::Awareness,
+            'product_family' => $family,
             'starts_at' => now()->subHour(),
             'ends_at' => now()->addDays(7),
             'priority' => 10,
-            'surfaces' => [
-                AdSurfaceEnum::HomeFeed->value,
-                AdSurfaceEnum::ReelsFeed->value,
-                AdSurfaceEnum::LiveOverlay->value,
-                AdSurfaceEnum::LiveBreak->value,
-            ],
+            'surfaces' => $surfaces,
             'slot_every_n' => 3,
             'max_ads_per_response' => 1,
             'targeting_json' => null,

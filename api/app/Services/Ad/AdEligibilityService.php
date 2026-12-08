@@ -18,7 +18,10 @@ use Illuminate\Support\Collection;
 
 class AdEligibilityService
 {
-    public function __construct(private readonly AdsSettings $adsSettings) {}
+    public function __construct(
+        private readonly AdsSettings $adsSettings,
+        private readonly AdCreativeFormatValidator $formatValidator,
+    ) {}
 
     public function adsEnabled(): bool
     {
@@ -27,11 +30,13 @@ class AdEligibilityService
 
     /**
      * @param  array{platform?: string|null, country?: string|null}  $viewerContext
+     * @param  list<int>  $excludeCreativeIds
      */
     public function pickCreativeForSurface(
         AdSurfaceEnum $surface,
         array $viewerContext = [],
         ?CarbonInterface $at = null,
+        array $excludeCreativeIds = [],
     ): ?AdCreative {
         if (! $this->adsEnabled()) {
             return null;
@@ -40,21 +45,58 @@ class AdEligibilityService
         $at = $at ?? now();
 
         $creatives = $this->servableCreativesForSurface($surface, $viewerContext, $at);
+        if ($excludeCreativeIds !== []) {
+            $exclude = array_fill_keys(array_map('intval', $excludeCreativeIds), true);
+            $creatives = $creatives
+                ->reject(static fn (AdCreative $c): bool => isset($exclude[(int) $c->id]))
+                ->values();
+        }
+
+        return $this->pickWeightedAmongTopPriority($creatives);
+    }
+
+    /**
+     * Among creatives from the highest campaign priority, pick by weight.
+     * Weight defaults to 1 when missing/zero.
+     *
+     * @param  Collection<int, AdCreative>  $creatives
+     * @param  int|null  $deterministicRoll  1..totalWeight for tests only
+     */
+    public function pickWeightedAmongTopPriority(Collection $creatives, ?int $deterministicRoll = null): ?AdCreative
+    {
         if ($creatives->isEmpty()) {
             return null;
         }
 
-        return $creatives
-            ->sort(function (AdCreative $a, AdCreative $b) {
-                $priorityA = (int) ($a->campaign?->priority ?? 0);
-                $priorityB = (int) ($b->campaign?->priority ?? 0);
-                if ($priorityA !== $priorityB) {
-                    return $priorityB <=> $priorityA;
-                }
+        $maxPriority = (int) $creatives->max(
+            static fn (AdCreative $c): int => (int) ($c->campaign?->priority ?? 0)
+        );
 
-                return $a->id <=> $b->id;
-            })
-            ->first();
+        $band = $creatives
+            ->filter(static fn (AdCreative $c): bool => (int) ($c->campaign?->priority ?? 0) === $maxPriority)
+            ->sortBy('id')
+            ->values();
+
+        if ($band->count() === 1) {
+            return $band->first();
+        }
+
+        $weights = $band->map(
+            static fn (AdCreative $c): int => max(1, (int) ($c->weight ?? 1))
+        )->all();
+        $totalWeight = array_sum($weights);
+        $roll = $deterministicRoll ?? random_int(1, $totalWeight);
+        $roll = max(1, min($totalWeight, $roll));
+
+        $cursor = 0;
+        foreach ($band as $index => $creative) {
+            $cursor += $weights[$index];
+            if ($roll <= $cursor) {
+                return $creative;
+            }
+        }
+
+        return $band->last();
     }
 
     /**
@@ -107,7 +149,12 @@ class AdEligibilityService
 
         $approved = $campaign->creatives
             ->filter(fn (AdCreative $c) => $c->status === AdCreativeStatusEnum::Approved)
-            ->sortBy('id')
+            ->filter(function (AdCreative $c) use ($surface): bool {
+                $c->loadMissing(['post.media', 'post.video']);
+                $post = $c->post;
+
+                return $post !== null && $this->formatValidator->fitsSurface($post, $surface);
+            })
             ->values();
 
         if ($approved->isEmpty()) {
@@ -120,10 +167,17 @@ class AdEligibilityService
         $reasons = array_values(array_unique($reasons));
         $servable = $reasons === [];
 
+        // Attach campaign for priority banding (single campaign → one band → weighted).
+        $approved->each(static function (AdCreative $creative) use ($campaign): void {
+            $creative->setRelation('campaign', $campaign);
+        });
+
         return [
             'servable' => $servable,
             'reasons' => $reasons,
-            'would_select_creative_id' => $servable ? $approved->first()?->id : null,
+            'would_select_creative_id' => $servable
+                ? $this->pickWeightedAmongTopPriority($approved)?->id
+                : null,
             'viewer_id' => $viewer?->id,
         ];
     }
@@ -190,6 +244,11 @@ class AdEligibilityService
             ->with(['campaign.brandPartner', 'post.user', 'post.video', 'post.media'])
             ->get()
             ->filter(fn (AdCreative $c) => $this->targetingMatches($c->campaign?->targeting_json, $viewerContext))
+            ->filter(function (AdCreative $c) use ($surface): bool {
+                $post = $c->post;
+
+                return $post !== null && $this->formatValidator->fitsSurface($post, $surface);
+            })
             ->values();
     }
 

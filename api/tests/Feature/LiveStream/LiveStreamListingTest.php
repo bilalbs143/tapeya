@@ -109,7 +109,7 @@ class LiveStreamListingTest extends TestCase
             ->assertJsonPath('data.stream.playback.embed_id', 'dQw4w9WgXcQ');
     }
 
-    public function test_guest_can_show_live_stream_teaser_for_share_links(): void
+    public function test_guest_cannot_show_live_stream(): void
     {
         $stream = LiveStream::factory()->create([
             'streaming_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
@@ -118,38 +118,23 @@ class LiveStreamListingTest extends TestCase
         ]);
 
         $this->getJson("/api/v1/live/streams/{$stream->id}")
-            ->assertOk()
-            ->assertJsonPath('data.title', $stream->title)
-            ->assertJsonMissingPath('data.streaming_url')
-            ->assertJsonMissingPath('data.stream.playback')
-            ->assertJsonMissingPath('data.stream.embed_id');
+            ->assertUnauthorized();
     }
 
-    public function test_bearer_token_on_public_show_returns_playback(): void
+    public function test_authed_show_returns_playback(): void
     {
         $user = User::factory()->create();
-        $token = $user->createToken('test')->plainTextToken;
         $stream = LiveStream::factory()->create([
             'streaming_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
             'status' => 'live',
             'started_at' => now(),
         ]);
 
-        $this->withToken($token)
+        $this->actingAs($user, 'api')
             ->getJson("/api/v1/live/streams/{$stream->id}")
             ->assertOk()
             ->assertJsonPath('data.stream.playback.mode', 'iframe')
             ->assertJsonPath('data.streaming_url', $stream->streaming_url);
-    }
-
-    public function test_guest_cannot_show_idle_stream(): void
-    {
-        $stream = LiveStream::factory()->create([
-            'status' => 'idle',
-        ]);
-
-        $this->getJson("/api/v1/live/streams/{$stream->id}")
-            ->assertNotFound();
     }
 
     public function test_guest_cannot_read_live_comments(): void

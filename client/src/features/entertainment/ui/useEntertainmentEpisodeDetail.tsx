@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { useVodAdPlayback } from '@/features/ads';
 import { useMeQuery } from '@/features/auth';
 import { type Comment } from '@/features/feed';
 import { resolveYoutubeEmbed } from '@/features/live';
@@ -58,10 +59,7 @@ export function useEntertainmentEpisodeDetail({ episode, routeSerialId }: UseEnt
   const [unlikeComment] = useUnlikeDramaEpisodeCommentMutation();
   const [fetchReplies] = useLazyGetDramaEpisodeCommentRepliesQuery();
 
-  const [playing, setPlaying] = useState(false);
-  const [playSession, setPlaySession] = useState(0);
   const { landscape, deviceLandscape, enterLandscape, exitLandscape } = useImmersiveLandscape(true);
-  useKeepAwake(playing);
   const [likes, setLikes] = useState(episode.likesCount);
   const [dislikes, setDislikes] = useState(episode.dislikesCount);
   const [shares, setShares] = useState(episode.sharesCount);
@@ -78,11 +76,14 @@ export function useEntertainmentEpisodeDetail({ episode, routeSerialId }: UseEnt
   const isUpload = episode.videoSource === 'upload' && Boolean(episode.videoUrl);
   const poster = episode.thumbnail || episode.serial?.poster;
 
-  function startPlayback() {
-    if (!hasVideo) return;
-    setPlaySession((n) => n + 1);
-    setPlaying(true);
-  }
+  const vodAds = useVodAdPlayback({
+    adsAllowed: episode.adsAllowed,
+    ad: episode.ad,
+    hasVideo,
+    midrollEligible: isUpload,
+  });
+
+  useKeepAwake(vodAds.playing || vodAds.showingPreroll || vodAds.showingMidroll);
 
   const backTo = episode.serial
     ? entertainmentPaths.detail(episode.serial.id)
@@ -136,7 +137,7 @@ export function useEntertainmentEpisodeDetail({ episode, routeSerialId }: UseEnt
   }
 
   function onEnterLandscape() {
-    startPlayback();
+    vodAds.startPlayback();
     enterLandscape();
   }
 
@@ -242,8 +243,7 @@ export function useEntertainmentEpisodeDetail({ episode, routeSerialId }: UseEnt
     commentsLoading,
     commentsError,
     refetchComments,
-    playing,
-    playSession,
+    ...vodAds,
     landscape,
     deviceLandscape,
     exitLandscape,
@@ -251,7 +251,6 @@ export function useEntertainmentEpisodeDetail({ episode, routeSerialId }: UseEnt
     youtubeSrc,
     isUpload,
     poster,
-    startPlayback,
     backTo,
     comments,
     commentsTotal,

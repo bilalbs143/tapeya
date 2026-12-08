@@ -25,6 +25,8 @@ class HighlightResource extends JsonResource
                 'id' => $this->tournament->id,
                 'tournament_name' => $this->tournament->tournament_name,
             ] : null),
+            'ads_allowed' => (bool) ($this->ads_allowed ?? true),
+            'ad' => $this->ad ?? null,
             'views_count' => (int) $this->views_count,
             'likes_count' => (int) $this->likes_count,
             'dislikes_count' => (int) $this->dislikes_count,

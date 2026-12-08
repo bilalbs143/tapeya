@@ -19,6 +19,7 @@ class DramaSerial extends BaseModel
         'description',
         'poster',
         'is_active',
+        'ads_allowed',
         'episodes_count',
     ];
 
@@ -29,6 +30,7 @@ class DramaSerial extends BaseModel
     {
         return [
             'is_active' => 'boolean',
+            'ads_allowed' => 'boolean',
             'episodes_count' => 'integer',
         ];
     }

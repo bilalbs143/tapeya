@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export const OVERLAY_DISMISS_RESHOW_MS = 60_000;
 
 /**
- * Local dismiss for live takes.
- * Overlay companions reappear after 1 minute; break takes stay dismissed until the take id changes.
+ * Local dismiss for live overlay companions only (break takes stay until ops ends them).
+ * Overlay reappears after 1 minute while the same take is still on air.
  * `overlayShowCount` increments on each re-show so ad metrics can count a fresh impression.
  */
 export function useDismissedLiveTake(overlayTakeId: number | null) {

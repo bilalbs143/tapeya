@@ -111,7 +111,7 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
                     showCount={overlayShowCount}
                   />
                 ) : null}
-                {breakTake ? <LiveBreakAd key={breakTake.id} take={breakTake} onFinished={dismissTake} /> : null}
+                {breakTake ? <LiveBreakAd key={breakTake.id} take={breakTake} /> : null}
               </>
             }
           >

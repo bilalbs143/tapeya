@@ -5,79 +5,61 @@
   />
 } @else if (stream) {
   <app-detail-page>
-    <div
-      detailHeader
-      class="flex flex-col gap-3"
-    >
+    <ng-container detailHeader>
       <app-page-header
-        [showTitle]="false"
+        [title]="stream.title || 'Untitled Stream'"
+        [subtitle]="headerSubtitle()"
+        [currentCrumb]="stream.title || 'Untitled Stream'"
         [showFiltersToggle]="false"
-      />
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0 flex-1">
-          <p class="text-muted m-0 mb-1 text-xs font-medium uppercase tracking-wide">Live Stream #{{ stream.id }}</p>
-          <h1 class="text-xl font-semibold m-0 truncate">{{ stream.title || 'Untitled Stream' }}</h1>
-          <p class="text-sm text-muted m-0 mt-1">
-            {{ providerLabel() }}
-            <span class="text-muted"> · </span>
-            {{ kindLabel() }}
-            @if (stream.started_at) {
-              <span class="text-muted"> · </span>
-              Started {{ stream.started_at | date: 'medium' }}
-            }
-          </p>
-        </div>
-        <div class="flex shrink-0 flex-col items-end gap-2">
-          <div class="flex flex-wrap items-center justify-end gap-2">
-            @if (isYoutube) {
-              <app-submit-button
-                buttonType="button"
-                className="!m-0"
-                text="Sync Status"
-                [disabled]="!!activeAction()"
-                [isSubmitting]="activeAction() === 'sync'"
-                (action)="syncStatus()"
+      >
+        <app-status-chip
+          titleBadge
+          [status]="stream.status"
+          [label]="statusLabel()"
+        />
+        <ng-container pageActions>
+          @if (viewerCount > 0 || presenceEligible()) {
+            <span class="text-muted inline-flex items-center gap-1 text-xs tabular-nums">
+              <i-tabler
+                name="eye"
+                class="size-3.5"
               />
-            }
-            @if (canEndStream()) {
-              <app-submit-button
-                buttonType="button"
-                className="!m-0"
-                variant="danger-solid"
-                text="End Stream"
-                [disabled]="!!activeAction()"
-                [isSubmitting]="activeAction() === 'end'"
-                (action)="endStream()"
-              />
-            }
-            <app-ui-button
-              variant="primary"
-              type="button"
-              class="!min-w-0"
+              {{ watchingDisplay() }} watching
+            </span>
+          }
+          @if (isYoutube) {
+            <app-submit-button
+              buttonType="button"
+              className="!m-0"
+              text="Sync Status"
               [disabled]="!!activeAction()"
-              (click)="openManageDialog()"
-            >
-              Manage
-            </app-ui-button>
-          </div>
-          <div class="flex flex-wrap items-center justify-end gap-2">
-            <app-status-chip
-              [status]="stream.status"
-              [label]="statusLabel()"
+              [isSubmitting]="activeAction() === 'sync'"
+              (action)="syncStatus()"
             />
-            @if (viewerCount > 0 || presenceEligible()) {
-              <span class="text-muted inline-flex items-center gap-1 text-xs tabular-nums">
-                <i-tabler
-                  name="eye"
-                  class="size-3.5"
-                />
-                {{ watchingDisplay() }} watching
-              </span>
-            }
-          </div>
-        </div>
-      </div>
-    </div>
+          }
+          @if (canEndStream()) {
+            <app-submit-button
+              buttonType="button"
+              className="!m-0"
+              variant="danger-solid"
+              text="End Stream"
+              [disabled]="!!activeAction()"
+              [isSubmitting]="activeAction() === 'end'"
+              (action)="endStream()"
+            />
+          }
+          <app-ui-button
+            variant="primary"
+            type="button"
+            class="!min-w-0"
+            [disabled]="!!activeAction()"
+            (click)="openManageDialog()"
+          >
+            Manage
+          </app-ui-button>
+        </ng-container>
+      </app-page-header>
+    </ng-container>
 
     <nav
       detailTabs

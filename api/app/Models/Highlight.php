@@ -22,8 +22,11 @@ class Highlight extends BaseModel
         'video_source',
         'video',       // YouTube: embed URL string | Upload: storage path
         'duration',
+        'duration_seconds',
         'tournament_id',
         'is_active',
+        'ads_allowed',
+        'ad_midroll_cues_sec',
         'views_count',
         'likes_count',
         'dislikes_count',
@@ -38,6 +41,9 @@ class Highlight extends BaseModel
         return [
             'video_source' => HighlightVideoSourceEnum::class,
             'is_active' => 'boolean',
+            'ads_allowed' => 'boolean',
+            'duration_seconds' => 'integer',
+            'ad_midroll_cues_sec' => 'array',
             'views_count' => 'integer',
             'likes_count' => 'integer',
             'dislikes_count' => 'integer',

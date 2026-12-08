@@ -9,12 +9,10 @@ import { buildAdEvent } from '@/features/ads/lib/buildAdEvent';
 import { cn } from '@/shared/lib/cn';
 import { SpeakerIcon } from '@/shared/ui/icons';
 
-import { breakMaxHoldMs, isBreakSkippable, type LiveAdTake, resolveBreakPlayback } from '../model/liveAdTake';
+import { type LiveAdTake, resolveBreakPlayback } from '../model/liveAdTake';
 
 type LiveBreakAdProps = {
   take: LiveAdTake;
-  /** Local return-to-live (complete / skip / max-hold) — does not end the take for others. */
-  onFinished: (takeId: number) => void;
   className?: string | undefined;
 };
 
@@ -28,13 +26,13 @@ function canPlayNativeHls(video: HTMLVideoElement): boolean {
 
 /**
  * Full-bleed mid-roll wall over the live player — video or image hold.
+ * Viewers cannot skip; the wall stays until the operator ends the take.
  * CTA is intentionally omitted (product); click metrics for breaks stay zero.
  */
-export function LiveBreakAd({ take, onFinished, className }: LiveBreakAdProps) {
+export function LiveBreakAd({ take, className }: LiveBreakAdProps) {
   const { sponsorship, creative, brandName } = take;
   const takeId = take.id;
   const title = sponsorship.title?.trim() || brandName || creative?.body || 'Sponsored';
-  const skippable = isBreakSkippable(take.presentation);
   const playback = resolveBreakPlayback(creative);
   const playbackUrl = playback?.url ?? null;
   const playbackMode = playback?.mode ?? null;
@@ -43,22 +41,10 @@ export function LiveBreakAd({ take, onFinished, className }: LiveBreakAdProps) {
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
-  const finishedRef = useRef(false);
-  const onFinishedRef = useRef(onFinished);
+  const completedRef = useRef(false);
   // Video assumes muted until unmuted play succeeds (avoids flashing Mute before autoplay settles).
   const [mutedByPolicy, setMutedByPolicy] = useState(isVideo);
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    onFinishedRef.current = onFinished;
-  }, [onFinished]);
-
-  /** Local return-to-live. Only a user skip is a `skip` metric; producer end / max-hold are not. */
-  const finishLocal = useCallback(() => {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    onFinishedRef.current(takeId);
-  }, [takeId]);
 
   useEffect(() => {
     if (hasTrackedAdMetric(SURFACE, sponsorship.creativeId, 'impression', takeId)) return;
@@ -70,14 +56,6 @@ export function LiveBreakAd({ take, onFinished, className }: LiveBreakAdProps) {
       })
     );
   }, [creative?.type, sponsorship, takeId]);
-
-  // Escape hatch for image holds / failed video / missed take.ended. Keyed by take id so
-  // cache re-syncs (new object identity) don't restart the clock.
-  const maxHoldRef = useRef(breakMaxHoldMs(take.presentation));
-  useEffect(() => {
-    const timer = window.setTimeout(finishLocal, maxHoldRef.current);
-    return () => window.clearTimeout(timer);
-  }, [finishLocal]);
 
   const destroyPlayer = useCallback(() => {
     hlsRef.current?.destroy();
@@ -188,21 +166,26 @@ export function LiveBreakAd({ take, onFinished, className }: LiveBreakAdProps) {
     return () => el.removeEventListener('timeupdate', maybeView);
   }, [failed, isVideo, playbackUrl, sponsorship, takeId]);
 
-  function emitOnce(kind: 'complete' | 'skip', extras: { watchedMs: number; completionRate: number }) {
-    if (hasTrackedAdMetric(SURFACE, sponsorship.creativeId, kind, takeId)) return;
-    markAdMetric(SURFACE, sponsorship.creativeId, kind, takeId);
-    enqueueAdEvent(buildAdEvent(sponsorship, SURFACE, kind, { takeId, ...extras, meta: { mode: 'break' } }));
-  }
-
   function handleEnded() {
-    emitOnce('complete', { watchedMs: playbackProgress().watchedMs, completionRate: 1 });
-    finishLocal();
-  }
-
-  function handleSkip() {
-    if (!skippable) return;
-    emitOnce('skip', playbackProgress());
-    finishLocal();
+    if (!completedRef.current) {
+      completedRef.current = true;
+      if (!hasTrackedAdMetric(SURFACE, sponsorship.creativeId, 'complete', takeId)) {
+        markAdMetric(SURFACE, sponsorship.creativeId, 'complete', takeId);
+        enqueueAdEvent(
+          buildAdEvent(sponsorship, SURFACE, 'complete', {
+            takeId,
+            watchedMs: playbackProgress().watchedMs,
+            completionRate: 1,
+            meta: { mode: 'break' },
+          })
+        );
+      }
+    }
+    // Loop until the operator ends the take — viewers cannot dismiss.
+    const video = videoRef.current;
+    if (!video) return;
+    video.currentTime = 0;
+    void video.play().catch(() => undefined);
   }
 
   function unmute() {
@@ -271,15 +254,6 @@ export function LiveBreakAd({ take, onFinished, className }: LiveBreakAdProps) {
             </button>
           ) : null}
         </div>
-        {skippable ? (
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="pointer-events-auto shrink-0 rounded-field border border-white/20 bg-black/55 px-2.5 py-1 text-2xs font-bold text-white backdrop-blur-sm"
-          >
-            Skip
-          </button>
-        ) : null}
       </div>
     </div>
   );

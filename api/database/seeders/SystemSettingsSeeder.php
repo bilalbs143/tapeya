@@ -169,6 +169,12 @@ class SystemSettingsSeeder extends Seeder
         $ads->slotEveryN ??= 8;
         $ads->minOrganicBeforeAd ??= 3;
         $ads->maxAdsPerResponse ??= 1;
+        $ads->vodMidrollIntervalSec ??= 480;
+        $ads->vodMidrollMinDurationSec ??= 480;
+        $ads->vodMidrollTailBufferSec ??= 60;
+        $ads->vodMidrollMaxCues ??= 3;
+        $ads->vodMidrollMinFirstCueSec ??= 60;
+        $ads->vodMidrollMinGapSec ??= 120;
         $ads->save();
     }
 

@@ -1,3 +1,4 @@
+import { VodMidrollWall, VodOverlayBanner, VodPrerollWall } from '@/features/ads';
 import { UploadVideoPlayer, YoutubeProxyPlayer } from '@/features/live';
 
 import { PageDock, ScreenBar } from '@/shared/layout';
@@ -21,6 +22,13 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
   const flow = useHighlightDetail(clip);
   const {
     playing,
+    showingPreroll,
+    showingMidroll,
+    awaitingContinue,
+    activeMidrollCue,
+    preroll,
+    overlay,
+    midroll,
     playSession,
     landscape,
     deviceLandscape,
@@ -34,6 +42,10 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
     isUpload,
     shareLabel,
     startPlayback,
+    finishPreroll,
+    finishMidroll,
+    onContentTimeUpdate,
+    onContentDuration,
     handleLike,
     handleDislike,
     handleShare,
@@ -115,26 +127,52 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
               />
             ) : null}
             {playing && isUpload && clip.videoUrl ? (
-              <UploadVideoPlayer key={playSession} src={clip.videoUrl} posterUrl={clip.thumbnailUrl} />
+              <UploadVideoPlayer
+                key={playSession}
+                src={clip.videoUrl}
+                posterUrl={clip.thumbnailUrl}
+                suppressed={showingMidroll}
+                suppressMode="pause"
+                onTimeUpdate={onContentTimeUpdate}
+                onDuration={onContentDuration}
+              />
             ) : null}
-            {!playing ? (
+            {showingPreroll && preroll ? (
+              <VodPrerollWall
+                key={`preroll-${playSession}`}
+                slot={preroll}
+                onFinished={finishPreroll}
+                metricOccurrence={playSession}
+              />
+            ) : null}
+            {showingMidroll && midroll && activeMidrollCue != null ? (
+              <VodMidrollWall
+                key={`midroll-${activeMidrollCue}`}
+                slot={midroll}
+                onFinished={finishMidroll}
+                metricOccurrence={activeMidrollCue}
+              />
+            ) : null}
+            {!playing && !showingPreroll ? (
               <button
                 type="button"
                 onClick={startPlayback}
                 disabled={!hasVideo}
-                aria-label={hasVideo ? 'Play video' : 'No video available'}
+                aria-label={!hasVideo ? 'No video available' : awaitingContinue ? 'Continue Watching' : 'Play Video'}
                 className="absolute inset-0 z-10 grid place-items-center bg-black/25 disabled:cursor-default"
               >
                 {hasVideo ? (
                   <span className="flex h-[54px] items-center gap-2.5 rounded-full bg-black/55 px-5 text-2xs font-bold text-white backdrop-blur-[10px]">
                     <PlayFillIcon size="xs" />
-                    Play Video
+                    {awaitingContinue ? 'Continue Watching' : 'Play Video'}
                   </span>
                 ) : null}
               </button>
             ) : null}
           </ImmersiveLandscapeStage>
         </div>
+
+        {playing && overlay && !showingMidroll && !landscape ? <VodOverlayBanner slot={overlay} /> : null}
 
         {!landscape ? (
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden pb-[max(1rem,var(--safe-above-keyboard))]">

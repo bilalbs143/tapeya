@@ -51,18 +51,29 @@ class DramaSerialApiTest extends TestCase
         return [$serial->fresh(), $episode->fresh()];
     }
 
-    public function test_public_can_list_serials_and_show_with_episodes(): void
+    public function test_guest_cannot_list_or_show_serials(): void
     {
         [$serial] = $this->seedSerialWithEpisode();
 
-        $this->getJson('/api/v1/drama-serials')
+        $this->getJson('/api/v1/drama-serials')->assertUnauthorized();
+        $this->getJson("/api/v1/drama-serials/{$serial->id}")->assertUnauthorized();
+    }
+
+    public function test_user_can_list_serials_and_show_with_episodes(): void
+    {
+        [$serial] = $this->seedSerialWithEpisode();
+        $user = $this->user();
+
+        $this->actingAs($user, 'api')
+            ->getJson('/api/v1/drama-serials')
             ->assertOk()
             ->assertJsonPath('data.0.id', $serial->id)
             ->assertJsonPath('data.0.title', 'Street Cricket Diaries')
             ->assertJsonPath('data.0.provider', 'Tapeya Studios')
             ->assertJsonPath('data.0.first_episode_id', $serial->episodes()->orderBy('episode_number')->value('id'));
 
-        $this->getJson("/api/v1/drama-serials/{$serial->id}")
+        $this->actingAs($user, 'api')
+            ->getJson("/api/v1/drama-serials/{$serial->id}")
             ->assertOk()
             ->assertJsonPath('data.provider', 'Tapeya Studios')
             ->assertJsonPath('data.episodes.0.episode_number', 1)

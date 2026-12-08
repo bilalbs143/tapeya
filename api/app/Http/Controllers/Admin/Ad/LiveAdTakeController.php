@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin\Ad;
 
 use App\Enums\Ad\LiveAdTakeModeEnum;
-use App\Enums\Ad\LiveAdTakeStatusEnum;
 use App\Http\Controllers\Admin\BaseAdminController;
 use App\Http\Requests\Admin\Ad\StartLiveAdTakeRequest;
 use App\Http\Resources\Admin\Ad\LiveAdTakeResource;
@@ -12,6 +11,7 @@ use App\Models\LiveAdTake;
 use App\Services\Ad\LiveAdTakeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Spatie\QueryBuilder\QueryBuilder;
 
 class LiveAdTakeController extends BaseAdminController
 {
@@ -25,12 +25,12 @@ class LiveAdTakeController extends BaseAdminController
         return LiveAdTake::query()->with(['creative.campaign.brandPartner', 'streams']);
     }
 
-    /** On-air takes (status=live). */
     public function index(): JsonResponse
     {
-        $query = $this->baseQuery()
-            ->where('status', LiveAdTakeStatusEnum::Live)
-            ->orderByDesc('started_at');
+        $query = QueryBuilder::for($this->baseQuery())
+            ->allowedFilters(LiveAdTake::getFilters())
+            ->allowedSorts(LiveAdTake::getSorts())
+            ->defaultSort('-started_at');
 
         return $this->success(LiveAdTakeResource::collection($this->paginateOrAll($query)));
     }

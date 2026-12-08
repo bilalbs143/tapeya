@@ -13,8 +13,16 @@ export type AdCreativeCtaType = 'url' | 'deep_link' | 'whatsapp';
 export interface AdCreative {
   id: number;
   campaign_id: number;
-  campaign?: { id: number; name: string; status?: string } | null;
+  campaign?: {
+    id: number;
+    name: string;
+    status?: string;
+    surfaces?: string[];
+    product_family?: string;
+  } | null;
   post_id: number;
+  /** Sponsored post media kind — drives live take mode (image → overlay, video → break). */
+  post?: { id: number; type: string | null } | null;
   name: string;
   headline?: string | null;
   cta_label: string;

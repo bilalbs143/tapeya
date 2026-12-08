@@ -2,7 +2,7 @@
 
 **Status:** finalized plan (not implemented)  
 **Audience:** product + API + app + backoffice  
-**Related:** [`FEED_AND_LIVE_ADS_DESIGN.md`](./FEED_AND_LIVE_ADS_DESIGN.md) (umbrella: feed + live image/video ads), [`SOCIAL_FEED_ARCHITECTURE.md`](./SOCIAL_FEED_ARCHITECTURE.md) §6.7, [`OFFICIAL_ACCOUNT_BADGE.md`](./OFFICIAL_ACCOUNT_BADGE.md), [`SHOP_ECOMMERCE_DESIGN.md`](./SHOP_ECOMMERCE_DESIGN.md)
+**Related:** [`FEED_AND_LIVE_ADS_DESIGN.md`](./FEED_AND_LIVE_ADS_DESIGN.md) (umbrella: In-Feed + Watch families), [`ADS_MANAGEMENT_FAMILY_REVIEW.md`](./ADS_MANAGEMENT_FAMILY_REVIEW.md) (family split + Watch VOD), [`SOCIAL_FEED_ARCHITECTURE.md`](./SOCIAL_FEED_ARCHITECTURE.md) §6.7, [`OFFICIAL_ACCOUNT_BADGE.md`](./OFFICIAL_ACCOUNT_BADGE.md), [`SHOP_ECOMMERCE_DESIGN.md`](./SHOP_ECOMMERCE_DESIGN.md)
 
 This doc is the locked end-to-end design. Phase checklists below are implementation gates, not open product questions.
 

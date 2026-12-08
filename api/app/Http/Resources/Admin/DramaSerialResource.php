@@ -19,6 +19,7 @@ class DramaSerialResource extends JsonResource
             'description' => $this->description,
             'poster' => $this->posterUrl(),
             'is_active' => $this->is_active,
+            'ads_allowed' => (bool) ($this->ads_allowed ?? true),
             'episodes_count' => (int) $this->episodes_count,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),

@@ -78,6 +78,15 @@ export class PlayerStatsComponent implements OnInit, OnDestroy {
     return this.tournamentTypeOptions.find((o) => o.value === this.filterForm.value.tournament_type)?.label ?? 'All';
   }
 
+  public get headerSubtitle(): string {
+    const player = this.player;
+    if (!player) return '';
+    const parts = [player.playing_role ?? 'Player'];
+    if (player.phone) parts.push(player.phone);
+    if (player.city) parts.push(player.city);
+    return parts.join(' · ');
+  }
+
   public ngOnInit(): void {
     this.sub.add(
       this.statsTrigger$

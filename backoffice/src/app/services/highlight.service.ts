@@ -18,9 +18,12 @@ export interface Highlight {
   /** YouTube embed URL or uploaded file URL, depending on video_source */
   video: string | null;
   duration: string | null;
+  duration_seconds: number | null;
   tournament_id: number | null;
   tournament: { id: number; tournament_name: string } | null;
   is_active: boolean;
+  ads_allowed?: boolean;
+  ad_midroll_cues_sec: number[] | null;
   views_count: number;
   likes_count: number;
   dislikes_count: number;
@@ -49,8 +52,11 @@ export interface SaveHighlightPayload {
   /** YouTube embed URL when video_source is youtube */
   video?: string | null;
   duration?: string | null;
+  duration_seconds?: number | null;
   tournament_id?: number | null;
   is_active: boolean;
+  ads_allowed?: boolean;
+  ad_midroll_cues_sec?: number[] | null;
 }
 
 @Injectable({ providedIn: 'root' })

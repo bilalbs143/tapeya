@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { useVodAdPlayback } from '@/features/ads';
+
 import { shareLink } from '@/shared/native/share';
 import { useImmersiveLandscape } from '@/shared/native/useImmersiveLandscape';
 import { useKeepAwake } from '@/shared/native/useKeepAwake';
@@ -19,13 +21,8 @@ import { highlightRoutes } from '../routes';
 /** Playback, reactions, and landscape for HighlightDetailPage. */
 export function useHighlightDetail(clip: Highlight) {
   const navigate = useNavigate();
-  const [playing, setPlaying] = useState(false);
-  const [playSession, setPlaySession] = useState(0);
   const { landscape, deviceLandscape, enterLandscape, exitLandscape } = useImmersiveLandscape(true);
   const [likes, setLikes] = useState(clip.likesCount);
-  // Upload path (YouTube is covered by YoutubeProxyPlayer). Ref-counted — safe if both run.
-  useKeepAwake(playing);
-
   const [dislikes, setDislikes] = useState(clip.dislikesCount);
   const [shares, setShares] = useState(clip.sharesCount);
   const [myReaction, setMyReaction] = useState<HighlightReaction | null>(clip.myReaction);
@@ -40,11 +37,15 @@ export function useHighlightDetail(clip: Highlight) {
   const isUpload = highlightIsUpload(clip);
   const shareLabel = highlightShareActionLabel(shares);
 
-  function startPlayback() {
-    if (!hasVideo) return;
-    setPlaySession((n) => n + 1);
-    setPlaying(true);
-  }
+  const vodAds = useVodAdPlayback({
+    adsAllowed: clip.adsAllowed,
+    ad: clip.ad,
+    hasVideo,
+    midrollEligible: isUpload,
+  });
+
+  // Upload path (YouTube is covered by YoutubeProxyPlayer). Ref-counted — safe if both run.
+  useKeepAwake(vodAds.playing || vodAds.showingPreroll || vodAds.showingMidroll);
 
   function applyCounts(result: {
     likesCount: number;
@@ -95,7 +96,7 @@ export function useHighlightDetail(clip: Highlight) {
   }
 
   function onEnterLandscape() {
-    startPlayback();
+    vodAds.startPlayback();
     enterLandscape();
   }
 
@@ -109,8 +110,7 @@ export function useHighlightDetail(clip: Highlight) {
 
   return {
     clip,
-    playing,
-    playSession,
+    ...vodAds,
     landscape,
     deviceLandscape,
     exitLandscape,
@@ -123,7 +123,6 @@ export function useHighlightDetail(clip: Highlight) {
     youtubeSrc,
     isUpload,
     shareLabel,
-    startPlayback,
     handleLike,
     handleDislike,
     handleShare,

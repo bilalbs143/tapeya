@@ -3,6 +3,9 @@
 namespace App\Http\Requests\Admin\Ad;
 
 use App\Enums\Ad\AdCtaTypeEnum;
+use App\Models\AdCampaign;
+use App\Models\Post;
+use App\Services\Ad\AdCreativeFormatValidator;
 use App\Support\Ad\AdCtaUrl;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -38,11 +41,25 @@ class StoreAdCreativeRequest extends FormRequest
         $validator->after(function (Validator $v): void {
             $type = (string) $this->input('cta_type', '');
             $url = (string) $this->input('cta_url', '');
-            if ($url === '' || $type === '') {
+            if ($url !== '' && $type !== '' && ! AdCtaUrl::isValid($type, $url)) {
+                $v->errors()->add('cta_url', AdCtaUrl::validationMessage($type));
+            }
+
+            $campaignId = (int) $this->input('campaign_id', 0);
+            $postId = (int) $this->input('post_id', 0);
+            if ($campaignId <= 0 || $postId <= 0) {
                 return;
             }
-            if (! AdCtaUrl::isValid($type, $url)) {
-                $v->errors()->add('cta_url', AdCtaUrl::validationMessage($type));
+
+            $campaign = AdCampaign::query()->find($campaignId);
+            $post = Post::query()->with(['media', 'video'])->find($postId);
+            if (! $campaign || ! $post) {
+                return;
+            }
+
+            $problems = app(AdCreativeFormatValidator::class)->problems($post, $campaign);
+            foreach ($problems as $problem) {
+                $v->errors()->add('post_id', $problem);
             }
         });
     }

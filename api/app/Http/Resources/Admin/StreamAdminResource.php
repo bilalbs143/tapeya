@@ -21,6 +21,7 @@ class StreamAdminResource extends JsonResource
             'streaming_url' => $this->streaming_url,
             'provider' => $this->provider,
             'status' => $this->status,
+            'ads_allowed' => (bool) ($this->ads_allowed ?? true),
             'provider_stream_id' => $this->provider_stream_id,
             'provider_playback_id' => $this->provider_playback_id,
             'youtube_stream_key_id' => $this->youtube_stream_key_id,

@@ -133,7 +133,7 @@ export const navItems: NavItem[] = [
         route: '/ads-management/creatives',
       },
       {
-        displayName: 'Live Takes',
+        displayName: 'Live Takes (Watch)',
         route: '/ads-management/live-takes',
       },
     ],

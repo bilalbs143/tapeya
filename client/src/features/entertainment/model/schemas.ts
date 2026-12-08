@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { parseVodAdBundle, type VodAdBundle } from '@/features/ads/model/vodAd';
+
 import { unwrapData, unwrapList } from '@/shared/api/unwrap';
 
 const episodeSummaryWireSchema = z
@@ -50,11 +52,14 @@ const episodeWireSchema = z
     comments_count: z.number().optional(),
     shares_count: z.number().optional(),
     my_reaction: z.string().nullable().optional(),
+    ads_allowed: z.boolean().optional(),
+    ad: z.unknown().nullable().optional(),
     serial: z
       .object({
         id: z.number(),
         title: z.string().nullable().optional(),
         poster: z.string().nullable().optional(),
+        ads_allowed: z.boolean().optional(),
       })
       .nullable()
       .optional(),
@@ -92,6 +97,8 @@ export type DramaEpisode = DramaEpisodeSummary & {
   videoSource: 'youtube' | 'upload';
   videoUrl: string | null;
   myReaction: 'like' | 'dislike' | null;
+  adsAllowed: boolean;
+  ad: VodAdBundle | null;
   serial: { id: number; title: string; poster: string | null } | null;
   prevEpisodeId: number | null;
   nextEpisodeId: number | null;
@@ -134,6 +141,8 @@ export function toEpisode(wire: z.infer<typeof episodeWireSchema>): DramaEpisode
     videoSource: wire.video_source === 'upload' ? 'upload' : 'youtube',
     videoUrl: wire.video_url ?? null,
     myReaction: reaction,
+    adsAllowed: wire.ads_allowed !== false,
+    ad: parseVodAdBundle(wire.ad),
     serial: wire.serial
       ? {
           id: wire.serial.id,

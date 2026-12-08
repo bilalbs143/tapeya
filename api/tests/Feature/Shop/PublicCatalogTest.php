@@ -17,7 +17,7 @@ class PublicCatalogTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_catalog_gets_are_public(): void
+    public function test_catalog_gets_require_auth(): void
     {
         $owner = User::factory()->create([
             'type' => UserTypeEnum::USER,
@@ -46,19 +46,34 @@ class PublicCatalogTest extends TestCase
             'is_active' => true,
         ]);
 
-        $this->getJson('/api/v1/shop/products')->assertOk();
-        $this->getJson('/api/v1/shop/products/'.$product->slug)->assertOk();
-        $this->getJson('/api/v1/shop/brands')->assertOk();
-        $this->getJson('/api/v1/shop/categories')->assertOk();
-        $this->getJson('/api/v1/shop/vendors')->assertOk();
-        $this->getJson('/api/v1/shop/vendors/public-shop')->assertOk();
-
+        $this->getJson('/api/v1/shop/products')->assertUnauthorized();
+        $this->getJson('/api/v1/shop/products/'.$product->slug)->assertUnauthorized();
+        $this->getJson('/api/v1/shop/brands')->assertUnauthorized();
+        $this->getJson('/api/v1/shop/categories')->assertUnauthorized();
+        $this->getJson('/api/v1/shop/vendors')->assertUnauthorized();
+        $this->getJson('/api/v1/shop/vendors/public-shop')->assertUnauthorized();
         $this->getJson('/api/v1/shop/cart')->assertUnauthorized();
+
+        $viewer = User::factory()->create([
+            'type' => UserTypeEnum::USER,
+            'status' => UserStatusEnum::ACTIVE,
+        ]);
+
+        $this->actingAs($viewer, 'api')->getJson('/api/v1/shop/products')->assertOk();
+        $this->actingAs($viewer, 'api')->getJson('/api/v1/shop/products/'.$product->slug)->assertOk();
+        $this->actingAs($viewer, 'api')->getJson('/api/v1/shop/brands')->assertOk();
+        $this->actingAs($viewer, 'api')->getJson('/api/v1/shop/categories')->assertOk();
+        $this->actingAs($viewer, 'api')->getJson('/api/v1/shop/vendors')->assertOk();
+        $this->actingAs($viewer, 'api')->getJson('/api/v1/shop/vendors/public-shop')->assertOk();
     }
 
     public function test_brands_has_products_omits_empty_brands(): void
     {
         $owner = User::factory()->create([
+            'type' => UserTypeEnum::USER,
+            'status' => UserStatusEnum::ACTIVE,
+        ]);
+        $viewer = User::factory()->create([
             'type' => UserTypeEnum::USER,
             'status' => UserStatusEnum::ACTIVE,
         ]);
@@ -100,13 +115,13 @@ class PublicCatalogTest extends TestCase
             'is_active' => false,
         ]);
 
-        $all = $this->getJson('/api/v1/shop/brands?all=1')->assertOk()->json('data');
+        $all = $this->actingAs($viewer, 'api')->getJson('/api/v1/shop/brands?all=1')->assertOk()->json('data');
         $this->assertEqualsCanonicalizing(
             [$withProduct->id, $empty->id, $inactiveOnly->id],
             array_column($all, 'id'),
         );
 
-        $listed = $this->getJson('/api/v1/shop/brands?all=1&has_products=1')->assertOk()->json('data');
+        $listed = $this->actingAs($viewer, 'api')->getJson('/api/v1/shop/brands?all=1&has_products=1')->assertOk()->json('data');
         $this->assertSame([$withProduct->id], array_column($listed, 'id'));
     }
 }

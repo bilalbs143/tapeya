@@ -5,6 +5,7 @@ namespace App\Http\Requests\Admin\Drama;
 use App\Enums\Drama\DramaVideoSourceEnum;
 use App\Models\DramaEpisode;
 use App\Rules\YouTubeUrl;
+use App\Support\Ad\VodMidrollCueValidation;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -46,7 +47,10 @@ class UpdateDramaEpisodeRequest extends FormRequest
                 'max:2048',
                 new YouTubeUrl,
             ],
+            'duration' => ['nullable', 'string', 'max:32'],
+            'duration_seconds' => ['nullable', 'integer', 'min:1', 'max:86400'],
             'is_active' => ['nullable', 'boolean'],
+            ...VodMidrollCueValidation::rules(),
         ];
     }
 }

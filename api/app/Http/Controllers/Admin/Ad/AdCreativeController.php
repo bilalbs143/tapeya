@@ -11,19 +11,23 @@ use App\Http\Resources\Admin\Ad\AdCreativeResource;
 use App\Models\AdCreative;
 use App\Models\Post;
 use App\Services\Ad\AdAuditLogger;
+use App\Services\Ad\AdCreativeFormatValidator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class AdCreativeController extends BaseAdminController
 {
-    public function __construct(private readonly AdAuditLogger $auditLogger)
-    {
+    public function __construct(
+        private readonly AdAuditLogger $auditLogger,
+        private readonly AdCreativeFormatValidator $formatValidator,
+    ) {
         parent::__construct(AdCreative::class, AdCreativeResource::class, 'ad creative');
     }
 
     protected function baseQuery()
     {
-        return AdCreative::query()->with('campaign.brandPartner');
+        return AdCreative::query()->with(['campaign.brandPartner', 'post']);
     }
 
     public function store(StoreAdCreativeRequest $request): JsonResponse
@@ -84,6 +88,23 @@ class AdCreativeController extends BaseAdminController
 
     private function transition(Request $request, AdCreative $ad_creative, AdCreativeStatusEnum $status, string $action): JsonResponse
     {
+        if ($status === AdCreativeStatusEnum::Approved) {
+            $ad_creative->loadMissing(['campaign', 'post.media', 'post.video']);
+            $campaign = $ad_creative->campaign;
+            $post = $ad_creative->post;
+            if (! $campaign || ! $post) {
+                throw ValidationException::withMessages([
+                    'creative' => ['Creative is missing campaign or post.'],
+                ]);
+            }
+            $problems = $this->formatValidator->problems($post, $campaign);
+            if ($problems !== []) {
+                throw ValidationException::withMessages([
+                    'post_id' => $problems,
+                ]);
+            }
+        }
+
         $before = ['status' => $ad_creative->status?->value];
         $ad_creative->update([
             'status' => $status,

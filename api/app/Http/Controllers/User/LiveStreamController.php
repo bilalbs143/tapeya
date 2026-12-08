@@ -38,17 +38,10 @@ class LiveStreamController extends Controller
 
     /**
      * Single stream viewer payload keyed by stream id.
-     *
-     * Public for share / deep links (title + thumbnail teaser). Guests may only open
-     * live, starting, or ended streams. Playback fields require auth (see resource).
-     * Authenticated watchers get `active_take` (or null) for mid-take join / reconnect.
+     * Auth required. Watchers get `active_take` (or null) for mid-take join / reconnect.
      */
     public function show(Request $request, LiveStream $stream): JsonResponse
     {
-        if (! $request->user('api') && ! in_array($stream->status, ['live', 'starting', 'ended'], true)) {
-            abort(404);
-        }
-
         $stream->loadMissing(['match.homeTeam', 'match.awayTeam', 'match.tournament', 'owner']);
 
         return $this->success(new LiveStreamResource($stream));
@@ -56,14 +49,9 @@ class LiveStreamController extends Controller
 
     /**
      * Lightweight active take for watch reconnect without reloading the full stream.
-     * Auth required — same visibility as playback fields.
      */
     public function activeTake(Request $request, LiveStream $stream): JsonResponse
     {
-        if (! $request->user('api')) {
-            abort(401);
-        }
-
         if (! in_array($stream->status, ['live', 'starting', 'ended'], true)) {
             abort(404);
         }

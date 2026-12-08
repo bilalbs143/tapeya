@@ -6,6 +6,7 @@ use App\Enums\Ad\AdCampaignObjectiveEnum;
 use App\Enums\Ad\AdCampaignStatusEnum;
 use App\Enums\Ad\AdCreativeStatusEnum;
 use App\Enums\Ad\AdCtaTypeEnum;
+use App\Enums\Ad\AdProductFamilyEnum;
 use App\Enums\Ad\AdSurfaceEnum;
 use App\Enums\Ad\BrandPartnerStatusEnum;
 use App\Enums\Post\PostDistributionEnum;
@@ -145,10 +146,11 @@ class ComposeBrandPostTest extends TestCase
             'name' => 'Summer',
             'status' => AdCampaignStatusEnum::Active,
             'objective' => AdCampaignObjectiveEnum::Awareness,
+            'product_family' => AdProductFamilyEnum::InFeed,
             'starts_at' => now()->subHour(),
             'ends_at' => now()->addDays(7),
             'priority' => 10,
-            'surfaces' => [AdSurfaceEnum::LiveOverlay->value],
+            'surfaces' => [AdSurfaceEnum::HomeFeed->value],
             'slot_every_n' => 3,
             'max_ads_per_response' => 1,
             'targeting_json' => null,
@@ -194,6 +196,7 @@ class ComposeBrandPostTest extends TestCase
             'name' => 'Summer',
             'status' => AdCampaignStatusEnum::Active,
             'objective' => AdCampaignObjectiveEnum::Awareness,
+            'product_family' => AdProductFamilyEnum::InFeed,
             'starts_at' => now()->subHour(),
             'ends_at' => now()->addDays(7),
             'priority' => 10,

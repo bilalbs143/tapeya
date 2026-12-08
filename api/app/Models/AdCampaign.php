@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Ad\AdCampaignObjectiveEnum;
 use App\Enums\Ad\AdCampaignStatusEnum;
+use App\Enums\Ad\AdProductFamilyEnum;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,6 +19,7 @@ class AdCampaign extends BaseModel
         'name',
         'status',
         'objective',
+        'product_family',
         'starts_at',
         'ends_at',
         'priority',
@@ -37,6 +39,7 @@ class AdCampaign extends BaseModel
         return [
             'status' => AdCampaignStatusEnum::class,
             'objective' => AdCampaignObjectiveEnum::class,
+            'product_family' => AdProductFamilyEnum::class,
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'priority' => 'integer',
@@ -80,6 +83,7 @@ class AdCampaign extends BaseModel
         return [
             AllowedFilter::exact('status'),
             AllowedFilter::exact('objective'),
+            AllowedFilter::exact('product_family'),
             AllowedFilter::exact('brand_partner_id'),
             AllowedFilter::partial('name'),
             AllowedFilter::callback('search', function (Builder $query, mixed $value): void {

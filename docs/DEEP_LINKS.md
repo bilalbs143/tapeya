@@ -51,7 +51,7 @@ tapeya://scorecard/match/901
 | App installed, links not verified yet | Soft **Open in Tapeya** tries `tapeya://…`, then store |
 | No app | Browser loads the HTTPS path |
 
-**Live watch (`/live/broadcast/:id`):** guests see thumbnail + play; play opens login and returns to the stream. Playback, chat, and hearts require auth. Share from watch or go-live uses this URL.
+**Live watch (`/live/broadcast/:id`):** requires sign-in (`RequireAuth`). Cold open without a session redirects to login with `returnTo` the broadcast path. Share from watch or go-live uses this URL.
 
 ## Ops checklist (TikTok-style auto-open)
 

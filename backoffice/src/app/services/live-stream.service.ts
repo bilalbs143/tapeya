@@ -13,6 +13,7 @@ export interface LiveStreamRow {
   streaming_url: string | null;
   provider: string;
   status: LiveStreamStatus;
+  ads_allowed?: boolean;
   provider_stream_id: string | null;
   provider_playback_id: string | null;
   youtube_stream_key_id?: number | null;

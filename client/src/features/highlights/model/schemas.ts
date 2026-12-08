@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { parseVodAdBundle, type VodAdBundle } from '@/features/ads/model/vodAd';
+
 import { unwrapData, unwrapList } from '@/shared/api/unwrap';
 
 export const highlightWireSchema = z
@@ -12,6 +14,8 @@ export const highlightWireSchema = z
     video_url: z.string().nullable().optional(),
     duration: z.union([z.string(), z.number()]).nullable().optional(),
     tournament_id: z.number().nullable().optional(),
+    ads_allowed: z.boolean().optional(),
+    ad: z.unknown().nullable().optional(),
     views_count: z.number().optional(),
     likes_count: z.number().optional(),
     dislikes_count: z.number().optional(),
@@ -34,6 +38,8 @@ export type Highlight = {
   videoSource: HighlightVideoSource;
   videoUrl: string | null;
   duration: string | null;
+  adsAllowed: boolean;
+  ad: VodAdBundle | null;
   viewsCount: number;
   likesCount: number;
   dislikesCount: number;
@@ -87,6 +93,8 @@ export function toDomain(wire: HighlightWire): Highlight {
     videoSource: source,
     videoUrl: wire.video_url ?? null,
     duration: formatHighlightDuration(wire.duration),
+    adsAllowed: wire.ads_allowed !== false,
+    ad: parseVodAdBundle(wire.ad),
     viewsCount: wire.views_count ?? 0,
     likesCount: wire.likes_count ?? 0,
     dislikesCount: wire.dislikes_count ?? 0,

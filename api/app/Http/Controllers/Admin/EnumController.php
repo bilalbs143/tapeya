@@ -7,6 +7,7 @@ use App\Enums\Ad\AdCampaignStatusEnum;
 use App\Enums\Ad\AdCreativeStatusEnum;
 use App\Enums\Ad\AdCtaTypeEnum;
 use App\Enums\Ad\AdEventTypeEnum;
+use App\Enums\Ad\AdProductFamilyEnum;
 use App\Enums\Ad\AdSurfaceEnum;
 use App\Enums\Ad\BrandPartnerStatusEnum;
 use App\Enums\Ad\LiveAdTakeModeEnum;
@@ -57,7 +58,7 @@ class EnumController extends Controller
      */
     public function index(): JsonResponse
     {
-        $enums = Cache::remember('admin:enums:v23', 600, fn () => $this->buildEnums());
+        $enums = Cache::remember('admin:enums:v24', 600, fn () => $this->buildEnums());
 
         return $this->success($enums);
     }
@@ -77,6 +78,7 @@ class EnumController extends Controller
             'brand_partner_status' => $this->toOptions(BrandPartnerStatusEnum::cases()),
             'ad_campaign_status' => $this->toOptions(AdCampaignStatusEnum::cases()),
             'ad_campaign_objective' => $this->toOptions(AdCampaignObjectiveEnum::cases()),
+            'ad_product_family' => $this->toOptions(AdProductFamilyEnum::cases()),
             'ad_creative_status' => $this->toOptions(AdCreativeStatusEnum::cases()),
             'ad_cta_type' => $this->toOptions(AdCtaTypeEnum::cases()),
             'ad_event_type' => $this->toOptions(AdEventTypeEnum::cases()),

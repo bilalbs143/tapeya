@@ -21,7 +21,9 @@ export interface DramaEpisode {
   video: string | null;
   /** @deprecated Unused in admin; may still appear on older API payloads. */
   duration?: string | null;
+  duration_seconds: number | null;
   is_active: boolean;
+  ad_midroll_cues_sec: number[] | null;
   views_count: number;
   likes_count: number;
   comments_count: number;
@@ -48,7 +50,9 @@ export interface SaveDramaEpisodePayload {
   description?: string | null;
   video_source: DramaVideoSource;
   video?: string | null;
+  duration_seconds?: number | null;
   is_active: boolean;
+  ad_midroll_cues_sec?: number[] | null;
 }
 
 @Injectable({ providedIn: 'root' })

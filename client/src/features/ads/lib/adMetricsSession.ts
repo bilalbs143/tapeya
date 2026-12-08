@@ -13,15 +13,18 @@ function key(
   creativeId: number,
   kind: MetricKind,
   takeId?: number,
-  /** Live overlay re-shows after dismiss — each airing needs its own impression/dismiss. */
+  /** Distinct airing — live re-shows, VOD pre-roll remounts, mid-roll cues. */
   occurrence?: number
 ): string {
-  const base = `${kind}:${surface}:${creativeId}`;
+  let k = `${kind}:${surface}:${creativeId}`;
   // Live takes re-air the same creative — scope dedupe per take so reporting isn't undercounted.
   if (isLiveSurface(surface) && takeId != null) {
-    return occurrence != null ? `${base}:${takeId}:${occurrence}` : `${base}:${takeId}`;
+    k += `:${takeId}`;
   }
-  return base;
+  if (occurrence != null) {
+    k += `:o${occurrence}`;
+  }
+  return k;
 }
 
 export function hasTrackedAdMetric(

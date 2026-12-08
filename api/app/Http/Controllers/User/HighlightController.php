@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\User;
 
+use App\Enums\Highlight\HighlightVideoSourceEnum;
 use App\Enums\Tournament\ReactionEnum;
 use App\Http\Controllers\BaseControllerTrait;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\User\HighlightResource;
 use App\Models\Highlight;
 use App\Models\HighlightUserReaction;
+use App\Services\Ad\VodAdResolver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +56,6 @@ class HighlightController extends Controller
         // Increment view count (non-blocking — ignore race conditions, it's a counter)
         $highlight->increment('views_count');
 
-        // Attach authenticated user's reaction if available
         $user = $request->user();
         if ($user) {
             $myReaction = HighlightUserReaction::query()
@@ -64,6 +65,17 @@ class HighlightController extends Controller
 
             $highlight->setAttribute('my_reaction', $myReaction);
         }
+
+        $highlight->setAttribute(
+            'ad',
+            app(VodAdResolver::class)->resolveForHighlight(
+                $request,
+                (bool) ($highlight->ads_allowed ?? true),
+                $highlight->duration_seconds !== null ? (int) $highlight->duration_seconds : null,
+                is_array($highlight->ad_midroll_cues_sec) ? $highlight->ad_midroll_cues_sec : null,
+                $highlight->video_source === HighlightVideoSourceEnum::UPLOAD,
+            ),
+        );
 
         return $this->success(new HighlightResource($highlight));
     }

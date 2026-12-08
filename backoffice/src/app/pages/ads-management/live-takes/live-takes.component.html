@@ -2,7 +2,7 @@
   <div listHeader>
     <app-page-header
       title="Live Ad Takes"
-      subtitle="Push approved creatives live on selected streams"
+      subtitle="Monitor and stop on-air Watch creatives. Start takes from a live stream’s Ad Take panel."
       [badge]="totalRecords()"
       [showFiltersToggle]="false"
     >
@@ -10,7 +10,14 @@
         <app-ui-button
           type="button"
           variant="secondary"
-          (click)="reloadAll()"
+          (click)="resetSearchForm()"
+        >
+          Clear Search
+        </app-ui-button>
+        <app-ui-button
+          type="button"
+          variant="secondary"
+          (click)="loadHttpData()"
         >
           Refresh
         </app-ui-button>
@@ -22,34 +29,26 @@
         >
           End All
         </app-ui-button>
-        <app-ui-button
-          type="button"
-          variant="primary"
-          [disabled]="!canMakeLive()"
-          (click)="makeLive()"
-        >
-          {{ isSubmitting() ? 'Making Live…' : 'Make Live' }}
-        </app-ui-button>
       </ng-container>
     </app-page-header>
   </div>
 
   <div listFilters>
     <form
-      [formGroup]="makeLiveForm"
-      (ngSubmit)="makeLive()"
-      aria-label="Make Live Form"
+      [formGroup]="searchForm"
+      (ngSubmit)="loadHttpData()"
+      aria-label="Filter Form"
     >
       <app-search-filter-bar>
         <div>
-          <app-form-field label="Approved Creative">
+          <app-form-field label="Status">
             <p-select
-              formControlName="creative_id"
-              [options]="creativeSelectOptions()"
+              formControlName="status"
+              [options]="statusOptions"
               optionLabel="label"
               optionValue="value"
               class="w-full"
-              placeholder="Select Creative"
+              placeholder="All"
             />
           </app-form-field>
         </div>
@@ -61,47 +60,23 @@
               optionLabel="label"
               optionValue="value"
               class="w-full"
+              placeholder="All"
             />
           </app-form-field>
         </div>
         <div>
-          <app-form-field label="Live Streams">
-            <p-multiselect
-              formControlName="stream_ids"
+          <app-form-field label="Stream">
+            <p-select
+              formControlName="stream_id"
               [options]="streamSelectOptions()"
               optionLabel="label"
               optionValue="value"
               class="w-full"
-              placeholder="Select Streams"
-              display="chip"
-              styleClass="w-full"
+              placeholder="All Streams"
               [loading]="isLoadingStreams()"
+              [showClear]="true"
             />
           </app-form-field>
-        </div>
-        <div>
-          <app-form-field label="Note">
-            <input
-              pInputText
-              class="w-full"
-              formControlName="note"
-              placeholder="E.g. Halftime Pepsi"
-              autocomplete="off"
-            />
-          </app-form-field>
-        </div>
-        <div class="self-start pt-5">
-          <label
-            class="flex items-center gap-2 text-sm"
-            for="live-take-replace"
-          >
-            <p-checkbox
-              formControlName="replace"
-              [binary]="true"
-              inputId="live-take-replace"
-            />
-            <span>Replace Existing Take</span>
-          </label>
         </div>
       </app-search-filter-bar>
     </form>
@@ -127,6 +102,7 @@
               <tr>
                 <th scope="col">#</th>
                 <th scope="col">Creative</th>
+                <th scope="col">Status</th>
                 <th scope="col">Mode</th>
                 <th scope="col">Streams</th>
                 <th scope="col">Started At</th>
@@ -144,6 +120,7 @@
                 <td class="whitespace-nowrap">
                   {{ row.creative?.name ?? '#' + row.creative_id }}
                 </td>
+                <td class="whitespace-nowrap">{{ statusLabel(row.status) }}</td>
                 <td class="whitespace-nowrap">{{ modeLabel(row.mode) }}</td>
                 <td>{{ takeStreamsLabel(row) }}</td>
                 <td class="whitespace-nowrap">
@@ -152,17 +129,33 @@
                 <td>{{ row.note || emptyCell }}</td>
                 <td class="action-link whitespace-nowrap">
                   <div class="row-actions">
-                    <app-row-action-button
-                      ariaLabel="End Take"
-                      danger
-                      [disabled]="endingId() === row.id"
-                      (action)="endTake(row)"
-                    >
-                      <i-tabler
-                        name="player-pause"
-                        class="size-4.5!"
-                      ></i-tabler>
-                    </app-row-action-button>
+                    @if (streamSettingsLink(row); as settingsLink) {
+                      <app-row-action-button
+                        ariaLabel="Open Stream Settings"
+                        [routerLink]="settingsLink"
+                      >
+                        <i-tabler
+                          name="eye"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </app-row-action-button>
+                    }
+                    @if (row.status === 'live') {
+                      <app-row-action-button
+                        ariaLabel="End Take"
+                        danger
+                        [disabled]="endingId() === row.id"
+                        (action)="endTake(row)"
+                      >
+                        <i-tabler
+                          name="player-pause"
+                          class="size-4.5!"
+                        ></i-tabler>
+                      </app-row-action-button>
+                    }
+                    @if (!streamSettingsLink(row) && row.status !== 'live') {
+                      {{ emptyCell }}
+                    }
                   </div>
                 </td>
               </tr>
@@ -180,8 +173,8 @@
       [length]="totalRecords()"
       [pageIndex]="currentPage"
       [pageSize]="pageSize"
-      noRecMessage="No Ad Takes On Air"
-      noRecDescription="Use the form above to push an approved creative live."
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
       (page)="onPaginationChange($event)"
     ></app-paginator>
   </div>

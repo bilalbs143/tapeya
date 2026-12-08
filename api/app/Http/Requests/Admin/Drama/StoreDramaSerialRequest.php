@@ -21,6 +21,7 @@ class StoreDramaSerialRequest extends FormRequest
             'provider' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
             'is_active' => ['nullable', 'boolean'],
+            'ads_allowed' => ['nullable', 'boolean'],
         ];
     }
 }

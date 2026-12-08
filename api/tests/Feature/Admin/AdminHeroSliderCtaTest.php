@@ -179,7 +179,7 @@ class AdminHeroSliderCtaTest extends TestCase
             ->assertJsonPath('data.cta_dialog_key', null);
     }
 
-    public function test_public_hero_sliders_endpoint_exposes_cta(): void
+    public function test_authed_hero_sliders_endpoint_exposes_cta(): void
     {
         HeroSlider::create([
             'status' => 'active',
@@ -189,7 +189,11 @@ class AdminHeroSliderCtaTest extends TestCase
             'cta_dialog_key' => 'downloadApp',
         ]);
 
-        $this->getJson('/api/v1/hero-sliders')
+        $this->getJson('/api/v1/hero-sliders')->assertUnauthorized();
+
+        $viewer = User::factory()->create();
+        $this->actingAs($viewer, 'api')
+            ->getJson('/api/v1/hero-sliders')
             ->assertOk()
             ->assertJsonPath('data.0.cta_type', 'dialog')
             ->assertJsonPath('data.0.cta_label', 'Get the App')
