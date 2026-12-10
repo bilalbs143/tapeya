@@ -881,6 +881,19 @@ code {
   color: var(--n-60);
 }
 
+/* ── Daily chart: grows to the row height so the axis sits on the card bottom ── */
+
+.an-daily-plot {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 300px;
+
+  > apx-chart {
+    position: absolute;
+    inset: 0;
+  }
+}
+
 /* ── Right column stack ──────────────────────────────────────────────── */
 
 .an-stack {

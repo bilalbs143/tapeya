@@ -294,7 +294,8 @@ export class AnalyticsDashboardComponent implements OnInit {
    * Stacked columns, not stacked areas: Apex fills every stacked area down to
    * the baseline, so translucent layers overlap and blend into grey.
    */
-  public readonly dailyChart: ApexChart = { type: 'bar', height: 300, stacked: true };
+  /** Fills `.an-daily-plot`, which stretches to the Right Now card's height (min 300px). */
+  public readonly dailyChart: ApexChart = { type: 'bar', height: '100%', stacked: true, redrawOnParentResize: true };
   public readonly dailyPlotOptions: ApexPlotOptions = {
     bar: { columnWidth: '64%', borderRadius: 3, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' },
   };
