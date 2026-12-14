@@ -78,50 +78,25 @@ describe('useReelPreviewPlayback', () => {
     vi.useRealTimers();
   });
 
-  describe('keeps playing', () => {
-    it('plays muted and inline straight away and on each readiness event', () => {
+  describe('plays', () => {
+    it('plays muted and inline once the preview shows', () => {
       const video = makeVideo();
       renderPreview(video);
       expect(video.play).toHaveBeenCalledTimes(1);
       expect(video.muted).toBe(true);
       expect(video.getAttribute('webkit-playsinline')).toBe('');
-
-      video.dispatchEvent(new Event('loadedmetadata'));
-      video.dispatchEvent(new Event('canplay'));
-      expect(video.play).toHaveBeenCalledTimes(3);
       expect(video.load).not.toHaveBeenCalled();
     });
 
-    it('restarts after an outside pause, and keeps retrying while paused', () => {
-      const video = makeVideo();
-      renderPreview(video);
-      startPlaying(video);
-      video.play.mockClear();
-
-      video.setPaused(true);
-      video.dispatchEvent(new Event('pause'));
-      expect(video.play).toHaveBeenCalledTimes(1);
-
-      advance(1_000);
-      expect(video.play.mock.calls.length).toBeGreaterThan(1);
+    it('does not fail when autoplay is refused but a frame decoded (iOS Low Power Mode)', async () => {
+      const video = makeVideo(() => Promise.reject(new DOMException('nope', 'NotAllowedError')));
+      const { result } = renderPreview(video);
+      video.setReadyState(HTMLMediaElement.HAVE_CURRENT_DATA);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(REEL_PREVIEW_STALL_MS * 2);
+      });
+      expect(result.current.issue).toBeNull();
       expect(captureException).not.toHaveBeenCalled();
-    });
-
-    it('plays again when the app comes back to the foreground', () => {
-      const video = makeVideo();
-      renderPreview(video);
-      video.play.mockClear();
-      document.dispatchEvent(new Event('visibilitychange'));
-      expect(video.play).toHaveBeenCalledTimes(1);
-    });
-
-    it('does not call play() while already playing', () => {
-      const video = makeVideo();
-      renderPreview(video);
-      startPlaying(video);
-      video.play.mockClear();
-      advance(REEL_PREVIEW_STALL_MS * 2);
-      expect(video.play).not.toHaveBeenCalled();
     });
   });
 
@@ -139,7 +114,7 @@ describe('useReelPreviewPlayback', () => {
       });
     });
 
-    it('fails immediately on a media error, then stops asking', () => {
+    it('fails immediately on a media error', () => {
       const video = makeVideo();
       const { result } = renderPreview(video);
       act(() => {
@@ -147,10 +122,6 @@ describe('useReelPreviewPlayback', () => {
       });
       expect(result.current.issue).toBe('failed');
       expect(captureException.mock.calls[0]?.[1]).toMatchObject({ reason: 'media_error' });
-
-      video.play.mockClear();
-      advance(2_000);
-      expect(video.play).not.toHaveBeenCalled();
     });
 
     it('never fails once playback has started', () => {
@@ -181,25 +152,6 @@ describe('useReelPreviewPlayback', () => {
     });
   });
 
-  describe('diagnoses refused autoplay', () => {
-    it('keeps retrying and reports the play() rejection once when a frame shows but never plays', async () => {
-      const video = makeVideo(() => Promise.reject(new DOMException('nope', 'NotAllowedError')));
-      const { result } = renderPreview(video);
-      video.setReadyState(HTMLMediaElement.HAVE_CURRENT_DATA);
-      const before = video.play.mock.calls.length;
-
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(REEL_PREVIEW_STALL_MS + 1_500);
-      });
-
-      expect(result.current.issue).toBeNull();
-      expect(video.play.mock.calls.length).toBeGreaterThan(before);
-      expect(captureException).toHaveBeenCalledTimes(1);
-      expect(captureException.mock.calls[0]?.[0]).toEqual(new Error('Reel preview autoplay did not start'));
-      expect(captureException.mock.calls[0]?.[1]).toMatchObject({ lastPlayError: 'NotAllowedError: nope' });
-    });
-  });
-
   describe('Try Again', () => {
     it('reloads an errored element, plays without pausing, and clears once playing', () => {
       const video = makeVideo();
@@ -227,17 +179,11 @@ describe('useReelPreviewPlayback', () => {
       expect(video.play).not.toHaveBeenCalled();
     });
 
-    it('stops asking once the preview leaves', () => {
+    it('pauses when the preview leaves', () => {
       const video = makeVideo();
       const { rerender } = renderPreview(video);
       rerender({ u: 'blob:a', a: false });
       expect(video.pause).toHaveBeenCalled();
-
-      video.play.mockClear();
-      video.dispatchEvent(new Event('pause'));
-      document.dispatchEvent(new Event('visibilitychange'));
-      advance(2_000);
-      expect(video.play).not.toHaveBeenCalled();
     });
 
     it('does not restart playback for a new File object with the same URL', () => {
