@@ -11,6 +11,7 @@ import { isYoutubeIframePlayback } from '../lib/playback';
 import type { LiveStream } from '../model/schemas';
 import { ChatDock } from './ChatDock';
 import { FloatingHeartsOverlay } from './FloatingHeartsOverlay';
+import { LIVE_BANNER_HEIGHT_PX } from './LiveBannerFrame';
 import { LiveBreakAd } from './LiveBreakAd';
 import { LiveOverlayAd } from './LiveOverlayAd';
 import { StreamHostRow } from './StreamHostRow';
@@ -58,9 +59,13 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
   } = flow;
 
   const iosNativeLandscape = isIosNativeYoutubeLandscape(landscape && isYoutubeIframePlayback(stream.playback));
+  const landscapeOverlayVisible = Boolean(landscape && overlayTake);
 
   const statusOverlay = (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex justify-center bg-linear-to-b from-black/55 to-transparent px-3 pt-2.5 pb-8">
+    <div
+      className="pointer-events-none absolute inset-x-0 z-20 flex justify-center bg-linear-to-b from-black/55 to-transparent px-3 pt-2.5 pb-8"
+      style={{ top: landscapeOverlayVisible ? LIVE_BANNER_HEIGHT_PX : 0 }}
+    >
       {stream.status === 'live' ? (
         <LiveBadge
           variant="media"
@@ -98,11 +103,13 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
             deviceLandscape={deviceLandscape}
             iosNativeLandscape={iosNativeLandscape}
             onExit={exitLandscape}
+            // Clear the 80px banner — default top-3 would sit on the creative.
+            exitTopPx={landscapeOverlayVisible ? LIVE_BANNER_HEIGHT_PX + 12 : undefined}
             overlay={
               <>
                 {statusOverlay}
-                {/* Landscape: top-of-player full-width banner when a paid overlay take is live — no house fallback. */}
-                {landscape && overlayTake ? (
+                {/* Landscape: top-of-player banner when a paid overlay take is live — no house fallback. */}
+                {landscapeOverlayVisible && overlayTake ? (
                   <LiveOverlayAd
                     key={`${overlayTake.id}:${overlayShowCount}`}
                     take={overlayTake}
@@ -164,12 +171,7 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
               </div>
             </div>
 
-            <WatchPortraitBanner
-              take={overlayTake}
-              onDismiss={dismissTake}
-              showCount={overlayShowCount}
-              reserveEmpty={Boolean(breakTake)}
-            />
+            <WatchPortraitBanner take={overlayTake} onDismiss={dismissTake} showCount={overlayShowCount} />
 
             <ChatDock
               comments={comments}

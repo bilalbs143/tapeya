@@ -259,9 +259,7 @@ export function useReelsPage() {
     const idx = ordered.findIndex((r) => r.id === reel.id);
     const nextActive = Math.min(idx < 0 ? active : idx, Math.max(0, ordered.length - 2));
     try {
-      await deleteReel(
-        reel.author.id != null ? { id: reel.id, authorId: reel.author.id } : reel.id
-      ).unwrap();
+      await deleteReel(reel.author.id != null ? { id: reel.id, authorId: reel.author.id } : reel.id).unwrap();
       toast({ title: 'Reel Deleted', tone: 'success' });
       setCommentsForId(null);
       setReportForId(null);

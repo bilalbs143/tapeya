@@ -11,7 +11,7 @@ type LiveAdvertiseStripProps = {
 };
 
 /**
- * House “Advertise With Us” — same 70×full-width frame as the paid strip.
+ * House “Advertise With Us” — same height/full-width frame as the paid strip.
  * Whole banner opens WhatsApp / tel when support phone is configured.
  */
 export function LiveAdvertiseStrip({ className }: LiveAdvertiseStripProps) {

@@ -1,27 +1,16 @@
 import type { LiveAdTake } from '../model/liveAdTake';
 import { LiveAdvertiseStrip } from './LiveAdvertiseStrip';
-import { LiveBannerFrame } from './LiveBannerFrame';
 import { LiveOverlayAd } from './LiveOverlayAd';
 
 type WatchPortraitBannerProps = {
-  /** Visible overlay take — null shows house Advertise (unless `reserveEmpty`). */
+  /** Visible overlay take — null shows house Advertise (including during a live break). */
   take: LiveAdTake | null;
   onDismiss: (takeId: number) => void;
   showCount?: number | undefined;
-  /**
-   * Paid break is on air — keep the 70px slot so chat doesn’t jump, but don’t
-   * compete with the sponsor by showing Advertise With Us.
-   */
-  reserveEmpty?: boolean | undefined;
 };
 
-/** Portrait strip above chat — paid creative, empty reserve during break, or advertise fallback. */
-export function WatchPortraitBanner({
-  take,
-  onDismiss,
-  showCount = 0,
-  reserveEmpty = false,
-}: WatchPortraitBannerProps) {
+/** Portrait strip above chat — paid overlay creative, or Advertise With Us fallback. */
+export function WatchPortraitBanner({ take, onDismiss, showCount = 0 }: WatchPortraitBannerProps) {
   if (take) {
     return (
       <LiveOverlayAd
@@ -31,14 +20,6 @@ export function WatchPortraitBanner({
         layout="strip"
         showCount={showCount}
       />
-    );
-  }
-
-  if (reserveEmpty) {
-    return (
-      <div className="border-border-subtle bg-surface w-full border-b" aria-hidden>
-        <LiveBannerFrame />
-      </div>
     );
   }
 
