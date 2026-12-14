@@ -16,6 +16,7 @@ import {
   type CreateReelTipIcon,
 } from '../lib/createReelFlow';
 import type { ReelPreviewIssue } from '../lib/useReelPreviewPlayback';
+import { ReelPreviewVideo } from './ReelPreviewVideo';
 
 function ReelTipIcon({ kind }: { kind: CreateReelTipIcon }) {
   if (kind === 'aspect') return <AspectPortraitIcon size="xs" className="text-brand-text" />;
@@ -202,17 +203,7 @@ export function CreateReelSteps({
       <>
         {/* Full-bleed stage between ScreenBar and StickyActionBar (object-contain letterboxes). */}
         <div className="bg-page relative min-h-0 flex-1 overflow-hidden">
-          <video
-            key={previewUrl}
-            ref={videoRef}
-            src={previewUrl}
-            className="absolute inset-0 h-full w-full object-contain"
-            muted
-            loop
-            playsInline
-            autoPlay
-            preload="auto"
-          />
+          <ReelPreviewVideo key={previewUrl} src={previewUrl} videoRef={videoRef} />
           {previewIssue === 'failed' ? (
             // Opaque cover: hides the WebView's grey "no frame" placeholder glyph.
             <div
