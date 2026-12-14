@@ -41,7 +41,7 @@ export function ReelActions({
 
   return (
     <div className={cn('flex flex-col items-center gap-4', className)}>
-      <span className="relative block">
+      <span className={cn('relative block', showFollow && 'mb-1.5')}>
         <UserAvatar
           user={{ name: identity.name, avatarUrl: identity.avatarUrl }}
           size="md"
