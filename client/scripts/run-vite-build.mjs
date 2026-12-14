@@ -26,12 +26,15 @@ const profiles = {
     VITE_API_URL: 'https://api.tapeya.com/api/v1',
     VITE_APP_URL: 'https://tapeya.com',
     VITE_REVERB_HOST: 'api.tapeya.com',
+    // Public Cloudflare site key (pair with api TURNSTILE_SECRET_KEY).
+    VITE_TURNSTILE_SITE_KEY: '0x4AAAAAAGhlvaEwMV-hIZlh',
   },
   staging: {
     ...SHARED,
     VITE_API_URL: 'https://dev-api.tapeya.com/api/v1',
     VITE_APP_URL: 'https://dev.tapeya.com',
     VITE_REVERB_HOST: 'dev-api.tapeya.com',
+    VITE_TURNSTILE_SITE_KEY: '0x4AAAAAAGhlvaEwMV-hIZlh',
   },
 };
 
