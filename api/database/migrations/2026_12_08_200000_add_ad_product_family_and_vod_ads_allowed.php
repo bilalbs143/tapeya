@@ -8,9 +8,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Expect related ad tables truncated before migrate — no default / backfill.
+        // Default existing rows to in_feed (legacy feed campaigns); new rows must set family explicitly.
         Schema::table('ad_campaigns', function (Blueprint $table) {
-            $table->string('product_family', 32)->after('objective');
+            $table->string('product_family', 32)->default('in_feed')->after('objective');
             $table->index('product_family');
         });
 
