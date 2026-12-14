@@ -1,7 +1,12 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-import type { PostSponsorship } from '@/features/ads';
+import {
+  AD_BANNER_LANDSCAPE_MAX_WIDTH_PX,
+  AdBannerFace,
+  AdBannerFrame,
+  type PostSponsorship,
+} from '@/features/ads';
 import { enqueueAdEvent } from '@/features/ads/lib/adEventQueue';
 import { hasTrackedAdMetric, markAdMetric } from '@/features/ads/lib/adMetricsSession';
 import { buildAdEvent } from '@/features/ads/lib/buildAdEvent';
@@ -12,7 +17,6 @@ import { IconButton } from '@/shared/ui/IconButton';
 import { CloseIcon } from '@/shared/ui/icons';
 
 import type { LiveAdTake } from '../model/liveAdTake';
-import { LIVE_BANNER_LANDSCAPE_MAX_WIDTH_PX, LiveBannerFrame } from './LiveBannerFrame';
 
 type LiveOverlayAdProps = {
   take: LiveAdTake;
@@ -71,15 +75,12 @@ export function LiveOverlayAd({ take, onDismiss, className, layout = 'strip', sh
     onDismiss(takeId);
   }
 
-  const face = <BannerFace imageUrl={imageUrl} isLogoFallback={isLogoFallback} title={title} brandName={brandName} />;
-
-  // Landscape: dismiss on the left so it doesn't collide with Exit (top-right).
-  const dismissClass = landscape ? 'absolute top-1 left-1 z-10 h-7 w-7' : 'absolute top-1 right-1 z-10 h-7 w-7';
+  const face = <AdBannerFace imageUrl={imageUrl} isLogoFallback={isLogoFallback} title={title} brandName={brandName} />;
 
   const banner = (
-    <LiveBannerFrame
-      className={landscape ? 'mx-auto' : undefined}
-      style={landscape ? { maxWidth: LIVE_BANNER_LANDSCAPE_MAX_WIDTH_PX } : undefined}
+    <AdBannerFrame
+      className={cn(landscape && 'pointer-events-auto mx-auto')}
+      style={landscape ? { maxWidth: AD_BANNER_LANDSCAPE_MAX_WIDTH_PX } : undefined}
     >
       {cta ? (
         <button
@@ -97,7 +98,7 @@ export function LiveOverlayAd({ take, onDismiss, className, layout = 'strip', sh
         label="Dismiss ad"
         size="sm"
         variant="media"
-        className={dismissClass}
+        className="absolute top-1 right-1 z-10 h-7 w-7"
         onClick={(e) => {
           e.stopPropagation();
           handleDismiss();
@@ -105,13 +106,12 @@ export function LiveOverlayAd({ take, onDismiss, className, layout = 'strip', sh
       >
         <CloseIcon size="2xs" />
       </IconButton>
-    </LiveBannerFrame>
+    </AdBannerFrame>
   );
 
   if (landscape) {
-    // Flush to stage top (CSS-rotate maps this to the physical long edge). Width capped for banner ratio.
     return (
-      <aside aria-label={title} className={cn('pointer-events-auto absolute inset-x-0 top-0 z-30 w-full', className)}>
+      <aside aria-label={title} className={cn('pointer-events-none absolute inset-x-0 top-0 z-30 w-full', className)}>
         {banner}
       </aside>
     );
@@ -121,39 +121,5 @@ export function LiveOverlayAd({ take, onDismiss, className, layout = 'strip', sh
     <aside aria-label={title} className={cn('border-border-subtle bg-surface w-full border-b', className)}>
       {banner}
     </aside>
-  );
-}
-
-function BannerFace({
-  imageUrl,
-  isLogoFallback,
-  title,
-  brandName,
-}: {
-  imageUrl: string | null;
-  isLogoFallback: boolean;
-  title: string;
-  brandName: string | null;
-}) {
-  if (imageUrl) {
-    return (
-      <div className="bg-media-ink flex h-full w-full items-center justify-center">
-        {/* Banner creatives cover; square brand logos must contain or they crop to an unreadable band. */}
-        <img
-          src={imageUrl}
-          alt=""
-          className={cn('h-full w-full', isLogoFallback ? 'object-contain p-2' : 'object-cover')}
-          draggable={false}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="from-brand-deep to-brand flex h-full w-full items-center justify-center bg-linear-to-r px-10">
-      <p className="truncate text-center text-2xs font-bold tracking-wide text-white">
-        {title || brandName || 'Offer'}
-      </p>
-    </div>
   );
 }

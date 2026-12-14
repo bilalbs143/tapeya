@@ -161,11 +161,6 @@ type ImmersiveLandscapeStageProps = {
   onExit: () => void;
   overlay?: ReactNode;
   exitLabel?: string | undefined;
-  /**
-   * Absolute `top` for the HTML Exit control (px). Use when a top overlay (e.g. live banner)
-   * would cover the default `top-3` corner — same pattern as offsetting the LIVE badge.
-   */
-  exitTopPx?: number | undefined;
   className?: string | undefined;
   /** Portrait: fill parent instead of `aspect-video`. */
   fill?: boolean | undefined;
@@ -180,7 +175,6 @@ export function ImmersiveLandscapeStage({
   onExit,
   overlay = null,
   exitLabel = 'Exit',
-  exitTopPx,
   className,
   fill = false,
 }: ImmersiveLandscapeStageProps) {
@@ -229,12 +223,7 @@ export function ImmersiveLandscapeStage({
       {/* Overlay slot (status, ads, breaks) — watch remounts layout-specific ads by orientation. */}
       {overlay}
       {landscape && !iosNativeLandscape ? (
-        <MediaRotateButton
-          onClick={onExit}
-          aria-label={exitLabel}
-          className={cn('absolute right-4 z-50', exitTopPx == null && 'top-3')}
-          style={exitTopPx != null ? { top: exitTopPx } : undefined}
-        />
+        <MediaRotateButton onClick={onExit} aria-label={exitLabel} className="absolute top-3 right-4 z-50" />
       ) : null}
     </div>
   );

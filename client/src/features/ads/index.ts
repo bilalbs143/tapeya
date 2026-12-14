@@ -29,6 +29,8 @@ export {
 } from './model/schemas';
 export type { VodAdBundle, VodAdSlot, VodMidrollPolicy, VodPrerollFinishReason } from './model/vodAd';
 export { claimNextMidrollCue, defaultVodMidrollCuesSec, parseVodAdBundle } from './model/vodAd';
+export { AdBannerFace } from './ui/AdBannerFace';
+export { AD_BANNER_HEIGHT_PX, AD_BANNER_LANDSCAPE_MAX_WIDTH_PX, AdBannerFrame } from './ui/AdBannerFrame';
 export { AdVideoWall } from './ui/AdVideoWall';
 export { SponsoredCtaButton } from './ui/SponsoredCtaButton';
 export { SponsoredLabel } from './ui/SponsoredLabel';

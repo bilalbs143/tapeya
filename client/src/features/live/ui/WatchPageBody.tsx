@@ -1,3 +1,5 @@
+import { AD_BANNER_HEIGHT_PX } from '@/features/ads';
+
 import { PageDock, ScreenBar } from '@/shared/layout';
 import { cn } from '@/shared/lib/cn';
 import { isIosNativeYoutubeLandscape } from '@/shared/native/youtubeStreamOverlay';
@@ -11,7 +13,6 @@ import { isYoutubeIframePlayback } from '../lib/playback';
 import type { LiveStream } from '../model/schemas';
 import { ChatDock } from './ChatDock';
 import { FloatingHeartsOverlay } from './FloatingHeartsOverlay';
-import { LIVE_BANNER_HEIGHT_PX } from './LiveBannerFrame';
 import { LiveBreakAd } from './LiveBreakAd';
 import { LiveOverlayAd } from './LiveOverlayAd';
 import { StreamHostRow } from './StreamHostRow';
@@ -64,7 +65,7 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
   const statusOverlay = (
     <div
       className="pointer-events-none absolute inset-x-0 z-20 flex justify-center bg-linear-to-b from-black/55 to-transparent px-3 pt-2.5 pb-8"
-      style={{ top: landscapeOverlayVisible ? LIVE_BANNER_HEIGHT_PX : 0 }}
+      style={{ top: landscapeOverlayVisible ? AD_BANNER_HEIGHT_PX : 0 }}
     >
       {stream.status === 'live' ? (
         <LiveBadge
@@ -103,13 +104,11 @@ export function WatchPageBody({ flow, stream }: WatchPageBodyProps) {
             deviceLandscape={deviceLandscape}
             iosNativeLandscape={iosNativeLandscape}
             onExit={exitLandscape}
-            // Clear the 80px banner — default top-3 would sit on the creative.
-            exitTopPx={landscapeOverlayVisible ? LIVE_BANNER_HEIGHT_PX + 12 : undefined}
             overlay={
               <>
                 {statusOverlay}
                 {/* Landscape: top-of-player banner when a paid overlay take is live — no house fallback. */}
-                {landscapeOverlayVisible && overlayTake ? (
+                {landscape && overlayTake ? (
                   <LiveOverlayAd
                     key={`${overlayTake.id}:${overlayShowCount}`}
                     take={overlayTake}

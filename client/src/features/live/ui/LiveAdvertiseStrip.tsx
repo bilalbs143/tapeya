@@ -1,10 +1,9 @@
+import { AdBannerFrame } from '@/features/ads';
 import { supportPhoneFromSettings, waMeHref } from '@/features/support';
 
 import { useGetPublicSystemSettingsQuery } from '@/shared/api/systemSettingsApi';
 import { BrandMark } from '@/shared/layout/BrandMark';
 import { cn } from '@/shared/lib/cn';
-
-import { LiveBannerFrame } from './LiveBannerFrame';
 
 type LiveAdvertiseStripProps = {
   className?: string | undefined;
@@ -34,7 +33,7 @@ export function LiveAdvertiseStrip({ className }: LiveAdvertiseStripProps) {
 
   return (
     <aside aria-label="Advertise With Us" className={cn('border-border-subtle bg-surface w-full border-b', className)}>
-      <LiveBannerFrame>
+      <AdBannerFrame>
         {href ? (
           <a
             href={href}
@@ -47,7 +46,7 @@ export function LiveAdvertiseStrip({ className }: LiveAdvertiseStripProps) {
         ) : (
           <div className="absolute inset-0">{face}</div>
         )}
-      </LiveBannerFrame>
+      </AdBannerFrame>
     </aside>
   );
 }
