@@ -33,8 +33,8 @@ export function AdBannerFrame({ children, className, style, disclosureLabel }: A
     >
       {children}
       {disclosureLabel ? (
-        <div className="pointer-events-none absolute top-1 left-1 z-10 rounded-chip bg-black/55 px-1.5 py-0.5">
-          <SponsoredLabel label={disclosureLabel} tone="reel" />
+        <div className="pointer-events-none absolute top-1 left-1 z-10 flex rounded-chip bg-black/55 p-1">
+          <SponsoredLabel label={disclosureLabel} tone="reel" className="text-4xs leading-none" />
         </div>
       ) : null}
     </div>
