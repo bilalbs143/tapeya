@@ -46,5 +46,20 @@ class PostAbrLadderTest extends TestCase
         $this->assertStringContainsString('BANDWIDTH=800000,RESOLUTION=640x360', $body);
         $this->assertStringContainsString('360p/index.m3u8', $body);
         $this->assertStringContainsString('720p/index.m3u8', $body);
+        $this->assertStringNotContainsString('CODECS=', $body);
+    }
+
+    public function test_master_playlist_declares_codecs_on_every_variant_when_given(): void
+    {
+        $body = PostAbrLadder::masterPlaylist([
+            ['height' => 360, 'width' => 640, 'bandwidth' => 800_000, 'playlist' => '360p/index.m3u8'],
+            ['height' => 720, 'width' => 1280, 'bandwidth' => 2_800_000, 'playlist' => '720p/index.m3u8'],
+        ], PostAbrLadder::CODECS_H264_MAIN_L40_AAC_LC);
+
+        $this->assertStringContainsString(
+            'BANDWIDTH=800000,RESOLUTION=640x360,CODECS="avc1.4d4028,mp4a.40.2"',
+            $body
+        );
+        $this->assertSame(2, substr_count($body, 'CODECS="avc1.4d4028,mp4a.40.2"'));
     }
 }

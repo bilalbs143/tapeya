@@ -2,11 +2,20 @@
 
 namespace App\Support\Post;
 
+use App\Services\Post\PostTranscodeService;
+
 /**
  * Pure helpers for ABR ladder selection (unit-tested without ffmpeg).
  */
 final class PostAbrLadder
 {
+    /**
+     * RFC 6381 CODECS for rungs from {@see PostTranscodeService::transcodeRung()}:
+     * libx264 `-profile:v main -level 4.0` (avc1.4d4028) + AAC-LC (mp4a.40.2).
+     * Lets iOS AVPlayer pick a variant without downloading segments to probe the format.
+     */
+    public const CODECS_H264_MAIN_L40_AAC_LC = 'avc1.4d4028,mp4a.40.2';
+
     /**
      * @param  list<array{height: int, bandwidth?: int, maxrate?: string, bufsize?: string, audio_bitrate?: string, crf?: int}>  $ladder
      * @return list<array{height: int, bandwidth: int, maxrate: string, bufsize: string, audio_bitrate: string, crf: int}>
@@ -82,16 +91,18 @@ final class PostAbrLadder
 
     /**
      * @param  list<array{height: int, bandwidth: int, width?: int|null, playlist: string}>  $variants
+     * @param  string|null  $codecs  Same for every rung; omitted when the encoder output is not known.
      */
-    public static function masterPlaylist(array $variants): string
+    public static function masterPlaylist(array $variants, ?string $codecs = null): string
     {
+        $codecsAttr = $codecs !== null && $codecs !== '' ? ',CODECS="'.$codecs.'"' : '';
         $lines = ['#EXTM3U', '#EXT-X-VERSION:3'];
         foreach ($variants as $variant) {
             $height = (int) $variant['height'];
             $width = (int) ($variant['width'] ?? max(1, (int) round($height * 9 / 16)));
             $bandwidth = (int) $variant['bandwidth'];
             $playlist = ltrim((string) $variant['playlist'], '/');
-            $lines[] = "#EXT-X-STREAM-INF:BANDWIDTH={$bandwidth},RESOLUTION={$width}x{$height}";
+            $lines[] = "#EXT-X-STREAM-INF:BANDWIDTH={$bandwidth},RESOLUTION={$width}x{$height}{$codecsAttr}";
             $lines[] = $playlist;
         }
 

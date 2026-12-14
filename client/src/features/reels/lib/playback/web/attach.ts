@@ -9,7 +9,7 @@ import type { ReelAttachHandle, StartReelAttachOptions } from '../attachContract
 import { attachMseHls, type MseHlsHandle } from '../mse/attachHls';
 import { attachProgressiveSource } from '../progressive';
 import { hardResetVideo } from '../videoReset';
-import { armActiveAttachWatchdog } from '../watchdog';
+import { armActiveAttachWatchdog, createMediaErrorRecovery } from '../watchdog';
 
 export function startWebReelAttach(options: StartReelAttachOptions): ReelAttachHandle {
   const { video, url, mode, role, attempt, cancelled, onReady, onError, onRetry, applyResume, bindHls } = options;
@@ -18,6 +18,7 @@ export function startWebReelAttach(options: StartReelAttachOptions): ReelAttachH
   let clearWatchdog = () => {};
   let removeProgressive = () => {};
   let mse: MseHlsHandle | null = null;
+  const recovery = createMediaErrorRecovery({ attempt, cancelled, onRetry, onError });
 
   const markReady = () => {
     if (cancelled() || readyHandled) return;
@@ -35,41 +36,46 @@ export function startWebReelAttach(options: StartReelAttachOptions): ReelAttachH
     }
   };
 
-  const fail = () => {
+  // Media error / fatal hls.js (after its own recoveries) — re-attach with back-off, then give up.
+  const onMediaError = () => {
     clearWatchdog();
-    onError();
+    recovery.handle();
   };
+
+  const armWatchdog = () =>
+    armActiveAttachWatchdog({
+      video,
+      role,
+      attempt,
+      cancelled,
+      isReady: () => readyHandled,
+      onRetry,
+      onError,
+    });
 
   applyInlineVideoAttributes(video);
   bindHls(null);
   hardResetVideo(video);
 
   if (mode === 'progressive') {
-    removeProgressive = attachProgressiveSource(video, url, markReady, fail);
-    clearWatchdog = armActiveAttachWatchdog({
-      role,
-      attempt,
-      cancelled,
-      isReady: () => readyHandled,
-      onRetry,
-      onError: fail,
-    });
+    removeProgressive = attachProgressiveSource(video, url, markReady, onMediaError);
+    clearWatchdog = armWatchdog();
   } else {
     mse = attachMseHls({
       video,
       url,
       role,
       onReady: markReady,
-      onFatal: fail,
+      onFatal: onMediaError,
       bindHls,
     });
     if (!mse) {
       // Safari desktop may support native HLS — fall back to src when MSE missing.
       const onLoaded = () => markReady();
-      video.addEventListener('error', fail);
+      video.addEventListener('error', onMediaError);
       video.addEventListener('loadeddata', onLoaded, { once: true });
       removeProgressive = () => {
-        video.removeEventListener('error', fail);
+        video.removeEventListener('error', onMediaError);
         video.removeEventListener('loadeddata', onLoaded);
       };
       video.src = url;
@@ -78,29 +84,16 @@ export function startWebReelAttach(options: StartReelAttachOptions): ReelAttachH
       } catch {
         // Ignore.
       }
-      clearWatchdog = armActiveAttachWatchdog({
-        role,
-        attempt,
-        cancelled,
-        isReady: () => readyHandled,
-        onRetry,
-        onError: fail,
-      });
+      clearWatchdog = armWatchdog();
     } else if (role === 'active') {
-      clearWatchdog = armActiveAttachWatchdog({
-        role,
-        attempt,
-        cancelled,
-        isReady: () => readyHandled,
-        onRetry,
-        onError: fail,
-      });
+      clearWatchdog = armWatchdog();
     }
   }
 
   return {
     dispose: () => {
       clearWatchdog();
+      recovery.dispose();
       removeProgressive();
       mse?.destroy();
       mse = null;

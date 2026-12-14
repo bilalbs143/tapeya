@@ -5,9 +5,11 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import type Hls from 'hls.js';
 
+import { captureException } from '@/shared/config/sentry';
+
 import { applyInlineVideoAttributes } from '../inlineVideo';
 import { startAndroidReelAttach } from './android/attach';
-import type { ReelAttachHandle } from './attachContract';
+import type { ReelAttachHandle, ReelFailReason } from './attachContract';
 import { startIosReelAttach } from './ios/attach';
 import { beginActiveReelAttach, endActiveReelAttach, scheduleNeighborReelAttach } from './networkLock';
 import { bindReelHls } from './ownerGate';
@@ -22,6 +24,16 @@ type Options = {
   role?: ReelAttachRole | undefined;
 };
 
+/**
+ * `token` re-runs the attach effect. `resetBudget` marks a fresh retry budget (manual Retry /
+ * promote re-attach) vs an automatic retry that spends one. The count itself lives in a ref so
+ * resetting it on first frame never re-runs (tears down) the attach.
+ */
+type RetryState = { token: number; resetBudget: boolean };
+
+/** Seconds of real playback past a mid-play resume before the retry budget refills. */
+const BUDGET_RESET_AFTER_RESUME_S = 5;
+
 export function useReelAttach(
   videoRef: RefObject<HTMLVideoElement | null>,
   playback: ReelPlaybackSource | null | undefined,
@@ -31,18 +43,34 @@ export function useReelAttach(
   const hlsRef = useRef<Hls | null>(null);
   const handleRef = useRef<ReelAttachHandle | null>(null);
   const roleRef = useRef(role);
-  const prevRoleRef = useRef(role);
   const resumeTimeRef = useRef<number | null>(null);
   const sourceKeyRef = useRef<string | null>(null);
+  /** Re-attach attempts spent on the current source since its last first frame. */
+  const attemptRef = useRef(0);
   const [failed, setFailed] = useState(false);
-  const [retryToken, setRetryToken] = useState(0);
+  /** Current attach produced media (reset at each attach start). */
+  const [attachReady, setAttachReady] = useState(false);
+  const [retryState, setRetryState] = useState<RetryState>({ token: 0, resetBudget: true });
   const [readyToken, setReadyToken] = useState(0);
+  const [seenRole, setSeenRole] = useState(role);
 
   useEffect(() => {
     roleRef.current = role;
   }, [role]);
 
   const { url: sourceUrl, mode } = resolveReelPlaybackSource(playback);
+  const sourceKey = sourceUrl && mode ? `${mode}:${sourceUrl}` : null;
+
+  // Promotion next → active: a neighbor that failed in the background, or never got media
+  // (still queued / still loading with no watchdog), re-attaches as active — hold + watchdog
+  // + fresh budget. Render-time adjust (not an effect) per react-hooks/set-state-in-effect.
+  if (seenRole !== role) {
+    setSeenRole(role);
+    if (role === 'active' && enabled && sourceKey && (failed || !attachReady)) {
+      setFailed(false);
+      setRetryState((prev) => ({ token: prev.token + 1, resetBudget: true }));
+    }
+  }
 
   const destroyMedia = useCallback(() => {
     const video = videoRef.current;
@@ -53,14 +81,15 @@ export function useReelAttach(
     hlsRef.current = null;
   }, [videoRef]);
 
+  /** Manual Retry — full budget again. */
   const retry = useCallback(() => {
     setFailed(false);
-    setRetryToken((n) => n + 1);
+    setRetryState((prev) => ({ token: prev.token + 1, resetBudget: true }));
   }, []);
 
   // Attach / detach for the player window.
   useEffect(() => {
-    if (!enabled || !sourceUrl || !mode) {
+    if (!enabled || !sourceUrl || !mode || !sourceKey) {
       handleRef.current?.dispose();
       handleRef.current = null;
       destroyMedia();
@@ -68,7 +97,6 @@ export function useReelAttach(
       return undefined;
     }
 
-    const sourceKey = `${mode}:${sourceUrl}`;
     const previousKey = sourceKeyRef.current;
     if (previousKey && previousKey !== sourceKey) {
       const video = videoRef.current;
@@ -78,11 +106,14 @@ export function useReelAttach(
       }
     }
     sourceKeyRef.current = sourceKey;
+    // New / re-entered source, manual Retry or promote re-attach → full budget; auto retry keeps count.
+    if (previousKey !== sourceKey || retryState.resetBudget) attemptRef.current = 0;
 
     let cancelled = false;
     let holdingActive = false;
     let cancelNeighbor = () => {};
     let attachRaf = 0;
+    let removeBudgetReset = () => {};
 
     const takeHold = () => {
       if (holdingActive || roleRef.current !== 'active') return;
@@ -90,6 +121,8 @@ export function useReelAttach(
       beginActiveReelAttach();
     };
 
+    // Cleanup → next run's takeHold happen in one passive-effects flush, so the neighbor
+    // flush (microtask) still sees the hold on retry; only ready / final fail release it early.
     const releaseHold = () => {
       if (!holdingActive) return;
       holdingActive = false;
@@ -111,6 +144,48 @@ export function useReelAttach(
       else video.addEventListener('loadedmetadata', seek, { once: true });
     };
 
+    const reportFailure = (video: HTMLVideoElement, reason: ReelFailReason) => {
+      // Only what the user actually sees fail: a background neighbor error is re-attached on promote.
+      if (roleRef.current !== 'active') return;
+      captureException(new Error(`Reel playback failed (${reason})`), {
+        reason,
+        platform: getReelPlaybackPlatform(),
+        mode,
+        role: roleRef.current,
+        attempt: attemptRef.current,
+        mediaErrorCode: video.error?.code ?? null,
+        mediaErrorMessage: video.error?.message || null,
+        readyState: video.readyState,
+        networkState: video.networkState,
+        currentTime: Number.isFinite(video.currentTime) ? video.currentTime : null,
+        url: sourceUrl,
+      });
+    };
+
+    /**
+     * Give a later mid-play blip the full soft-retry budget again — but only after genuine
+     * playback. A normal start resets on first frame; a mid-play recovery resets once it plays
+     * {@link BUDGET_RESET_AFTER_RESUME_S}s past the resume point, so a segment that always fails
+     * still ends in "Couldn't play" instead of looping retries forever.
+     */
+    const resetBudgetAfterRealPlayback = (video: HTMLVideoElement, resumeAt: number | null) => {
+      removeBudgetReset();
+      if (resumeAt == null || resumeAt <= 0.25) {
+        attemptRef.current = 0;
+        return;
+      }
+      const onTime = () => {
+        if (video.currentTime < resumeAt + BUDGET_RESET_AFTER_RESUME_S) return;
+        attemptRef.current = 0;
+        removeBudgetReset();
+      };
+      video.addEventListener('timeupdate', onTime);
+      removeBudgetReset = () => {
+        video.removeEventListener('timeupdate', onTime);
+        removeBudgetReset = () => {};
+      };
+    };
+
     const runAttach = () => {
       if (cancelled) return;
       const video = videoRef.current;
@@ -121,7 +196,10 @@ export function useReelAttach(
 
       takeHold();
       applyInlineVideoAttributes(video);
+      // Captured before markReady → applyResume consumes it: non-null = mid-play recovery attach.
+      const resumeAt = resumeTimeRef.current;
       setFailed(false);
+      setAttachReady(false);
       handleRef.current?.dispose();
       handleRef.current = null;
 
@@ -134,15 +212,18 @@ export function useReelAttach(
         url: sourceUrl,
         mode,
         role: roleRef.current,
-        attempt: retryToken,
+        attempt: () => attemptRef.current,
         cancelled: () => cancelled,
         onReady: () => {
           if (cancelled) return;
+          resetBudgetAfterRealPlayback(video, resumeAt);
+          setAttachReady(true);
           setReadyToken((n) => n + 1);
           releaseHold();
         },
-        onError: () => {
+        onError: (reason) => {
           if (cancelled) return;
+          reportFailure(video, reason);
           setFailed(true);
           releaseHold();
           handleRef.current?.dispose();
@@ -151,8 +232,12 @@ export function useReelAttach(
         },
         onRetry: () => {
           if (cancelled) return;
-          releaseHold();
-          setRetryToken((n) => n + 1);
+          // Mid-play recovery resumes where it died (no-op before the first frame).
+          if (Number.isFinite(video.currentTime) && video.currentTime > 0.25) {
+            resumeTimeRef.current = video.currentTime;
+          }
+          attemptRef.current += 1;
+          setRetryState((prev) => ({ token: prev.token + 1, resetBudget: false }));
         },
         applyResume,
         bindHls: (hls) => {
@@ -177,31 +262,24 @@ export function useReelAttach(
       cancelled = true;
       cancelNeighbor();
       cancelAnimationFrame(attachRaf);
+      removeBudgetReset();
       releaseHold();
       handleRef.current?.dispose();
       handleRef.current = null;
       destroyMedia();
     };
-  }, [videoRef, sourceUrl, mode, enabled, retryToken, destroyMedia]);
+  }, [videoRef, sourceUrl, mode, sourceKey, enabled, retryState, destroyMedia]);
 
-  // Promote next → active.
+  // Promote a ready neighbor in place (hls.js buffer / startLoad) — only on a real next→active
+  // flip, never when an attach that started active becomes ready. Not-ready / failed neighbors
+  // re-attach above instead.
+  const prevRoleRef = useRef(role);
   useEffect(() => {
-    if (!enabled) {
-      prevRoleRef.current = role;
-      return;
-    }
-
     const prevRole = prevRoleRef.current;
     prevRoleRef.current = role;
-    const promoted = role === 'active' && prevRole !== 'active' && sourceUrl;
-    if (!promoted) return;
-
-    if (readyToken === 0) {
-      handleRef.current?.onPromote(role);
-      return;
-    }
+    if (!enabled || role !== 'active' || prevRole === 'active' || !attachReady) return;
     handleRef.current?.onPromote(role);
-  }, [role, enabled, sourceUrl, readyToken]);
+  }, [role, enabled, attachReady]);
 
   return { sourceUrl, useHls: mode === 'hls', mode, failed, retry, readyToken };
 }

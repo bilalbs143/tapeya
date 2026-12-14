@@ -510,7 +510,13 @@ class PostTranscodeService
      */
     private function writeAndUploadMaster(int $postId, string $encodeId, array $hlsVariants): string
     {
-        $masterBody = PostAbrLadder::masterPlaylist($hlsVariants);
+        // CODECS only for the hard-coded libx264 main@4.0 + AAC path; a configured other
+        // encoder would make the declared codecs wrong (AVPlayer then refuses the variant).
+        $cfg = config('posts.output', []);
+        $codecs = ($cfg['video_codec'] ?? 'libx264') === 'libx264' && ($cfg['audio_codec'] ?? 'aac') === 'aac'
+            ? PostAbrLadder::CODECS_H264_MAIN_L40_AAC_LC
+            : null;
+        $masterBody = PostAbrLadder::masterPlaylist($hlsVariants, $codecs);
         $masterKey = 'posts/videos/hls/'.$postId.'/'.$encodeId.'/master.m3u8';
         // Same key is rewritten after each ABR rung; immutable Cache-Control would
         // pin an early (single-rung) master at the CDN for up to a year.

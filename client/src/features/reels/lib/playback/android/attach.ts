@@ -9,7 +9,7 @@ import type { ReelAttachHandle, StartReelAttachOptions } from '../attachContract
 import { attachMseHls, type MseHlsHandle } from '../mse/attachHls';
 import { attachProgressiveSource } from '../progressive';
 import { hardResetVideo } from '../videoReset';
-import { armActiveAttachWatchdog } from '../watchdog';
+import { armActiveAttachWatchdog, createMediaErrorRecovery } from '../watchdog';
 
 export function startAndroidReelAttach(options: StartReelAttachOptions): ReelAttachHandle {
   const { video, url, mode, role, attempt, cancelled, onReady, onError, onRetry, applyResume, bindHls } = options;
@@ -18,6 +18,7 @@ export function startAndroidReelAttach(options: StartReelAttachOptions): ReelAtt
   let clearWatchdog = () => {};
   let removeProgressive = () => {};
   let mse: MseHlsHandle | null = null;
+  const recovery = createMediaErrorRecovery({ attempt, cancelled, onRetry, onError });
 
   const markReady = () => {
     if (cancelled() || readyHandled) return;
@@ -35,51 +36,50 @@ export function startAndroidReelAttach(options: StartReelAttachOptions): ReelAtt
     }
   };
 
-  const fail = () => {
+  // Media error / fatal hls.js (after its own recoveries) — re-attach with back-off, then give up.
+  const onMediaError = () => {
     clearWatchdog();
-    onError();
+    recovery.handle();
   };
+
+  const armWatchdog = () =>
+    armActiveAttachWatchdog({
+      video,
+      role,
+      attempt,
+      cancelled,
+      isReady: () => readyHandled,
+      onRetry,
+      onError,
+    });
 
   applyInlineVideoAttributes(video);
   bindHls(null);
   hardResetVideo(video);
 
   if (mode === 'progressive') {
-    removeProgressive = attachProgressiveSource(video, url, markReady, fail);
-    clearWatchdog = armActiveAttachWatchdog({
-      role,
-      attempt,
-      cancelled,
-      isReady: () => readyHandled,
-      onRetry,
-      onError: fail,
-    });
+    removeProgressive = attachProgressiveSource(video, url, markReady, onMediaError);
+    clearWatchdog = armWatchdog();
   } else {
     mse = attachMseHls({
       video,
       url,
       role,
       onReady: markReady,
-      onFatal: fail,
+      onFatal: onMediaError,
       bindHls,
     });
     if (!mse) {
-      fail();
+      onError('unsupported');
     } else if (role === 'active') {
-      clearWatchdog = armActiveAttachWatchdog({
-        role,
-        attempt,
-        cancelled,
-        isReady: () => readyHandled,
-        onRetry,
-        onError: fail,
-      });
+      clearWatchdog = armWatchdog();
     }
   }
 
   return {
     dispose: () => {
       clearWatchdog();
+      recovery.dispose();
       removeProgressive();
       mse?.destroy();
       mse = null;

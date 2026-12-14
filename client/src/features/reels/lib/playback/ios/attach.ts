@@ -8,7 +8,7 @@ import { applyInlineVideoAttributes, setReelVideoMuted } from '@/features/reels/
 import type { ReelAttachHandle, StartReelAttachOptions } from '../attachContract';
 import { attachProgressiveSource } from '../progressive';
 import { hardResetVideo } from '../videoReset';
-import { armActiveAttachWatchdog } from '../watchdog';
+import { armActiveAttachWatchdog, createMediaErrorRecovery } from '../watchdog';
 import { canPlayNativeHls } from './canNative';
 
 export function startIosReelAttach(options: StartReelAttachOptions): ReelAttachHandle {
@@ -17,6 +17,7 @@ export function startIosReelAttach(options: StartReelAttachOptions): ReelAttachH
   let readyHandled = false;
   let clearWatchdog = () => {};
   let removeMedia = () => {};
+  const recovery = createMediaErrorRecovery({ attempt, cancelled, onRetry, onError });
 
   const markReady = () => {
     if (cancelled() || readyHandled) return;
@@ -34,68 +35,53 @@ export function startIosReelAttach(options: StartReelAttachOptions): ReelAttachH
     }
   };
 
-  const fail = () => {
+  // Also mid-play (watchdog is first-frame only): retry with back-off before showing a failure.
+  const onMediaError = () => {
     clearWatchdog();
-    onError();
+    recovery.handle();
   };
+
+  const armWatchdog = () =>
+    armActiveAttachWatchdog({
+      video,
+      role,
+      attempt,
+      cancelled,
+      isReady: () => readyHandled,
+      onRetry,
+      onError,
+    });
 
   applyInlineVideoAttributes(video);
   bindHls(null);
   hardResetVideo(video);
 
   if (mode === 'progressive') {
-    removeMedia = attachProgressiveSource(video, url, markReady, fail);
-    clearWatchdog = armActiveAttachWatchdog({
-      role,
-      attempt,
-      cancelled,
-      isReady: () => readyHandled,
-      onRetry,
-      onError: fail,
-    });
+    removeMedia = attachProgressiveSource(video, url, markReady, onMediaError);
+    clearWatchdog = armWatchdog();
   } else if (canPlayNativeHls(video)) {
     // destroy already cleared src; load() after assign so WebKit actually starts.
-    const onLoaded = () => markReady();
-    video.addEventListener('error', fail);
-    video.addEventListener('loadeddata', onLoaded, { once: true });
-    removeMedia = () => {
-      video.removeEventListener('error', fail);
-      video.removeEventListener('loadeddata', onLoaded);
-    };
-    video.src = url;
+    removeMedia = attachProgressiveSource(video, url, markReady, onMediaError);
     try {
       video.load();
     } catch {
       // Ignore.
     }
-    clearWatchdog = armActiveAttachWatchdog({
-      role,
-      attempt,
-      cancelled,
-      isReady: () => readyHandled,
-      onRetry,
-      onError: fail,
-    });
+    clearWatchdog = armWatchdog();
   } else {
     // Rare: older WKWebView without HLS — surface fail (do not pull hls.js onto iOS).
-    fail();
+    onError('unsupported');
   }
 
   return {
     dispose: () => {
       clearWatchdog();
+      recovery.dispose();
       removeMedia();
       bindHls(null);
       hardResetVideo(video);
     },
-    onPromote: (nextRole) => {
-      if (nextRole !== 'active' || readyHandled) return;
-      // Native media can sit at HAVE_METADATA + NETWORK_IDLE — force re-attach.
-      const stalled =
-        Boolean(video.currentSrc || video.getAttribute('src')) &&
-        video.readyState < 2 &&
-        video.networkState !== HTMLMediaElement.NETWORK_LOADING;
-      if (stalled) onRetry();
-    },
+    // Promotion of a not-ready / failed neighbor re-attaches as active in useReelAttach.
+    onPromote: () => {},
   };
 }
