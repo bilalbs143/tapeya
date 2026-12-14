@@ -1,14 +1,8 @@
 import { APP_PATHS } from '@/shared/config/paths';
-import { BarChartIcon, FilmIcon, QuickMatchIcon, TrophyIcon, VideoIcon } from '@/shared/ui/icons';
+import { BarChartIcon, QuickMatchIcon, TrophyIcon, VideoIcon } from '@/shared/ui/icons';
 
-/** Home quick links — one row; labels are one line and shown in full (the row scrolls on narrow phones). */
+/** Home quick links — one row of four equal columns, no scroll; labels stay on one line. */
 export const HOME_EXPLORE_TILES = [
-  {
-    label: 'Entertainment',
-    name: 'Entertainment',
-    href: APP_PATHS.entertainment,
-    icon: FilmIcon,
-  },
   {
     label: 'Rankings',
     name: 'Rankings',

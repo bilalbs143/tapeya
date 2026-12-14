@@ -38,10 +38,10 @@ export function MobileHomeHeader({
         </div>
       ) : null}
 
-      {/* Quick links: label-wide items, 16px apart — spread out when they fit, scroll (next one peeking) when not. */}
-      <nav aria-label="Quick Links" className="no-scrollbar flex justify-between gap-4 overflow-x-auto px-4 pt-4 pb-5">
+      {/* Quick links: four equal columns, so they fit with no scroll even on 320px phones (~70px each). */}
+      <nav aria-label="Quick Links" className="grid grid-cols-4 gap-1 px-3 pt-4 pb-5">
         {HOME_EXPLORE_TILES.map((item) => (
-          <Link key={item.label} to={item.href} aria-label={item.name} className="flex shrink-0 flex-col items-center">
+          <Link key={item.label} to={item.href} aria-label={item.name} className="flex min-w-0 flex-col items-center">
             <span className="border-border-subtle grid size-13 place-items-center rounded-card border">
               <item.icon size="md" className="text-body" />
             </span>
