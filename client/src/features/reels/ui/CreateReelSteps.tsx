@@ -34,7 +34,6 @@ type CreateReelStepsProps = {
   thumbUrl: string | null;
   previewIssue: ReelPreviewIssue | null;
   retryPreview: () => void;
-  nudgePreview: () => void;
   selectedFile: File | null;
   caption: string;
   setCaption: (value: string) => void;
@@ -68,7 +67,6 @@ export function CreateReelSteps({
   thumbUrl,
   previewIssue,
   retryPreview,
-  nudgePreview,
   selectedFile,
   caption,
   setCaption,
@@ -233,18 +231,9 @@ export function CreateReelSteps({
               </Button>
             </div>
           ) : (
-            <>
-              {/* Invisible: only matters if a WebView refused muted autoplay — a tap plays it. */}
-              <button
-                type="button"
-                onClick={nudgePreview}
-                aria-label="Play Preview"
-                className="absolute inset-0 cursor-default"
-              />
-              <span className="pointer-events-none border-border bg-surface/92 text-muted font-mono absolute bottom-3 left-1/2 inline-flex min-h-[26px] -translate-x-1/2 items-center gap-1.5 rounded-lg border px-2.5 text-4xs font-bold tracking-eyebrow">
-                MUTED · LOOPING
-              </span>
-            </>
+            <span className="pointer-events-none border-border bg-surface/92 text-muted font-mono absolute bottom-3 left-1/2 inline-flex min-h-[26px] -translate-x-1/2 items-center gap-1.5 rounded-lg border px-2.5 text-4xs font-bold tracking-eyebrow">
+              MUTED · LOOPING
+            </span>
           )}
         </div>
 

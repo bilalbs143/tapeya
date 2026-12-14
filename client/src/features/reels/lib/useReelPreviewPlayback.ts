@@ -5,50 +5,62 @@ import { captureException } from '@/shared/config/sentry';
 import { applyInlineVideoAttributes, setReelVideoMuted } from './inlineVideo';
 import { reelVideoExtension } from './reelVideoFormats';
 
-/** How long the preview may sit without a decoded frame before we surface a failure. */
+/** No decoded frame by this point → the phone can't play the file; show the failure panel. */
 export const REEL_PREVIEW_STALL_MS = 6_000;
 
-/** While a frame exists but playback is paused, keep asking `play()` this often. */
+/** While the preview is on screen but paused, ask `play()` again this often. */
 const REEL_PREVIEW_RETRY_MS = 500;
 
-/**
- * - `failed`: no frame could be decoded (codec the WebView can't play, unreadable file).
- */
+/** Readiness milestones worth an immediate `play()` instead of waiting for the next retry tick. */
+const READY_EVENTS = ['loadedmetadata', 'loadeddata', 'canplay'] as const;
+
+/** `failed`: no frame could be decoded (a codec the WebView can't play, or an unreadable file). */
 export type ReelPreviewIssue = 'failed';
 
 type Options = {
   videoRef: RefObject<HTMLVideoElement | null>;
-  /** Object URL of the picked file; a new URL means a new `<video>` (keyed). */
+  /** Object URL of the picked file. A new URL means a new (keyed) `<video>`. */
   url: string | null;
-  /** Only drive playback while the preview step is on screen. */
+  /** True while the Preview step is on screen. */
   active: boolean;
+  /** The picked file. Only read for Sentry context. */
   file: File | null;
 };
 
 /**
- * Local-file preview playback for create reel.
+ * Plays the picked reel muted and looping for as long as the Preview step is on screen.
  *
- * Muted autoplay is expected (no tap-to-play). WebViews can lag on picked files, so we call
- * `play()` up front, on readiness events, and on a short retry loop while paused. Give up
- * only when no frame decodes within {@link REEL_PREVIEW_STALL_MS}.
+ * 1. **Keep playing.** Ask `play()` straight away, on readiness events, after any pause we didn't
+ *    cause, when the app returns to the foreground, and every {@link REEL_PREVIEW_RETRY_MS} while paused.
+ * 2. **Fail.** On a media error, or if no frame has decoded after {@link REEL_PREVIEW_STALL_MS},
+ *    stop and return `issue: 'failed'`. Posting still works: the server re-encodes.
+ * 3. **Diagnose.** If a frame decoded but playback never started, keep trying and send
+ *    the `play()` rejection to Sentry once.
  */
 export function useReelPreviewPlayback({ videoRef, url, active, file }: Options) {
-  // Keyed by URL so picking another file clears the previous file's issue without an effect.
-  const [issueState, setIssueState] = useState<{ url: string; issue: ReelPreviewIssue } | null>(null);
-  const issue = issueState && issueState.url === url ? issueState.issue : null;
-  // One Sentry report per picked file (Details → Preview re-runs the effect).
-  const reportedUrlRef = useRef<string | null>(null);
-  // Bumped by Try Again so detection re-arms (fresh timer + listeners) for the same file.
-  const [attempt, setAttempt] = useState(0);
-  // Sentry context only — read at report time so a new File identity never re-runs playback.
-  const describeFile = useEffectEvent(() => ({
-    mime: file?.type || null,
-    extension: reelVideoExtension(file?.name),
-    sizeBytes: file?.size ?? null,
-  }));
+  // Remembered per URL, so picking a new file clears the failure without an extra effect.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const issue: ReelPreviewIssue | null = url !== null && failedUrl === url ? 'failed' : null;
 
-  // Pause only when the preview leaves (step / file change), not when Try Again re-arms —
-  // that would stop the gesture-started play().
+  // Try Again bumps this to re-arm failure detection for the same file.
+  const [attempt, setAttempt] = useState(0);
+
+  // At most one Sentry report per problem per file, even if the user goes Details → Preview again.
+  const reportedRef = useRef(new Set<string>());
+  const reportOnce = useEffectEvent((key: string, message: string, context: Record<string, unknown>) => {
+    if (reportedRef.current.has(key)) return;
+    reportedRef.current.add(key);
+    captureException(new Error(message), {
+      ...context,
+      attempt,
+      mime: file?.type || null,
+      extension: reelVideoExtension(file?.name),
+      sizeBytes: file?.size ?? null,
+    });
+  });
+
+  // Pause when the preview leaves. This is a separate effect so a Try Again re-arm
+  // doesn't pause the play() its own tap just started.
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !url || !active) return undefined;
@@ -62,85 +74,105 @@ export function useReelPreviewPlayback({ videoRef, url, active, file }: Options)
     applyInlineVideoAttributes(video);
     setReelVideoMuted(video, true);
 
-    let disposed = false;
-    let settled = false;
+    let started = false;
+    let failed = false;
     let lastPlayError: string | null = null;
 
-    const reportFailed = (reason: string) => {
-      if (disposed || settled) return;
-      settled = true;
-      window.clearTimeout(stallTimer);
-      window.clearInterval(retryTimer);
-      setIssueState({ url, issue: 'failed' });
-      if (reportedUrlRef.current === url) return;
-      reportedUrlRef.current = url;
-      captureException(new Error('Reel preview could not decode the picked video'), {
-        reason,
-        readyState: video.readyState,
-        networkState: video.networkState,
-        mediaErrorCode: video.error?.code ?? null,
-        mediaErrorMessage: video.error?.message || null,
-        lastPlayError,
-        attempt,
-        ...describeFile(),
+    const keepPlaying = () => {
+      if (failed || !video.paused) return;
+      video.play().catch((err: unknown) => {
+        lastPlayError = describeError(err);
       });
     };
 
-    const tryPlay = () => {
-      if (disposed || !video.paused) return;
-      video.play().catch((err: unknown) => {
-        lastPlayError = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    const fail = (reason: 'media_error' | 'no_frame_timeout') => {
+      if (started || failed) return;
+      failed = true;
+      setFailedUrl(url);
+      reportOnce(`failed:${url}`, 'Reel preview could not decode the picked video', {
+        reason,
+        ...describeVideo(video),
+        lastPlayError,
       });
     };
 
     const onPlaying = () => {
-      if (disposed) return;
-      settled = true;
-      window.clearTimeout(stallTimer);
-      window.clearInterval(retryTimer);
-      setIssueState((prev) => (prev && prev.url === url ? null : prev));
+      started = true;
+      setFailedUrl((prev) => (prev === url ? null : prev));
     };
 
-    const onError = () => reportFailed('media_error');
-
-    const onStall = () => {
-      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) reportFailed('no_frame_timeout');
-      // Frame exists but play hasn't started — keep retrying; muted autoplay often lands late.
+    const onStallCheck = () => {
+      if (started) return;
+      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        fail('no_frame_timeout');
+        return;
+      }
+      reportOnce(`autoplay:${url}`, 'Reel preview autoplay did not start', {
+        ...describeVideo(video),
+        visibility: document.visibilityState,
+        lastPlayError,
+      });
     };
 
-    const readyEvents = ['loadedmetadata', 'loadeddata', 'canplay'] as const;
-    for (const name of readyEvents) video.addEventListener(name, tryPlay);
-    video.addEventListener('playing', onPlaying);
-    video.addEventListener('error', onError);
-    const stallTimer = window.setTimeout(onStall, REEL_PREVIEW_STALL_MS);
-    const retryTimer = window.setInterval(tryPlay, REEL_PREVIEW_RETRY_MS);
+    const onVisibilityChange = () => {
+      if (!document.hidden) keepPlaying();
+    };
 
-    if (video.error) onError();
-    else tryPlay();
+    // The preview's own pause on leave runs after these listeners are removed,
+    // so `pause` here only means something else paused it.
+    const unlisten = [
+      ...READY_EVENTS.map((name) => listen(video, name, keepPlaying)),
+      listen(video, 'pause', keepPlaying),
+      listen(video, 'playing', onPlaying),
+      listen(video, 'error', () => fail('media_error')),
+      listen(document, 'visibilitychange', onVisibilityChange),
+    ];
+    const stallTimer = window.setTimeout(onStallCheck, REEL_PREVIEW_STALL_MS);
+    const retryTimer = window.setInterval(keepPlaying, REEL_PREVIEW_RETRY_MS);
+
+    if (video.error) fail('media_error');
+    else keepPlaying();
 
     return () => {
-      disposed = true;
       window.clearTimeout(stallTimer);
       window.clearInterval(retryTimer);
-      for (const name of readyEvents) video.removeEventListener(name, tryPlay);
-      video.removeEventListener('playing', onPlaying);
-      video.removeEventListener('error', onError);
+      for (const stop of unlisten) stop();
     };
   }, [active, attempt, url, videoRef]);
 
   /**
-   * Try Again. `play()` runs synchronously inside the tap (gesture-backed on iOS);
-   * the attempt bump re-arms detection so a second stall reports again.
+   * Try Again on the failure panel. `play()` runs inside the tap so it counts as a user gesture;
+   * the attempt bump re-arms failure detection. The panel stays until playback actually starts.
    */
   const retryFromTap = useCallback(() => {
     const video = videoRef.current;
     if (!video || !url) return;
     if (video.error || video.readyState === HTMLMediaElement.HAVE_NOTHING) video.load();
     video.play().catch(() => {
-      /* Re-armed detection decides the state; Next still works (server re-encodes). */
+      /* The re-armed effect decides the outcome. */
     });
     setAttempt((n) => n + 1);
   }, [url, videoRef]);
 
   return { issue, retryFromTap };
+}
+
+function listen(target: EventTarget, type: string, handler: () => void): () => void {
+  target.addEventListener(type, handler);
+  return () => target.removeEventListener(type, handler);
+}
+
+function describeError(err: unknown): string {
+  return err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+}
+
+function describeVideo(video: HTMLVideoElement) {
+  return {
+    readyState: video.readyState,
+    networkState: video.networkState,
+    paused: video.paused,
+    muted: video.muted,
+    mediaErrorCode: video.error?.code ?? null,
+    mediaErrorMessage: video.error?.message || null,
+  };
 }

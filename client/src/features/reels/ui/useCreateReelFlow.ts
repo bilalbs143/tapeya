@@ -213,15 +213,6 @@ export function useCreateReelFlow() {
     setStep(CREATE_REEL_STEPS.DETAILS);
   };
 
-  /** Tap on the preview stage — gesture-backed play() if a WebView still refused muted autoplay. */
-  const nudgePreview = () => {
-    const video = videoRef.current;
-    if (!video || !video.paused || previewIssue === 'failed') return;
-    video.play().catch(() => {
-      /* Background retry loop keeps trying; nothing to show. */
-    });
-  };
-
   const handlePublish = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!selectedFile || isBusyPublishing) return;
@@ -312,7 +303,6 @@ export function useCreateReelFlow() {
     thumbUrl,
     previewIssue,
     retryPreview,
-    nudgePreview,
     isValidatingFile,
     error,
     fromPost,

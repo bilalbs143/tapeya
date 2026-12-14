@@ -27,7 +27,6 @@ export default function CreateReelPage() {
     thumbUrl,
     previewIssue,
     retryPreview,
-    nudgePreview,
     isValidatingFile,
     error,
     fromPost,
@@ -73,7 +72,6 @@ export default function CreateReelPage() {
         thumbUrl={thumbUrl}
         previewIssue={previewIssue}
         retryPreview={retryPreview}
-        nudgePreview={nudgePreview}
         selectedFile={selectedFile}
         caption={caption}
         setCaption={setCaption}
