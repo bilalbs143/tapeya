@@ -1,14 +1,21 @@
 import { cn } from '@/shared/lib/cn';
 
 type AdBannerFaceProps = {
-  imageUrl: string | null;
-  isLogoFallback: boolean;
+  /** Paid creative still — preferred over brand logo. */
+  creativeImageUrl?: string | null | undefined;
+  /** Brand logo used when there is no creative image. */
+  logoUrl?: string | null | undefined;
   title: string;
   brandName: string | null;
 };
 
 /** Banner creatives cover; square brand logos contain so they stay readable. */
-export function AdBannerFace({ imageUrl, isLogoFallback, title, brandName }: AdBannerFaceProps) {
+export function AdBannerFace({ creativeImageUrl, logoUrl, title, brandName }: AdBannerFaceProps) {
+  const creative = creativeImageUrl?.trim() || null;
+  const logo = logoUrl?.trim() || null;
+  const imageUrl = creative || logo;
+  const isLogoFallback = !creative && Boolean(logo);
+
   if (imageUrl) {
     return (
       <div className="bg-media-ink flex h-full w-full items-center justify-center">

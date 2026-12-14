@@ -5,12 +5,12 @@ import {
   AD_BANNER_LANDSCAPE_MAX_WIDTH_PX,
   AdBannerFace,
   AdBannerFrame,
+  openAdCta,
   type PostSponsorship,
 } from '@/features/ads';
 import { enqueueAdEvent } from '@/features/ads/lib/adEventQueue';
 import { hasTrackedAdMetric, markAdMetric } from '@/features/ads/lib/adMetricsSession';
 import { buildAdEvent } from '@/features/ads/lib/buildAdEvent';
-import { openAdCta } from '@/features/ads/lib/openAdCta';
 
 import { cn } from '@/shared/lib/cn';
 import { IconButton } from '@/shared/ui/IconButton';
@@ -51,10 +51,6 @@ export function LiveOverlayAd({ take, onDismiss, className, layout = 'strip', sh
   const navigate = useNavigate();
   const landscape = layout === 'landscape';
   const { sponsorship, creative, brandLogoUrl, brandName } = take;
-  const creativeImageUrl = creative?.imageUrl?.trim() || null;
-  const logoUrl = brandLogoUrl?.trim() || null;
-  const imageUrl = creativeImageUrl || logoUrl;
-  const isLogoFallback = !creativeImageUrl && Boolean(logoUrl);
   const title = sponsorship.title?.trim() || brandName || creative?.body?.trim() || 'Offer';
   const cta = sponsorship.cta;
   const takeId = take.id;
@@ -75,7 +71,14 @@ export function LiveOverlayAd({ take, onDismiss, className, layout = 'strip', sh
     onDismiss(takeId);
   }
 
-  const face = <AdBannerFace imageUrl={imageUrl} isLogoFallback={isLogoFallback} title={title} brandName={brandName} />;
+  const face = (
+    <AdBannerFace
+      creativeImageUrl={creative?.imageUrl}
+      logoUrl={brandLogoUrl}
+      title={title}
+      brandName={brandName}
+    />
+  );
 
   const banner = (
     <AdBannerFrame

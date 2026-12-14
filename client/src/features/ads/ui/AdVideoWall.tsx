@@ -1,4 +1,4 @@
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 
 import { cn } from '@/shared/lib/cn';
 
@@ -17,7 +17,7 @@ type AdVideoWallProps = {
   onEnded?: (() => void) | undefined;
   onError?: (() => void) | undefined;
   className?: string | undefined;
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
 
 /**

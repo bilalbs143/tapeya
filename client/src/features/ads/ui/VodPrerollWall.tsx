@@ -117,7 +117,7 @@ export function VodPrerollWall({
       videoRef={videoRef}
       isVideo={isVideo}
       failed={failed}
-      hasStarted={hasStarted || !isVideo}
+      hasStarted={hasStarted}
       muted={mutedByPolicy}
       stillUrl={stillUrl}
       title={title}

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveBreakPlayback, toLiveAdTake } from './liveAdTake';
+import { resolveAdVideoPlayback } from '@/features/ads';
+
+import { toLiveAdTake } from './liveAdTake';
 
 const overlayWire = {
   id: 501,
@@ -103,7 +105,7 @@ describe('toLiveAdTake', () => {
         posterUrl: 'https://cdn.example/poster.jpg',
       },
     });
-    expect(resolveBreakPlayback(take.creative)).toEqual({
+    expect(resolveAdVideoPlayback(take.creative)).toEqual({
       url: 'https://cdn.example/ad/master.m3u8',
       mode: 'hls',
     });

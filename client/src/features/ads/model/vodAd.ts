@@ -230,8 +230,6 @@ export function parseVodAdBundle(raw: unknown): VodAdBundle | null {
   return { preroll, overlay, midroll, midrollCuesSec, midrollCuesAuto, midrollPolicy };
 }
 
-export { resolveAdVideoPlayback as resolveVodBreakPlayback } from '../lib/resolveAdVideoPlayback';
-
 const PREROLL_COOLDOWN_MS = 3 * 60_000;
 const COOLDOWN_KEY = 'tapeya.vod.preroll.cooldownUntil';
 

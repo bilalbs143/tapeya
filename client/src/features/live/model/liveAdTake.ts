@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { type PostSponsorship, resolveAdVideoPlayback, sponsorshipWireSchema, toSponsorship } from '@/features/ads';
+import { type PostSponsorship, sponsorshipWireSchema, toSponsorship } from '@/features/ads';
 
 const liveAdTakeModeSchema = z.enum(['overlay', 'break']);
 export type LiveAdTakeMode = z.infer<typeof liveAdTakeModeSchema>;
@@ -70,11 +70,6 @@ export type LiveAdTakeCreative = {
   hlsUrl: string | null;
   posterUrl: string | null;
 };
-
-/** Prefer HLS master; fall back to progressive original. */
-export function resolveBreakPlayback(creative: LiveAdTakeCreative | null) {
-  return resolveAdVideoPlayback(creative);
-}
 
 export type LiveAdTake = {
   id: number;

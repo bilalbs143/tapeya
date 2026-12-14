@@ -119,7 +119,7 @@ export function useAdVideoPlayer({
         return;
       }
 
-      const hls = new Hls({ ...AD_HLS_CONFIG });
+      const hls = new Hls(AD_HLS_CONFIG);
       hlsRef.current = hls;
       hls.loadSource(url);
       hls.attachMedia(video);
