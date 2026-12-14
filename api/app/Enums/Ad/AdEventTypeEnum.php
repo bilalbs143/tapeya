@@ -15,6 +15,7 @@ enum AdEventTypeEnum: string
     case Skip = 'skip';
     case Complete = 'complete';
     case Dismiss = 'dismiss';
+    case FirstFrame = 'first_frame';
 
     public function label(): string
     {
@@ -26,6 +27,7 @@ enum AdEventTypeEnum: string
             self::Skip => 'Skip',
             self::Complete => 'Complete',
             self::Dismiss => 'Dismiss',
+            self::FirstFrame => 'First Frame',
         };
     }
 }

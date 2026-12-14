@@ -14,7 +14,16 @@ export const adSurfaceSchema = z.enum([
 ]);
 export type AdSurface = z.infer<typeof adSurfaceSchema>;
 
-export const adEventTypeSchema = z.enum(['impression', 'view', 'click', 'report', 'skip', 'complete', 'dismiss']);
+export const adEventTypeSchema = z.enum([
+  'impression',
+  'view',
+  'click',
+  'report',
+  'skip',
+  'complete',
+  'dismiss',
+  'first_frame',
+]);
 export type AdEventType = z.infer<typeof adEventTypeSchema>;
 
 export const adCtaTypeSchema = z.enum(['url', 'deep_link', 'whatsapp']);

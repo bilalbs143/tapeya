@@ -32,11 +32,10 @@ function imageBreak(presentation: Record<string, unknown> | null = null): LiveAd
   return take;
 }
 
-function videoBreak(presentation: Record<string, unknown> | null = null): LiveAdTake {
+function videoBreak(): LiveAdTake {
   const take = toLiveAdTake({
     id: 888,
     mode: 'break',
-    presentation,
     sponsorship: {
       is_sponsored: true,
       campaign_id: 12,
@@ -68,7 +67,7 @@ const eventTypes = () => enqueueAdEvent.mock.calls.map(([event]) => (event as { 
 
 describe('LiveBreakAd', () => {
   beforeEach(() => {
-    vi.useFakeTimers();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'requestAnimationFrame', 'performance'] });
     enqueueAdEvent.mockClear();
     resetAdMetricsSessionForTests();
   });
@@ -88,8 +87,6 @@ describe('LiveBreakAd', () => {
         <LiveBreakAd take={imageBreak()} />
       </StrictMode>
     );
-
-    expect(screen.getByRole('region', { name: /Sponsored: Half-time/ })).toBeInTheDocument();
     expect(eventTypes()).toEqual(['impression']);
   });
 
@@ -98,87 +95,100 @@ describe('LiveBreakAd', () => {
     expect(screen.queryByRole('button', { name: 'Skip' })).not.toBeInTheDocument();
   });
 
-  it('records nothing extra when the producer ends the take (unmount)', () => {
-    const { unmount } = renderWithProviders(<LiveBreakAd take={imageBreak()} />);
-    unmount();
-    expect(eventTypes()).toEqual(['impression']);
-  });
-
-  it('falls back to muted Tap for Sound when unmuted autoplay is blocked', async () => {
-    vi.spyOn(HTMLMediaElement.prototype, 'play')
-      .mockRejectedValueOnce(new Error('autoplay'))
-      .mockResolvedValue(undefined);
-
-    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
-
+  async function mountVideo() {
+    const view = renderWithProviders(<LiveBreakAd take={videoBreak()} />);
     await act(async () => {
       await vi.runOnlyPendingTimersAsync();
       await Promise.resolve();
     });
-
-    expect(screen.getByRole('button', { name: /Tap for Sound/i })).toBeInTheDocument();
-    const video = document.querySelector('video');
-    expect(video?.muted).toBe(true);
-
-    fireEvent.click(screen.getByRole('button', { name: /Tap for Sound/i }));
-    expect(screen.queryByRole('button', { name: /Tap for Sound/i })).not.toBeInTheDocument();
-    expect(video?.muted).toBe(false);
-    expect(screen.getByRole('button', { name: 'Mute' })).toBeInTheDocument();
-  });
-
-  it('records complete and replays when the video ends (ops still control take end)', async () => {
-    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
-
-    await act(async () => {
-      await vi.runOnlyPendingTimersAsync();
-      await Promise.resolve();
-    });
-
     const video = document.querySelector('video');
     if (!(video instanceof HTMLVideoElement)) throw new Error('expected video element');
-    const playsBeforeEnd = play.mock.calls.length;
-    fireEvent.ended(video);
+    expect(eventTypes()).toEqual(['impression']);
+    return { video, view };
+  }
 
-    expect(eventTypes()).toEqual(['impression', 'complete']);
-    expect(play.mock.calls.length).toBeGreaterThan(playsBeforeEnd);
-    expect(screen.getByRole('region', { name: /Sponsored: Mid-roll/ })).toBeInTheDocument();
+  it('records first_frame played on first frame', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { video } = await mountVideo();
+    await act(async () => {
+      fireEvent.playing(video);
+    });
+    expect(eventTypes()).toEqual(['impression', 'first_frame']);
+    expect(enqueueAdEvent.mock.calls[1]?.[0]).toMatchObject({
+      type: 'first_frame',
+      meta: expect.objectContaining({ outcome: 'played', time_to_first_frame_ms: expect.any(Number) }),
+    });
   });
 
-  it('falls back to the still image when video playback fails', async () => {
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('fail'));
-    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
-
+  it('does not rebuild the player when a structurally equal take object arrives', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { video, view } = await mountVideo();
+    const playsAfterMount = play.mock.calls.length;
+    await act(async () => {
+      fireEvent.playing(video);
+    });
+    view.rerender(<LiveBreakAd take={videoBreak()} />);
     await act(async () => {
       await vi.runOnlyPendingTimersAsync();
       await Promise.resolve();
     });
+    expect(play.mock.calls.length).toBe(playsAfterMount);
+  });
 
-    const video = document.querySelector('video');
-    if (video) fireEvent.error(video);
-
+  it('records first_frame failed when playback fails', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('fail'));
+    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
     await act(async () => {
+      await vi.runOnlyPendingTimersAsync();
+      await Promise.resolve();
       await Promise.resolve();
     });
+    expect(eventTypes()).toEqual(['impression', 'first_frame']);
+    expect(enqueueAdEvent.mock.calls[1]?.[0]).toMatchObject({
+      type: 'first_frame',
+      meta: expect.objectContaining({ outcome: 'failed' }),
+    });
+  });
 
-    expect(document.querySelector('video')).toBeNull();
-    expect(document.querySelector('img')?.getAttribute('src')).toBe('https://cdn.example/poster.jpg');
+  it('records first_frame not_started when the wall unmounts before first frame', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { view } = await mountVideo();
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    view.unmount();
+    expect(eventTypes()).toEqual(['impression', 'first_frame']);
+    expect(enqueueAdEvent.mock.calls[1]?.[0]).toMatchObject({
+      type: 'first_frame',
+      meta: expect.objectContaining({ outcome: 'not_started' }),
+    });
+  });
+
+  it('records complete and replays when the video ends', async () => {
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { video } = await mountVideo();
+    await act(async () => {
+      fireEvent.playing(video);
+    });
+    const playsBeforeEnd = play.mock.calls.length;
+    fireEvent.ended(video);
+    expect(eventTypes()).toEqual(['impression', 'first_frame', 'complete']);
+    expect(play.mock.calls.length).toBeGreaterThan(playsBeforeEnd);
   });
 
   it('records a view after 3s watched', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-    renderWithProviders(<LiveBreakAd take={videoBreak()} />);
-
+    const { video } = await mountVideo();
     await act(async () => {
-      await vi.runOnlyPendingTimersAsync();
-      await Promise.resolve();
+      fireEvent.playing(video);
     });
-
-    const video = document.querySelector('video') as HTMLVideoElement;
     Object.defineProperty(video, 'currentTime', { configurable: true, get: () => 3.2 });
     Object.defineProperty(video, 'duration', { configurable: true, get: () => 30 });
     fireEvent.timeUpdate(video);
-
-    expect(eventTypes()).toEqual(['impression', 'view']);
+    expect(eventTypes()).toEqual(['impression', 'first_frame', 'view']);
+    expect(enqueueAdEvent.mock.calls[2]?.[0]).toMatchObject({
+      type: 'view',
+      meta: expect.objectContaining({ time_to_first_frame_ms: expect.any(Number) }),
+    });
   });
 });

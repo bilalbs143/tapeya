@@ -1,6 +1,6 @@
 import type { AdSurface } from '../model/schemas';
 
-type MetricKind = 'impression' | 'view' | 'click' | 'dismiss' | 'complete' | 'skip';
+type MetricKind = 'impression' | 'view' | 'click' | 'dismiss' | 'complete' | 'skip' | 'first_frame';
 
 const tracked = new Set<string>();
 

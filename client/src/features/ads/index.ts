@@ -1,7 +1,13 @@
 export { openAdCta } from './lib/openAdCta';
+export type { AdVideoPlayback } from './lib/resolveAdVideoPlayback';
+export { resolveAdVideoPlayback } from './lib/resolveAdVideoPlayback';
 export type { SponsoredDisplayIdentity } from './lib/sponsoredDisplayIdentity';
 export { sponsoredDisplayIdentity } from './lib/sponsoredDisplayIdentity';
 export { trackSponsoredClick } from './lib/trackSponsoredClick';
+export type { UseAdVideoPlayerResult } from './lib/useAdVideoPlayer';
+export { useAdVideoPlayer } from './lib/useAdVideoPlayer';
+export type { AdStartupOutcome, UseAdWallMetricsResult } from './lib/useAdWallMetrics';
+export { useAdWallMetrics } from './lib/useAdWallMetrics';
 export { useSponsoredFeedMetrics } from './lib/useSponsoredFeedMetrics';
 export { useSponsoredReelMetrics } from './lib/useSponsoredReelMetrics';
 export type { UseVodAdPlaybackArgs, UseVodAdPlaybackResult } from './lib/useVodAdPlayback';
@@ -23,6 +29,7 @@ export {
 } from './model/schemas';
 export type { VodAdBundle, VodAdSlot, VodMidrollPolicy, VodPrerollFinishReason } from './model/vodAd';
 export { claimNextMidrollCue, defaultVodMidrollCuesSec, parseVodAdBundle } from './model/vodAd';
+export { AdVideoWall } from './ui/AdVideoWall';
 export { SponsoredCtaButton } from './ui/SponsoredCtaButton';
 export { SponsoredLabel } from './ui/SponsoredLabel';
 export { VodMidrollWall } from './ui/VodMidrollWall';
