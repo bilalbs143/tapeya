@@ -230,17 +230,7 @@ export function parseVodAdBundle(raw: unknown): VodAdBundle | null {
   return { preroll, overlay, midroll, midrollCuesSec, midrollCuesAuto, midrollPolicy };
 }
 
-export function resolveVodBreakPlayback(creative: VodAdCreative | null): {
-  url: string;
-  mode: 'hls' | 'progressive';
-} | null {
-  if (!creative) return null;
-  const hls = creative.hlsUrl?.trim() || null;
-  if (hls) return { url: hls, mode: 'hls' };
-  const progressive = creative.videoUrl?.trim() || null;
-  if (progressive) return { url: progressive, mode: 'progressive' };
-  return null;
-}
+export { resolveAdVideoPlayback as resolveVodBreakPlayback } from '../lib/resolveAdVideoPlayback';
 
 const PREROLL_COOLDOWN_MS = 3 * 60_000;
 const COOLDOWN_KEY = 'tapeya.vod.preroll.cooldownUntil';
