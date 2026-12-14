@@ -21,13 +21,15 @@ import {
   type CreateReelStep,
   settingInt,
 } from '../lib/createReelFlow';
+import { captureHtmlVideoFrameJpeg, REEL_THUMB_MAX_EDGE } from '../lib/extractReelPoster';
 import { getReelUploadSession, startReelUpload, useReelUploadSession } from '../lib/reelUploadSession';
 import { formatReelMaxUploadLabel, validateReelVideoForUpload } from '../lib/reelVideoFormats';
 import { useReelPreviewPlayback } from '../lib/useReelPreviewPlayback';
 
 /**
  * Pick → preview → details → multipart upload (session survives navigation).
- * No client poster: the server extracts one and it arrives over `useReelProcessingChannel`.
+ * Local still is UI-only for the details thumb; the server poster arrives over
+ * `useReelProcessingChannel` after upload.
  */
 export function useCreateReelFlow() {
   const navigate = useNavigate();
@@ -35,6 +37,8 @@ export function useCreateReelFlow() {
   const state = (location.state ?? {}) as CreateReelLocationState;
   const fileRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
+  const thumbUrlRef = useRef<string | null>(null);
+  const thumbGenRef = useRef(0);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hashRef = useRef<HTMLInputElement>(null);
   const uploadSession = useReelUploadSession();
@@ -66,6 +70,7 @@ export function useCreateReelFlow() {
   const [hashEditing, setHashEditing] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [thumbUrl, setThumbUrl] = useState<string | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const [isValidatingFile, setIsValidatingFile] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +96,13 @@ export function useCreateReelFlow() {
     }
   }, []);
 
+  const revokeThumbUrl = useCallback(() => {
+    if (thumbUrlRef.current) {
+      URL.revokeObjectURL(thumbUrlRef.current);
+      thumbUrlRef.current = null;
+    }
+  }, []);
+
   const openPicker = useCallback(() => {
     if (isBusyPublishing || isValidatingFile) return;
     fileRef.current?.click();
@@ -99,22 +111,35 @@ export function useCreateReelFlow() {
   const commitSelectedFile = useCallback(
     (file: File) => {
       revokePreviewUrl();
+      revokeThumbUrl();
+      thumbGenRef.current += 1;
+      setThumbUrl(null);
       const nextUrl = URL.createObjectURL(file);
       previewUrlRef.current = nextUrl;
       setSelectedFile(file);
       setPreviewUrl(nextUrl);
       setStep(CREATE_REEL_STEPS.PREVIEW);
     },
-    [revokePreviewUrl]
+    [revokePreviewUrl, revokeThumbUrl]
   );
 
   const clearVideo = useCallback(() => {
     revokePreviewUrl();
+    revokeThumbUrl();
+    thumbGenRef.current += 1;
     setSelectedFile(null);
     setPreviewUrl(null);
-  }, [revokePreviewUrl]);
+    setThumbUrl(null);
+  }, [revokePreviewUrl, revokeThumbUrl]);
 
-  useEffect(() => revokePreviewUrl, [revokePreviewUrl]);
+  useEffect(
+    () => () => {
+      thumbGenRef.current += 1;
+      revokePreviewUrl();
+      revokeThumbUrl();
+    },
+    [revokePreviewUrl, revokeThumbUrl]
+  );
 
   useEffect(() => {
     if (hashEditing) hashRef.current?.focus();
@@ -165,10 +190,36 @@ export function useCreateReelFlow() {
     [commitSelectedFile, isBusyPublishing, uploadLimits]
   );
 
+  /**
+   * Next never waits: Details opens now. The thumb is taken only from a frame that already
+   * exists (drawn synchronously) — never `await play()`, which an undecodable file never
+   * settles. No frame → the Details tile shows an icon.
+   */
   const goDetails = () => {
     if (isBusyPublishing) return;
     setError(null);
+    const video = videoRef.current;
+    if (video && previewIssue !== 'failed') {
+      thumbGenRef.current += 1;
+      const generation = thumbGenRef.current;
+      void captureHtmlVideoFrameJpeg(video, REEL_THUMB_MAX_EDGE).then((blob) => {
+        if (!blob || generation !== thumbGenRef.current) return;
+        revokeThumbUrl();
+        const nextThumb = URL.createObjectURL(blob);
+        thumbUrlRef.current = nextThumb;
+        setThumbUrl(nextThumb);
+      });
+    }
     setStep(CREATE_REEL_STEPS.DETAILS);
+  };
+
+  /** Tap on the preview stage — gesture-backed play() if a WebView still refused muted autoplay. */
+  const nudgePreview = () => {
+    const video = videoRef.current;
+    if (!video || !video.paused || previewIssue === 'failed') return;
+    video.play().catch(() => {
+      /* Background retry loop keeps trying; nothing to show. */
+    });
   };
 
   const handlePublish = async (e?: React.FormEvent) => {
@@ -216,9 +267,7 @@ export function useCreateReelFlow() {
     }
 
     // Upload continues in the session dialog; clear the create form so the user can leave.
-    revokePreviewUrl();
-    setSelectedFile(null);
-    setPreviewUrl(null);
+    clearVideo();
     setCaption('');
     setHashtags('');
     setStep(CREATE_REEL_STEPS.EMPTY);
@@ -260,8 +309,10 @@ export function useCreateReelFlow() {
     setHashEditing,
     selectedFile,
     previewUrl,
+    thumbUrl,
     previewIssue,
     retryPreview,
+    nudgePreview,
     isValidatingFile,
     error,
     fromPost,

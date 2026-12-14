@@ -24,8 +24,10 @@ export default function CreateReelPage() {
     setHashEditing,
     selectedFile,
     previewUrl,
+    thumbUrl,
     previewIssue,
     retryPreview,
+    nudgePreview,
     isValidatingFile,
     error,
     fromPost,
@@ -68,8 +70,10 @@ export default function CreateReelPage() {
         videoRef={videoRef}
         hashRef={hashRef}
         previewUrl={previewUrl}
+        thumbUrl={thumbUrl}
         previewIssue={previewIssue}
         retryPreview={retryPreview}
+        nudgePreview={nudgePreview}
         selectedFile={selectedFile}
         caption={caption}
         setCaption={setCaption}

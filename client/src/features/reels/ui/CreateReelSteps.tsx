@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { HashtagChipField } from '@/shared/ui/HashtagChipField';
-import { AspectPortraitIcon, EyeIcon, PlayFillIcon, TrimIcon, VideoIcon, WarningIcon } from '@/shared/ui/icons';
+import { AspectPortraitIcon, EyeIcon, TrimIcon, VideoIcon, WarningIcon } from '@/shared/ui/icons';
 import { ErrorState } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 
@@ -30,8 +30,11 @@ type CreateReelStepsProps = {
   videoRef: RefObject<HTMLVideoElement | null>;
   hashRef: RefObject<HTMLInputElement | null>;
   previewUrl: string | null;
+  /** Local still captured on Next — details thumb only (server poster comes after upload). */
+  thumbUrl: string | null;
   previewIssue: ReelPreviewIssue | null;
   retryPreview: () => void;
+  nudgePreview: () => void;
   selectedFile: File | null;
   caption: string;
   setCaption: (value: string) => void;
@@ -62,8 +65,10 @@ export function CreateReelSteps({
   videoRef,
   hashRef,
   previewUrl,
+  thumbUrl,
   previewIssue,
   retryPreview,
+  nudgePreview,
   selectedFile,
   caption,
   setCaption,
@@ -227,21 +232,19 @@ export function CreateReelSteps({
                 Try Again
               </Button>
             </div>
-          ) : previewIssue === 'blocked' ? (
-            <button
-              type="button"
-              onClick={retryPreview}
-              aria-label="Play Preview"
-              className="absolute inset-0 grid place-items-center"
-            >
-              <span className="bg-surface/92 grid h-[60px] w-[60px] place-items-center rounded-full">
-                <PlayFillIcon size="lg" className="text-ink" />
-              </span>
-            </button>
           ) : (
-            <span className="border-border bg-surface/92 text-muted font-mono absolute bottom-3 left-1/2 inline-flex min-h-[26px] -translate-x-1/2 items-center gap-1.5 rounded-lg border px-2.5 text-4xs font-bold tracking-eyebrow">
-              MUTED · LOOPING
-            </span>
+            <>
+              {/* Invisible: only matters if a WebView refused muted autoplay — a tap plays it. */}
+              <button
+                type="button"
+                onClick={nudgePreview}
+                aria-label="Play Preview"
+                className="absolute inset-0 cursor-default"
+              />
+              <span className="pointer-events-none border-border bg-surface/92 text-muted font-mono absolute bottom-3 left-1/2 inline-flex min-h-[26px] -translate-x-1/2 items-center gap-1.5 rounded-lg border px-2.5 text-4xs font-bold tracking-eyebrow">
+                MUTED · LOOPING
+              </span>
+            </>
           )}
         </div>
 
@@ -267,10 +270,14 @@ export function CreateReelSteps({
             className="bg-media-deep h-[70px] w-[52px] shrink-0 overflow-hidden rounded-field"
             aria-label="Preview Clip"
           >
-            {/* No client poster — the server one arrives after upload. */}
-            <span className="grid h-full w-full place-items-center">
-              <VideoIcon size="sm" className="text-muted" />
-            </span>
+            {thumbUrl ? (
+              <img src={thumbUrl} alt="" className="h-full w-full object-cover" draggable={false} decoding="async" />
+            ) : (
+              // Not a bare <video>: with no decoded frame Android paints its grey placeholder glyph.
+              <span className="grid h-full w-full place-items-center">
+                <VideoIcon size="sm" className="text-muted" />
+              </span>
+            )}
           </button>
           <div className="min-w-0 flex-1">
             <textarea

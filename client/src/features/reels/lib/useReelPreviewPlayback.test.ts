@@ -101,15 +101,17 @@ describe('useReelPreviewPlayback', () => {
     expect(captureException.mock.calls[0]?.[1]).toMatchObject({ reason: 'media_error' });
   });
 
-  it('reports blocked (not failed) when a frame shows but playback never starts', () => {
+  it('keeps retrying play (no tap UI) when a frame shows but playback has not started', () => {
     const video = makeVideo(() => Promise.reject(new DOMException('nope', 'NotAllowedError')));
     const { result } = renderPreview(video);
     video.setReadyState(2);
+    const before = (video.play as ReturnType<typeof vi.fn>).mock.calls.length;
     act(() => {
-      vi.advanceTimersByTime(REEL_PREVIEW_STALL_MS);
+      vi.advanceTimersByTime(REEL_PREVIEW_STALL_MS + 1500);
     });
-    expect(result.current.issue).toBe('blocked');
+    expect(result.current.issue).toBeNull();
     expect(captureException).not.toHaveBeenCalled();
+    expect((video.play as ReturnType<typeof vi.fn>).mock.calls.length).toBeGreaterThan(before);
   });
 
   it('stays clear once playback starts', () => {
@@ -166,24 +168,6 @@ describe('useReelPreviewPlayback', () => {
       video.dispatchEvent(new Event('playing'));
     });
     expect(result.current.issue).toBeNull();
-  });
-
-  it('retryFromTap re-arms detection: a frame but no playback flips failed to blocked', () => {
-    const video = makeVideo(() => Promise.reject(new DOMException('nope', 'NotAllowedError')));
-    const { result } = renderPreview(video);
-    act(() => {
-      vi.advanceTimersByTime(REEL_PREVIEW_STALL_MS);
-    });
-    expect(result.current.issue).toBe('failed');
-    act(() => {
-      result.current.retryFromTap();
-    });
-    video.setReadyState(2);
-    act(() => {
-      vi.advanceTimersByTime(REEL_PREVIEW_STALL_MS);
-    });
-    expect(result.current.issue).toBe('blocked');
-    expect(captureException).toHaveBeenCalledTimes(1);
   });
 
   it('a new File identity for the same URL does not restart playback', () => {

@@ -5,14 +5,16 @@ import { captureException } from '@/shared/config/sentry';
 import { applyInlineVideoAttributes, setReelVideoMuted } from './inlineVideo';
 import { reelVideoExtension } from './reelVideoFormats';
 
-/** How long the preview may sit without a decoded frame / playback before we surface it. */
+/** How long the preview may sit without a decoded frame before we surface a failure. */
 export const REEL_PREVIEW_STALL_MS = 6_000;
+
+/** While a frame exists but playback is paused, keep asking `play()` this often. */
+const REEL_PREVIEW_RETRY_MS = 500;
 
 /**
  * - `failed`: no frame could be decoded (codec the WebView can't play, unreadable file).
- * - `blocked`: a frame is visible but playback never started — needs a tap.
  */
-export type ReelPreviewIssue = 'failed' | 'blocked';
+export type ReelPreviewIssue = 'failed';
 
 type Options = {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -26,10 +28,9 @@ type Options = {
 /**
  * Local-file preview playback for create reel.
  *
- * WebViews are unreliable about `loadeddata` for picked files (iOS can idle at metadata;
- * Android can never decode HEVC/HDR), so we call `play()` up front and on every readiness
- * event, watch for `error`, and give up after {@link REEL_PREVIEW_STALL_MS} with a UI state
- * instead of a frozen / placeholder video.
+ * Muted autoplay is expected (no tap-to-play). WebViews can lag on picked files, so we call
+ * `play()` up front, on readiness events, and on a short retry loop while paused. Give up
+ * only when no frame decodes within {@link REEL_PREVIEW_STALL_MS}.
  */
 export function useReelPreviewPlayback({ videoRef, url, active, file }: Options) {
   // Keyed by URL so picking another file clears the previous file's issue without an effect.
@@ -65,12 +66,13 @@ export function useReelPreviewPlayback({ videoRef, url, active, file }: Options)
     let settled = false;
     let lastPlayError: string | null = null;
 
-    const report = (kind: ReelPreviewIssue, reason: string) => {
+    const reportFailed = (reason: string) => {
       if (disposed || settled) return;
       settled = true;
-      window.clearTimeout(timer);
-      setIssueState({ url, issue: kind });
-      if (kind !== 'failed' || reportedUrlRef.current === url) return;
+      window.clearTimeout(stallTimer);
+      window.clearInterval(retryTimer);
+      setIssueState({ url, issue: 'failed' });
+      if (reportedUrlRef.current === url) return;
       reportedUrlRef.current = url;
       captureException(new Error('Reel preview could not decode the picked video'), {
         reason,
@@ -94,29 +96,32 @@ export function useReelPreviewPlayback({ videoRef, url, active, file }: Options)
     const onPlaying = () => {
       if (disposed) return;
       settled = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(stallTimer);
+      window.clearInterval(retryTimer);
       setIssueState((prev) => (prev && prev.url === url ? null : prev));
     };
 
-    const onError = () => report('failed', 'media_error');
+    const onError = () => reportFailed('media_error');
 
     const onStall = () => {
-      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) report('failed', 'no_frame_timeout');
-      else if (video.paused) report('blocked', 'not_playing_timeout');
+      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) reportFailed('no_frame_timeout');
+      // Frame exists but play hasn't started — keep retrying; muted autoplay often lands late.
     };
 
     const readyEvents = ['loadedmetadata', 'loadeddata', 'canplay'] as const;
     for (const name of readyEvents) video.addEventListener(name, tryPlay);
     video.addEventListener('playing', onPlaying);
     video.addEventListener('error', onError);
-    const timer = window.setTimeout(onStall, REEL_PREVIEW_STALL_MS);
+    const stallTimer = window.setTimeout(onStall, REEL_PREVIEW_STALL_MS);
+    const retryTimer = window.setInterval(tryPlay, REEL_PREVIEW_RETRY_MS);
 
     if (video.error) onError();
     else tryPlay();
 
     return () => {
       disposed = true;
-      window.clearTimeout(timer);
+      window.clearTimeout(stallTimer);
+      window.clearInterval(retryTimer);
       for (const name of readyEvents) video.removeEventListener(name, tryPlay);
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('error', onError);
@@ -124,9 +129,8 @@ export function useReelPreviewPlayback({ videoRef, url, active, file }: Options)
   }, [active, attempt, url, videoRef]);
 
   /**
-   * Try Again / tap-to-play. `play()` runs synchronously inside the tap (gesture-backed on iOS);
-   * the attempt bump re-arms detection so a second stall reports again — or flips `failed` to
-   * `blocked` once a frame exists. The current issue UI stays until playback actually starts.
+   * Try Again. `play()` runs synchronously inside the tap (gesture-backed on iOS);
+   * the attempt bump re-arms detection so a second stall reports again.
    */
   const retryFromTap = useCallback(() => {
     const video = videoRef.current;
