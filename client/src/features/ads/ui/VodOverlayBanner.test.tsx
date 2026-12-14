@@ -44,6 +44,11 @@ describe('VodOverlayBanner', () => {
     resetAdMetricsSessionForTests();
   });
 
+  it('shows a Sponsored disclosure on the strip', () => {
+    renderWithProviders(<VodOverlayBanner slot={overlaySlot()} />);
+    expect(screen.getByText('Sponsored')).toBeInTheDocument();
+  });
+
   it('opens the CTA on a second tap after the click metric was already recorded', () => {
     renderWithProviders(<VodOverlayBanner slot={overlaySlot()} />);
     const cta = screen.getByRole('button', { name: 'Learn More' });

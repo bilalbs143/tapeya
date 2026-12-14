@@ -10,13 +10,15 @@ const VIEW_MIN_COMPLETION = 0.25;
 /** Ignore sub-500ms teardowns (React StrictMode remount). */
 const NOT_STARTED_MIN_WALL_MS = 500;
 
+/** Per wall-mount airing id — survives repeated creatives across VOD pages. */
+let wallMetricsOccurrenceSeq = 0;
+
 export type AdStartupOutcome = 'played' | 'not_started' | 'failed';
 
 type UseAdWallMetricsArgs = {
   sponsorship: PostSponsorship;
   surface: AdSurface;
   takeId?: number | undefined;
-  occurrence?: number | undefined;
   baseMeta?: Record<string, unknown> | undefined;
   isVideo: boolean;
   failed: boolean;
@@ -49,7 +51,6 @@ export function useAdWallMetrics({
   sponsorship,
   surface,
   takeId,
-  occurrence,
   baseMeta,
   isVideo,
   failed,
@@ -57,6 +58,9 @@ export function useAdWallMetrics({
   videoRef,
 }: UseAdWallMetricsArgs): UseAdWallMetricsResult {
   const [wallShownAt] = useState(() => performance.now());
+  const [mountOccurrence] = useState(() => ++wallMetricsOccurrenceSeq);
+  // Live takes are scoped by takeId (StrictMode-safe). VOD needs a per-mount airing id.
+  const occurrence = takeId != null ? undefined : mountOccurrence;
   const [timeToFirstFrameMs, setTimeToFirstFrameMs] = useState<number | null>(null);
   const startupSentRef = useRef(!isVideo);
   const ctxRef = useRef({ sponsorship, surface, takeId, occurrence, baseMeta, playbackMode });

@@ -2,6 +2,8 @@ import type { CSSProperties, ReactNode } from 'react';
 
 import { cn } from '@/shared/lib/cn';
 
+import { SponsoredLabel } from './SponsoredLabel';
+
 /** Live/VOD overlay strip height — single source for frame + chrome offsets. */
 export const AD_BANNER_HEIGHT_PX = 80;
 
@@ -15,16 +17,26 @@ type AdBannerFrameProps = {
   children: ReactNode;
   className?: string | undefined;
   style?: CSSProperties | undefined;
+  /**
+   * Paid placements only — renders a top-left Sponsored chip.
+   * Omit for house Advertise With Us.
+   */
+  disclosureLabel?: string | undefined;
 };
 
 /** Full-width × 80px banner shell — paid overlay strip and house Advertise With Us. */
-export function AdBannerFrame({ children, className, style }: AdBannerFrameProps) {
+export function AdBannerFrame({ children, className, style, disclosureLabel }: AdBannerFrameProps) {
   return (
     <div
       className={cn('relative block w-full overflow-hidden', className)}
       style={{ height: AD_BANNER_HEIGHT_PX, ...style }}
     >
       {children}
+      {disclosureLabel ? (
+        <div className="pointer-events-none absolute top-1 left-1 z-10 rounded-chip bg-black/55 px-1.5 py-0.5">
+          <SponsoredLabel label={disclosureLabel} tone="reel" />
+        </div>
+      ) : null}
     </div>
   );
 }

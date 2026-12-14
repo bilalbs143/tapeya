@@ -138,19 +138,13 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
               />
             ) : null}
             {showingPreroll && preroll ? (
-              <VodPrerollWall
-                key={`preroll-${playSession}`}
-                slot={preroll}
-                onFinished={finishPreroll}
-                metricOccurrence={playSession}
-              />
+              <VodPrerollWall key={`preroll-${playSession}`} slot={preroll} onFinished={finishPreroll} />
             ) : null}
             {showingMidroll && midroll && activeMidrollCue != null ? (
               <VodMidrollWall
                 key={`midroll-${activeMidrollCue}`}
                 slot={midroll}
                 onFinished={finishMidroll}
-                metricOccurrence={activeMidrollCue}
               />
             ) : null}
             {!playing && !showingPreroll ? (

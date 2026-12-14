@@ -24,8 +24,6 @@ type VodPrerollWallProps = {
   className?: string | undefined;
   /** Pre-roll only — mid-roll breaks skip the shared cooldown key. */
   recordPrerollCooldown?: boolean | undefined;
-  /** Distinct airing for impression/view (cue index, mount id). */
-  metricOccurrence?: number | undefined;
 };
 
 /** Full-bleed VOD break wall (pre-roll or mid-roll). */
@@ -34,7 +32,6 @@ export function VodPrerollWall({
   onFinished,
   className,
   recordPrerollCooldown = true,
-  metricOccurrence = 0,
 }: VodPrerollWallProps) {
   const navigate = useNavigate();
   const { sponsorship, creative, brandName } = slot;
@@ -60,7 +57,6 @@ export function VodPrerollWall({
   const metrics = useAdWallMetrics({
     sponsorship,
     surface,
-    occurrence: metricOccurrence,
     baseMeta,
     isVideo,
     failed,

@@ -107,7 +107,7 @@ describe('VodPrerollWall', () => {
   it('records first_frame failed when playback fails', async () => {
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockRejectedValue(new Error('fail'));
     const onFinished = vi.fn();
-    renderWithProviders(<VodPrerollWall slot={videoSlot()} onFinished={onFinished} metricOccurrence={3} />);
+    renderWithProviders(<VodPrerollWall slot={videoSlot()} onFinished={onFinished} />);
     // Flush the player's rAF only — runOnlyPendingTimersAsync would also fire the hold timer.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(16);
@@ -120,6 +120,24 @@ describe('VodPrerollWall', () => {
       meta: expect.objectContaining({ outcome: 'failed' }),
     });
     expect(onFinished).toHaveBeenCalledWith('error');
+  });
+
+  it('records an impression for each mount even with the same creative', async () => {
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { unmount } = renderWithProviders(<VodPrerollWall slot={videoSlot()} onFinished={vi.fn()} />);
+    await act(async () => {
+      await vi.runOnlyPendingTimersAsync();
+      await Promise.resolve();
+    });
+    expect(eventTypes().filter((t) => t === 'impression')).toHaveLength(1);
+    unmount();
+
+    renderWithProviders(<VodPrerollWall slot={videoSlot()} onFinished={vi.fn()} />);
+    await act(async () => {
+      await vi.runOnlyPendingTimersAsync();
+      await Promise.resolve();
+    });
+    expect(eventTypes().filter((t) => t === 'impression')).toHaveLength(2);
   });
 
   it('does not rebuild the player for a structurally equal slot object', async () => {

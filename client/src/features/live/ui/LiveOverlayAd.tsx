@@ -79,6 +79,7 @@ export function LiveOverlayAd({ take, onDismiss, className, layout = 'strip', sh
 
   const banner = (
     <AdBannerFrame
+      disclosureLabel={sponsorship.disclosureLabel}
       className={cn(landscape && 'pointer-events-auto mx-auto')}
       style={landscape ? { maxWidth: AD_BANNER_LANDSCAPE_MAX_WIDTH_PX } : undefined}
     >
