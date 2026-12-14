@@ -18,8 +18,8 @@ import { CountryCityFields } from '@/shared/ui/CountryCityFields';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
+import { TrashIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
-import { ListGroup, ListRow } from '@/shared/ui/ListRow';
 import { SelectField, SelectItem } from '@/shared/ui/Select';
 import { ErrorState, Skeleton } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
@@ -420,16 +420,18 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
           </div>
 
           {onDelete ? (
-            <ListGroup>
-              <ListRow
+            // Plain destructive action under a divider — same pattern as Log Out in the drawer.
+            <div className="border-border-subtle border-t pt-2">
+              <button
+                type="button"
                 onClick={onDelete}
                 disabled={deleting}
-                className="disabled:opacity-40"
-                title={<span className="text-danger">Delete Account</span>}
-                trailing={<span className="type-meta text-muted">{deleting ? 'Submitting…' : 'Request'}</span>}
-                chevron
-              />
-            </ListGroup>
+                className="text-danger-text flex h-11 items-center gap-2.5 text-body-sm font-semibold disabled:opacity-50"
+              >
+                <TrashIcon size="sm" />
+                {deleting ? 'Submitting Request…' : 'Delete Account'}
+              </button>
+            </div>
           ) : null}
         </div>
       </Form>
