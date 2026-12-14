@@ -24,6 +24,10 @@ import {
 import { captureHtmlVideoFrameJpeg } from '../lib/extractReelPoster';
 import { getReelUploadSession, startReelUpload, useReelUploadSession } from '../lib/reelUploadSession';
 import { formatReelMaxUploadLabel, validateReelVideoForUpload } from '../lib/reelVideoFormats';
+import { playWithin, useReelPreviewPlayback } from '../lib/useReelPreviewPlayback';
+
+/** Max wait for play() before grabbing the poster frame on Next. */
+const PREVIEW_PLAY_BEFORE_CAPTURE_MS = 1_500;
 
 /** Pick → preview → details → multipart upload (session survives navigation). */
 export function useCreateReelFlow() {
@@ -154,27 +158,12 @@ export function useCreateReelFlow() {
     navigate(APP_PATHS.createReel, { replace: true, state: {} });
   }, [location.state, navigate]);
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || !previewUrl || step !== CREATE_REEL_STEPS.PREVIEW) return undefined;
-
-    let done = false;
-    const start = () => {
-      if (done) return;
-      done = true;
-      void video.play().catch(() => {});
-    };
-
-    video.load();
-    video.addEventListener('loadeddata', start);
-    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) start();
-
-    return () => {
-      done = true;
-      video.removeEventListener('loadeddata', start);
-      video.pause();
-    };
-  }, [previewUrl, step]);
+  const { issue: previewIssue, retryFromTap: retryPreview } = useReelPreviewPlayback({
+    videoRef,
+    url: previewUrl,
+    active: step === CREATE_REEL_STEPS.PREVIEW,
+    file: selectedFile,
+  });
 
   const handleFileChange = useCallback(
     async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -203,14 +192,10 @@ export function useCreateReelFlow() {
     setIsCapturing(true);
     try {
       const video = videoRef.current;
-      if (video) {
-        if (video.paused) {
-          try {
-            await video.play();
-          } catch {
-            /* play() optional before frame capture */
-          }
-        }
+      // Undecodable preview: skip the frame grab (no frame exists) and go on without a poster.
+      if (video && previewIssue !== 'failed') {
+        // Bounded: a stalled file can leave play() pending forever and freeze Next.
+        if (video.paused) await playWithin(video, PREVIEW_PLAY_BEFORE_CAPTURE_MS);
         try {
           const blob = await captureHtmlVideoFrameJpeg(video);
           if (blob) {
@@ -324,6 +309,8 @@ export function useCreateReelFlow() {
     selectedFile,
     previewUrl,
     posterUrl,
+    previewIssue,
+    retryPreview,
     isValidatingFile,
     isCapturing,
     error,

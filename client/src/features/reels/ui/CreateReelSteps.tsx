@@ -5,7 +5,7 @@ import { Button } from '@/shared/ui/Button';
 import { FieldMessage } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
 import { HashtagChipField } from '@/shared/ui/HashtagChipField';
-import { AspectPortraitIcon, EyeIcon, TrimIcon, VideoIcon } from '@/shared/ui/icons';
+import { AspectPortraitIcon, EyeIcon, PlayFillIcon, TrimIcon, VideoIcon, WarningIcon } from '@/shared/ui/icons';
 import { ErrorState } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 
@@ -15,6 +15,7 @@ import {
   type CreateReelStep,
   type CreateReelTipIcon,
 } from '../lib/createReelFlow';
+import type { ReelPreviewIssue } from '../lib/useReelPreviewPlayback';
 
 function ReelTipIcon({ kind }: { kind: CreateReelTipIcon }) {
   if (kind === 'aspect') return <AspectPortraitIcon size="xs" className="text-brand-text" />;
@@ -30,6 +31,8 @@ type CreateReelStepsProps = {
   hashRef: RefObject<HTMLInputElement | null>;
   previewUrl: string | null;
   posterUrl: string | null;
+  previewIssue: ReelPreviewIssue | null;
+  retryPreview: () => void;
   selectedFile: File | null;
   caption: string;
   setCaption: (value: string) => void;
@@ -62,6 +65,8 @@ export function CreateReelSteps({
   hashRef,
   previewUrl,
   posterUrl,
+  previewIssue,
+  retryPreview,
   selectedFile,
   caption,
   setCaption,
@@ -216,11 +221,42 @@ export function CreateReelSteps({
             muted
             loop
             playsInline
+            autoPlay
             preload="auto"
           />
-          <span className="border-border bg-surface/92 text-muted font-mono absolute bottom-3 left-1/2 inline-flex min-h-[26px] -translate-x-1/2 items-center gap-1.5 rounded-lg border px-2.5 text-4xs font-bold tracking-eyebrow">
-            MUTED · LOOPING
-          </span>
+          {previewIssue === 'failed' ? (
+            // Opaque cover: hides the WebView's grey "no frame" placeholder glyph.
+            <div
+              role="status"
+              className="bg-page absolute inset-0 flex flex-col items-center justify-center px-8 text-center"
+            >
+              <span className="bg-surface mb-3 grid h-[52px] w-[52px] place-items-center rounded-full">
+                <WarningIcon size="md" className="text-muted" />
+              </span>
+              <p className="text-ink mb-1 text-body-sm font-bold">Can&apos;t Preview This Video</p>
+              <p className="text-muted mb-4 max-w-[280px] text-2xs leading-snug">
+                Your phone can&apos;t play this format here. You can still post it — we&apos;ll convert it after upload.
+              </p>
+              <Button variant="secondary" size="sm" onClick={retryPreview}>
+                Try Again
+              </Button>
+            </div>
+          ) : previewIssue === 'blocked' ? (
+            <button
+              type="button"
+              onClick={retryPreview}
+              aria-label="Play Preview"
+              className="absolute inset-0 grid place-items-center"
+            >
+              <span className="bg-surface/92 grid h-[60px] w-[60px] place-items-center rounded-full">
+                <PlayFillIcon size="lg" className="text-ink" />
+              </span>
+            </button>
+          ) : (
+            <span className="border-border bg-surface/92 text-muted font-mono absolute bottom-3 left-1/2 inline-flex min-h-[26px] -translate-x-1/2 items-center gap-1.5 rounded-lg border px-2.5 text-4xs font-bold tracking-eyebrow">
+              MUTED · LOOPING
+            </span>
+          )}
         </div>
 
         {error ? (
@@ -245,15 +281,14 @@ export function CreateReelSteps({
             className="bg-media-deep h-[70px] w-[52px] shrink-0 overflow-hidden rounded-field"
             aria-label="Preview Clip"
           >
-            {posterUrl || previewUrl ? (
-              <video
-                src={previewUrl ?? undefined}
-                poster={posterUrl ?? undefined}
-                muted
-                playsInline
-                className="h-full w-full object-cover"
-              />
-            ) : null}
+            {/* Poster only: a bare <video> with no decoded frame paints the WebView placeholder glyph. */}
+            {posterUrl ? (
+              <img src={posterUrl} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <span className="grid h-full w-full place-items-center">
+                <VideoIcon size="sm" className="text-muted" />
+              </span>
+            )}
           </button>
           <div className="min-w-0 flex-1">
             <textarea

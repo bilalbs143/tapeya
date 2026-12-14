@@ -25,6 +25,8 @@ export default function CreateReelPage() {
     selectedFile,
     previewUrl,
     posterUrl,
+    previewIssue,
+    retryPreview,
     isValidatingFile,
     isCapturing,
     error,
@@ -69,6 +71,8 @@ export default function CreateReelPage() {
         hashRef={hashRef}
         previewUrl={previewUrl}
         posterUrl={posterUrl}
+        previewIssue={previewIssue}
+        retryPreview={retryPreview}
         selectedFile={selectedFile}
         caption={caption}
         setCaption={setCaption}
@@ -88,7 +92,7 @@ export default function CreateReelPage() {
         isCapturing={isCapturing}
         isBusyPublishing={isBusyPublishing}
         openPicker={openPicker}
-        goDetails={() => void goDetails()}
+        goDetails={goDetails}
         handlePublish={(e) => void handlePublish(e)}
       />
     </>
