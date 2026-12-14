@@ -3,7 +3,7 @@ import { sponsoredDisplayIdentity } from '@/features/ads';
 import { UserAvatar, userProfilePath } from '@/entities/user';
 
 import { cn } from '@/shared/lib/cn';
-import { BookmarkIcon, CommentIcon, FlagIcon, HeartIcon, ShareIcon } from '@/shared/ui/icons';
+import { BookmarkIcon, CommentIcon, FlagIcon, HeartIcon, ShareIcon, TrashIcon } from '@/shared/ui/icons';
 
 import type { Reel } from '../model/schemas';
 
@@ -14,6 +14,7 @@ type ReelActionsProps = {
   onFollow: () => void;
   onComments: () => void;
   onReport: () => void;
+  onDelete?: (() => void) | undefined;
   onSave: () => void;
   onShare: () => void;
   className?: string | undefined;
@@ -26,6 +27,7 @@ export function ReelActions({
   onFollow,
   onComments,
   onReport,
+  onDelete,
   onSave,
   onShare,
   className,
@@ -88,7 +90,11 @@ export function ReelActions({
         <BookmarkIcon size="xl" filled={reel.saved} />
       </button>
 
-      {!isOwn && !reel.isSponsored ? (
+      {onDelete ? (
+        <button type="button" aria-label="Delete Reel" className="text-danger-text" onClick={onDelete}>
+          <TrashIcon size="xl" />
+        </button>
+      ) : !reel.isSponsored ? (
         <button type="button" aria-label="Report Reel" className="text-danger-text" onClick={onReport}>
           <FlagIcon size="xl" />
         </button>

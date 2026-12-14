@@ -319,23 +319,82 @@ class PostService
         event(new PostProcessingUpdated($post->load('video')));
     }
 
+    /**
+     * Owner delete: SoftDeletes for published content; hard-purge unfinished upload shells.
+     */
     public function remove(Post $post): void
     {
-        $wasCounted = $post->published_at !== null
-            && in_array($post->status, [PostStatusEnum::Processing, PostStatusEnum::Ready], true);
-        $userId = (int) $post->user_id;
-        $snapshot = app(PostMediaCleanupService::class)->snapshot($post);
+        if ($this->isUnfinishedUploadShell($post)) {
+            $this->purge($post);
 
-        DB::transaction(function () use ($post) {
-            $post->hashtags()->detach();
-            $post->delete();
-        });
-
-        if ($wasCounted) {
-            $this->bumpVideoPostCount($userId, -1);
+            return;
         }
 
+        $this->decrementPublicationCounts($post);
+        $this->decrementRepostParentCount($post);
+        app(PostHashtagParser::class)->detachAllForPost($post);
+        $post->delete();
+    }
+
+    /**
+     * Hard delete + media cleanup (admin destroy, abandoned upload GC).
+     * If the row was already soft-deleted, counts/hashtags were adjusted then — skip a second pass.
+     */
+    public function purge(Post $post): void
+    {
+        if (! $post->trashed()) {
+            $this->decrementPublicationCounts($post);
+            $this->decrementRepostParentCount($post);
+            app(PostHashtagParser::class)->detachAllForPost($post);
+        }
+
+        $snapshot = app(PostMediaCleanupService::class)->snapshot($post);
+        $post->forceDelete();
         CleanupPostMediaJob::dispatch($snapshot);
+    }
+
+    /** Never-finished upload shell — safe to force-delete without SoftDeletes. */
+    private function isUnfinishedUploadShell(Post $post): bool
+    {
+        return $post->published_at === null
+            && in_array($post->status, [
+                PostStatusEnum::Uploading,
+                PostStatusEnum::Processing,
+                PostStatusEnum::Failed,
+            ], true);
+    }
+
+    /** Undo create/publish counter bumps when a live post leaves the catalog. */
+    private function decrementPublicationCounts(Post $post): void
+    {
+        if ($post->published_at === null) {
+            return;
+        }
+
+        if (! in_array($post->status, [PostStatusEnum::Processing, PostStatusEnum::Ready], true)) {
+            return;
+        }
+
+        if ($post->type === PostTypeEnum::Video) {
+            $this->bumpVideoPostCount((int) $post->user_id, -1);
+
+            return;
+        }
+
+        $this->bumpPostsCount((int) $post->user_id, -1);
+    }
+
+    /** When a repost is removed, give back the original's reposts_count. */
+    private function decrementRepostParentCount(Post $post): void
+    {
+        if ($post->type !== PostTypeEnum::Repost || ! $post->repost_of_post_id) {
+            return;
+        }
+
+        Post::query()
+            ->whereKey($post->repost_of_post_id)
+            ->where('reposts_count', '>', 0)
+            ->decrement('reposts_count');
     }
 
     public function markReadyCounters(Post $post): void

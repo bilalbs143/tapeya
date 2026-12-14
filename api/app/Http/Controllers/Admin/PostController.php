@@ -54,10 +54,10 @@ class PostController extends BaseAdminController
         return $this->success(new PostResource($this->refresh($post)), 'Post reprocessing queued.');
     }
 
-    public function destroy(Post $post, PostService $posts): JsonResponse
+    public function destroy(int $post, PostService $posts): JsonResponse
     {
-        $post = $this->refresh($post);
-        $posts->remove($post);
+        $model = Post::withTrashed()->findOrFail($post);
+        $posts->purge($model);
 
         return $this->noContent();
     }

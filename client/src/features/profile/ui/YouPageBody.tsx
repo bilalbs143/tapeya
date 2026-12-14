@@ -142,6 +142,7 @@ export function YouPageBody({ flow }: YouPageBodyProps) {
                 <PostCard
                   key={post.id}
                   post={post}
+                  isOwn={post.author.id === me.id}
                   className="border-border-subtle rounded-none border-0 border-b shadow-none"
                 />
               ))}

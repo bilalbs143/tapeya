@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\User\Auth;
 
+use App\Services\User\ClientContextService;
 use App\Utils\Services\OtpService;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -29,6 +30,8 @@ class VerifyOtpRequest extends FormRequest
         return [
             'phone' => ['required', 'string', 'regex:/^\+[1-9]\d{6,14}$/'],
             'code' => ['required', 'string', 'size:4', 'regex:/^\d{4}$/'],
+            // Optional client context — same keys as PUT /client-context (region is server-detected).
+            ...ClientContextService::rules(),
         ];
     }
 

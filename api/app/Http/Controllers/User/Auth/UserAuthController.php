@@ -12,6 +12,7 @@ use App\Http\Requests\User\Auth\RequestOtpRequest;
 use App\Http\Requests\User\Auth\VerifyOtpRequest;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
+use App\Services\User\ClientContextService;
 use App\Utils\Services\OtpService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -120,10 +121,13 @@ class UserAuthController extends Controller
             return response()->failure('Account is blocked.', 'FORBIDDEN');
         }
 
+        // Same client context as PUT /client-context: platform now, region detected after the response.
         $user->update([
             'status' => UserStatusEnum::ACTIVE,
             'last_active_at' => now(),
+            ...ClientContextService::updatesFor(['platform' => $request->validated('platform')]),
         ]);
+        app(ClientContextService::class)->detectRegionAfterResponse($user, $request);
         $user = $user->fresh();
 
         $token = $user->createToken('app')->plainTextToken;

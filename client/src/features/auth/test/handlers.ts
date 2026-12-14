@@ -145,6 +145,10 @@ export const authHandlers = [
     });
   }),
 
+  http.put(`${env.VITE_API_URL}/client-context`, () =>
+    HttpResponse.json({ message: 'Client context updated.', type: 'SUCCESS' })
+  ),
+
   http.delete(`${env.VITE_API_URL}/profile`, () => {
     return HttpResponse.json({ message: 'Account deleted.', type: 'SUCCESS' });
   }),

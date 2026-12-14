@@ -61,7 +61,7 @@ class PostPhase4Test extends TestCase
         ], $overrides));
     }
 
-    public function test_delete_hard_deletes_reel_and_dispatches_media_cleanup(): void
+    public function test_delete_soft_deletes_reel_and_keeps_media(): void
     {
         Queue::fake();
         Storage::fake(config('filesystems.media_disk'));
@@ -84,14 +84,70 @@ class PostPhase4Test extends TestCase
             ->assertOk()
             ->assertJsonPath('type', 'SUCCESS');
 
-        $this->assertDatabaseMissing('posts', ['id' => $reelId]);
-        $this->assertDatabaseMissing('post_comments', ['post_id' => $reelId]);
+        $this->assertSoftDeleted('posts', ['id' => $reelId]);
+        $this->assertDatabaseHas('post_comments', ['post_id' => $reelId]);
         $this->assertSame(0, $owner->fresh()->reels_count);
 
-        Queue::assertPushed(CleanupPostMediaJob::class, function ($job) use ($reelId) {
-            return ($job->snapshot['post_id'] ?? null) === $reelId
-                && in_array('posts/videos/original/1/orig.mp4', $job->snapshot['paths'] ?? [], true);
-        });
+        Queue::assertNotPushed(CleanupPostMediaJob::class);
+    }
+
+    public function test_delete_soft_deletes_text_post_and_decrements_posts_count_only(): void
+    {
+        Queue::fake();
+
+        $owner = User::factory()->create([
+            'posts_count' => 2,
+            'reels_count' => 3,
+        ]);
+        $post = Post::query()->create([
+            'user_id' => $owner->id,
+            'type' => PostTypeEnum::Text,
+            'body' => 'hello',
+            'status' => PostStatusEnum::Ready,
+            'published_at' => now(),
+        ]);
+
+        $this->actingAs($owner, 'api')
+            ->deleteJson('/api/v1/posts/'.$post->id)
+            ->assertOk()
+            ->assertJsonPath('type', 'SUCCESS');
+
+        $this->assertSoftDeleted('posts', ['id' => $post->id]);
+        $fresh = $owner->fresh();
+        $this->assertSame(1, $fresh->posts_count);
+        $this->assertSame(3, $fresh->reels_count);
+        Queue::assertNotPushed(CleanupPostMediaJob::class);
+    }
+
+    public function test_delete_repost_decrements_original_reposts_count(): void
+    {
+        Queue::fake();
+
+        $owner = User::factory()->create(['posts_count' => 2]);
+        $original = Post::query()->create([
+            'user_id' => $owner->id,
+            'type' => PostTypeEnum::Text,
+            'body' => 'original',
+            'status' => PostStatusEnum::Ready,
+            'published_at' => now(),
+            'reposts_count' => 1,
+        ]);
+        $repost = Post::query()->create([
+            'user_id' => $owner->id,
+            'type' => PostTypeEnum::Repost,
+            'body' => null,
+            'status' => PostStatusEnum::Ready,
+            'published_at' => now(),
+            'repost_of_post_id' => $original->id,
+        ]);
+
+        $this->actingAs($owner, 'api')
+            ->deleteJson('/api/v1/posts/'.$repost->id)
+            ->assertOk();
+
+        $this->assertSoftDeleted('posts', ['id' => $repost->id]);
+        $this->assertSame(0, $original->fresh()->reposts_count);
+        $this->assertSame(1, $owner->fresh()->posts_count);
     }
 
     public function test_cleanup_service_deletes_original_when_hls_ready(): void

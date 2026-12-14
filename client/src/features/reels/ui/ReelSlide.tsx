@@ -28,6 +28,7 @@ type ReelSlideProps = {
   onFollow: () => void;
   onComments: () => void;
   onReport: () => void;
+  onDelete?: (() => void) | undefined;
   onSave: () => void;
   onShare: () => void;
   className?: string | undefined;
@@ -54,6 +55,7 @@ export function ReelSlide({
   onFollow,
   onComments,
   onReport,
+  onDelete,
   onSave,
   onShare,
   className,
@@ -277,6 +279,7 @@ export function ReelSlide({
         onFollow={onFollow}
         onComments={onComments}
         onReport={onReport}
+        onDelete={onDelete}
         onSave={onSave}
         onShare={onShare}
         className={cn(

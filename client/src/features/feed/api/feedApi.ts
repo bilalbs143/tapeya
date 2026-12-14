@@ -478,31 +478,50 @@ export const feedApi = baseApi.injectEndpoints({
     }),
 
     // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- delete has no payload
-    deletePost: builder.mutation<void, number>({
-      query: (id) => ({ url: `/posts/${id}`, method: 'DELETE' }),
+    deletePost: builder.mutation<void, { id: number; authorId: number }>({
+      query: ({ id }) => ({ url: `/posts/${id}`, method: 'DELETE' }),
       transformResponse: (raw) => {
         unwrapMessage()(raw);
       },
-      async onQueryStarted(id, { dispatch, queryFulfilled }) {
-        const patches = FEED_TABS.map((tab) =>
+      async onQueryStarted({ id, authorId }, { dispatch, queryFulfilled }) {
+        const patches = [
+          ...FEED_TABS.map((tab) =>
+            dispatch(
+              feedApi.util.updateQueryData('getFeed', { tab }, (draft) => {
+                draft.items = draft.items.filter((p) => p.id !== id);
+              })
+            )
+          ),
           dispatch(
-            feedApi.util.updateQueryData('getFeed', { tab }, (draft) => {
+            feedApi.util.updateQueryData('getUserPosts', { userId: authorId }, (draft) => {
               draft.items = draft.items.filter((p) => p.id !== id);
             })
-          )
-        );
+          ),
+          dispatch(
+            feedApi.util.updateQueryData('getReelBand', undefined, (draft) => {
+              const idx = draft.findIndex((r) => r.id === id);
+              if (idx >= 0) draft.splice(idx, 1);
+            })
+          ),
+        ];
         try {
           await queryFulfilled;
         } catch {
           patches.forEach((p) => p.undo());
         }
       },
-      invalidatesTags: (_r, _e, id) => [
-        { type: 'Post', id },
-        { type: 'Post', id: 'FEED-explore' },
-        { type: 'Post', id: 'FEED-following' },
-        { type: 'Post', id: 'FEED-mine' },
-        { type: 'Post', id: 'FEED-saved' },
+      // Skip { Post, id } — avoids getPost 404 flash while leaving detail. Lists patched above.
+      invalidatesTags: (_r, _e, { id, authorId }) => [
+        { type: 'User', id: 'ME' },
+        { type: 'User', id: authorId },
+        { type: 'Post', id: `USER-${authorId}` },
+        { type: 'Post', id: 'REEL-BAND' },
+        { type: 'Reel', id },
+        { type: 'Reel', id: 'LIST-explore' },
+        { type: 'Reel', id: 'LIST-following' },
+        { type: 'Reel', id: 'LIST-mine' },
+        { type: 'Reel', id: 'LIST-saved' },
+        { type: 'Reel', id: `USER-${authorId}` },
       ],
     }),
 

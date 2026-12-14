@@ -64,4 +64,16 @@ class PostHashtagParser
             }
         });
     }
+
+    /** Detach all hashtags and decrement each tag's posts_count (soft-delete / purge). */
+    public function detachAllForPost(Post $post): void
+    {
+        DB::transaction(function () use ($post) {
+            $ids = $post->hashtags()->pluck('hashtags.id')->all();
+            $post->hashtags()->detach();
+            if ($ids !== []) {
+                Hashtag::query()->whereIn('id', $ids)->where('posts_count', '>', 0)->decrement('posts_count');
+            }
+        });
+    }
 }

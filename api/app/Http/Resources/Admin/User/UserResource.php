@@ -42,6 +42,8 @@ class UserResource extends JsonResource
             'batting_style_enum' => $this->batting_style?->name,
             'country' => $this->country,
             'city' => $this->city,
+            'region' => $this->region,
+            'region_updated_at' => $this->region_updated_at?->toIso8601String(),
             'active_platform' => $this->active_platform,
             'active_platform_label' => ActivePlatformEnum::tryLabelFromValue($this->active_platform),
             'active_platform_updated_at' => $this->active_platform_updated_at?->toIso8601String(),

@@ -3,7 +3,7 @@ import { App } from '@capacitor/app';
 
 import { useAppDeepLink, usePushNotifications } from '@/features/notifications';
 
-import { usePlatformTracking } from '@/shared/hooks/usePlatformTracking';
+import { useClientContextTracking } from '@/shared/hooks/useClientContextTracking';
 import { reapplyAndroidSystemNavHidden, startAndroidSystemNavHidden } from '@/shared/native/androidSystemNav';
 import { reapplyKeepAwake } from '@/shared/native/keepAwake';
 import { orientationSession } from '@/shared/native/orientationSession';
@@ -14,7 +14,7 @@ import { getPlatform, isNativePlatform } from '@/shared/platform/platform';
 export function NativeEffects() {
   useAppDeepLink();
   usePushNotifications();
-  usePlatformTracking();
+  useClientContextTracking();
 
   useEffect(() => {
     if (!isNativePlatform()) return undefined;

@@ -27,6 +27,7 @@ export {
   useGetHomeLiveStreamsQuery,
   useGetHomePopularProductsQuery,
 } from './api/homeApi';
+export { confirmDeletePost } from './lib/confirmDeletePost';
 export type { Comment, CommentPage, CommentWire } from './model/commentSchemas';
 export { commentPageWireSchema, commentWireSchema, toComment } from './model/commentSchemas';
 export type { HomeHighlight, HomeLiveMatch, HomeProduct, HomeStream } from './model/homeSchemas';

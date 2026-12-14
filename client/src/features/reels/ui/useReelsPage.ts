@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 import { useFollowUserMutation } from '@/features/explore';
+import { confirmDeletePost } from '@/features/feed';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { APP_PATHS } from '@/shared/config/paths';
@@ -14,6 +15,7 @@ import { toast } from '@/shared/ui/toast';
 
 import {
   reelsApi,
+  useDeleteReelMutation,
   useGetReelQuery,
   useGetReelsQuery,
   useLikeReelMutation,
@@ -62,6 +64,7 @@ export function useReelsPage() {
   const [saveReel] = useSaveReelMutation();
   const [unsaveReel] = useUnsaveReelMutation();
   const [shareReel] = useShareReelMutation();
+  const [deleteReel] = useDeleteReelMutation();
   const [followUser] = useFollowUserMutation();
 
   const ordered = useMemo(() => {
@@ -250,11 +253,33 @@ export function useReelsPage() {
     return me != null && reel.author.id != null && me.id === reel.author.id;
   }
 
+  async function deleteOwn(reel: Reel) {
+    if (!(await confirmDeletePost('reel'))) return;
+
+    const idx = ordered.findIndex((r) => r.id === reel.id);
+    const nextActive = Math.min(idx < 0 ? active : idx, Math.max(0, ordered.length - 2));
+    try {
+      await deleteReel(
+        reel.author.id != null ? { id: reel.id, authorId: reel.author.id } : reel.id
+      ).unwrap();
+      toast({ title: 'Reel Deleted', tone: 'success' });
+      setCommentsForId(null);
+      setReportForId(null);
+      setActive(nextActive);
+      if (focusedId === reel.id) {
+        navigate(APP_PATHS.reels, { replace: true });
+      }
+    } catch (err) {
+      toast({ title: getApiErrorMessage(err, 'Could not delete reel.'), tone: 'error' });
+    }
+  }
+
   const slideHandlers = (reel: Reel) => ({
     onLike: () => void toggleLike(reel),
     onFollow: () => void follow(reel),
     onComments: () => setCommentsForId(reel.id),
     onReport: () => setReportForId(reel.id),
+    ...(isOwn(reel) ? { onDelete: () => void deleteOwn(reel) } : {}),
     onSave: () => void toggleSave(reel),
     onShare: () => void share(reel),
   });

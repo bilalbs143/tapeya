@@ -3,9 +3,9 @@ import { z } from 'zod';
 import { baseApi } from '@/shared/api/baseApi';
 import { mergeCursorPages } from '@/shared/api/mergeCursorPages';
 import type { CursorPage } from '@/shared/api/types';
-import { unwrapCursorPage, unwrapData } from '@/shared/api/unwrap';
+import { unwrapCursorPage, unwrapData, unwrapMessage } from '@/shared/api/unwrap';
 
-import { type Reel, REEL_TAB_PATH, type ReelTab, reelWireSchema, toDomain } from '../model/schemas';
+import { type Reel, REEL_TAB_PATH, REEL_TABS, type ReelTab, reelWireSchema, toDomain } from '../model/schemas';
 
 const likeResultSchema = z.object({
   liked: z.boolean(),
@@ -108,13 +108,70 @@ export const reelsApi = baseApi.injectEndpoints({
     }),
 
     // eslint-disable-next-line @typescript-eslint/no-invalid-void-type -- delete has no payload
-    deleteReel: builder.mutation<void, number>({
-      query: (id) => ({ url: `/reels/${id}`, method: 'DELETE' }),
-      invalidatesTags: (_r, _e, id) => [
-        { type: 'Reel', id },
-        { type: 'Reel', id: 'LIST-mine' },
-        { type: 'Reel', id: 'LIST-explore' },
-      ],
+    deleteReel: builder.mutation<void, number | { id: number; authorId?: number | undefined }>({
+      query: (arg) => ({ url: `/reels/${typeof arg === 'number' ? arg : arg.id}`, method: 'DELETE' }),
+      transformResponse: (raw) => {
+        unwrapMessage()(raw);
+      },
+      async onQueryStarted(arg, { dispatch, getState, queryFulfilled }) {
+        const id = typeof arg === 'number' ? arg : arg.id;
+        let authorId = typeof arg === 'number' ? undefined : arg.authorId;
+
+        if (authorId == null) {
+          for (const tab of REEL_TABS) {
+            const page = reelsApi.endpoints.getReels.select({ tab })(getState()).data;
+            const hit = page?.items.find((r) => r.id === id);
+            if (hit?.author.id != null) {
+              authorId = hit.author.id;
+              break;
+            }
+          }
+        }
+
+        const patches = [
+          ...REEL_TABS.map((tab) =>
+            dispatch(
+              reelsApi.util.updateQueryData('getReels', { tab }, (draft) => {
+                draft.items = draft.items.filter((r) => r.id !== id);
+              })
+            )
+          ),
+        ];
+        if (authorId != null) {
+          patches.push(
+            dispatch(
+              reelsApi.util.updateQueryData('getUserReels', { userId: authorId }, (draft) => {
+                draft.items = draft.items.filter((r) => r.id !== id);
+              })
+            )
+          );
+        }
+        try {
+          await queryFulfilled;
+        } catch {
+          patches.forEach((p) => p.undo());
+        }
+      },
+      // Skip { Post, id } / { Reel, id } detail refetch flash. Lists + counts via tags / patches.
+      invalidatesTags: (_r, _e, arg) => {
+        const id = typeof arg === 'number' ? arg : arg.id;
+        const authorId = typeof arg === 'number' ? undefined : arg.authorId;
+        return [
+          { type: 'User', id: 'ME' },
+          ...(authorId != null ? [{ type: 'User' as const, id: authorId }] : []),
+          { type: 'Post', id: 'REEL-BAND' },
+          { type: 'Post', id: 'FEED-explore' },
+          { type: 'Post', id: 'FEED-following' },
+          { type: 'Post', id: 'FEED-mine' },
+          { type: 'Post', id: 'FEED-saved' },
+          { type: 'Reel', id: 'LIST-explore' },
+          { type: 'Reel', id: 'LIST-following' },
+          { type: 'Reel', id: 'LIST-mine' },
+          { type: 'Reel', id: 'LIST-saved' },
+          ...(authorId != null ? [{ type: 'Reel' as const, id: `USER-${authorId}` }] : []),
+          { type: 'Reel', id },
+        ];
+      },
     }),
 
     initReelMultipart: builder.mutation<{ upload_id: string; part_size?: number | undefined }, number>({

@@ -5,8 +5,10 @@ import { getApiErrorMessage, parseApiError } from '@/shared/api/errors';
 import { settingsByKey, useGetPublicSystemSettingsQuery } from '@/shared/api/systemSettingsApi';
 import { APP_PATHS } from '@/shared/config/paths';
 import { AppEventParams, AppEvents, logEvent } from '@/shared/lib/analytics/facebook';
+import { setLastSyncTime } from '@/shared/lib/platformTracking';
 import { safeInternalPath } from '@/shared/lib/safeInternalPath';
 import { getCaptchaToken } from '@/shared/lib/turnstile';
+import { getPlatform } from '@/shared/platform/platform';
 import { persistAuthSession } from '@/shared/store/authSession';
 import { useAppDispatch } from '@/shared/store/hooks';
 
@@ -76,7 +78,13 @@ export function useOtpFlow() {
       setMessage(null);
       const startedAt = Date.now();
       try {
-        const result = await verifyOtp({ phone, code: value }).unwrap();
+        const result = await verifyOtp({
+          phone,
+          code: value,
+          platform: getPlatform(),
+        }).unwrap();
+        // OTP already wrote platform — avoid an immediate duplicate client-context PUT.
+        setLastSyncTime();
         clearOtpPreview();
         markReturningUser();
         // Register funnel only — not every first OTP on a fresh install (login).
@@ -107,7 +115,7 @@ export function useOtpFlow() {
         const showComplete = justRegistered && consumeJustRegistered(phone);
         navigate(returnTo, {
           replace: true,
-          state: showComplete ? { completeProfile: true } : undefined,
+          state: showComplete ? { completeProfile: true as const } : undefined,
         });
       } catch (err) {
         setAutoSigningIn(false);

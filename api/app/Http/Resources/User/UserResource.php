@@ -9,12 +9,17 @@ use Illuminate\Http\Resources\Json\JsonResource;
 
 class UserResource extends JsonResource
 {
+    protected bool $isSelf = false;
+
     /**
-     * Self profile (/me, login, profile update): include vendor when the user has a store.
+     * Self profile (/me, login, profile update): private fields + vendor when present.
      */
     public static function self(User $user): self
     {
-        return new self($user->loadMissing('shopVendor'));
+        $resource = new self($user->loadMissing('shopVendor'));
+        $resource->isSelf = true;
+
+        return $resource;
     }
 
     /**
@@ -28,8 +33,6 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'nickname' => $this->nickname,
-            'email' => $this->email,
-            'phone' => $this->phone,
             'avatar_url' => $avatarUrl,
             'date_of_birth' => $this->date_of_birth?->format('Y-m-d'),
             'type' => $this->type?->label(),
@@ -55,6 +58,11 @@ class UserResource extends JsonResource
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+
+        if ($this->isSelf) {
+            $payload['email'] = $this->email;
+            $payload['phone'] = $this->phone;
+        }
 
         if ($this->relationLoaded('shopVendor') && $this->shopVendor !== null) {
             $payload['vendor'] = [

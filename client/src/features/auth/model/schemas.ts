@@ -27,8 +27,13 @@ export const otpCodeSchema = z
 export const verifyOtpInputSchema = z.object({
   phone: phoneSchema,
   code: otpCodeSchema,
+  platform: z.enum(['web', 'ios', 'android']).optional(),
 });
-export type VerifyOtpInput = z.infer<typeof verifyOtpInputSchema>;
+export type VerifyOtpInput = {
+  phone: string;
+  code: string;
+  platform?: 'web' | 'ios' | 'android' | undefined;
+};
 
 export const registerInputSchema = z.object({
   name: z.string().min(1).max(255),

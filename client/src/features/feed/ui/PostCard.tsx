@@ -1,5 +1,5 @@
 import { type ReactNode, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 
 import {
   openAdCta,
@@ -13,6 +13,7 @@ import { confirmBlockUser, useFollowUserMutation, useUnfollowUserMutation } from
 
 import { UserIdentity, userProfilePath } from '@/entities/user';
 
+import { getApiErrorMessage } from '@/shared/api/errors';
 import { cn } from '@/shared/lib/cn';
 import { shareLink } from '@/shared/native/share';
 import { useAppDispatch } from '@/shared/store/hooks';
@@ -22,7 +23,9 @@ import { BookmarkIcon, CommentIcon, HeartIcon, MoreIcon, PlayFillIcon, RepostIco
 import { MediaFrame } from '@/shared/ui/media';
 import { toast } from '@/shared/ui/toast';
 
+import { useDeletePostMutation } from '../api/feedApi';
 import { getFeedTextBackground } from '../lib/composeBackgrounds';
+import { confirmDeletePost } from '../lib/confirmDeletePost';
 import type { Post, PostPhoto } from '../model/schemas';
 import { feedRoutes } from '../routes';
 import { ReportSheet } from './ReportSheet';
@@ -52,6 +55,7 @@ export function PostCard({
 }: PostCardProps) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const articleRef = useRef<HTMLElement>(null);
   const { author, age, body, kind, background, counts, liked, saved, sponsorship, isSponsored } = post;
   const brand = post.brand;
@@ -65,11 +69,16 @@ export function PostCard({
   const authorProfileHref = userProfilePath({ id: author.id, nickname: author.nickname });
   const profileHref = identity.linkToProfile ? authorProfileHref : undefined;
   const showFollow = !isOwn && identity.linkToProfile;
+  const showMenu = isOwn || !isSponsored;
+  const showHeaderActions = showFollow || showMenu;
   const [follow, { isLoading: following }] = useFollowUserMutation();
   const [unfollow, { isLoading: unfollowing }] = useUnfollowUserMutation();
+  const [deletePost] = useDeletePostMutation();
   const followBusy = following || unfollowing;
   const [isFollowing, setIsFollowing] = useState(author.following);
   const [reportOpen, setReportOpen] = useState(false);
+  const deleteKind = kind === 'video' ? 'reel' : 'post';
+  const noun = deleteKind === 'reel' ? 'Reel' : 'Post';
 
   useSponsoredFeedMetrics(articleRef, {
     sponsorship,
@@ -107,6 +116,19 @@ export function PostCard({
       userId: author.id,
       userName: author.name ?? 'this user',
     });
+  }
+
+  async function deleteOwn() {
+    if (!(await confirmDeletePost(deleteKind))) return;
+    try {
+      await deletePost({ id: post.id, authorId: author.id }).unwrap();
+      toast({ title: `${noun} Deleted`, tone: 'success' });
+      if (location.pathname === feedRoutes.post(post.id)) {
+        navigate(feedRoutes.home(), { replace: true });
+      }
+    } catch (err) {
+      toast({ title: getApiErrorMessage(err, `Could not delete ${noun.toLowerCase()}.`), tone: 'error' });
+    }
   }
 
   return (
@@ -149,7 +171,7 @@ export function PostCard({
           }
         />
 
-        {!isOwn ? (
+        {showHeaderActions ? (
           <div className="flex shrink-0 items-center gap-1.5">
             {showFollow ? (
               isFollowing ? (
@@ -168,21 +190,27 @@ export function PostCard({
                 </Button>
               )
             ) : null}
-            {!isSponsored ? (
+            {showMenu ? (
               <DropdownMenu>
                 <DropdownMenuTrigger
-                  aria-label="Post Options"
+                  aria-label={`${noun} Options`}
                   className="text-muted hover:bg-surface-raised hover:text-ink grid h-8 w-8 place-items-center rounded-icon"
                 >
                   <MoreIcon size="sm" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
-                  <DropdownMenuItem onSelect={() => setReportOpen(true)}>
-                    {kind === 'video' ? 'Report Reel' : 'Report Post'}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem destructive onSelect={() => void blockAuthor()}>
-                    Block {author.name?.trim() || 'User'}
-                  </DropdownMenuItem>
+                  {isOwn ? (
+                    <DropdownMenuItem destructive onSelect={() => void deleteOwn()}>
+                      Delete {noun}
+                    </DropdownMenuItem>
+                  ) : (
+                    <>
+                      <DropdownMenuItem onSelect={() => setReportOpen(true)}>Report {noun}</DropdownMenuItem>
+                      <DropdownMenuItem destructive onSelect={() => void blockAuthor()}>
+                        Block {author.name?.trim() || 'User'}
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : null}

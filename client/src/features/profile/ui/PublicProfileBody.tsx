@@ -33,6 +33,7 @@ export function PublicProfileBody({ flow }: PublicProfileBodyProps) {
   const postCount = SKELETON.posts;
   const {
     profile,
+    isOwn,
     isLoading,
     isError,
     refetch,
@@ -145,6 +146,7 @@ export function PublicProfileBody({ flow }: PublicProfileBodyProps) {
                   <PostCard
                     key={post.id}
                     post={post}
+                    isOwn={isOwn}
                     className="border-border-subtle rounded-none border-0 border-b shadow-none"
                   />
                 ))}

@@ -42,7 +42,7 @@ class PurgeStaleReelUploadsCommand extends Command
                         continue;
                     }
                     try {
-                        $posts->remove($post);
+                        $posts->purge($post);
                     } catch (Throwable $e) {
                         report($e);
                     }

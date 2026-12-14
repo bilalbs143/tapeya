@@ -33,6 +33,8 @@ export interface User {
   batting_style_enum?: string | null;
   country?: string | null;
   city?: string | null;
+  region?: string | null;
+  region_updated_at?: string | null;
   active_platform?: string | null;
   active_platform_label?: string | null;
   active_platform_updated_at?: string | null;

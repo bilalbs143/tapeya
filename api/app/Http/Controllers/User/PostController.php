@@ -201,7 +201,7 @@ class PostController extends Controller
     public function destroy(Request $request, Post $post): JsonResponse
     {
         if ($post->user_id !== $request->user()->id) {
-            return $this->forbidden('You cannot delete this reel.');
+            return $this->forbidden('You cannot delete this post.');
         }
 
         $this->postService->remove($post);

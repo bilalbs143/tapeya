@@ -173,6 +173,12 @@
                 </th>
                 <th
                   scope="col"
+                  pSortableColumn="region"
+                >
+                  Region <p-sort-icon field="region" />
+                </th>
+                <th
+                  scope="col"
                   pSortableColumn="active_platform"
                 >
                   Platform <p-sort-icon field="active_platform" />
@@ -204,6 +210,12 @@
                 <td class="whitespace-nowrap">{{ row.bowling_style ?? emptyCell }}</td>
                 <td class="whitespace-nowrap">{{ row.batting_style ?? emptyCell }}</td>
                 <td class="whitespace-nowrap">{{ cityCountryLine(row) }}</td>
+                <td
+                  class="whitespace-nowrap"
+                  [title]="row.region_updated_at ? 'Region set: ' + (row.region_updated_at | date: 'yyyy-MM-dd HH:mm') : ''"
+                >
+                  {{ row.region || emptyCell }}
+                </td>
                 <td
                   class="whitespace-nowrap"
                   [title]="

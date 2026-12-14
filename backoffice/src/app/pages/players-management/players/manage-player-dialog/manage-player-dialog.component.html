@@ -139,6 +139,17 @@
         </app-form-field>
       </div>
 
+      @if (data.mode === 'edit') {
+        <div class="col-span-12">
+          <app-form-field
+            label="Region"
+            hint="Detected from the app's network location at sign-in. Not the profile location above."
+          >
+            <p class="text-color m-0 text-sm">{{ regionDisplay }}</p>
+          </app-form-field>
+        </div>
+      }
+
       <div class="col-span-12 lg:col-span-6">
         <app-form-field label="Broadcast">
           <p-select

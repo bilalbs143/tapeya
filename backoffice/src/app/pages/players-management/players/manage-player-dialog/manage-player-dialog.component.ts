@@ -17,6 +17,7 @@ import { PlayersService } from 'src/app/services/players.service';
 import type { User } from 'src/app/services/users.service';
 import { CommonSharedModule } from 'src/app/shared/common.module';
 import { AvatarUploaderComponent } from 'src/app/shared/components/avatar-uploader/avatar-uploader.component';
+import { EMPTY_CELL } from 'src/app/shared/constants/display.constants';
 import { PHONE_PATTERN } from 'src/app/shared/constants/validation.constants';
 import { formatCalendarDate, parseCalendarDate } from 'src/app/shared/functions/date-contract';
 import { normalizeEnumValue } from 'src/app/shared/functions/enum.function';
@@ -87,6 +88,11 @@ export class ManagePlayerDialogComponent implements OnInit, OnDestroy {
 
   public get currentAvatarUrl(): string | null | undefined {
     return this.data.user?.avatar_url;
+  }
+
+  /** Server-detected region — read-only (not profile country/city). */
+  public get regionDisplay(): string {
+    return this.data.user?.region?.trim() || EMPTY_CELL;
   }
 
   public ngOnInit(): void {

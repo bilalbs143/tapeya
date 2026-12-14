@@ -67,6 +67,7 @@ use App\Http\Controllers\User\TournamentReactionController;
 use App\Http\Controllers\User\TournamentStatsController;
 use App\Http\Controllers\User\TournamentTeamController;
 use App\Http\Controllers\User\UserActivePlatformController;
+use App\Http\Controllers\User\UserClientContextController;
 use App\Http\Controllers\User\UserFollowController;
 use App\Http\Controllers\User\UserLookupController;
 use App\Http\Controllers\User\UserMediaController;
@@ -103,6 +104,8 @@ Route::prefix('auth')->group(function () {
 Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::get('/me', [UserAuthController::class, 'me']);
     Route::post('device-tokens', [DeviceTokenController::class, 'store']);
+    Route::put('client-context', [UserClientContextController::class, 'update']);
+    // Alias for older app builds — prefer client-context for new work.
     Route::put('active-platform', [UserActivePlatformController::class, 'update']);
     Route::delete('profile', [ProfileController::class, 'destroy']);
     Route::match(['patch', 'post'], 'profile', [ProfileController::class, 'update']);
