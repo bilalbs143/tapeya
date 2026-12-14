@@ -140,20 +140,3 @@ export function useReelPreviewPlayback({ videoRef, url, active, file }: Options)
 
   return { issue, retryFromTap };
 }
-
-/**
- * `play()` that cannot hang the caller: resolves after `play()` settles or `ms` elapses,
- * whichever is first. Undecodable files can leave the play promise pending forever.
- */
-export function playWithin(video: HTMLVideoElement, ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = window.setTimeout(resolve, ms);
-    video
-      .play()
-      .catch(() => undefined)
-      .finally(() => {
-        window.clearTimeout(timer);
-        resolve();
-      });
-  });
-}

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const captureException = vi.hoisted(() => vi.fn());
 vi.mock('@/shared/config/sentry', () => ({ captureException }));
 
-import { playWithin, REEL_PREVIEW_STALL_MS, useReelPreviewPlayback } from './useReelPreviewPlayback';
+import { REEL_PREVIEW_STALL_MS, useReelPreviewPlayback } from './useReelPreviewPlayback';
 
 type FakeVideo = HTMLVideoElement & { setReadyState: (n: number) => void; setPaused: (p: boolean) => void };
 
@@ -204,24 +204,5 @@ describe('useReelPreviewPlayback', () => {
     expect(video.pause).toHaveBeenCalled();
     video.dispatchEvent(new Event('canplay'));
     expect(video.play).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('playWithin', () => {
-  it('resolves after the timeout when play() never settles', async () => {
-    vi.useFakeTimers();
-    const video = makeVideo(() => new Promise<void>(() => {}));
-    let done = false;
-    void playWithin(video, 1_500).then(() => {
-      done = true;
-    });
-    await vi.advanceTimersByTimeAsync(1_500);
-    expect(done).toBe(true);
-    vi.useRealTimers();
-  });
-
-  it('resolves when play() rejects', async () => {
-    const video = makeVideo(() => Promise.reject(new Error('x')));
-    await expect(playWithin(video, 10_000)).resolves.toBeUndefined();
   });
 });

@@ -30,7 +30,6 @@ type CreateReelStepsProps = {
   videoRef: RefObject<HTMLVideoElement | null>;
   hashRef: RefObject<HTMLInputElement | null>;
   previewUrl: string | null;
-  posterUrl: string | null;
   previewIssue: ReelPreviewIssue | null;
   retryPreview: () => void;
   selectedFile: File | null;
@@ -49,7 +48,6 @@ type CreateReelStepsProps = {
   refetchSettings: () => void;
   uploadUploading: boolean;
   isValidatingFile: boolean;
-  isCapturing: boolean;
   isBusyPublishing: boolean;
   openPicker: () => void;
   goDetails: () => void;
@@ -64,7 +62,6 @@ export function CreateReelSteps({
   videoRef,
   hashRef,
   previewUrl,
-  posterUrl,
   previewIssue,
   retryPreview,
   selectedFile,
@@ -83,7 +80,6 @@ export function CreateReelSteps({
   refetchSettings,
   uploadUploading,
   isValidatingFile,
-  isCapturing,
   isBusyPublishing,
   openPicker,
   goDetails,
@@ -99,20 +95,10 @@ export function CreateReelSteps({
     ) : step === CREATE_REEL_STEPS.PREVIEW && previewUrl ? (
       <StickyActionBar edge>
         <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            className="flex-1"
-            disabled={isValidatingFile || isCapturing}
-            onClick={openPicker}
-          >
+          <Button variant="secondary" className="flex-1" disabled={isValidatingFile} onClick={openPicker}>
             {isValidatingFile ? 'Checking…' : 'Change'}
           </Button>
-          <Button
-            className="flex-[1.3]"
-            loading={isCapturing}
-            disabled={isValidatingFile || isCapturing}
-            onClick={() => void goDetails()}
-          >
+          <Button className="flex-[1.3]" disabled={isValidatingFile} onClick={goDetails}>
             Next
           </Button>
         </div>
@@ -281,14 +267,10 @@ export function CreateReelSteps({
             className="bg-media-deep h-[70px] w-[52px] shrink-0 overflow-hidden rounded-field"
             aria-label="Preview Clip"
           >
-            {/* Poster only: a bare <video> with no decoded frame paints the WebView placeholder glyph. */}
-            {posterUrl ? (
-              <img src={posterUrl} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <span className="grid h-full w-full place-items-center">
-                <VideoIcon size="sm" className="text-muted" />
-              </span>
-            )}
+            {/* No client poster — the server one arrives after upload. */}
+            <span className="grid h-full w-full place-items-center">
+              <VideoIcon size="sm" className="text-muted" />
+            </span>
           </button>
           <div className="min-w-0 flex-1">
             <textarea

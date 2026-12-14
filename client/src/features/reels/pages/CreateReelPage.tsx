@@ -24,11 +24,9 @@ export default function CreateReelPage() {
     setHashEditing,
     selectedFile,
     previewUrl,
-    posterUrl,
     previewIssue,
     retryPreview,
     isValidatingFile,
-    isCapturing,
     error,
     fromPost,
     isBusyPublishing,
@@ -70,7 +68,6 @@ export default function CreateReelPage() {
         videoRef={videoRef}
         hashRef={hashRef}
         previewUrl={previewUrl}
-        posterUrl={posterUrl}
         previewIssue={previewIssue}
         retryPreview={retryPreview}
         selectedFile={selectedFile}
@@ -89,7 +86,6 @@ export default function CreateReelPage() {
         refetchSettings={refetchSettings}
         uploadUploading={uploadUploading}
         isValidatingFile={isValidatingFile}
-        isCapturing={isCapturing}
         isBusyPublishing={isBusyPublishing}
         openPicker={openPicker}
         goDetails={goDetails}

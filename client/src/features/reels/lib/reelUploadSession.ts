@@ -22,7 +22,6 @@ export type ReelUploadSession = {
   status: ReelUploadStatus;
   percent: number;
   stage: string;
-  posterUrl: string | null;
   error: string | null;
   /** Error state only: Try Again can resume from where the upload stopped. */
   retryable: boolean;
@@ -40,7 +39,6 @@ const IDLE: ReelUploadSession = {
   status: 'idle',
   percent: 0,
   stage: 'scanning',
-  posterUrl: null,
   error: null,
   retryable: false,
   needsVideoChange: false,
@@ -62,7 +60,6 @@ let session: ReelUploadSession = { ...IDLE };
 const listeners = new Set<() => void>();
 let clearTimer: ReturnType<typeof setTimeout> | null = null;
 let beforeUnloadAttached = false;
-let ownedPosterUrl: string | null = null;
 let uploadGeneration = 0;
 /** Kept after a failure so Try Again resumes with the same file and checkpoint. */
 let active: ActiveUpload | null = null;
@@ -96,13 +93,6 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
   event.returnValue = '';
 }
 
-function revokeOwnedPoster() {
-  if (ownedPosterUrl) {
-    URL.revokeObjectURL(ownedPosterUrl);
-    ownedPosterUrl = null;
-  }
-}
-
 function cancelClearTimer() {
   if (!clearTimer) return;
   clearTimeout(clearTimer);
@@ -114,7 +104,6 @@ export function clearReelUploadSession() {
   uploadGeneration += 1;
   active = null;
   detachBeforeUnload();
-  revokeOwnedPoster();
   session = { ...IDLE };
   emit();
 }
@@ -165,7 +154,6 @@ function run(upload: ActiveUpload) {
     status: 'uploading',
     percent: 0,
     stage: 'scanning',
-    posterUrl: ownedPosterUrl,
     error: null,
     retryable: false,
     needsVideoChange: false,
@@ -194,9 +182,6 @@ function run(upload: ActiveUpload) {
 
       if (!isCurrentGeneration(generation)) return;
       active = null;
-
-      // Keep poster for the success dialog; don't revoke until clear.
-      ownedPosterUrl = null;
 
       try {
         store.dispatch(
@@ -250,19 +235,16 @@ export function startReelUpload(opts: {
   draft?: ReelUploadDraft | undefined;
   clientDurationMs?: number | undefined;
   limits?: ReelUploadLimits | undefined;
-  posterUrl?: string | null | undefined;
   mutations: PublishReelMutations;
 }): boolean {
   if (session.status === 'uploading') return false;
 
-  const { file, caption, draft, clientDurationMs, limits, posterUrl, mutations } = opts;
+  const { file, caption, draft, clientDurationMs, limits, mutations } = opts;
   if (!file || !mutations?.createReel) return false;
 
   // A failed upload still on screen is replaced by this one: clean it up first.
   if (active) void discardUnfinishedReel(active.mutations, active.checkpoint);
 
-  revokeOwnedPoster();
-  ownedPosterUrl = posterUrl || null;
   active = {
     file,
     caption,
