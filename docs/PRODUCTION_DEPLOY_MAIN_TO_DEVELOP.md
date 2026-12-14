@@ -1,33 +1,41 @@
-# Production deploy — `tapeya-dev` (`d33ddaaa`) → `origin/main` (`b3a88f5`)
+# Production deploy — `tapeya-dev` ← `origin/main`
 
-Ship **current `origin/main`** onto **`tapeya-dev`** (`/var/www/tapeya`). Local `main` / `develop` / `origin/main` / `origin/develop` are already aligned at **`b3a88f5`** — no commit or merge step is needed for this cut.
+Ship **`origin/main`** onto production host **`tapeya-dev`** (`/var/www/tapeya`).
 
 **Host:** `ssh tapeya-dev` → `/var/www/tapeya`  
 **No** `migrate:fresh` / `migrate:refresh` / DB wipe.
 
-This file is the runbook. Follow steps **in order**.
+This file is the runbook. Follow steps **in order**. Re-verify SHAs on deploy day — they drift.
 
 ---
 
-## 0. Snapshot (as of 2026-11-12)
+## 0. Snapshot (as of 2026-12-15)
+
+Verified live on the box and against local git:
 
 | Ref | SHA / state | Notes |
 |-----|-------------|--------|
-| **Deployed on `tapeya-dev`** | `d33ddaaa` | *Fix backoffice dialog scroll for long forms.* (2026-10-19). Branch `main`. |
-| **Target (`origin/main`)** | `b3a88f5` | *Bump Android version to 1.1.13 (25).* Same tip as local `main` / `develop`. |
-| **Delta** | **65 commits** | `d33ddaaa..b3a88f5` (fast-forward pull). |
-| **Server git status** | **dirty** | 8 modified AutoComment / AutoEngagement files + untracked `.env.bak`, `opcache-preload.php`, `warmup.sh`, `exports/`. **Must stash or export before pull.** |
-| **Server tree extras** | present | Still has `angular-theme/` + `laravel/` (removed upstream in `4e8a6fe`). No `client/` yet — pull will add it. |
+| **Deployed on `tapeya-dev`** | `8a86504` | *Expose live ad takes on the watch stream bootstrap API.* (2026-11-24). Branch `main`, clean tracked tree. |
+| **Local tip (`main` = `develop`)** | `9cd523f` | *Set iOS marketing version to 1.1.12.* |
+| **`origin/main`** | `8a86504` | **Same as production.** Local merges are **not pushed** yet. |
+| **`origin/develop`** | `6219c78` | *Bump iOS to 1.1.19 (59).* Behind local tip by the 1.1.12 commit (and whatever else you have not pushed). |
+| **Delta to ship** | **34 commits** | `8a86504..9cd523f` once `origin/main` is updated. |
+| **Server git status** | **clean tracked** | Only untracked: `api/.env.bak-pre-b2-*`, `api/opcache-preload.php`, `api/warmup.sh`. Safe to leave. |
+| **Frontends on box** | present | `client/` exists; nginx `tapeya.com` → `/var/www/tapeya/client/dist`. Backoffice → `backoffice/dist/backoffice/browser`. Graphics → `app/dist-graphics`. |
 
-**Before deploy day, re-verify:**
+**Stack on host:** PHP **8.3.6**, Node **v22.22.2**, npm **10.9.7**. Workers (queue / reels / reverb / scheduler) via Supervisor.
+
+### Gate before any server pull
+
+Production pulls **`origin/main`**. If laptop `main` is ahead of `origin/main` (it is today), **push first** or the box will stay on `8a86504`.
 
 ```bash
-# laptop
+# laptop — confirm tips
 git fetch origin
-git rev-parse --short origin/main   # expect b3a88f5 (or newer)
-git log --oneline d33ddaaa..origin/main | head
+git rev-parse --short HEAD main develop origin/main origin/develop
+# expect local main/develop == 9cd523f (or newer); origin/main may still be 8a86504 until push
 
-# tapeya-dev
+# tapeya-dev — confirm deployed
 ssh tapeya-dev 'cd /var/www/tapeya && git fetch origin && git rev-parse --short HEAD && git status -sb && git rev-list --left-right --count HEAD...origin/main'
 ```
 
@@ -38,65 +46,89 @@ Release tip = `origin/main` SHA at pull time (record as `RELEASE_SHA`).
 ## 1. Hard rules (read once)
 
 1. **Never** run `php artisan migrate:fresh`, `migrate:refresh`, `migrate:reset`, or drop/recreate the production database.
-2. **Do not** `git pull` on a dirty tree. Stash / export server-only edits first.
-3. **Additive / intentional schema only.** Run **`migrate --force` only**. Expect **one** new migration after pull (see §3).
-4. Deploy order: **backup + preserve dirty** → **pull `main`** → **API deps** → **`migrate --force`** → caches/workers → **backoffice + `client/` build** → point `tapeya.com` at `client/dist`. **Keep** `graphics.tapeya.com` on `app/dist-graphics` (do not rebuild/replace graphics unless intentional).
-5. Do **not** commit secrets (`.env`, credentials, `exports/*.sql*`).
+2. **Do not** `git pull` on a dirty **tracked** tree. Untracked bak/warmup files are OK.
+3. **Additive / intentional schema only.** Run **`migrate --force` only**. Expect the **8** migrations in §3 after this cut. If anything unexpected is pending, **stop**.
+4. Deploy order: **push `origin/main`** → **backup** → **pull `main` on box** → **composer** → **`migrate --force`** → caches/workers → **rebuild backoffice + `client/`** → smoke. **Do not** rebuild/replace graphics unless intentional.
+5. Do **not** commit secrets (`.env`, credentials, dumps).
 6. Do **not** wholesale-run `SystemSettingsSeeder` (overwrites live settings).
 
 ---
 
-## 2. What this release contains (product delta)
+## 2. Smooth development loop (keep branches aligned)
 
-High-signal themes in `d33ddaaa..b3a88f5` (omitting merge noise):
+Goal: laptop and remotes stay boring so deploys are always “pull `main` + migrate + build”.
 
-### API / platform
+```text
+feature work  →  develop
+ready to ship →  merge develop → main  (FF preferred)
+              →  push origin/main  (+ push origin/develop)
+              →  deploy tapeya-dev from origin/main  (this doc)
+after deploy  →  merge main → develop if they diverged; push develop
+```
 
-- Drop `cricket_format` end-to-end (`67b5de8` + migration `2026_10_31_100000_drop_cricket_format_everywhere`)
-- CDN URL from system settings (`ab3d6f4`)
-- Terms gate removal on client path; API stamps terms by default (`28ae7d9`) — UGC tables already **Ran** on this host
-- Remove unused `angular-theme/` + legacy `laravel/` trees (`4e8a6fe`)
+**Today’s laptop state:** local `main` and `develop` already both at `9cd523f`. Remotes are behind — push before deploy:
 
-### Consumer (`app/` + new `client/`)
+```bash
+git checkout main
+git push origin main
+git checkout develop
+git push origin develop
+```
 
-- Full **`client/`** Capacitor rewrite added (`e8dba42`) and iterated: feed/reels polish, keyboard inset fixes, dual-audio reel gate, splash light/dark, GA4 + Firebase Analytics, Meta Pixel / Facebook App Events, Reverb live chat, Android nav hide, iOS CocoaPods for Firebase dSYMs
-- Native tips at `b3a88f5`: **client iOS 1.1.9 (53)**, **client Android 1.1.13 (25)**; legacy `app/` Android still **1.1.12 (24)**
-
-### Backoffice
-
-- Custom confirm for delete-all notifications (`fc3b18b`)
-- Image upload / aspect-ratio hint alignment with client
-
-### Ops / CI
-
-- Graphics CDN bootstrap CI fixes (`b3f3a95`)
-- Root `package-lock.json` removed (`3714698`)
-
-### Out of scope for this host pull
-
-- Publishing a new App Store / Play binary (do separately after API is live if needed)
-- Rebuilding / replacing **`app/dist-graphics`** — graphics stays on the legacy `app/` pipeline
+After that, `origin/main` should equal `9cd523f` (or whatever tip you ship).
 
 ---
 
-## 3. Schema map — migrate vs seeders
+## 3. What this release contains (`8a86504..9cd523f`)
 
-### A. `php artisan migrate --force`
+High-signal themes (omit merge noise):
+
+### API / product
+
+- Soft-delete posts/reels (`deleted_at`); owner delete + counter/hashtag/repost fixes
+- Silent user `region` / `region_updated_at` from client-context IP
+- Super Over scoring + tournament / Quick Match revamp
+- Watch ads: live overlay/break ads, VOD preroll/midroll, product-family campaigns
+- Turnstile auth polish, reel upload + attach/watchdog hardening
+- Analytics dashboard / traffic pages (backoffice)
+
+### Consumer (`client/`)
+
+- Shared UI kit rollout, auth redesign, brand posts, follow lists
+- Reel create preview / playback fixes (iOS + Android WebViews)
+- Shared ad player + banner frames for live + VOD
+- Owner delete on feed PostCard + reels rail
+- Native tips at tip: **iOS 1.1.12 (59)** · **Android 1.1.19 (31)**
+
+### Out of scope for this host pull
+
+- Publishing a new App Store / Play binary (optional, separate)
+- Rebuilding **`app/dist-graphics`** / touching `graphics.tapeya.com`
+
+---
+
+## 4. Schema map — migrate vs seeders
+
+### A. `php artisan migrate --force` — expect these **Pending** after pull
 
 | Migration | Effect |
 |-----------|--------|
-| `2026_10_31_100000_drop_cricket_format_everywhere` | Drops `matches.cricket_format`; merges duplicate career-stat rows that differed only by format; drops format columns/indexes on batting/bowling/fielding stats |
+| `2026_12_03_110000_add_is_ad_hoc_to_teams_table` | `teams.is_ad_hoc` |
+| `2026_12_03_120000_create_tournament_team_players_table` | Squad pivot + `tournament_team` cleanup |
+| `2026_12_04_100000_add_super_over_support` | Super Over columns on `matches` / `innings` |
+| `2026_12_07_100000_add_matches_kind_status_index` | Index on matches kind/status |
+| `2026_12_08_200000_add_ad_product_family_and_vod_ads_allowed` | `ad_campaigns.product_family`; `ads_allowed` on highlights + drama serials (**defaults existing campaigns to `in_feed`**) |
+| `2026_12_08_210000_add_vod_midroll_cue_fields` | Mid-roll cue fields on highlights + drama episodes |
+| `2026_12_12_100000_add_region_to_users_table` | `users.region`, `users.region_updated_at` |
+| `2026_12_12_230000_add_soft_deletes_to_posts_table` | `posts.deleted_at` SoftDeletes |
 
-**Already Ran on this host (do not expect pending):**
+**Already Ran on this host (do not expect pending):** everything through `2026_11_21_220000_update_post_liked_push_template_for_digests`, including cricket_format drop, UGC safety, ads tables, live ad takes.
 
-- `2026_10_12_100000_add_provider_to_drama_serials_table`
-- `2026_10_19_100000_add_ugc_safety_tables`
-
-Confirm with `migrate:status` before/after. If anything unexpected is pending after pull, **stop**.
+Confirm with `migrate:status` before/after. If the pending set differs, **stop**.
 
 ### B. Seeders
 
-**None required** for this cut. Do **not** run `SystemSettingsSeeder` wholesale. Demo/review seeders (`ClientReviewSeeder`, `ScoringDemoSeeder`) are not for production.
+**None required** for this cut. Do **not** run `SystemSettingsSeeder` wholesale. Demo/review seeders are not for production.
 
 ### C. Do **not** run
 
@@ -104,123 +136,82 @@ Confirm with `migrate:status` before/after. If anything unexpected is pending af
 |--------|-----|
 | `migrate:fresh` / `migrate:refresh` | Destroys production data |
 | `SystemSettingsSeeder` | Overwrites live settings |
-| Random one-offs under `api/database/scripts/` | None required |
+| Random one-offs under `api/database/scripts/` | None required for this cut |
 
 ---
 
-## 4. Pre-flight
+## 5. Pre-flight
 
-### 4.1 Laptop — confirm tip
+### 5.1 Laptop — push tip, record `RELEASE_SHA`
 
 ```bash
 cd /path/to/tapeya
 git fetch origin
 git checkout main
-git pull origin main
-git rev-parse --short HEAD   # RELEASE_SHA — expect b3a88f5 or newer
-git status -sb               # should be clean
+# ensure main contains what you intend to ship (merge develop if needed)
+git push origin main
+git rev-parse --short HEAD   # RELEASE_SHA — expect 9cd523f or newer
+git status -sb               # clean
 ```
 
-### 4.2 Backup + preserve server-only dirty work
+Optionally keep develop aligned:
 
-On `tapeya-dev` the tree has **local** AutoComment / AutoEngagement edits that are **not** on `origin/main`. Preserve them before pull:
+```bash
+git checkout develop
+git merge main               # should be FF / already up to date
+git push origin develop
+```
+
+### 5.2 Backup on `tapeya-dev`
 
 ```bash
 ssh tapeya-dev
 cd /var/www/tapeya
 
-# record pre-deploy SHA
 git rev-parse HEAD | tee /tmp/pre-deploy-sha.txt
 git status -sb | tee /tmp/pre-deploy-status.txt
-
-# DB backup (or managed snapshot)
-# mysqldump / existing exports/ pattern — keep off the git tree if huge
-
-# export dirty tracked files (keep a copy outside the pull)
-STAMP=$(date +%Y%m%d-%H%M%S)
-mkdir -p exports/pre-deploy-$STAMP/files
-git diff > exports/pre-deploy-$STAMP/tracked.diff
-git diff --stat > exports/pre-deploy-$STAMP/diff-stat.txt
-cp /tmp/pre-deploy-sha.txt exports/pre-deploy-$STAMP/pre-sha.txt
-for f in \
-  api/app/Services/Post/AutoCommentService.php \
-  api/app/Services/Post/AutoEngagementService.php \
-  api/app/Settings/PostsSettings.php \
-  api/app/Settings/SystemSettingRegistry.php \
-  api/app/Support/Post/AutoCommentPhrases.php \
-  api/routes/console.php \
-  api/tests/Feature/Post/AutoCommentTest.php \
-  api/tests/Feature/Post/AutoEngagementTest.php
-do
-  mkdir -p "exports/pre-deploy-$STAMP/files/$(dirname "$f")"
-  cp "$f" "exports/pre-deploy-$STAMP/files/$f"
-done
-
-# clear tracked dirt so pull can FF
-git restore \
-  api/app/Services/Post/AutoCommentService.php \
-  api/app/Services/Post/AutoEngagementService.php \
-  api/app/Settings/PostsSettings.php \
-  api/app/Settings/SystemSettingRegistry.php \
-  api/app/Support/Post/AutoCommentPhrases.php \
-  api/routes/console.php \
-  api/tests/Feature/Post/AutoCommentTest.php \
-  api/tests/Feature/Post/AutoEngagementTest.php
-
-git status -sb   # modified list empty; untracked exports/ + bak files OK
+# DB backup / managed snapshot — keep dumps off the git tree if huge
 ```
 
-Untracked `api/.env.bak-*`, `api/opcache-preload.php`, `api/warmup.sh`, and `exports/` can stay (gitignored or untracked).
+Tracked tree should already be clean. Untracked bak/warmup files can stay.
 
 ---
 
-## 5. Production deploy — API (`tapeya-dev`)
+## 6. Production deploy — API (`tapeya-dev`)
 
-Paths: `/var/www/tapeya/...`. PHP **8.3.6**, Node **v22**, npm **10.9**.
+Paths: `/var/www/tapeya/...`.
 
-### 5.1 Pull `main`
+### 6.1 Pull `main`
 
 ```bash
 cd /var/www/tapeya
 git fetch origin
 git checkout main
 git status -sb                 # tracked tree must be clean
-git pull origin main           # FF d33ddaaa → RELEASE_SHA
+git pull origin main           # FF 8a86504 → RELEASE_SHA
 git rev-parse --short HEAD     # must equal RELEASE_SHA
 git status -sb
 ```
 
-Expect: `angular-theme/` + `laravel/` gone; `client/` present.
-
-### 5.2 PHP deps
+### 6.2 PHP deps
 
 ```bash
 cd /var/www/tapeya/api
 composer install --no-dev --optimize-autoloader
 ```
 
-### 5.3 Migrations only
+### 6.3 Migrations only
 
 ```bash
 cd /var/www/tapeya/api
-php artisan migrate:status | tail -20
+php artisan migrate:status | tail -30
 php artisan migrate --force
+php artisan migrate:status | tail -20
 ```
 
-**Expect:** `2026_10_31_100000_drop_cricket_format_everywhere`. Stop if unexpected pendings appear.
+**Expect:** the eight `2026_12_*` migrations in §4. Stop if unexpected pendings appear.
 
-### 5.4 Re-apply server-only Auto* patches? (decide explicitly)
-
-If production still needs the host-only AutoComment / AutoEngagement behavior:
-
-```bash
-# review diff first, then copy back from exports/pre-deploy-$STAMP/files/…
-# prefer committing those changes on develop later instead of leaving the box dirty
-```
-
-If upstream `main` already superseded that work, **leave restored** and delete the export after smoke.
-
-### 5.5 Caches / workers
+### 6.4 Caches / workers
 
 ```bash
 cd /var/www/tapeya/api
@@ -233,47 +224,41 @@ sudo supervisorctl restart all
 sudo systemctl reload php8.3-fpm
 ```
 
-Nginx confs on this host (`api.conf`, `app.conf`, `backoffice.conf`, `graphics.conf`) — reload only if this release changed published nginx files:
+Nginx confs (`app.conf`, `api.conf`, `backoffice.conf`, `graphics.conf`) — reload only if this release changed published nginx files:
 
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
+Repo `nginx/app.conf` already points at `client/dist`; live vhost matches. **Do not** change `graphics.conf`.
+
 ---
 
-## 6. Production deploy — frontends
+## 7. Production deploy — frontends
 
-### 6.1 Backoffice (`admin` / backoffice vhost) — **required**
+### 7.1 Backoffice — **required**
 
 ```bash
 cd /var/www/tapeya/backoffice
 npm ci
 npm run build:production
-# dist/backoffice/browser is what the vhost serves
+# serves: /var/www/tapeya/backoffice/dist/backoffice/browser
 ```
 
-### 6.2 Consumer web (`client/` → tapeya.com) — **required**
+### 7.2 Consumer web (`client/` → tapeya.com) — **required**
 
 ```bash
 cd /var/www/tapeya/client
 npm ci
 npm run build:production
-# output: /var/www/tapeya/client/dist
+# serves: /var/www/tapeya/client/dist
 ```
 
-Then publish nginx root change (repo `nginx/app.conf` → `/var/www/tapeya/client/dist`):
+No nginx cutover needed unless `app.conf` drifted; current root is already `client/dist`.
 
-```bash
-sudo cp /etc/nginx/sites-available/app.conf /etc/nginx/sites-available/app.conf.bak-$(date +%Y%m%d-%H%M%S)
-sudo cp /var/www/tapeya/nginx/app.conf /etc/nginx/sites-available/app.conf
-sudo nginx -t && sudo systemctl reload nginx
-```
+### 7.3 Legacy `app/` — graphics only
 
-**Do not** change `graphics.conf`. **Do not** run `app` `build:graphics*` unless you intend to refresh overlays.
-
-### 6.3 Legacy `app/` — graphics only
-
-Leave `app/dist-graphics` and `graphics.tapeya.com` alone. Rebuild only when shipping graphics changes:
+Leave `app/dist-graphics` and `graphics.tapeya.com` alone unless shipping overlay changes:
 
 ```bash
 cd /var/www/tapeya/app
@@ -282,47 +267,48 @@ npm run build:graphics:production
 # output must stay: /var/www/tapeya/app/dist-graphics
 ```
 
-### 6.4 Native store binaries — **optional / separate**
-
-Build from a machine with signing keys (not required to finish the web/API pull):
+### 7.4 Native store binaries — **optional / separate**
 
 ```bash
-cd client   # rewrite Capacitor app
-# iOS 1.1.9 (53) — Xcode archive after cap sync
-# Android 1.1.13 (25)
+cd client
+# iOS 1.1.12 (59) — Xcode archive after cap sync
+# Android 1.1.19 (31)
 npm run build:production
 npx cap sync
 ```
 
-Legacy `app/` Capacitor remains at Android **1.1.12 (24)** if you still ship that binary.
+Web/API pull does **not** ship Cap binaries.
 
 ---
 
-## 7. Post-deploy smoke (must pass)
+## 8. Post-deploy smoke (must pass)
 
 ### Platform
 
 - [ ] `git -C /var/www/tapeya rev-parse --short HEAD` equals `RELEASE_SHA`
-- [ ] `migrate:status` shows `2026_10_31_…cricket_format…` **Ran**
-- [ ] `matches.cricket_format` column gone; player stats unique on `(player_id, tournament_type)` only
-- [ ] API boots; workers up; no spike of 500s
+- [ ] All eight `2026_12_*` migrations show **Ran**
+- [ ] `posts.deleted_at` exists; soft-deleted posts absent from feeds
+- [ ] API boots; Supervisor workers up; no spike of 500s
+- [ ] Reverb still connected for live chat
 
 ### Product
 
-- [ ] Feed / reels (no dual-audio on Android if testing Cap build)
-- [ ] Live watch chat / Reverb still connects
-- [ ] Backoffice login + notifications delete-all uses custom prompt
-- [ ] Shop product images / upload hints still sane
-- [ ] Graphics / CDN bootstrap if you rely on system-settings CDN URL
+- [ ] Feed / reels / create reel preview
+- [ ] Owner can delete own post (kebab) and own reel (trash); counts update
+- [ ] Live watch ads / VOD preroll or midroll if creatives are live
+- [ ] Tournaments / Quick Match / Super Over scoring desk
+- [ ] Backoffice login + analytics / ads campaign family UI
+- [ ] Graphics overlays still load from `graphics.tapeya.com`
 
 ### Hygiene
 
-- [ ] Working tree on the box is clean **or** only intentional re-applied Auto* files
-- [ ] `exports/` backups retained; secrets not committed
+- [ ] Working tree clean (or only intentional untracked bak/warmup)
+- [ ] `origin/main` and laptop `main` match `RELEASE_SHA`
+- [ ] Prefer `develop` aligned with `main` after ship
 
 ---
 
-## 8. Rollback (no refresh)
+## 9. Rollback (no refresh)
 
 1. Record current SHA, then:
 
@@ -330,15 +316,14 @@ Legacy `app/` Capacitor remains at Android **1.1.12 (24)** if you still ship tha
 cd /var/www/tapeya
 git fetch origin
 git checkout main
-git reset --hard d33ddaaa   # or your recorded pre-deploy SHA
-# rebuild frontends from that SHA; composer install; config:cache
+git reset --hard 8a86504   # or your recorded pre-deploy SHA
+# rebuild client + backoffice from that SHA; composer install; config:cache
 sudo supervisorctl restart all
 sudo systemctl reload php8.3-fpm
 ```
 
-2. **Schema:** `drop_cricket_format` is a **data-merging** migration. Prefer **leaving schema forward** if you roll code back. Only `migrate:rollback` if you have a tested down path and accept format columns returning empty/default.
-3. Restore Auto* files from `exports/pre-deploy-*` if the rolled-back code depended on them.
-4. Clear caches:
+2. **Schema:** Prefer **leaving schema forward** if you roll code back. SoftDeletes / region / Super Over / ads columns are additive; only `migrate:rollback` if you have a tested down path and accept data loss on those columns.
+3. Clear caches:
 
 ```bash
 php artisan config:clear && php artisan config:cache && php artisan settings:clear-cache
@@ -346,35 +331,34 @@ php artisan config:clear && php artisan config:cache && php artisan settings:cle
 
 ---
 
-## 9. Common failure modes
+## 10. Common failure modes
 
 | Symptom | Cause | Fix |
 |---------|--------|-----|
-| `git pull` refuses / conflicts | Dirty Auto* files on host | Export → `git restore` → pull (§4.2) |
-| Unexpected pending migrations | Older host drift | Stop; compare `migrate:status` to `RELEASE_SHA` tree |
-| Career stats look wrong after migrate | Format-row merge | Inspect `player_*_stats` before/after; restore from DB backup if needed |
-| Consumer site still old | Forgot `app/` `build:production` | Rebuild and publish `app/dist` |
-| `client/` 404 / wrong app | Nginx still points at `app/` | Expected until you cut the vhost over |
-| Reverb fails in Cap WebView | Missing `localhost` origin allowlist | See [DEPLOYMENT.md](./DEPLOYMENT.md) Reverb note; restart Reverb |
-| Firebase / dSYM / analytics only | Native binary not rebuilt | Optional store cut; web pull does not ship Cap binaries |
+| Pull says already up to date at `8a86504` | Forgot to push `origin/main` | Push laptop `main`, then `git fetch` + pull on box |
+| Unexpected pending migrations | Older host drift / wrong tip | Stop; compare `migrate:status` to `RELEASE_SHA` tree |
+| `product_family` migrate fails on existing campaigns | Old migration path | Tip includes `aa06de4` — ensure that commit is in `RELEASE_SHA` |
+| Consumer site still old | Forgot `client` `build:production` | Rebuild `client/dist` |
+| Soft-delete 404 / counts wrong | API pulled but workers/cache stale | `config:cache`; restart queue workers |
+| Reverb fails in Cap WebView | Missing origin allowlist | See [DEPLOYMENT.md](./DEPLOYMENT.md); restart Reverb |
+| Store binary still old | Web pull does not ship Cap | Optional §7.4 |
 
 ---
 
-## 10. Checklist summary (copy/paste)
+## 11. Checklist summary (copy/paste)
 
 ```text
-[ ] Laptop: origin/main SHA recorded (expect b3a88f5+) → RELEASE_SHA
-[ ] tapeya-dev: record HEAD d33ddaaa; git status; DB backup
-[ ] Export + git restore dirty AutoComment/AutoEngagement files
+[ ] Laptop: main contains ship tip; push origin/main → RELEASE_SHA (expect 9cd523f+)
+[ ] Optional: align + push develop
+[ ] tapeya-dev: record HEAD 8a86504; git status; DB backup
 [ ] git fetch && git pull origin main → HEAD == RELEASE_SHA
 [ ] composer install --no-dev --optimize-autoloader
-[ ] php artisan migrate --force  (expect 2026_10_31 drop cricket_format only)
-[ ] Decide: re-apply Auto* host patches or leave clean / commit later
+[ ] php artisan migrate --force  (expect eight 2026_12_* migrations)
 [ ] config:cache + settings:clear-cache; restart workers; reload php8.3-fpm
-[ ] Build/deploy backoffice (npm ci && build:production)
-[ ] Build/deploy app/ consumer web
-[ ] Optional: client/ build + nginx cutover; store binaries
-[ ] Smoke section 7
+[ ] backoffice: npm ci && build:production
+[ ] client: npm ci && build:production
+[ ] Leave graphics alone unless intentional
+[ ] Smoke section 8
 ```
 
 ---
@@ -382,4 +366,4 @@ php artisan config:clear && php artisan config:cache && php artisan settings:cle
 ## Related
 
 - [DEPLOYMENT.md](./DEPLOYMENT.md) — build commands / nginx sketches / Reverb origins
-- Prior UGC safety + drama provider migrations are **already applied** on this host as of `d33ddaaa`
+- Migrations through `2026_11_21_*` (ads, live takes, cricket_format drop, UGC) are **already applied** on this host as of `8a86504`
