@@ -141,11 +141,7 @@ export function HighlightDetailBody({ clip, related }: HighlightDetailBodyProps)
               <VodPrerollWall key={`preroll-${playSession}`} slot={preroll} onFinished={finishPreroll} />
             ) : null}
             {showingMidroll && midroll && activeMidrollCue != null ? (
-              <VodMidrollWall
-                key={`midroll-${activeMidrollCue}`}
-                slot={midroll}
-                onFinished={finishMidroll}
-              />
+              <VodMidrollWall key={`midroll-${activeMidrollCue}`} slot={midroll} onFinished={finishMidroll} />
             ) : null}
             {!playing && !showingPreroll ? (
               <button

@@ -32,11 +32,7 @@ export type UseAdVideoPlayerResult = {
  * Shared HLS / native HLS / progressive player for live break + VOD walls.
  * Effect deps are only url/mode — structurally new slot objects do not rebuild.
  */
-export function useAdVideoPlayer({
-  url,
-  mode,
-  preferUnmuted = false,
-}: UseAdVideoPlayerArgs): UseAdVideoPlayerResult {
+export function useAdVideoPlayer({ url, mode, preferUnmuted = false }: UseAdVideoPlayerArgs): UseAdVideoPlayerResult {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
   const isVideo = Boolean(url && mode);

@@ -72,12 +72,7 @@ export function LiveOverlayAd({ take, onDismiss, className, layout = 'strip', sh
   }
 
   const face = (
-    <AdBannerFace
-      creativeImageUrl={creative?.imageUrl}
-      logoUrl={brandLogoUrl}
-      title={title}
-      brandName={brandName}
-    />
+    <AdBannerFace creativeImageUrl={creative?.imageUrl} logoUrl={brandLogoUrl} title={title} brandName={brandName} />
   );
 
   const banner = (

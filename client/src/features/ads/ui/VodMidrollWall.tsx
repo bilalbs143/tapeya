@@ -9,7 +9,5 @@ type VodMidrollWallProps = {
 
 /** Full-bleed mid-roll break — same wall as pre-roll, no preroll cooldown. */
 export function VodMidrollWall({ slot, onFinished, className }: VodMidrollWallProps) {
-  return (
-    <VodPrerollWall slot={slot} onFinished={onFinished} className={className} recordPrerollCooldown={false} />
-  );
+  return <VodPrerollWall slot={slot} onFinished={onFinished} className={className} recordPrerollCooldown={false} />;
 }

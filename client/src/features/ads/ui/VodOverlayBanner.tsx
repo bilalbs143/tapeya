@@ -36,12 +36,7 @@ export function VodOverlayBanner({ slot, className }: VodOverlayBannerProps) {
   }
 
   const face = (
-    <AdBannerFace
-      creativeImageUrl={creative?.imageUrl}
-      logoUrl={brandLogoUrl}
-      title={title}
-      brandName={brandName}
-    />
+    <AdBannerFace creativeImageUrl={creative?.imageUrl} logoUrl={brandLogoUrl} title={title} brandName={brandName} />
   );
 
   return (

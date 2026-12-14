@@ -35,10 +35,7 @@ export function LiveBreakAd({ take, className }: LiveBreakAdProps) {
   const isVideo = Boolean(playbackUrl && playbackMode);
 
   const player = useAdVideoPlayer({ url: playbackUrl, mode: playbackMode, preferUnmuted: true });
-  const baseMeta = useMemo(
-    () => ({ mode: 'break', creative_type: creative?.type ?? null }),
-    [creative?.type]
-  );
+  const baseMeta = useMemo(() => ({ mode: 'break', creative_type: creative?.type ?? null }), [creative?.type]);
   const metrics = useAdWallMetrics({
     sponsorship,
     surface: SURFACE,

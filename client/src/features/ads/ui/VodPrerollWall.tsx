@@ -27,12 +27,7 @@ type VodPrerollWallProps = {
 };
 
 /** Full-bleed VOD break wall (pre-roll or mid-roll). */
-export function VodPrerollWall({
-  slot,
-  onFinished,
-  className,
-  recordPrerollCooldown = true,
-}: VodPrerollWallProps) {
+export function VodPrerollWall({ slot, onFinished, className, recordPrerollCooldown = true }: VodPrerollWallProps) {
   const navigate = useNavigate();
   const { sponsorship, creative, brandName } = slot;
   const surface = slot.surface;
