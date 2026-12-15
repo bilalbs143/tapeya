@@ -15,6 +15,8 @@ class OtpService
 {
     public const CACHE_PREFIX = 'otp:';
 
+    public const ATTEMPTS_PREFIX = 'otp:attempts:';
+
     public function __construct(
         protected SmsSender $smsSender,
         protected OtpSettings $otpSettings,
@@ -22,15 +24,15 @@ class OtpService
     ) {}
 
     /**
-     * Generate OTP, store under a normalized phone cache key, and send SMS when not in debug
-     * and the phone is not listed in test_otp_phones (system setting). Debug and test phones get OTP in-app/API only.
+     * Generate + store the OTP, then SMS it — unless the code is returned in JSON instead
+     * (test_otp_phones, APP_DEBUG, or SMS driver `log`).
      */
     public function sendToUser(User $user): void
     {
         $code = $this->generateCode();
         $this->store($user->phone, $code);
 
-        if (config('app.debug') || $this->isTestOtpPhone($user->phone)) {
+        if ($this->shouldExposeOtpInResponse($user->phone)) {
             return;
         }
 
@@ -52,28 +54,19 @@ class OtpService
     }
 
     /**
-     * Four-digit numeric OTP. Uses mixed patterns (same idea as the former 6-digit
-     * generator): avoids an all-uniform look and keeps codes easy to read in SMS.
+     * Uniform 4-digit numeric OTP (0000–9999). Readable patterns are avoided so
+     * the guess space stays ~10k, not a few hundred.
      */
     public function generateCode(): string
     {
-        return match (random_int(0, 2)) {
-            0 => sprintf(
-                '%02d%02d',
-                random_int(10, 99),
-                random_int(10, 99),
-            ),
-            1 => str_repeat((string) random_int(1, 9), 2)
-                .sprintf('%02d', random_int(10, 99)),
-            2 => str_repeat((string) random_int(1, 9), 2)
-                .str_repeat((string) random_int(1, 9), 2),
-        };
+        return sprintf('%04d', random_int(0, 9999));
     }
 
     public function store(string $phone, string $code): void
     {
         $key = self::normalizePhone($phone);
-        Cache::forever(self::CACHE_PREFIX.$key, $code);
+        Cache::put(self::CACHE_PREFIX.$key, $code, now()->addMinutes(self::ttlMinutes()));
+        Cache::forget(self::ATTEMPTS_PREFIX.$key);
     }
 
     public function verify(string $phone, string $code): bool
@@ -81,27 +74,33 @@ class OtpService
         $key = self::normalizePhone($phone);
         $stored = Cache::get(self::CACHE_PREFIX.$key);
 
-        if ($stored === null || $stored !== $code) {
+        if (! is_string($stored) || $stored === '') {
+            return false;
+        }
+
+        if (! hash_equals($stored, $code)) {
+            $this->registerFailedAttempt($key);
+
             return false;
         }
 
         Cache::forget(self::CACHE_PREFIX.$key);
+        Cache::forget(self::ATTEMPTS_PREFIX.$key);
 
         return true;
     }
 
     /**
-     * Whether this phone may receive the OTP in API responses (APP_DEBUG, test_otp_phones, or SMS driver `log`).
+     * Whether the OTP is returned in JSON (and no SMS is sent).
+     * test_otp_phones, APP_DEBUG, or SMS driver `log`.
      */
     public function shouldExposeOtpInResponse(string $phone): bool
     {
-        return config('app.debug')
-            || $this->isTestOtpPhone($phone)
-            || $this->isSmsDriverLog();
+        return $this->isTestOtpPhone($phone) || (bool) config('app.debug') || $this->isSmsDriverLog();
     }
 
     /**
-     * True when the SMS driver is `log` (OTP is included in register / request-otp JSON regardless of APP_DEBUG).
+     * True when the SMS driver is `log`.
      */
     public function isSmsDriverLog(): bool
     {
@@ -135,7 +134,9 @@ class OtpService
             return null;
         }
 
-        return Cache::get(self::CACHE_PREFIX.self::normalizePhone($phone));
+        $stored = Cache::get(self::CACHE_PREFIX.self::normalizePhone($phone));
+
+        return is_string($stored) ? $stored : null;
     }
 
     /**
@@ -144,5 +145,23 @@ class OtpService
     public static function normalizePhone(string $phone): string
     {
         return trim($phone);
+    }
+
+    /** Atomic counter; the code is discarded once max_attempts wrong guesses are reached. */
+    private function registerFailedAttempt(string $normalizedPhone): void
+    {
+        $attemptsKey = self::ATTEMPTS_PREFIX.$normalizedPhone;
+        Cache::add($attemptsKey, 0, now()->addMinutes(self::ttlMinutes()));
+        $attempts = (int) Cache::increment($attemptsKey);
+
+        if ($attempts >= max(1, (int) config('otp.max_attempts', 5))) {
+            Cache::forget(self::CACHE_PREFIX.$normalizedPhone);
+            Cache::forget($attemptsKey);
+        }
+    }
+
+    private static function ttlMinutes(): int
+    {
+        return max(1, (int) config('otp.ttl_minutes', 1));
     }
 }

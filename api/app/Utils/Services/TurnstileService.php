@@ -54,15 +54,23 @@ class TurnstileService
             }
 
             $body = $response->json();
-            $ok = is_array($body) && ($body['success'] ?? false) === true;
-
-            if (! $ok) {
+            if (! is_array($body) || ($body['success'] ?? false) !== true) {
                 Log::info('Turnstile siteverify rejected token.', [
                     'error_codes' => is_array($body) ? ($body['error-codes'] ?? null) : null,
                 ]);
+
+                return false;
             }
 
-            return $ok;
+            if (! $this->hostnameAllowed($body['hostname'] ?? null)) {
+                Log::info('Turnstile siteverify hostname rejected.', [
+                    'hostname' => $body['hostname'] ?? null,
+                ]);
+
+                return false;
+            }
+
+            return true;
         } catch (Throwable $e) {
             Log::warning('Turnstile siteverify exception.', [
                 'exception' => $e::class,
@@ -71,5 +79,16 @@ class TurnstileService
 
             return false;
         }
+    }
+
+    /** siteverify `hostname` must be one of turnstile.allowed_hostnames (empty list = skip). */
+    private function hostnameAllowed(mixed $hostname): bool
+    {
+        $allowed = array_map('strtolower', (array) config('turnstile.allowed_hostnames', []));
+        if ($allowed === []) {
+            return true;
+        }
+
+        return is_string($hostname) && in_array(strtolower($hostname), $allowed, true);
     }
 }

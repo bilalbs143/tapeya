@@ -24,9 +24,8 @@ use Illuminate\Support\Facades\Log;
  * Login:    POST /request-otp (phone) → send OTP → POST /verify-otp (phone, code) → token.
  * Both flows complete with the same verify-otp step (activates account and returns token).
  *
- * When APP_DEBUG is true, OTP is not sent by SMS; the code is only included in the JSON response.
- * When the SMS driver is `log`, the code is also included in the JSON response (regardless of APP_DEBUG).
- * Numbers listed in system setting `test_otp_phones` never use the SMS OTP service; the OTP is only in the JSON (same as debug).
+ * OTP in JSON instead of SMS when test_otp_phones, APP_DEBUG, or SMS driver `log`.
+ * Codes expire after otp.ttl_minutes and die after otp.max_attempts wrong guesses.
  */
 class UserAuthController extends Controller
 {

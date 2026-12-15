@@ -34,7 +34,7 @@ class RequestOtpRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'phone.regex' => 'Phone must include country code (e.g. +441234567890).',
+            'phone.regex' => 'Phone must include country code (e.g. +923001234567).',
         ];
     }
 }

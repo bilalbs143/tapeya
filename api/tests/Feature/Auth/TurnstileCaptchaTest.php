@@ -20,7 +20,11 @@ class TurnstileCaptchaTest extends TestCase
     {
         parent::setUp();
         $this->seed(SystemSettingsSeeder::class);
-        config(['app.debug' => true]);
+        config([
+            'app.debug' => true,
+            // Hostname checks covered separately; keep default auth tests focused on token success.
+            'turnstile.allowed_hostnames' => [],
+        ]);
         // Named throttle keys are md5(limiterName + Limit::by key) — see ThrottleRequests.
         RateLimiter::clear(md5('auth-register-ip'.'auth-register:ip:127.0.0.1'));
         RateLimiter::clear(ThrottleAuthRegisterGlobal::KEY);
@@ -141,6 +145,7 @@ class TurnstileCaptchaTest extends TestCase
         Http::fake([
             'challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
                 'success' => true,
+                'hostname' => 'localhost',
             ], 200),
         ]);
 
@@ -196,6 +201,7 @@ class TurnstileCaptchaTest extends TestCase
         Http::fake([
             'challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
                 'success' => true,
+                'hostname' => 'localhost',
             ], 200),
         ]);
 
@@ -203,6 +209,34 @@ class TurnstileCaptchaTest extends TestCase
             'phone' => $user->phone,
             'captcha_token' => 'good-token',
         ])->assertOk();
+    }
+
+    public function test_turnstile_rejects_disallowed_hostname(): void
+    {
+        config([
+            'turnstile.secret_key' => 'test-secret',
+            'turnstile.allowed_hostnames' => ['tapeya.com'],
+        ]);
+
+        Http::fake([
+            'challenges.cloudflare.com/turnstile/v0/siteverify' => Http::response([
+                'success' => true,
+                'hostname' => 'evil.example',
+            ], 200),
+        ]);
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Evil User',
+            'nickname' => 'EvilNick',
+            'phone' => '+923001110010',
+            'captcha_token' => 'good-token',
+        ])
+            ->assertStatus(422)
+            ->assertJsonPath('type', 'VALIDATION_ERROR');
+
+        $this->assertFalse(
+            User::query()->where('phone', '+923001110010')->exists()
+        );
     }
 
     public function test_request_otp_is_throttled_per_phone(): void
