@@ -36,12 +36,22 @@ app-search-filter-bar:has(> :nth-child(4)) > * {
 @media (max-width: 767px) {
   app-search-filter-bar {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    /* `1fr` ≡ minmax(auto, 1fr) — intrinsic mins overflow the form padding.
+       Force columns to shrink so selects/inputs stay inside the card. */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   app-search-filter-bar > * {
     min-width: 0;
     max-width: none;
+  }
+
+  /* PrimeNG selects default to a content min-width that blows past the cell. */
+  app-search-filter-bar .p-select,
+  app-search-filter-bar .p-inputtext,
+  app-search-filter-bar .p-datepicker {
+    min-width: 0;
+    max-width: 100%;
   }
 
   app-search-filter-bar > *:last-child:nth-child(odd) {

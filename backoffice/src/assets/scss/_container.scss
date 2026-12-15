@@ -42,6 +42,11 @@ body {
 }
 
 .contentWrapper {
+  /* Grow into remaining mainWrapper space at every breakpoint. Without flex
+     grow, a loader-only / empty page collapses to content width (~70px) and
+     looks left-of-centre. min-width: 0 lets it shrink inside the flex row. */
+  flex: 1 1 auto;
+  min-width: 0;
   background: var(--n-05);
   min-height: 100vh;
   overflow: auto;

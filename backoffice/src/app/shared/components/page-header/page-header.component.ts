@@ -20,9 +20,9 @@ export class PageHeaderComponent {
   private readonly route = inject(ActivatedRoute);
 
   @Input() public title = '';
-  /** @deprecated Icon tile removed from page headers; kept for call-site compat. */
-  @Input() public icon = '';
   @Input() public subtitle = '';
+  /** Keep subtitle visible below 768px (hidden by default to save vertical space). */
+  @Input() public subtitleOnMobile = false;
   @Input() public badge: number | null = null;
   @Input() public breadcrumbs: PageHeaderBreadcrumb[] = [];
   /**

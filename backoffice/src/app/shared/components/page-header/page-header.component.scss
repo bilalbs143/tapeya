@@ -105,8 +105,9 @@
   flex-shrink: 0;
 }
 
-/* Phone: title + status chip on one row, description wraps below it;
-   actions stretch like dialog footers */
+/* Phone: title on its own row, then count/status chips left-aligned.
+   Hide tagline by default (opt in with [subtitleOnMobile]="true").
+   Actions stretch like dialog footers. */
 @media (max-width: 767px) {
   .page-header__main {
     flex-direction: column;
@@ -116,24 +117,27 @@
 
   .page-header__identity {
     flex-wrap: wrap;
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: var(--sp-1) var(--sp-3);
   }
 
-  .page-header__badge,
   .page-header__divider,
   .page-header__extra::before {
     display: none;
   }
 
-  .page-header__subtitle {
-    order: 1;
+  .page-header:not(.page-header--subtitle-mobile) .page-header__subtitle {
+    display: none;
+  }
+
+  .page-header--subtitle-mobile .page-header__subtitle {
     flex-basis: 100%;
     white-space: normal;
   }
 
   .page-header__title {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
+    flex-basis: 100%;
     min-width: 0;
     white-space: normal;
     overflow-wrap: anywhere;
