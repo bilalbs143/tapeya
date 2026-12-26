@@ -11,8 +11,11 @@ export function useWicketFlow() {
   const [wicketOpen, setWicketOpen] = useState(false);
   const [wicketFromExtra, setWicketFromExtra] = useState<'wd' | 'nb' | null>(null);
 
-  const openWicket = useCallback((fromExtra: 'wd' | 'nb' | null = null) => {
+  const [wicketPreset, setWicketPreset] = useState<string | null>(null);
+
+  const openWicket = useCallback((fromExtra: 'wd' | 'nb' | null = null, preset: string | null = null) => {
     setWicketFromExtra(fromExtra);
+    setWicketPreset(preset);
     setWicketOpen(true);
   }, []);
 
@@ -32,6 +35,8 @@ export function useWicketFlow() {
       isWide: choice.isWide,
       isNoBall: choice.isNoBall,
       ...(choice.runoutExtraRuns != null ? { runoutExtraRuns: choice.runoutExtraRuns } : {}),
+      ...(choice.runoutRunType != null ? { runoutRunType: choice.runoutRunType } : {}),
+      ...(choice.battersCrossed != null ? { batterCrossed: choice.battersCrossed } : {}),
       ...(choice.dontCountBall != null ? { dontCountBall: choice.dontCountBall } : {}),
     });
   }, []);
@@ -39,6 +44,7 @@ export function useWicketFlow() {
   return {
     wicketOpen,
     wicketFromExtra,
+    wicketPreset,
     openWicket,
     onWicketOpenChange,
     confirmWicket,

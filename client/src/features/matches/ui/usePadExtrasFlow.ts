@@ -14,7 +14,7 @@ import type { ZonePending } from './ZonePickerSheet';
  */
 export function usePadExtrasFlow(args: {
   submit: (ball: UiBall) => void | Promise<void>;
-  openWicket: (fromExtra?: 'wd' | 'nb' | null) => void;
+  openWicket: (fromExtra?: 'wd' | 'nb' | null, preset?: string | null) => void;
   wagonWheelEnabled: boolean;
   strikerId: number | null | undefined;
 }) {
@@ -72,14 +72,10 @@ export function usePadExtrasFlow(args: {
           toast({ title: 'Set the crease before retiring a batter.', tone: 'error' });
           return;
         }
-        void submit({
-          type: 'retired_hurt',
-          dismissalType: 'retired_hurt',
-          outPlayerId: strikerId,
-        });
+        openWicket(null, 'retired_hurt');
       }
     },
-    [openWicket, strikerId, submit]
+    [openWicket, strikerId]
   );
 
   const commitZone = useCallback(

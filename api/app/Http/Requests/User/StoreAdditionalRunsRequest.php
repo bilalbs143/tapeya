@@ -17,6 +17,7 @@ class StoreAdditionalRunsRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'client_key' => ['nullable', 'string', 'max:64'],
             'runs' => ['required', 'integer', 'min:1', 'max:255'],
         ];
     }

@@ -6,6 +6,7 @@ import type { ScoringChaseView } from '../lib/scoringDeskDerived';
 import type { ScoringCreaseNeeds, ScoringDeskSide } from '../lib/scoringDeskLayout';
 import { undoLastScoredBall } from '../lib/undoLastScoredBall';
 import type { ScoringSession } from '../model/scoringSession';
+import { ActiveBreakCard } from './ActiveBreakCard';
 import { CreaseStrip } from './CreaseStrip';
 import { FirstBallSetup } from './FirstBallSetup';
 import { LiveInningsStrip } from './LiveInningsStrip';
@@ -26,7 +27,7 @@ type ScoringPadTabContentProps = {
   fielding: ScoringDeskSide | null;
   session: ScoringSession;
   chase: ScoringChaseView | null;
-  lastSix: number | null;
+  overRuns: number | null;
   overNum: number;
   overBalls: string[];
   ready: boolean;
@@ -61,7 +62,7 @@ export function ScoringPadTabContent({
   fielding,
   session,
   chase,
-  lastSix,
+  overRuns,
   overNum,
   overBalls,
   ready,
@@ -85,6 +86,9 @@ export function ScoringPadTabContent({
   return (
     <>
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {session.activeBreak ? (
+          <ActiveBreakCard matchId={matchId} activeBreak={session.activeBreak} canOperate={canOperate} />
+        ) : null}
         {!canOperate ? (
           <div className="px-3.5 pt-1 pb-2">
             <ViewOnlyPad
@@ -144,12 +148,13 @@ export function ScoringPadTabContent({
               chase={Boolean(chase)}
               extras={session.extras}
               partnership={session.partnership}
-              lastSix={lastSix}
+              overRuns={overRuns}
             />
             <CreaseStrip striker={session.striker} nonStriker={session.nonStriker} bowler={session.bowler} />
             <OverTimeline
               over={overNum}
               balls={overBalls}
+              runs={overRuns}
               slots={session.maxBalls != null ? Math.min(6, session.maxBalls - 6 * (overNum - 1)) : 6}
               emptyHint={overNum > 1 ? 'New Over' : 'Tap a Run'}
             />

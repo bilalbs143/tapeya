@@ -31,6 +31,16 @@ function apiExtraToEdit(value: string): EditBallExtra | undefined {
   return undefined;
 }
 
+function runsLabel(entry: BallLogEntry, extra: EditBallExtra): string {
+  if (entry.kind === 'penalty') return 'Penalty Runs';
+  if (entry.kind === 'additional_runs') return 'Additional Runs';
+  if (extra === 'wd') return 'Runs on Top of the Wide';
+  if (extra === 'nb') return 'Runs on Top of the No-Ball';
+  if (extra === 'b') return 'Byes';
+  if (extra === 'lb') return 'Leg Byes';
+  return 'Runs off the Bat';
+}
+
 type EditBallSheetProps = {
   entry: BallLogEntry | null;
   overNo: number | null;
@@ -92,7 +102,11 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
   const customSelected = !(RUNS as readonly number[]).includes(runs);
   const penaltyLocked = entry.kind === 'penalty' || entry.kind === 'additional_runs';
 
+  // Zero byes or a zero award would turn the entry into a plain dot ball.
+  const needsRuns = penaltyLocked || extra === 'b' || extra === 'lb';
+
   function commit() {
+    if (needsRuns && runs === 0) return;
     onSave({ runs, extra: penaltyLocked ? entry.extra : extra, zone });
   }
 
@@ -113,16 +127,7 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
           }}
         >
           <DialogBody>
-            <Field
-              label={
-                entry.kind === 'penalty'
-                  ? 'Penalty Runs'
-                  : entry.kind === 'additional_runs'
-                    ? 'Additional Runs'
-                    : 'Runs off the Bat'
-              }
-              required
-            >
+            <Field label={runsLabel(entry, extra)} required>
               <div className="grid grid-cols-4 gap-2">
                 {RUNS.map((r) => (
                   <Chip
@@ -224,7 +229,7 @@ function EditBallForm({ entry, overNo, onOpenChange, onSave, saving }: EditBallF
             <Button type="button" variant="secondary" size="md" onClick={() => onOpenChange(false)} disabled={saving}>
               Cancel
             </Button>
-            <Button type="submit" size="md" disabled={saving}>
+            <Button type="submit" size="md" disabled={Boolean(saving) || (needsRuns && runs === 0)}>
               Save Ball
             </Button>
           </DialogFooter>

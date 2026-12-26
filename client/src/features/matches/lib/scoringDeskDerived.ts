@@ -1,4 +1,4 @@
-import { ballTokensRuns } from '@/shared/lib/ballTokenRuns';
+import { ballTokenRuns } from '@/shared/lib/ballTokenRuns';
 
 import { isChaseInnings } from './superOver';
 
@@ -15,24 +15,28 @@ export type ScoringOverView = {
   overNum: number;
   legalBallsInOver: number;
   freeHitBall: number | null;
-  lastSix: number | null;
+  overRuns: number | null;
 };
 
+/** Runs the batting side scored this over; the API's figure when sent, else read off the tokens. */
+export function deliveriesRuns(deliveries: { token: string; runs?: number | undefined }[]): number {
+  return deliveries.reduce((sum, d) => sum + (d.runs ?? ballTokenRuns(d.token)), 0);
+}
+
 export function deriveOverView(session: {
-  deliveries: { token: string }[];
+  deliveries: { token: string; runs?: number | undefined }[];
   overNumber: number;
+  ballsInOver: number;
   freeHit: boolean;
 }): ScoringOverView {
   const overBalls = session.deliveries.map((d) => d.token);
-  const overNum = Math.max(1, session.overNumber);
-  const legalBallsInOver = session.deliveries.filter((d) => {
-    const t = d.token.toLowerCase();
-    return !t.includes('wd') && !t.includes('nb');
-  }).length;
+  // The API counts overs from 0.
+  const overNum = session.overNumber + 1;
+  const legalBallsInOver = session.ballsInOver;
   const freeHitBall = session.freeHit ? legalBallsInOver + 1 : null;
-  const lastSix = overBalls.length > 0 ? ballTokensRuns(overBalls) : null;
+  const overRuns = overBalls.length > 0 ? deliveriesRuns(session.deliveries) : null;
 
-  return { overBalls, overNum, legalBallsInOver, freeHitBall, lastSix };
+  return { overBalls, overNum, legalBallsInOver, freeHitBall, overRuns };
 }
 
 export function deriveChaseView(session: {

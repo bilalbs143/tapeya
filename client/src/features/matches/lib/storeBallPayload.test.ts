@@ -97,6 +97,20 @@ describe('uiBallToStoreBallPayload', () => {
     ).toThrow(/dismissed batter/);
   });
 
+  it.each(['mankad', 'timed_out', 'retired', 'retired_hurt', 'obstructing_the_field'])(
+    'sends the count-this-ball choice either way for %s',
+    (dismissalType) => {
+      for (const dontCountBall of [true, false]) {
+        expect(
+          uiBallToStoreBallPayload({
+            ball: { type: 'out', dismissalType, strikerId: 11, bowlerId: 21, fielderId: 21, dontCountBall },
+            nonStrikerId: 12,
+          })
+        ).toMatchObject({ dont_count_ball: dontCountBall });
+      }
+    }
+  );
+
   it('maps shotDirection to shot_position', () => {
     expect(
       uiBallToStoreBallPayload({

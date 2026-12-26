@@ -30,7 +30,7 @@ class ScorecardControllerFreeHitValidationTest extends TestCase
     {
         $cases = [];
         foreach (DismissalTypeEnum::cases() as $type) {
-            if ($type->validOnFreeHit() || $type === DismissalTypeEnum::RETIRED_HURT) {
+            if ($type->validOnFreeHit() || $type->happensBetweenBalls()) {
                 continue;
             }
             $cases[$type->value] = [$type];

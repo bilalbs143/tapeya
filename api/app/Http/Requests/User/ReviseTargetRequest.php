@@ -19,7 +19,7 @@ class ReviseTargetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'revised_target' => ['required', 'integer', 'min:1', 'max:600'],
+            'revised_target' => ['required', 'integer', 'min:1', 'max:999'],
             'action' => ['required', 'string', Rule::in(TargetRevisionActionEnum::values())],
         ];
     }

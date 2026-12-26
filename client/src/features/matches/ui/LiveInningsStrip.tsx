@@ -7,7 +7,7 @@ type LiveInningsStripProps = {
   rrr?: string | null | undefined;
   extras?: number | null | undefined;
   partnership?: { runs: number; balls: number } | null | undefined;
-  lastSix?: number | null | undefined;
+  overRuns?: number | null | undefined;
   chase?: boolean | undefined;
   className?: string | undefined;
 };
@@ -20,11 +20,11 @@ export function LiveInningsStrip({
   rrr,
   extras,
   partnership,
-  lastSix,
+  overRuns,
   chase = false,
   className,
 }: LiveInningsStripProps) {
-  const inOver = !chase && lastSix != null;
+  const inOver = !chase && overRuns != null;
 
   const pshipValue: ReactNode = partnership ? (
     <>
@@ -50,7 +50,7 @@ export function LiveInningsStrip({
       { key: 'pship', label: "P'ship", value: pshipValue }
     );
     if (inOver) {
-      cells.push({ key: 'last6', label: 'Last 6', value: String(lastSix ?? 0), tone: 'positive' });
+      cells.push({ key: 'over', label: 'This Over', value: String(overRuns ?? 0), tone: 'positive' });
     }
   }
 

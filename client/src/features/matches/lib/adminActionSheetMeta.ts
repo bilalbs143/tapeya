@@ -7,7 +7,7 @@ export const ADMIN_ACTION_TITLES: Record<AdminSheetAction, [string, string | nul
   ],
   substitute: ['Substitute Player', null],
   additional_runs: ['Add Additional Runs', 'A correction, not an event — no ball, no batter, no bowler credited.'],
-  add_break: ['Add a Break', "The clock pauses; the over count doesn't move."],
+  add_break: ['Add a Break', 'Shows on the pad until you end it or score the next ball.'],
   match_notes: ['Match Notes', 'Timestamped, appended, visible to the organizer. Not part of the scorecard.'],
   match_rules: ['Match Rules', null],
 };

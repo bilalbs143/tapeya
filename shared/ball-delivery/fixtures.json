@@ -54,6 +54,21 @@
       }
     },
     {
+      "name": "run out with a run completed (1+W)",
+      "input": { "runs": 1, "runs_off_bat": 1, "is_wicket": true, "dismissal_type": "run_out" },
+      "expected": { "display_token": "1+W", "chip_type": "wicket", "variant": "wicket", "runs_total": 1, "is_legal": true }
+    },
+    {
+      "name": "penalty to the batting side",
+      "input": { "runs": 0, "penalty_runs": 5, "penalty_team": "batting" },
+      "expected": { "display_token": "P5", "runs_total": 5 }
+    },
+    {
+      "name": "penalty to the bowling side",
+      "input": { "runs": 0, "penalty_runs": 5, "penalty_team": "bowling" },
+      "expected": { "display_token": "P5", "runs_total": 0 }
+    },
+    {
       "name": "wicket",
       "input": { "runs": 0, "is_wicket": true, "dismissal_type": "bowled" },
       "expected": {

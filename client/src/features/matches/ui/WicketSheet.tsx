@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
 import { cn } from '@/shared/lib/cn';
+import { dismissalAllowed, type DismissalOption, enumOptions } from '@/shared/model/enums';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
@@ -31,6 +32,8 @@ export type WicketChoice = {
   isNoBall?: boolean | undefined;
   /** Runs completed before the wicket — maps to `runout_extra_runs` for run out. */
   runoutExtraRuns?: number | undefined;
+  runoutRunType?: string | undefined;
+  battersCrossed?: boolean | undefined;
   dontCountBall?: boolean | undefined;
 };
 
@@ -55,6 +58,8 @@ type WicketSheetProps = {
   freeHit: boolean;
   /** Illegal-ball wicket context from overflow. */
   fromExtra?: 'wd' | 'nb' | null | undefined;
+  /** Dismissal already chosen elsewhere (Retired Hurt from the overflow) — opens on the detail step. */
+  preset?: string | null | undefined;
   striker: BatterFace | null;
   nonStriker: BatterFace | null;
   fielders: FielderFace[];
@@ -64,6 +69,11 @@ type WicketSheetProps = {
   onConfirm: (choice: WicketChoice) => void;
 };
 
+/** Can happen before the ball is bowled, so by default they don't use one up. */
+const BETWEEN_BALLS = new Set(['mankad', 'timed_out', 'retired', 'retired_hurt']);
+/** Dismissals where only the scorer knows whether a ball was bowled. */
+const COUNT_CHOICE = new Set([...BETWEEN_BALLS, 'obstructing_the_field']);
+
 /** How-out grid, then detail (who / fielder / runs / count ball). Summary after Record. */
 
 export function WicketSheet({
@@ -71,6 +81,7 @@ export function WicketSheet({
   onOpenChange,
   freeHit,
   fromExtra = null,
+  preset = null,
   striker,
   nonStriker,
   fielders,
@@ -84,28 +95,29 @@ export function WicketSheet({
   const [whoIsOut, setWhoIsOut] = useState<EndKey>('striker');
   const [fielderId, setFielderId] = useState<number | null>(null);
   const [runs, setRuns] = useState(0);
+  const [runsType, setRunsType] = useState('from_bat');
+  const [crossed, setCrossed] = useState(false);
   const [countBall, setCountBall] = useState(true);
+  const crossedId = useId();
   const countBallId = useId();
   const { options: dismissals, enums, isLoading, isError, refetch } = useDismissalOptions();
 
   // Reset when sheet opens or illegal-ball context changes — render-time sync, not useEffect.
-  const [prevOpen, setPrevOpen] = useState(open);
+  const [prevOpen, setPrevOpen] = useState(false);
   const [prevFromExtra, setPrevFromExtra] = useState(fromExtra);
   if (open !== prevOpen || fromExtra !== prevFromExtra) {
     setPrevOpen(open);
     setPrevFromExtra(fromExtra);
     if (open) {
-      setStep('how');
-      setDismissal(null);
-      setWhoIsOut('striker');
-      setFielderId(null);
-      setRuns(fromExtra ? 1 : 0);
-      setCountBall(fromExtra == null);
+      setStep(preset ? 'detail' : 'how');
+      setDismissal(preset);
+      resetDetail(preset);
     }
   }
 
   const needsFielder = dismissal != null && dismissalNeedsFielder(dismissal, enums);
   const eitherEnd = dismissal != null && allowsEitherEnd(dismissal);
+  const runsTypes = enumOptions(enums, 'no_ball_runs_type');
   const labelFor = (value: string) => dismissals.find((d) => d.value === value)?.label ?? value;
 
   const howMeta = [
@@ -116,32 +128,38 @@ export function WicketSheet({
     .filter(Boolean)
     .join(' · ');
 
-  const detailMeta =
-    bowlerName &&
-    dismissal != null &&
-    !['run_out', 'mankad', 'obstructing_the_field', 'retired_out', 'retired', 'retired_hurt', 'timed_out'].includes(
-      dismissal
-    )
-      ? `Credited to ${bowlerName}`
-      : `Who's out${needsFielder ? ', who fielded' : ''}, runs, ball count`;
-
   const selectedDismissal = dismissal != null ? dismissals.find((d) => d.value === dismissal) : undefined;
-  const canContinue = dismissal != null && (!freeHit || Boolean(selectedDismissal?.valid_on_free_hit));
+  const detailMeta =
+    bowlerName && selectedDismissal?.counts_as_bowler_wicket
+      ? `Credited to ${bowlerName}`
+      : `Who's out${needsFielder ? ', who fielded' : ''}${dismissal === 'run_out' ? ', runs' : ''}`;
+
+  const allowed = (option: DismissalOption) => dismissalAllowed(option, { freeHit, extra: fromExtra });
+  const canContinue = selectedDismissal != null && allowed(selectedDismissal);
+  // Every other dismissal comes off a bowled ball, and a wide or no-ball never counts.
+  const canChooseCount = fromExtra == null && dismissal != null && COUNT_CHOICE.has(dismissal);
+  const canPickRunsType = dismissal === 'run_out' && runs > 0 && fromExtra !== 'wd';
   const canRecord = dismissal != null && (!needsFielder || fielderId != null);
 
   function pickHow(value: string) {
     const option = dismissals.find((d) => d.value === value);
-    if (freeHit && option && !option.valid_on_free_hit) return;
+    if (!option || !allowed(option)) return;
     setDismissal(value);
   }
 
   function goDetail() {
     if (!dismissal) return;
-    setWhoIsOut(dismissal === 'mankad' ? 'nonStriker' : 'striker');
-    setFielderId(null);
-    setRuns(fromExtra ? 1 : 0);
-    setCountBall(fromExtra == null);
+    resetDetail(dismissal);
     setStep('detail');
+  }
+
+  function resetDetail(value: string | null) {
+    setWhoIsOut(value === 'mankad' ? 'nonStriker' : 'striker');
+    setFielderId(null);
+    setRuns(0);
+    setRunsType('from_bat');
+    setCrossed(false);
+    setCountBall(value == null || !BETWEEN_BALLS.has(value));
   }
 
   function commit() {
@@ -163,8 +181,9 @@ export function WicketSheet({
       fielderId: needsFielder ? fielderId : null,
       isWide: fromExtra === 'wd',
       isNoBall: fromExtra === 'nb',
-      ...(dismissal === 'run_out' ? { runoutExtraRuns: runs } : {}),
-      ...(!countBall ? { dontCountBall: true } : {}),
+      ...(dismissal === 'run_out' ? { runoutExtraRuns: runs, battersCrossed: crossed } : {}),
+      ...(canPickRunsType ? { runoutRunType: runsType } : {}),
+      ...(canChooseCount ? { dontCountBall: !countBall } : {}),
     });
   }
 
@@ -188,7 +207,7 @@ export function WicketSheet({
           <DialogBody>
             {freeHit ? (
               <p className="border-danger/45 bg-danger/12 text-danger-soft rounded-field border px-3 py-2 text-2xs font-semibold">
-                Free hit — only a run out (or Mankad) counts. Everything else is dimmed.
+                Free hit — the batter can’t be bowled, caught, LBW, stumped or hit wicket.
               </p>
             ) : null}
 
@@ -207,7 +226,7 @@ export function WicketSheet({
             ) : (
               <div className="grid grid-cols-3 gap-2">
                 {dismissals.map((item) => {
-                  const blocked = freeHit && !item.valid_on_free_hit;
+                  const blocked = !allowed(item);
                   const on = dismissal === item.value;
                   return (
                     <Chip
@@ -324,30 +343,71 @@ export function WicketSheet({
               {dismissal === 'run_out' ? (
                 <Field label="Runs Completed">
                   <div className="grid grid-cols-4 gap-2">
-                    {[0, 1, 2, 3].map((n) => (
+                    {[0, 1, 2, 3, 4, 5, 6].map((n) => (
                       <Chip size="lg" selected={runs === n} className="font-mono" key={n} onClick={() => setRuns(n)}>
                         {n}
+                      </Chip>
+                    ))}
+                  </div>
+                  {fromExtra ? (
+                    <p className="text-dim text-2xs">
+                      The {fromExtra === 'wd' ? 'wide' : 'no-ball'} run is added for you. Pick only the runs they ran.
+                    </p>
+                  ) : null}
+                </Field>
+              ) : null}
+
+              {canPickRunsType ? (
+                <Field label="Runs Came From">
+                  <div className="grid grid-cols-3 gap-2">
+                    {runsTypes.map((opt) => (
+                      <Chip
+                        size="lg"
+                        wrap
+                        selected={runsType === opt.value}
+                        key={opt.value}
+                        onClick={() => setRunsType(opt.value)}
+                      >
+                        {opt.label}
                       </Chip>
                     ))}
                   </div>
                 </Field>
               ) : null}
 
-              <SwitchRow
-                boxed
-                id={countBallId}
-                label="Count This Ball"
-                description={<>Off for a dismissal that didn&apos;t come off a legal delivery</>}
-                checked={countBall}
-                onCheckedChange={setCountBall}
-              />
+              {dismissal === 'run_out' ? (
+                <SwitchRow
+                  boxed
+                  id={crossedId}
+                  label="Batters Had Crossed"
+                  description="On the run they didn’t finish. Decides who faces next."
+                  checked={crossed}
+                  onCheckedChange={setCrossed}
+                />
+              ) : null}
+
+              {canChooseCount ? (
+                <SwitchRow
+                  boxed
+                  id={countBallId}
+                  label="Count This Ball"
+                  description="Off when no ball was bowled."
+                  checked={countBall}
+                  onCheckedChange={setCountBall}
+                />
+              ) : null}
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="secondary" size="md" onClick={() => setStep('how')}>
-                Back
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => (preset ? onOpenChange(false) : setStep('how'))}
+              >
+                {preset ? 'Cancel' : 'Back'}
               </Button>
               <Button type="submit" variant="danger" size="md" disabled={!canRecord}>
-                Record the Wicket
+                {dismissal === 'retired_hurt' ? 'Retire the Batter' : 'Record the Wicket'}
               </Button>
             </DialogFooter>
           </DialogForm>

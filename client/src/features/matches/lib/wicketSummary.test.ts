@@ -31,6 +31,8 @@ const session = {
   striker: null,
   nonStriker: null,
   bowler: null,
+  dismissedPlayerIds: [],
+  bowlerOvers: {},
   runs: 42,
   wickets: 3,
   oversDisplay: '8.2',
@@ -49,6 +51,7 @@ const session = {
   homeXi: [],
   awayXi: [],
   wagonWheelEnabled: false,
+  activeBreak: null,
 } satisfies ScoringSession;
 
 describe('wicketSummary helpers', () => {
@@ -83,6 +86,7 @@ describe('wicketSummary helpers', () => {
     expect(model.batter.runs).toBe(18);
     expect(model.bowlerName).toBe('Omar');
     expect(model.fielderName).toBe('Sara');
+    expect(model.howLine).toBe('c Sara b Omar');
   });
 
   it('scores the innings the wicket ended, not the next one match_state moved to', () => {
@@ -118,6 +122,30 @@ describe('wicketSummary helpers', () => {
     expect(model.currentRunRate).toBe('6.00');
     expect(model.chaseLine).toBeNull();
     expect(model.partnership).toBeNull();
+  });
+
+  it('words a run out without crediting the bowler, and shows the stand it broke', () => {
+    const model = buildWicketSummaryModel({
+      apiBall: {
+        is_wicket: true,
+        dismissal_type: 'run_out',
+        out_player_id: 5,
+        bowler_id: 9,
+        fielder_id: 12,
+        innings_snapshot: {
+          innings_id: 1,
+          total_runs: 42,
+          total_wickets: 3,
+          overs_display: '8.2',
+          partnership: { runs: 14, balls: 4 },
+        },
+      },
+      matchState: { ...session, partnership: { runs: 0, balls: 0 } },
+      nameById: { '9': 'Omar', '12': 'Sara' },
+      battingShort: 'BLU',
+    });
+    expect(model.howLine).toBe('run out (Sara)');
+    expect(model.partnership).toEqual({ runs: 14, balls: 4 });
   });
 
   it('uses the Super Over wicket cap in the chase line', () => {

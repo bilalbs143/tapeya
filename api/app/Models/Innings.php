@@ -69,6 +69,17 @@ class Innings extends BaseModel
     }
 
     /**
+     * Hold this innings until the transaction ends, so two scorers' changes run one after the other.
+     * Call first inside a transaction; anything read before it may be out of date, so both models reload.
+     */
+    public function lockForScoring(TournamentMatch $match): void
+    {
+        self::query()->whereKey($this->getKey())->lockForUpdate()->first();
+        $this->refresh();
+        $match->refresh();
+    }
+
+    /**
      * The main match only — Super Over innings decide a tie but stay out of career stats,
      * match player aggregates and NRR (docs/SUPER_OVER.md §7.5).
      */

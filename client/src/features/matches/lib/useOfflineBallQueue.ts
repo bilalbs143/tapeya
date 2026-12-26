@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-import { parseApiError } from '@/shared/api/errors';
-
 import {
   clearQueuedBalls,
   EMPTY_BALL_QUEUE,
@@ -11,7 +9,11 @@ import {
   removeQueuedBall,
   subscribeBallQueue,
 } from './ballQueueStorage';
+import { isReplyLost, sendBall } from './replyLost';
 import type { StoreBallPayload } from './storeBallPayload';
+
+/** The phone may never report going offline, so keep trying while balls wait. */
+const RETRY_MS = 4000;
 
 type StoreBallFn = (arg: { matchId: number; inningsId: number; payload: StoreBallPayload }) => {
   unwrap: () => Promise<unknown>;
@@ -83,15 +85,16 @@ export function useOfflineBallQueue(
       for (const ball of pending) {
         if (typeof navigator !== 'undefined' && !navigator.onLine) break;
         try {
-          await storeBall({
-            matchId: ball.matchId,
-            inningsId: ball.inningsId,
-            payload: ball.payload,
-          }).unwrap();
+          await sendBall(() =>
+            storeBall({
+              matchId: ball.matchId,
+              inningsId: ball.inningsId,
+              payload: { ...ball.payload, client_key: ball.payload.client_key ?? ball.id },
+            }).unwrap()
+          );
           removeQueuedBall(matchId, ball.id);
         } catch (err) {
-          const parsed = parseApiError(err);
-          if (parsed.type === 'network') break;
+          if (isReplyLost(err)) break;
           setConflict(true);
           break;
         }
@@ -117,6 +120,13 @@ export function useOfflineBallQueue(
       window.clearTimeout(t);
     };
   }, [enabled, flush]);
+
+  const waiting = enabled && items.length > 0 && !conflict;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const t = window.setInterval(() => void flush(), RETRY_MS);
+    return () => window.clearInterval(t);
+  }, [flush, waiting]);
 
   return {
     queued: items.length,

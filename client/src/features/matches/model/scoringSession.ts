@@ -33,6 +33,7 @@ const bowlerSchema = z
 const deliverySchema = z.object({
   display_token: z.string(),
   chip_type: z.string().optional(),
+  runs_total: z.number().optional(),
 });
 
 const statusSchema = z.union([z.string(), z.object({ value: z.string() })]);
@@ -88,6 +89,8 @@ export const scoringStateWireSchema = z
         striker: batterSchema.optional(),
         non_striker: batterSchema.optional(),
         bowler: bowlerSchema.optional(),
+        dismissed_player_ids: idList.optional(),
+        bowler_overs: z.array(z.object({ id: z.number(), overs: z.string() })).optional(),
         total_runs: z.number().optional(),
         total_wickets: z.number().optional(),
         overs_display: z.string().nullable().optional(),
@@ -126,6 +129,10 @@ export const scoringStateWireSchema = z
         home: z.object({ team_id: z.number(), players: z.array(playerSchema) }).optional(),
         away: z.object({ team_id: z.number(), players: z.array(playerSchema) }).optional(),
       })
+      .optional(),
+    active_break: z
+      .object({ id: z.number(), label: z.string().nullable().optional(), started_at: z.string().nullable().optional() })
+      .nullable()
       .optional(),
     analytics_settings: z
       .object({
@@ -187,6 +194,8 @@ export type SuperOverState = {
   bannedBowlerIds: number[];
 };
 
+export type ActiveBreak = { id: number; label: string; startedAt: string | null };
+
 export type ScoringSession = {
   matchStatus: string;
   matchComplete: boolean;
@@ -208,6 +217,10 @@ export type ScoringSession = {
   striker: CreasePlayer | null;
   nonStriker: CreasePlayer | null;
   bowler: BowlerLine | null;
+  /** Out this innings, so they can't come back in. Excludes retired hurt. */
+  dismissedPlayerIds: number[];
+  /** Overs bowled this innings by player id. */
+  bowlerOvers: Record<number, string>;
   runs: number;
   wickets: number;
   oversDisplay: string | null;
@@ -220,12 +233,13 @@ export type ScoringSession = {
   ballsRemaining: number | null;
   currentRunRate: string | null;
   requiredRunRate: string | null;
-  deliveries: { token: string; chip: string | null }[];
+  deliveries: { token: string; chip: string | null; runs?: number | undefined }[];
   extras: number;
   partnership: PartnershipLine | null;
   homeXi: XiPlayer[];
   awayXi: XiPlayer[];
   wagonWheelEnabled: boolean;
+  activeBreak: ActiveBreak | null;
 };
 
 function rate(value: string | number | null | undefined): string | null {
@@ -338,6 +352,8 @@ export function toScoringSession(wire: ScoringStateWire): ScoringSession {
           econ: bowlerEcon(overs, bowlRuns),
         }
       : null,
+    dismissedPlayerIds: inn?.dismissed_player_ids ?? [],
+    bowlerOvers: Object.fromEntries((inn?.bowler_overs ?? []).map((b) => [b.id, b.overs])),
     runs: inn?.total_runs ?? 0,
     wickets: inn?.total_wickets ?? 0,
     oversDisplay: inn?.overs_display ?? null,
@@ -353,6 +369,7 @@ export function toScoringSession(wire: ScoringStateWire): ScoringSession {
     deliveries: (inn?.current_over_deliveries ?? []).map((d) => ({
       token: d.display_token,
       chip: d.chip_type ?? null,
+      runs: d.runs_total,
     })),
     extras: extrasTotal(inn?.extras_breakdown, inn?.total_extras),
     partnership: inn?.current_partnership
@@ -369,6 +386,13 @@ export function toScoringSession(wire: ScoringStateWire): ScoringSession {
       ...(p.role ? { role: p.role } : {}),
     })),
     wagonWheelEnabled: Boolean(wire.analytics_settings?.wagon_wheel_enabled),
+    activeBreak: wire.active_break
+      ? {
+          id: wire.active_break.id,
+          label: wire.active_break.label ?? 'Break',
+          startedAt: wire.active_break.started_at ?? null,
+        }
+      : null,
   };
 }
 

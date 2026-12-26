@@ -6,21 +6,22 @@ describe('deriveOverView', () => {
   it('counts legal balls and sums last-six runs from tokens', () => {
     const view = deriveOverView({
       deliveries: [{ token: '1' }, { token: 'wd' }, { token: '4' }, { token: 'nb+1' }],
-      overNumber: 3,
+      overNumber: 2,
+      ballsInOver: 2,
       freeHit: true,
     });
     expect(view.overNum).toBe(3);
     expect(view.overBalls).toEqual(['1', 'wd', '4', 'nb+1']);
     expect(view.legalBallsInOver).toBe(2);
     expect(view.freeHitBall).toBe(3);
-    expect(view.lastSix).toBe(8); // wides and no-balls carry a 1-run penalty
+    expect(view.overRuns).toBe(8); // wides and no-balls carry a 1-run penalty
   });
 
-  it('floors over number at 1 and clears lastSix when empty', () => {
-    const view = deriveOverView({ deliveries: [], overNumber: 0, freeHit: false });
+  it('starts at over 1 and clears overRuns when empty', () => {
+    const view = deriveOverView({ deliveries: [], overNumber: 0, ballsInOver: 0, freeHit: false });
     expect(view.overNum).toBe(1);
     expect(view.freeHitBall).toBeNull();
-    expect(view.lastSix).toBeNull();
+    expect(view.overRuns).toBeNull();
   });
 });
 

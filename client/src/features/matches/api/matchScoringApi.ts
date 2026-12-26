@@ -167,11 +167,14 @@ export const matchScoringApi = baseApi.injectEndpoints({
     }),
 
     /** Correction runs — POST /matches/:id/innings/:inningsId/additional-runs. */
-    storeAdditionalRuns: builder.mutation<string | undefined, { matchId: number; inningsId: number; runs: number }>({
-      query: ({ matchId, inningsId, runs }) => ({
+    storeAdditionalRuns: builder.mutation<
+      string | undefined,
+      { matchId: number; inningsId: number; runs: number; clientKey: string }
+    >({
+      query: ({ matchId, inningsId, runs, clientKey }) => ({
         url: `/matches/${matchId}/innings/${inningsId}/additional-runs`,
         method: 'POST',
-        body: { runs },
+        body: { runs, client_key: clientKey },
       }),
       transformResponse: (raw: unknown) => unwrapMessage()(raw),
       invalidatesTags: (_r, _e, { matchId }) => [

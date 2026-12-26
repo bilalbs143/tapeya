@@ -69,7 +69,7 @@ export function OverflowSheet({
             />
             <ListRow
               title="Retired Hurt"
-              subtitle="Striker leaves, pick a replacement"
+              subtitle="A batter leaves, pick a replacement"
               chevron
               onClick={() => pick('retire')}
             />

@@ -2,6 +2,7 @@
 
 namespace App\Support\BallDelivery;
 
+use App\Enums\Event\PenaltyTeamEnum;
 use App\Models\Ball;
 
 /**
@@ -40,8 +41,9 @@ final class BallDeliveryPresenter
             'variant' => $variant,
             'is_free_hit' => $isFreeHit,
             'show_free_hit_badge' => $isFreeHit,
+            // Added to the batting side: a penalty to the bowling side goes to their innings.
             'runs_total' => (int) ($ball['runs'] ?? 0)
-                + (int) ($ball['penalty_runs'] ?? 0)
+                + (($ball['penalty_team'] ?? null) === PenaltyTeamEnum::BOWLING->value ? 0 : (int) ($ball['penalty_runs'] ?? 0))
                 + (int) ($ball['additional_runs'] ?? 0),
             'is_legal' => $raw instanceof Ball ? $raw->isLegalDelivery() : self::isLegalDelivery($ball),
             'over_number' => isset($ball['over_number']) ? (int) $ball['over_number'] : null,
@@ -170,6 +172,7 @@ final class BallDeliveryPresenter
                 'is_leg_bye' => (bool) $raw->is_leg_bye,
                 'is_free_hit' => (bool) $raw->is_free_hit,
                 'penalty_runs' => (int) ($raw->penalty_runs ?? 0),
+                'penalty_team' => $raw->penalty_team,
                 'additional_runs' => (int) ($raw->additional_runs ?? 0),
                 'dismissal_type' => $dismissal instanceof \BackedEnum ? $dismissal->value : $dismissal,
                 'dont_count_ball' => (bool) $raw->dont_count_ball,
@@ -190,6 +193,7 @@ final class BallDeliveryPresenter
             'is_leg_bye' => (bool) ($raw['is_leg_bye'] ?? false),
             'is_free_hit' => (bool) ($raw['is_free_hit'] ?? false),
             'penalty_runs' => (int) ($raw['penalty_runs'] ?? 0),
+            'penalty_team' => $raw['penalty_team'] ?? null,
             'additional_runs' => (int) ($raw['additional_runs'] ?? 0),
             'dismissal_type' => $dismissal instanceof \BackedEnum ? $dismissal->value : $dismissal,
             'dont_count_ball' => (bool) ($raw['dont_count_ball'] ?? false),
@@ -216,7 +220,7 @@ final class BallDeliveryPresenter
                     ? self::extraBallLabel('wd', $runs).'+W'
                     : (($ball['is_no_ball'] ?? false)
                         ? self::extraBallLabel('nb', $runs).'+W'
-                        : 'W'),
+                        : ($runs > 0 ? $runs.'+W' : 'W')),
             };
         }
 

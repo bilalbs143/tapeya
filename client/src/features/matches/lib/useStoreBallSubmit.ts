@@ -1,11 +1,13 @@
 import { type MutableRefObject, useCallback } from 'react';
 
-import { getApiErrorMessage, isNetworkError } from '@/shared/api/errors';
+import { getApiErrorMessage } from '@/shared/api/errors';
 import { toast } from '@/shared/ui/toast';
 
 import type { ScoringFixture } from '../model/scoringFixture';
 import type { ScoringSession } from '../model/scoringSession';
 import type { StoreBallResult } from '../model/storeBallSchemas';
+import { listQueuedBalls, newBallKey } from './ballQueueStorage';
+import { isReplyLost, sendBall } from './replyLost';
 import { endSave, tryBeginSave } from './scoringSaveGate';
 import { type StoreBallPayload, type UiBall, uiBallToStoreBallPayload } from './storeBallPayload';
 import { buildWicketSummaryModel, isCountableWicketBall, type WicketSummaryModel } from './wicketSummary';
@@ -54,30 +56,35 @@ export function useStoreBallSubmit({
       }
       if (!tryBeginSave(savingRef)) return;
       try {
-        const payload = uiBallToStoreBallPayload({
-          ball: {
-            ...ball,
-            strikerId: ball.strikerId ?? session.striker.id,
-            bowlerId: ball.bowlerId ?? session.bowler.id,
-          },
-          nonStrikerId: session.nonStriker.id,
-          fielderId: ball.fielderId,
-        });
+        const payload: StoreBallPayload = {
+          client_key: newBallKey(),
+          ...uiBallToStoreBallPayload({
+            ball: {
+              ...ball,
+              strikerId: ball.strikerId ?? session.striker.id,
+              bowlerId: ball.bowlerId ?? session.bowler.id,
+            },
+            nonStrikerId: session.nonStriker.id,
+            fielderId: ball.fielderId,
+          }),
+        };
 
         const offline = typeof navigator !== 'undefined' && !navigator.onLine;
-        if (offline) {
+        // Balls already waiting must reach the server first, or the order is wrong.
+        if (offline || listQueuedBalls(matchId).length > 0) {
           enqueueBall({ inningsId: session.inningsId, payload });
           toast({
-            title: 'Ball Queued Offline',
-            description: 'It will sync when the signal returns.',
+            title: offline ? 'Ball Queued Offline' : 'Ball Queued',
+            description: offline ? 'It will sync when the signal returns.' : 'It will sync after the balls before it.',
             tone: 'info',
           });
           return;
         }
 
         try {
-          const result = await storeBall({ matchId, inningsId: session.inningsId, payload }).unwrap();
-          if (isCountableWicketBall(result.ball) && fixture) {
+          const { inningsId } = session;
+          const result = await sendBall(() => storeBall({ matchId, inningsId, payload }).unwrap());
+          if (result.ball && isCountableWicketBall(result.ball) && fixture) {
             const names: Record<string, string> = {};
             for (const p of [...result.matchState.homeXi, ...result.matchState.awayXi]) {
               names[String(p.id)] = p.name;
@@ -92,14 +99,14 @@ export function useStoreBallSubmit({
                 matchState: result.matchState,
                 nameById: names,
                 battingShort: battingSide?.short ?? 'BAT',
-                oversPerSide: fixture.overs,
+                oversPerSide: session.maxBalls != null ? session.maxBalls / 6 : fixture.overs,
                 playersPerSide: fixture.playersPerSide ?? 11,
                 inningsId: session.inningsId,
               })
             );
           }
         } catch (error) {
-          if (isNetworkError(error)) {
+          if (isReplyLost(error)) {
             enqueueBall({ inningsId: session.inningsId, payload });
             toast({
               title: 'Ball Queued',

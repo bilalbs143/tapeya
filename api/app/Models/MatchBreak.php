@@ -26,6 +26,12 @@ class MatchBreak extends BaseModel
         ];
     }
 
+    /** End whatever break is still open for the match. */
+    public static function endOpenFor(TournamentMatch $match): void
+    {
+        self::query()->where('match_id', $match->id)->whereNull('ended_at')->update(['ended_at' => now()]);
+    }
+
     public function match(): BelongsTo
     {
         return $this->belongsTo(TournamentMatch::class, 'match_id');

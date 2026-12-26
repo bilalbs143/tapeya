@@ -2,6 +2,7 @@ import { plural } from '@/shared/lib/plural';
 
 import type { ScoringSession } from '../model/scoringSession';
 import type { StoredBallWire } from '../model/storeBallSchemas';
+import { formatBatterHow } from './scorecardFace';
 import { isChaseInnings } from './superOver';
 
 export type WicketSummaryField = 'bowler' | 'fielder' | 'creaseTime' | 'fours' | 'sixes' | 'strikeRate';
@@ -247,14 +248,13 @@ export function buildWicketSummaryModel({
       : playerName(nameById, apiBall.fielder_id)
     : null;
 
-  const howLine =
-    [bowlerName ? `b ${bowlerName}` : null, fielderName ? `c ${fielderName}` : null].filter(Boolean).join(' · ') ||
-    apiBall.dismissal_type_label ||
-    wicketSummaryChipLabel(dismissalType, apiBall.dismissal_type_label ?? '', {
-      fielderId: apiBall.fielder_id,
-      bowlerId: apiBall.bowler_id,
-      wicketKeeperId,
-    });
+  // Same wording as the scorecard: "c Hotel b Golf", "run out (Hotel)".
+  const howLine = formatBatterHow({
+    dismissal_type: dismissalType,
+    dismissal_label: apiBall.dismissal_type_label,
+    bowler_name: bowlerName,
+    fielder_name: fielderName,
+  });
 
   return {
     inningsId: snap?.innings_id ?? inningsId ?? matchState.inningsId,
@@ -285,7 +285,7 @@ export function buildWicketSummaryModel({
     showSixes: visible.has('sixes'),
     showStrikeRate: visible.has('strikeRate'),
     howLine,
-    partnership: inningsMovedOn ? null : matchState.partnership,
+    partnership: snap?.partnership ?? (inningsMovedOn ? null : matchState.partnership),
     currentRunRate:
       snap?.current_run_rate != null
         ? String(snap.current_run_rate)

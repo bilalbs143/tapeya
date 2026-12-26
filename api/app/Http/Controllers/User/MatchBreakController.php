@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\User;
 
 use App\Enums\Event\MatchBreakTypeEnum;
+use App\Events\Scoring\MatchStateUpdated;
 use App\Http\Controllers\BaseControllerTrait;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\User\EndMatchBreakRequest;
@@ -11,12 +12,16 @@ use App\Jobs\SyncMatchGraphicContextJob;
 use App\Models\MatchBreak;
 use App\Models\MatchScoringAudit;
 use App\Models\TournamentMatch;
+use App\Services\MatchStateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class MatchBreakController extends Controller
 {
     use BaseControllerTrait;
+
+    public function __construct(private readonly MatchStateService $matchStateService) {}
 
     public function index(Request $request, TournamentMatch $match): JsonResponse
     {
@@ -49,14 +54,20 @@ class MatchBreakController extends Controller
             }
         }
 
-        $break = MatchBreak::query()->create([
-            'match_id' => $match->id,
-            'innings_id' => $inningsId,
-            'break_type' => $request->validated('break_type'),
-            'notes' => $request->validated('notes'),
-            'started_at' => now(),
-            'created_by' => $authUser->id,
-        ]);
+        $break = DB::transaction(function () use ($match, $inningsId, $request, $authUser) {
+            TournamentMatch::query()->whereKey($match->id)->lockForUpdate()->first();
+            // One break at a time: rain during lunch ends lunch.
+            MatchBreak::endOpenFor($match);
+
+            return MatchBreak::query()->create([
+                'match_id' => $match->id,
+                'innings_id' => $inningsId,
+                'break_type' => $request->validated('break_type'),
+                'notes' => $request->validated('notes'),
+                'started_at' => now(),
+                'created_by' => $authUser->id,
+            ]);
+        });
 
         MatchScoringAudit::query()->create([
             'tournament_match_id' => $match->id,
@@ -71,6 +82,7 @@ class MatchBreakController extends Controller
         ]);
 
         SyncMatchGraphicContextJob::dispatch($match->id);
+        MatchStateUpdated::dispatch($match->id, $this->matchStateService->build($match->fresh()));
 
         return $this->success(
             ['break' => $this->formatBreak($break)],
@@ -98,6 +110,7 @@ class MatchBreakController extends Controller
         $break->update(['ended_at' => now()]);
 
         SyncMatchGraphicContextJob::dispatch($match->id);
+        MatchStateUpdated::dispatch($match->id, $this->matchStateService->build($match->fresh()));
 
         return $this->success(
             ['break' => $this->formatBreak($break->fresh())],

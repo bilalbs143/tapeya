@@ -11,6 +11,11 @@ export type QueuedBall = {
   createdAt: number;
 };
 
+/** One id per ball tapped; also the key the server uses to spot a resend. */
+export function newBallKey(): string {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
 type QueueStore = Record<string, QueuedBall[]>;
 
 /** Stable empty — `useSyncExternalStore` compares snapshots with Object.is. */
@@ -81,7 +86,7 @@ export function enqueueBall(
 ): QueuedBall {
   hydrateFromDisk();
   const ball: QueuedBall = {
-    id: entry.id ?? `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+    id: entry.id ?? newBallKey(),
     matchId: entry.matchId,
     inningsId: entry.inningsId,
     payload: entry.payload,

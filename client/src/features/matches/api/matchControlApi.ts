@@ -227,7 +227,20 @@ export const matchControlApi = baseApi.injectEndpoints({
         body: { break_type: breakType, notes: notes ?? null, ...(inningsId != null ? { innings_id: inningsId } : {}) },
       }),
       transformResponse: (raw: unknown) => unwrapMessage()(raw),
-      invalidatesTags: (_r, _e, { matchId }) => [{ type: 'Match', id: matchId }],
+      invalidatesTags: (_r, _e, { matchId }) => [
+        { type: 'Match', id: matchId },
+        { type: 'MatchState', id: matchId },
+      ],
+    }),
+
+    /** End the open break — PATCH /matches/:id/breaks/:break. */
+    endMatchBreak: builder.mutation<string | undefined, { matchId: number; breakId: number }>({
+      query: ({ matchId, breakId }) => ({ url: `/matches/${matchId}/breaks/${breakId}`, method: 'PATCH' }),
+      transformResponse: (raw: unknown) => unwrapMessage()(raw),
+      invalidatesTags: (_r, _e, { matchId }) => [
+        { type: 'Match', id: matchId },
+        { type: 'MatchState', id: matchId },
+      ],
     }),
 
     /** Crease substitute — POST /matches/:id/substitutes. */
@@ -301,6 +314,7 @@ export const {
   useEndMatchMutation,
   useDeclareResultMutation,
   useUpdateMatchAnalyticsSettingsMutation,
+  useEndMatchBreakMutation,
   useStoreMatchBreakMutation,
   useStoreMatchSubstituteMutation,
   useGetMatchNotesQuery,

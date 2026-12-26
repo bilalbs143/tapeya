@@ -95,10 +95,6 @@ export function ZonePickerSheet({ pending, strikerName, onCommit }: ZonePickerSh
 
             {zones.map((zone, index) => {
               const pos = layout[index] ?? { x: 50, y: 50 };
-              const short = zone.label
-                .split(/\s+/)
-                .map((w) => w.slice(0, 4))
-                .join('\n');
               return (
                 <button
                   key={zone.value}
@@ -114,7 +110,7 @@ export function ZonePickerSheet({ pending, strikerName, onCommit }: ZonePickerSh
                       : 'border-border-subtle bg-surface text-ink hover:border-brand hover:bg-brand/12'
                   )}
                 >
-                  {short}
+                  {zone.label.replace(/\s+/g, '\n')}
                 </button>
               );
             })}

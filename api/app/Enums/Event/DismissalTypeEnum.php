@@ -105,6 +105,18 @@ enum DismissalTypeEnum: string
     }
 
     /**
+     * Whether this happens before or between deliveries rather than off one, so a pending
+     * free hit does not rule it out: an injured batter may still retire after a no-ball.
+     */
+    public function happensBetweenBalls(): bool
+    {
+        return match ($this) {
+            self::MANKAD, self::TIMED_OUT, self::RETIRED, self::RETIRED_HURT => true,
+            default => false,
+        };
+    }
+
+    /**
      * Valid dismissals when the wicket occurs on a wide delivery.
      * Law 37: Obstructing the field is valid on any delivery, including a wide.
      */

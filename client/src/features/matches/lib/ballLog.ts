@@ -24,6 +24,8 @@ export type BallLogEntry = {
   runs: number;
   extra: EditBallExtra;
   kind: BallLogKind;
+  /** Penalty awarded to the bowling side: listed here, scored in their innings. */
+  toBowlingSide?: boolean | undefined;
   snapshot: EditableBallSnapshot;
 };
 
@@ -141,6 +143,7 @@ function toEntry(ball: ScorecardBallWire, nameById: Record<string, string>): Bal
     runs: getBallEditableRunsValue(snapshot),
     extra: getBallEditableExtra(kind),
     kind,
+    toBowlingSide: ball.penalty_team === 'bowling',
     snapshot,
   };
 }
@@ -158,7 +161,11 @@ function groupOvers(entries: BallLogEntry[], inningsComplete: boolean): BallLogO
     .sort((a, b) => a[0] - b[0])
     .map(([overIdx, overEntries]) => {
       const runs = overEntries.reduce(
-        (sum, e) => sum + (e.snapshot.runs || 0) + (e.snapshot.penaltyRuns || 0) + (e.snapshot.additionalRuns || 0),
+        (sum, e) =>
+          sum +
+          (e.snapshot.runs || 0) +
+          (e.toBowlingSide ? 0 : e.snapshot.penaltyRuns || 0) +
+          (e.snapshot.additionalRuns || 0),
         0
       );
       const wickets = overEntries.filter((e) => e.kind === 'wicket').length;

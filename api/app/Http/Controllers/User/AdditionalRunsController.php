@@ -22,7 +22,7 @@ use App\Services\MatchStateService;
 use App\Services\SuperOver\SuperOverService;
 use App\Support\BallDelivery\BallDeliveryPresenter;
 use App\Support\Scoring\MatchPendingState;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -50,38 +50,52 @@ class AdditionalRunsController extends Controller
             return $this->notFound('Innings does not belong to this match.');
         }
 
-        if ($match->status === MatchStatusEnum::COMPLETED) {
-            return $this->conflict('Match is already completed.');
-        }
-
-        if ($innings->status === InningsStatusEnum::COMPLETED) {
-            return $this->conflict('Innings is already completed.');
-        }
-
-        if ($locked = $this->superOvers->lockReason($match, $innings)) {
-            return $this->conflict($locked);
-        }
-
-        $match->loadMissing('graphicSession');
-        $existingBalls = $innings->balls()->orderBy('over')->orderBy('ball_in_over')->orderBy('id')->get();
-        $pending = MatchPendingState::resolve($match);
-
-        // S16: use the shared InningsStatsService::resolveLiveCrease() method.
-        $crease = InningsStatsService::resolveLiveCrease($existingBalls, $pending);
-        if ($crease === null) {
-            return $this->failure(
-                'Cannot add additional runs until openers and bowler are set on the crease.',
-                'VALIDATION_ERROR',
-            );
-        }
-
-        $position = InningsStatsService::nextBallPosition($existingBalls);
-        $runs = (int) $request->validated('runs');
-        $isFreeHit = InningsStatsService::isFreeHitDelivery($existingBalls->last());
+        $clientKey = $request->validated('client_key');
 
         try {
-            $ball = DB::transaction(function () use ($innings, $match, $position, $crease, $runs, $isFreeHit, $authUser) {
+            $result = DB::transaction(function () use ($request, $match, $innings, $authUser, $clientKey): Ball|JsonResponse {
+                $innings->lockForScoring($match);
+
+                // Tapped again after a lost reply: already added.
+                $saved = $clientKey !== null ? $innings->balls()->where('client_key', $clientKey)->first() : null;
+                if ($saved !== null) {
+                    return $this->success([
+                        'ball' => $this->formatBall($saved),
+                        'match_state' => $this->matchStateService->build($match, $innings),
+                    ], 'Additional runs already added.');
+                }
+
+                if ($match->status === MatchStatusEnum::COMPLETED) {
+                    return $this->conflict('Match is already completed.');
+                }
+
+                if ($innings->status === InningsStatusEnum::COMPLETED) {
+                    return $this->conflict('Innings is already completed.');
+                }
+
+                if ($locked = $this->superOvers->lockReason($match, $innings)) {
+                    return $this->conflict($locked);
+                }
+
+                $match->loadMissing('graphicSession');
+                $existingBalls = $innings->balls()->orderBy('over')->orderBy('ball_in_over')->orderBy('id')->get();
+                $pending = MatchPendingState::resolve($match);
+
+                // S16: use the shared InningsStatsService::resolveLiveCrease() method.
+                $crease = InningsStatsService::resolveLiveCrease($existingBalls, $pending);
+                if ($crease === null) {
+                    return $this->failure(
+                        'Cannot add additional runs until openers and bowler are set on the crease.',
+                        'VALIDATION_ERROR',
+                    );
+                }
+
+                $position = InningsStatsService::nextBallPosition($existingBalls);
+                $runs = (int) $request->validated('runs');
+                $isFreeHit = InningsStatsService::nextIsFreeHit($existingBalls);
+
                 $ball = $innings->balls()->create([
+                    'client_key' => $clientKey,
                     'over' => $position['over'],
                     'ball_in_over' => $position['ball_in_over'],
                     'striker_id' => $crease['striker_id'],
@@ -113,19 +127,21 @@ class AdditionalRunsController extends Controller
                     ],
                 ]);
 
+                MatchPendingState::clearCreaseAfterBall(
+                    $match,
+                    inningsEnded: $innings->refresh()->status === InningsStatusEnum::COMPLETED,
+                );
+
                 return $ball;
             });
-        } catch (QueryException $e) {
-            if ($e->getCode() === '23000') {
-                return $this->conflict('Could not record additional runs at this position. Please retry.');
-            }
-            throw $e;
+        } catch (UniqueConstraintViolationException) {
+            return $this->conflict('Could not record additional runs at this position. Please retry.');
         }
 
-        MatchPendingState::clearCreaseAfterBall(
-            $match,
-            inningsEnded: $innings->refresh()->status === InningsStatusEnum::COMPLETED,
-        );
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+        $ball = $result;
 
         RefreshMatchStatsJob::dispatch($match->id)->delay(now()->addSeconds(3));
         SyncMatchGraphicContextJob::dispatch($match->id);

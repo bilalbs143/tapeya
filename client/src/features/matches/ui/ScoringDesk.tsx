@@ -43,7 +43,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
 
   const api = useScoringDeskApi(matchId);
   const sheets = useScoringDeskSheetsState();
-  const { wicketOpen, wicketFromExtra, openWicket, onWicketOpenChange, confirmWicket } = useWicketFlow();
+  const { wicketOpen, wicketFromExtra, wicketPreset, openWicket, onWicketOpenChange, confirmWicket } = useWicketFlow();
 
   const tabParam = searchParams.get('tab');
   const tab = isScoreTab(tabParam) ? tabParam : 'pad';
@@ -180,7 +180,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
     connectionState: conn.state,
   });
 
-  const { overBalls, overNum, legalBallsInOver, freeHitBall, lastSix } = deriveOverView(session);
+  const { overBalls, overNum, legalBallsInOver, freeHitBall, overRuns } = deriveOverView(session);
   const chase = deriveChaseView(session);
 
   const onAdminAction = (code: MatchAdminAction) => {
@@ -259,7 +259,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
             fielding={layout.fielding}
             session={session}
             chase={chase}
-            lastSix={lastSix}
+            overRuns={overRuns}
             overNum={overNum}
             overBalls={overBalls}
             ready={layout.ready}
@@ -321,6 +321,7 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
         fielders={layout.bowlers}
         wicketOpen={wicketOpen}
         wicketFromExtra={wicketFromExtra}
+        wicketPreset={wicketPreset}
         onWicketOpenChange={onWicketOpenChange}
         confirmWicket={confirmWicket}
         submit={submit}

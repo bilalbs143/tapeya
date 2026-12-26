@@ -87,6 +87,7 @@ export function formatBatterHow(row: {
   const fielder = abbreviateName(row.fielder_name);
 
   if (type === 'caught' || type === 'caught_behind') {
+    if (bowler && row.fielder_name === row.bowler_name) return `c & b ${bowler}`;
     return [fielder ? `c ${fielder}` : label, bowler ? `b ${bowler}` : null].filter(Boolean).join(' ');
   }
   if (type === 'caught_and_bowled') {

@@ -91,9 +91,9 @@ class InningsStatsService
                     $legalInOver++;
                     if ($legalInOver === 6) {
                         $legalInOver = 0;
-                        if ($sid && $nid) {
-                            [$sid, $nid] = [$nid, $sid];
-                        }
+                        // Also while the new batter's end is still empty: the survivor
+                        // then faces the next over and the new batter joins the other end.
+                        [$sid, $nid] = [$nid, $sid];
                     }
                 }
 
@@ -392,6 +392,52 @@ class InningsStatsService
             || ((bool) $ball->is_free_hit && (bool) $ball->is_wide);
     }
 
+    /**
+     * The most recent batting stand, and whether the last ball ended it. A batter who
+     * retires hurt may come back, so that does not end the stand.
+     *
+     * @param  Collection<int, Ball>  $balls  Sorted: over → ball_in_over → id
+     * @return array{runs: int, balls: int, ended: bool}
+     */
+    public static function lastPartnership(Collection $balls): array
+    {
+        $stand = ['runs' => 0, 'balls' => 0, 'ended' => false];
+
+        foreach ($balls as $ball) {
+            if ($stand['ended']) {
+                $stand = ['runs' => 0, 'balls' => 0, 'ended' => false];
+            }
+            $stand['runs'] += (int) $ball->runs;
+            $stand['balls'] += $ball->isLegalDelivery() ? 1 : 0;
+            $stand['ended'] = $ball->is_wicket && $ball->out_player_id && ! $ball->isRetiredHurt();
+        }
+
+        return $stand;
+    }
+
+    /**
+     * Whether the delivery after $ball is a free hit, given whether $ball itself was one.
+     * Awards and dismissals between balls are not deliveries, so a pending free hit waits.
+     */
+    public static function freeHitAfter(Ball $ball, bool $wasFreeHit): bool
+    {
+        if ($ball->isDelivery()) {
+            return $ball->is_no_ball || ($wasFreeHit && $ball->is_wide);
+        }
+
+        return $wasFreeHit;
+    }
+
+    /**
+     * Whether the next delivery of the innings is a free hit.
+     *
+     * @param  Collection<int, Ball>  $balls  Sorted: over → ball_in_over → id
+     */
+    public static function nextIsFreeHit(Collection $balls): bool
+    {
+        return self::isFreeHitDelivery($balls->last(fn (Ball $ball) => $ball->isDelivery()));
+    }
+
     private static function incomingBatsmanIdFromNextBall(?Ball $nextBall, ?int $staysId): ?int
     {
         if ($nextBall === null || $staysId === null) {
@@ -513,13 +559,16 @@ class InningsStatsService
                 // Only the mandatory 1-run penalty + any non-batter extras go to NB extras.
                 // Batter runs are credited to the batter's individual account.
                 // ball.runs = runs_off_bat + extra_runs + 1  →  NB extras = runs - runs_off_bat.
-                $noBalls += max(1, (int) ($ball->runs ?? 1) - (int) ($ball->runs_off_bat ?? 0));
+                // Byes and leg byes off a no-ball are counted as byes below.
+                $noBalls += ($isBye || $isLb)
+                    ? 1
+                    : max(1, (int) ($ball->runs ?? 1) - (int) ($ball->runs_off_bat ?? 0));
             }
             if ($isBye) {
-                $byes += (int) ($ball->runs ?? 0);
+                $byes += $ball->byeRuns();
             }
             if ($isLb) {
-                $legByes += (int) ($ball->runs ?? 0);
+                $legByes += $ball->byeRuns();
             }
             if ($pr !== 0 && $penaltyTeam === PenaltyTeamEnum::BATTING->value) {
                 $penaltyRuns += $pr;
@@ -527,6 +576,12 @@ class InningsStatsService
 
             // ── Batting ───────────────────────────────────────────────────────
             foreach (array_filter([$ball->striker_id, $ball->non_striker_id]) as $pid) {
+                // Back at the crease after retiring hurt: batting again, no longer retired.
+                if (($batsmenStats[$pid]['dismissal_type'] ?? null) === DismissalTypeEnum::RETIRED_HURT->value) {
+                    $batsmenStats[$pid]['dismissal_type'] = null;
+                    $batsmenStats[$pid]['dismissal_label'] = null;
+                    $dismissedIds = array_values(array_diff($dismissedIds, [$pid]));
+                }
                 if ($pid && ! isset($creaseArrivalAt[$pid]) && $ball->created_at !== null) {
                     $creaseArrivalAt[$pid] = $ball->created_at;
                 }
@@ -629,11 +684,8 @@ class InningsStatsService
                     $bowlerStats[$bid] = ['balls' => 0, 'runs' => 0, 'wickets' => 0, 'maidens' => 0, 'dots' => 0];
                 }
 
-                // Byes and leg-byes are not charged to the bowler (ICC rules).
-                $chargedToBowler = (! $isBye && ! $isLb) ? (int) ($ball->runs ?? 0) : 0;
-                if (! $isBye && ! $isLb) {
-                    $bowlerStats[$bid]['runs'] += (int) ($ball->runs ?? 0);
-                }
+                $chargedToBowler = $ball->runsChargedToBowler();
+                $bowlerStats[$bid]['runs'] += $chargedToBowler;
                 if ($isLegal) {
                     $bowlerStats[$bid]['balls']++;
                     if ($chargedToBowler === 0) {
@@ -655,9 +707,7 @@ class InningsStatsService
                 if ($isLegal) {
                     $overRuns[$overKey]['legal']++;
                 }
-                if (! $isBye && ! $isLb) {
-                    $overRuns[$overKey]['runs'] += (int) ($ball->runs ?? 0);
-                }
+                $overRuns[$overKey]['runs'] += $chargedToBowler;
             }
         }
 
@@ -886,8 +936,7 @@ class InningsStatsService
             $currentOverBalls
         );
 
-        $lastBall = $balls->last();
-        $nextIsFreeHit = self::isFreeHitDelivery($lastBall);
+        $nextIsFreeHit = self::nextIsFreeHit($balls);
 
         return [
             'over_number' => $overNumber,

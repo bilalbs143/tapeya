@@ -11,6 +11,9 @@ export type EnumOption = z.infer<typeof enumOptionSchema>;
 export const dismissalOptionSchema = enumOptionSchema.extend({
   requires_fielder: z.boolean(),
   valid_on_free_hit: z.boolean(),
+  /** Missing from an older API — see `dismissalAllowed` for the fallback. */
+  valid_on_wide: z.boolean().optional(),
+  valid_on_no_ball: z.boolean().optional(),
   counts_as_wicket: z.boolean(),
   counts_as_bowler_wicket: z.boolean(),
 });
@@ -123,6 +126,20 @@ export function dismissalRequiresFielder(
   const hit = dismissalOptions(enums).find((o) => o.value === type);
   if (hit) return hit.requires_fielder;
   return fallback.has(type);
+}
+
+const WIDE_DISMISSALS = new Set(['run_out', 'stumped', 'obstructing_the_field']);
+const NO_BALL_DISMISSALS = new Set(['run_out', 'obstructing_the_field', 'hit_ball_twice']);
+
+/** Whether the laws allow this dismissal on a free hit, a wide or a no-ball. The server rejects the rest. */
+export function dismissalAllowed(
+  option: DismissalOption,
+  { freeHit, extra }: { freeHit: boolean; extra: 'wd' | 'nb' | null }
+): boolean {
+  if (freeHit && !option.valid_on_free_hit) return false;
+  if (extra === 'wd') return option.valid_on_wide ?? WIDE_DISMISSALS.has(option.value);
+  if (extra === 'nb') return option.valid_on_no_ball ?? NO_BALL_DISMISSALS.has(option.value);
+  return true;
 }
 
 export function dismissalsForFreeHit(enums: EnumsMap | undefined): DismissalOption[] {

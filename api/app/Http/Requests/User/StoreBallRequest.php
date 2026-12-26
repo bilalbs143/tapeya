@@ -37,6 +37,7 @@ class StoreBallRequest extends FormRequest
         // over, ball_in_over, runs are also server-computed.
         // extra_runs covers byes/leg-byes/overthrows beyond bat runs.
         $rules = [
+            'client_key' => ['nullable', 'string', 'max:64'],
             'striker_id' => ['required', 'integer', 'exists:users,id'],
             'non_striker_id' => ['required', 'integer', 'exists:users,id', 'different:striker_id'],
             'bowler_id' => ['required', 'integer', 'exists:users,id'],

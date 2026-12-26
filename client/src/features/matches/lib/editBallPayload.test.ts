@@ -76,6 +76,15 @@ describe('buildUpdateBallPayload', () => {
     });
   });
 
+  it('keeps byes off a no-ball as extras', () => {
+    const noBall: EditableBallSnapshot = { ...runsBall, kind: 'nb', runs: 3, runsOffBat: 0, noBallRunsType: 'bye' };
+    expect(buildUpdateBallPayload(noBall, { runs: 3, extra: 'nb', zone: null })).toMatchObject({
+      runs_off_bat: 0,
+      extra_runs: 3,
+      no_ball_runs_type: 'bye',
+    });
+  });
+
   it('keeps penalty type-locked', () => {
     const penalty: EditableBallSnapshot = {
       kind: 'penalty',

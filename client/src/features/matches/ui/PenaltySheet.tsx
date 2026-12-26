@@ -48,7 +48,8 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
     setTeam(teamOptions[0].value);
   }
 
-  const canContinue = Boolean(team) && runs > 0;
+  // The server refuses an award without a reason.
+  const canContinue = Boolean(team) && runs > 0 && reason != null;
 
   function reset() {
     setTeam(null);
@@ -123,7 +124,7 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
               </Field>
 
               {reasonOptions.length > 0 ? (
-                <Field label="Reason">
+                <Field label="Reason" required>
                   <div className="flex flex-col gap-1.5">
                     {reasonOptions.map((opt) => {
                       const selected = reason === opt.value;
@@ -133,7 +134,7 @@ export function PenaltySheet({ open, onOpenChange, onConfirm }: PenaltySheetProp
                           selected={selected}
                           className="text-left"
                           key={opt.value}
-                          onClick={() => setReason(selected ? null : opt.value)}
+                          onClick={() => setReason(opt.value)}
                         >
                           {opt.label}
                         </Chip>

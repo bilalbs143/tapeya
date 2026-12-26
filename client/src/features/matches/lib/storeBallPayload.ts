@@ -35,6 +35,8 @@ export type UiBall = {
 };
 
 export type StoreBallPayload = {
+  /** Same key on every resend of one ball, so the server saves it once. */
+  client_key?: string | undefined;
   striker_id: number;
   non_striker_id: number;
   bowler_id: number;
@@ -191,7 +193,9 @@ export function uiBallToStoreBallPayload({
     runout_run_type: isRunOut ? (ball.runoutRunType ?? 'from_bat') : null,
     batter_crossed: isRunOut && ball.batterCrossed != null ? Boolean(ball.batterCrossed) : null,
     dont_count_ball:
-      (usesDismissalDeliveryMeta || isTimedOut) && ball.dontCountBall != null ? Boolean(ball.dontCountBall) : null,
+      (usesDismissalDeliveryMeta || isTimedOut || isMankad) && ball.dontCountBall != null
+        ? Boolean(ball.dontCountBall)
+        : null,
     dismissal_delivery_type: usesDismissalDeliveryMeta ? (ball.dismissalDeliveryType ?? null) : null,
     shot_position: ball.shotDirection ?? null,
   };

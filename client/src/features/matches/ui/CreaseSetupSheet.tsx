@@ -32,6 +32,8 @@ type CreaseSetupSheetProps = {
   oversPerSide: number | null;
   /** Replaces the per-bowler overs cap note (e.g. the Super Over consecutive-overs rule). */
   bowlerRule?: string | null | undefined;
+  /** Overs bowled this innings by player id. */
+  bowlerOvers?: Record<number, string> | undefined;
   /** Super Over: lists are already narrowed to who may bat / bowl this round. */
   isSuperOver?: boolean | undefined;
   /** Survivor at the crease when replacing a batter. */
@@ -58,6 +60,7 @@ export function CreaseSetupSheet({
   bowlingShort,
   oversPerSide,
   bowlerRule = null,
+  bowlerOvers = {},
   isSuperOver = false,
   stays = null,
   staysOnStrike = false,
@@ -72,6 +75,8 @@ export function CreaseSetupSheet({
   const [slot, setSlot] = useState<PickSlot>(needs === 'bowler' ? 'bowler' : 'striker');
   const [query, setQuery] = useState('');
 
+  const oversBowled = (id: number) =>
+    `${(bowlerOvers[id] ?? '0').replace(/\.0$/, '')} of ${plural(maxBowlerOvers, 'over')}`;
   const maxBowlerOvers = Math.max(1, Math.floor((oversPerSide ?? 20) / 5));
   // The batter who stays at the crease can't also be the replacement.
   const squad = needs === 'bowler' ? bowlers : stays ? batters.filter((p) => p.id !== stays.id) : batters;
@@ -221,7 +226,7 @@ export function CreaseSetupSheet({
               <p className="type-overline text-brand-text">Bowling</p>
               <p className="truncate text-body-sm font-bold text-ink">{bowler.name}</p>
               <p className="font-mono text-dim text-3xs font-medium uppercase">
-                {bowlerRule ? 'Super Over' : `0 of ${plural(maxBowlerOvers, 'over')}`}
+                {bowlerRule ? 'Super Over' : oversBowled(bowler.id)}
               </p>
             </div>
           </div>
@@ -278,7 +283,7 @@ export function CreaseSetupSheet({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-body-sm font-bold text-ink">{p.name}</span>
                       <span className="type-meta text-dim block">
-                        {needs === 'bowler' && !bowlerRule ? `0 of ${plural(maxBowlerOvers, 'over')}` : 'In XI'}
+                        {needs === 'bowler' && !bowlerRule ? oversBowled(p.id) : 'In XI'}
                       </span>
                     </span>
                     {takenAs ? (

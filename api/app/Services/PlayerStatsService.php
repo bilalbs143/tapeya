@@ -1428,7 +1428,7 @@ class PlayerStatsService
             return 0;
         }
 
-        $runs = (int) ($ball->runs ?? 0);
+        $runs = $ball->runsChargedToBowler();
         $penaltyRuns = (int) ($ball->penalty_runs ?? 0);
         if ($penaltyRuns === 0) {
             return $runs;

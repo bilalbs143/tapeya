@@ -81,7 +81,7 @@ export function ScoringPad({
           <span className="type-overline text-muted">
             Free hit{freeHitBall != null ? ` · Ball ${freeHitBall}` : ''}
           </span>
-          <span className="type-overline text-muted ml-auto">Run Out Only</span>
+          <span className="type-overline text-muted ml-auto">Limited Wickets</span>
         </div>
       ) : null}
 

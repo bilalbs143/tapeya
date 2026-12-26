@@ -65,7 +65,7 @@ export function deriveScoringDeskLayout(args: {
     session.deliveries.length === 0 &&
     session.runs === 0 &&
     session.wickets === 0 &&
-    session.overNumber <= 1 &&
+    session.overNumber === 0 &&
     session.ballsInOver === 0;
   const playersPerSide = fixture.playersPerSide ?? 11;
   const needDeclareXi =
@@ -90,9 +90,8 @@ export function deriveScoringDeskLayout(args: {
         : 'away'
       : 'home';
 
-  const stays =
-    creaseNeeds === 'batter' ? (session.vacantEnd === 'non_striker' ? session.striker : session.nonStriker) : null;
-  const staysOnStrike = creaseNeeds === 'batter' && session.vacantEnd === 'non_striker';
+  const stays = creaseNeeds === 'batter' ? (slot === 'non_striker' ? session.striker : session.nonStriker) : null;
+  const staysOnStrike = creaseNeeds === 'batter' && slot === 'non_striker';
   const battersDone = Boolean(session.striker && session.nonStriker);
   const lockNote =
     connectionState === 'stale'
@@ -109,14 +108,16 @@ export function deriveScoringDeskLayout(args: {
   const canUndo = session.runs > 0 || session.wickets > 0 || session.deliveries.length > 0 || session.overNumber > 0;
 
   const so = session.superOver;
+  const out = new Set(session.dismissedPlayerIds);
+  const canBat = batters.filter((p) => !out.has(p.id));
   const creaseBatters = so
-    ? superOverEligible(batters, { xiIds: so.battingXiIds, bannedIds: so.bannedBatterIds })
-    : batters;
-  // At an over change the previous over's bowler can't bowl again (server enforces it too).
-  const lastOverBowler = so && !noBallsYet && slot === 'bowler' ? (session.bowler?.id ?? null) : null;
+    ? superOverEligible(canBat, { xiIds: so.battingXiIds, bannedIds: so.bannedBatterIds })
+    : canBat;
+  // At an over change the previous over's bowler can't bowl again.
+  const lastOverBowler = !noBallsYet && slot === 'bowler' ? (session.bowler?.id ?? null) : null;
   const creaseBowlers = so
     ? superOverEligible(bowlers, { xiIds: so.bowlingXiIds, bannedIds: so.bannedBowlerIds }, lastOverBowler)
-    : bowlers;
+    : bowlers.filter((p) => p.id !== lastOverBowler);
   const bowlerRule = so ? 'No bowler bowls two overs in a row' : null;
 
   // A round can be removed until its first ball: first innings of the round, nothing bowled.

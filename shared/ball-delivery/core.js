@@ -12,6 +12,7 @@
  * @property {boolean} is_leg_bye
  * @property {boolean} is_free_hit
  * @property {number} penalty_runs
+ * @property {string|null} [penalty_team] 'bowling' runs go to the other side's innings
  * @property {number} additional_runs
  * @property {string|null} dismissal_type
  * @property {boolean} dont_count_ball
@@ -41,6 +42,7 @@ const EMPTY_BALL = {
   is_leg_bye: false,
   is_free_hit: false,
   penalty_runs: 0,
+  penalty_team: null,
   additional_runs: 0,
   dismissal_type: null,
   dont_count_ball: false,
@@ -165,7 +167,7 @@ export function buildDisplayToken(ball) {
     if (ball.is_no_ball) {
       return `${extraBallLabel('nb', runs)}+W`;
     }
-    return 'W';
+    return runs > 0 ? `${runs}+W` : 'W';
   }
 
   if (isPenaltyOnlyAward(ball)) {
@@ -209,6 +211,7 @@ export function normalizeBall(raw) {
     is_leg_bye: Boolean(raw.is_leg_bye ?? raw.isLegBye),
     is_free_hit: Boolean(raw.is_free_hit ?? raw.isFreeHit),
     penalty_runs: Number(raw.penalty_runs ?? raw.penaltyRuns ?? 0),
+    penalty_team: raw.penalty_team ?? raw.penaltyTeam ?? null,
     additional_runs: Number(raw.additional_runs ?? raw.additionalRuns ?? 0),
     dismissal_type: raw.dismissal_type ?? raw.dismissalType ?? null,
     dont_count_ball: Boolean(raw.dont_count_ball ?? raw.dontCountBall),
@@ -231,6 +234,7 @@ function normalizeUiBall(ui) {
     is_leg_bye: false,
     is_free_hit: Boolean(ui.isFreeHit),
     penalty_runs: Number(ui.penaltyRuns ?? 0),
+    penalty_team: ui.penaltyTeam ?? null,
     additional_runs: Number(ui.additionalRuns ?? 0),
     dismissal_type: ui.dismissalType ?? null,
     dont_count_ball: Boolean(ui.dontCountBall),
@@ -287,8 +291,11 @@ export function presentBall(raw, options = {}) {
     variant,
     is_free_hit: isFreeHit,
     show_free_hit_badge: isFreeHit,
+    // Added to the batting side: a penalty to the bowling side goes to their innings.
     runs_total:
-      Number(ball.runs ?? 0) + Number(ball.penalty_runs ?? 0) + Number(ball.additional_runs ?? 0),
+      Number(ball.runs ?? 0) +
+      (ball.penalty_team === 'bowling' ? 0 : Number(ball.penalty_runs ?? 0)) +
+      Number(ball.additional_runs ?? 0),
     is_legal: isLegalDelivery(ball),
     over_number: ball.over_number != null ? Number(ball.over_number) : null,
     ball_in_over: ball.ball_in_over != null ? Number(ball.ball_in_over) : null,

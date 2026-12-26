@@ -28,6 +28,8 @@ Log of bugs, inconsistencies, and ambiguities discovered during the comprehensiv
 
 ### BUG-003: needs_new_bowler suppressed on fielding dismissals at over end
 
+> Superseded: the exception for bowler-credited wickets is gone too. The app has no manual bowler change, so every completed over now prompts for a new bowler.
+
 | Field | Detail |
 |-------|--------|
 | **Severity** | Medium |

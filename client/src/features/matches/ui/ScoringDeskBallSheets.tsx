@@ -24,6 +24,7 @@ type ScoringDeskBallSheetsProps = {
 
   wicketOpen: boolean;
   wicketFromExtra: 'wd' | 'nb' | null;
+  wicketPreset: string | null;
   onWicketOpenChange: (open: boolean) => void;
   confirmWicket: (choice: WicketChoice, submit: (ball: UiBall) => void | Promise<void>) => void;
   submit: (ball: UiBall) => void | Promise<void>;
@@ -55,6 +56,7 @@ export function ScoringDeskBallSheets({
   fielders,
   wicketOpen,
   wicketFromExtra,
+  wicketPreset,
   onWicketOpenChange,
   confirmWicket,
   submit,
@@ -77,6 +79,7 @@ export function ScoringDeskBallSheets({
         onOpenChange={onWicketOpenChange}
         freeHit={freeHit}
         fromExtra={wicketFromExtra}
+        preset={wicketPreset}
         striker={striker}
         nonStriker={nonStriker}
         fielders={fielders}

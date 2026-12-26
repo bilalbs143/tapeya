@@ -25,6 +25,17 @@ class MatchScoringAudit extends Model
         ];
     }
 
+    /** Whether a ball the app sent with this key was saved and has since been deleted. */
+    public static function deletedBallKey(Innings $innings, string $clientKey): bool
+    {
+        return self::query()
+            ->where('tournament_match_id', $innings->match_id)
+            ->whereIn('action', ['delete_ball', 'delete_last_ball'])
+            ->where('meta->innings_id', $innings->id)
+            ->where('meta->client_key', $clientKey)
+            ->exists();
+    }
+
     public function match(): BelongsTo
     {
         return $this->belongsTo(TournamentMatch::class, 'tournament_match_id');

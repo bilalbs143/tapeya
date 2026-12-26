@@ -35,6 +35,7 @@ export const scorecardBallWireSchema = z
     out_player_id: z.number().nullable().optional(),
     fielder_id: z.number().nullable().optional(),
     shot_position: z.string().nullable().optional(),
+    penalty_team: z.string().nullable().optional(),
     no_ball_type: z.string().nullable().optional(),
     no_ball_runs_type: z.string().nullable().optional(),
     presentation: presentationSchema,

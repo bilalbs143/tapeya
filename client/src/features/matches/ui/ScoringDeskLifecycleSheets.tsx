@@ -153,6 +153,7 @@ export function ScoringDeskLifecycleSheets({
         batters={creaseBatters}
         bowlers={creaseBowlers}
         bowlerRule={bowlerRule}
+        bowlerOvers={session.bowlerOvers}
         isSuperOver={session.isSuperOver}
         battingShort={batting?.short ?? 'BAT'}
         bowlingShort={fielding?.short ?? 'BWL'}

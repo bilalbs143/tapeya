@@ -21,6 +21,7 @@ export {
   useDeclareResultMutation,
   useDeleteMatchNoteMutation,
   useEndInningsMutation,
+  useEndMatchBreakMutation,
   useEndMatchMutation,
   useFinishTieMutation,
   useGetMatchNotesQuery,

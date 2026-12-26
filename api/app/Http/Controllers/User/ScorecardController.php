@@ -5,6 +5,8 @@ namespace App\Http\Controllers\User;
 use App\Enums\Event\DismissalTypeEnum;
 use App\Enums\Event\InningsStatusEnum;
 use App\Enums\Event\MatchStatusEnum;
+use App\Enums\Event\NoBallRunsTypeEnum;
+use App\Enums\Event\NoBallTypeEnum;
 use App\Events\Broadcast\Graphics\MatchGraphicFlashDispatched;
 use App\Events\Scoring\MatchStateUpdated;
 use App\Http\Controllers\BaseControllerTrait;
@@ -15,6 +17,7 @@ use App\Jobs\RefreshMatchStatsJob;
 use App\Jobs\SyncMatchGraphicContextJob;
 use App\Models\Ball;
 use App\Models\Innings;
+use App\Models\MatchBreak;
 use App\Models\MatchGraphicSession;
 use App\Models\MatchScoringAudit;
 use App\Models\TournamentMatch;
@@ -23,6 +26,7 @@ use App\Services\BallDeliveryNormalizer;
 use App\Services\Broadcast\GraphicContextOrchestrator;
 use App\Services\Broadcast\ScoringFlashResolver;
 use App\Services\Broadcast\SyncUserOwnedOverlayCommand;
+use App\Services\InningsBallSequencer;
 use App\Services\InningsStatsService;
 use App\Services\MatchCompletionService;
 use App\Services\MatchStateService;
@@ -31,7 +35,7 @@ use App\Services\SuperOver\SuperOverEligibility;
 use App\Services\SuperOver\SuperOverService;
 use App\Support\BallDelivery\BallDeliveryPresenter;
 use App\Support\Scoring\MatchPendingState;
-use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -45,6 +49,7 @@ class ScorecardController extends Controller
         private readonly MatchCompletionService $completionService,
         private readonly PlayerStatsService $statsService,
         private readonly InningsStatsService $inningsStats,
+        private readonly InningsBallSequencer $sequencer,
         private readonly MatchStateService $matchStateService,
         private readonly GraphicContextOrchestrator $graphicContextOrchestrator,
         private readonly SyncUserOwnedOverlayCommand $syncUserOwnedOverlayCommand,
@@ -70,102 +75,113 @@ class ScorecardController extends Controller
             return $this->notFound('Innings does not belong to this match.');
         }
 
-        if ($match->status === MatchStatusEnum::COMPLETED) {
-            return $this->conflict('Match is already completed.');
-        }
-
-        if ($innings->status === InningsStatusEnum::COMPLETED) {
-            return $this->conflict('Innings is already completed.');
-        }
-
-        if ($locked = $this->superOvers->lockReason($match, $innings)) {
-            return $this->conflict($locked);
-        }
-
-        $data = BallDeliveryNormalizer::normalize($request->validated());
-
-        // Compute server-side fields from existing innings ball history.
-        $existingBalls = $innings->balls()->get();
-        $data = $this->computeBallFields($data, $existingBalls);
-
-        $match->loadMissing('graphicSession');
-        $pending = MatchPendingState::resolve($match);
-
-        $creaseError = $this->applyAuthoritativeCreaseToBallData($data, $existingBalls, $pending);
-        if ($creaseError !== null) {
-            return $creaseError;
-        }
-
-        if ($ineligible = $this->superOverEligibility->deliveryError($match, $innings, $data, $existingBalls)) {
-            return $this->failure($ineligible, 'VALIDATION_ERROR');
-        }
-
-        // Law 21.18 — on a free-hit only run_out, obstructing_the_field, and
-        // hit_ball_twice are valid dismissals.  Enforced server-side because
-        // is_free_hit is now computed here, not sent by the client.
-        if ($data['is_free_hit'] && ($data['is_wicket'] ?? false)) {
-            $dismissal = $data['dismissal_type'] ?? null;
-            if ($dismissal !== null) {
-                $type = DismissalTypeEnum::tryFrom($dismissal);
-                if ($type !== null && ! $type->validOnFreeHit()) {
-                    return $this->failure(
-                        'On a free-hit delivery only run out, obstructing the field, or hitting the ball twice are valid dismissals.',
-                        'VALIDATION_ERROR',
-                    );
-                }
-            }
-        }
-
-        if (($data['is_wicket'] ?? false) && ($data['is_wide'] ?? false)) {
-            $dismissal = $data['dismissal_type'] ?? null;
-            $type = $dismissal !== null ? DismissalTypeEnum::tryFrom($dismissal) : null;
-            if ($type === null || ! $type->validOnWideDelivery()) {
-                return $this->failure(
-                    'On a wide delivery only run out and stumped are valid dismissals.',
-                    'VALIDATION_ERROR',
-                );
-            }
-        }
-
-        if (($data['is_wicket'] ?? false) && ($data['is_no_ball'] ?? false) && ! ($data['is_free_hit'] ?? false)) {
-            $dismissal = $data['dismissal_type'] ?? null;
-            $type = $dismissal !== null ? DismissalTypeEnum::tryFrom($dismissal) : null;
-            if ($type === null || ! $type->validOnNoBallDelivery()) {
-                return $this->failure(
-                    'On a no-ball delivery only run out, obstructing the field, or hitting the ball twice are valid dismissals.',
-                    'VALIDATION_ERROR',
-                );
-            }
-        }
+        $clientKey = $request->validated('client_key');
 
         try {
-            $ball = DB::transaction(function () use ($data, $innings, $match) {
+            $result = DB::transaction(function () use ($request, $match, $innings, $authUser, $clientKey): Ball|JsonResponse {
+                $innings->lockForScoring($match);
+
+                // Before the "completed" checks: the ball being resent may be the one that finished the match.
+                if ($saved = $this->savedBall($match, $innings, $clientKey)) {
+                    return $saved;
+                }
+
+                if ($match->status === MatchStatusEnum::COMPLETED) {
+                    return $this->conflict('Match is already completed.');
+                }
+
+                if ($innings->status === InningsStatusEnum::COMPLETED) {
+                    return $this->conflict('Innings is already completed.');
+                }
+
+                if ($locked = $this->superOvers->lockReason($match, $innings)) {
+                    return $this->conflict($locked);
+                }
+
+                $data = BallDeliveryNormalizer::normalize($request->validated());
+
+                // Compute server-side fields from existing innings ball history.
+                $existingBalls = $innings->balls()->get();
+                $data = $this->computeBallFields($data, $existingBalls);
+
+                $match->loadMissing('graphicSession');
+                $pending = MatchPendingState::resolve($match);
+
+                $creaseError = $this->applyAuthoritativeCreaseToBallData($data, $existingBalls, $pending);
+                if ($creaseError !== null) {
+                    return $creaseError;
+                }
+
+                if ($ineligible = $this->superOverEligibility->deliveryError($match, $innings, $data, $existingBalls)) {
+                    return $this->failure($ineligible, 'VALIDATION_ERROR');
+                }
+
+                // Law 21.18 — on a free-hit only run_out, obstructing_the_field, and
+                // hit_ball_twice are valid dismissals.  Enforced server-side because
+                // is_free_hit is now computed here, not sent by the client.
+                if ($data['is_free_hit'] && ($data['is_wicket'] ?? false)) {
+                    $dismissal = $data['dismissal_type'] ?? null;
+                    if ($dismissal !== null) {
+                        $type = DismissalTypeEnum::tryFrom($dismissal);
+                        if ($type !== null && ! $type->validOnFreeHit() && ! $type->happensBetweenBalls()) {
+                            return $this->failure(
+                                'On a free-hit delivery only run out, obstructing the field, or hitting the ball twice are valid dismissals.',
+                                'VALIDATION_ERROR',
+                            );
+                        }
+                    }
+                }
+
+                if (($data['is_wicket'] ?? false) && ($data['is_wide'] ?? false)) {
+                    $dismissal = $data['dismissal_type'] ?? null;
+                    $type = $dismissal !== null ? DismissalTypeEnum::tryFrom($dismissal) : null;
+                    if ($type === null || ! $type->validOnWideDelivery()) {
+                        return $this->failure(
+                            'On a wide delivery only run out, stumped, and obstructing the field are valid dismissals.',
+                            'VALIDATION_ERROR',
+                        );
+                    }
+                }
+
+                if (($data['is_wicket'] ?? false) && ($data['is_no_ball'] ?? false) && ! ($data['is_free_hit'] ?? false)) {
+                    $dismissal = $data['dismissal_type'] ?? null;
+                    $type = $dismissal !== null ? DismissalTypeEnum::tryFrom($dismissal) : null;
+                    if ($type === null || ! $type->validOnNoBallDelivery()) {
+                        return $this->failure(
+                            'On a no-ball delivery only run out, obstructing the field, or hitting the ball twice are valid dismissals.',
+                            'VALIDATION_ERROR',
+                        );
+                    }
+                }
+
                 $ball = $innings->balls()->create($data);
                 $innings->update(['status' => InningsStatusEnum::IN_PROGRESS]);
                 $this->completionService->evaluate($match->fresh());
 
+                // Clear pending batter slots when they match the dismissed player on this wicket.
+                $this->clearPendingCreaseIds(
+                    $match,
+                    isWicket: (bool) $ball->is_wicket,
+                    outPlayerId: $ball->is_wicket && $ball->out_player_id ? (int) $ball->out_player_id : null,
+                    inningsEnded: $innings->refresh()->status === InningsStatusEnum::COMPLETED,
+                );
+                if ($ball->isDelivery()) {
+                    // Play has restarted.
+                    MatchBreak::endOpenFor($match);
+                }
+                $this->logScoringAudit($match, $authUser, 'store_ball', $ball->id, ['innings_id' => $innings->id]);
+
                 return $ball;
             });
-        } catch (QueryException $e) {
-            // Unique constraint violation on (innings_id, over, ball_in_over) means a
-            // concurrent request already recorded this delivery — safe to retry.
-            if ($e->getCode() === '23000') {
-                return $this->conflict('Delivery already recorded at this position. Please retry.');
-            }
-            throw $e;
+        } catch (UniqueConstraintViolationException) {
+            // (innings_id, over, ball_in_over) is taken by a write that didn't hold the lock — safe to retry.
+            return $this->conflict('Delivery already recorded at this position. Please retry.');
         }
 
-        $this->logScoringAudit($match, $authUser, 'store_ball', $ball->id, ['innings_id' => $innings->id]);
-
-        // Clear pending batter slots when they match the dismissed player on this wicket.
-        $this->clearPendingCreaseIds(
-            $match,
-            isWicket: (bool) ($data['is_wicket'] ?? false),
-            outPlayerId: ($data['is_wicket'] ?? false) && ! empty($data['out_player_id'])
-                ? (int) $data['out_player_id']
-                : null,
-            inningsEnded: $innings->refresh()->status === InningsStatusEnum::COMPLETED,
-        );
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+        $ball = $result;
 
         RefreshMatchStatsJob::dispatch($match->id)->delay(now()->addSeconds(3));
         SyncMatchGraphicContextJob::dispatch($match->id);
@@ -189,6 +205,29 @@ class ScorecardController extends Controller
         );
     }
 
+    /** The reply for a ball the app already sent with this key, or null when it is new. */
+    private function savedBall(TournamentMatch $match, Innings $innings, ?string $clientKey): ?JsonResponse
+    {
+        if ($clientKey === null) {
+            return null;
+        }
+
+        $ball = $innings->balls()->where('client_key', $clientKey)->first();
+        if ($ball === null) {
+            // Saved, then deleted by a scorer before the resend arrived: the deletion stands.
+            return MatchScoringAudit::deletedBallKey($innings, $clientKey)
+                ? $this->success(['ball' => null, 'match_state' => $this->matchStateService->build($match, $innings)], 'Ball was already deleted.')
+                : null;
+        }
+
+        $ball->load(['striker', 'nonStriker', 'bowler', 'outPlayer', 'fielder']);
+
+        return $this->success([
+            'ball' => $this->formatBallWithCreaseTime($ball, $innings),
+            'match_state' => $this->matchStateService->build($match, $innings),
+        ], 'Ball already added.');
+    }
+
     /**
      * Update a ball/delivery.
      * Only organizers. Ball must belong to innings, innings to match.
@@ -205,71 +244,46 @@ class ScorecardController extends Controller
             return $this->notFound('Ball does not belong to this innings and match.');
         }
 
-        if ($locked = $this->superOvers->lockReason($match, $innings)) {
-            return $this->conflict($locked);
-        }
+        $error = DB::transaction(function () use ($request, $match, $innings, $ball, $authUser): ?JsonResponse {
+            $innings->lockForScoring($match);
 
-        if ($match->status === MatchStatusEnum::COMPLETED) {
-            return $this->conflict('Match is already completed.');
-        }
+            if ($innings->balls()->whereKey($ball->id)->doesntExist()) {
+                return $this->notFound('This ball was already deleted.');
+            }
+            $ball->refresh();
 
-        if ($innings->status === InningsStatusEnum::COMPLETED) {
-            return $this->conflict('Innings is already completed.');
-        }
-
-        $data = BallDeliveryNormalizer::normalize(array_merge(
-            [
-                'is_no_ball' => $ball->is_no_ball,
-                'no_ball_type' => $ball->no_ball_type,
-                'no_ball_runs_type' => $ball->no_ball_runs_type,
-                'overthrow_delivery_type' => $ball->overthrow_delivery_type,
-                'is_bye' => $ball->is_bye,
-                'is_leg_bye' => $ball->is_leg_bye,
-                'runs_off_bat' => $ball->runs_off_bat,
-                'extra_runs' => max(0, (int) $ball->runs - (int) $ball->runs_off_bat - (($ball->is_wide || $ball->is_no_ball) ? 1 : 0)),
-            ],
-            $request->validated(),
-        ));
-
-        // Recompute runs when any runs-affecting field is being corrected.
-        if ($this->hasRunsAffectingField($data)) {
-            $runsOffBat = (int) ($data['runs_off_bat'] ?? $ball->runs_off_bat ?? 0);
-            $isWide = isset($data['is_wide']) ? (bool) $data['is_wide'] : (bool) $ball->is_wide;
-            $isNoBall = isset($data['is_no_ball']) ? (bool) $data['is_no_ball'] : (bool) $ball->is_no_ball;
-            $widePenalty = ($isWide || $isNoBall) ? 1 : 0;
-
-            if (isset($data['extra_runs'])) {
-                $extraRuns = (int) $data['extra_runs'];
-            } else {
-                // Derive from existing stored value.
-                $oldPenalty = ((bool) $ball->is_wide || (bool) $ball->is_no_ball) ? 1 : 0;
-                $extraRuns = max(0, (int) ($ball->runs ?? 0) - (int) ($ball->runs_off_bat ?? 0) - $oldPenalty);
+            if ($locked = $this->superOvers->lockReason($match, $innings)) {
+                return $this->conflict($locked);
             }
 
-            $data['runs'] = $runsOffBat + $extraRuns + $widePenalty;
-        }
+            if ($match->status === MatchStatusEnum::COMPLETED) {
+                return $this->conflict('Match is already completed.');
+            }
 
-        unset($data['extra_runs']);
+            if ($innings->status === InningsStatusEnum::COMPLETED) {
+                return $this->conflict('Innings is already completed.');
+            }
 
-        DB::transaction(function () use ($ball, $data, $match) {
-            $ball->update($data);
-            $isWicket = (bool) ($data['is_wicket'] ?? $ball->is_wicket);
+            $ball->update($this->correctedBallData($ball, $request->validated()));
+            $this->sequencer->resequence($innings);
             $this->clearPendingCreaseIds(
                 $match,
-                isWicket: $isWicket,
-                outPlayerId: $isWicket && ($data['out_player_id'] ?? $ball->out_player_id)
-                    ? (int) ($data['out_player_id'] ?? $ball->out_player_id)
-                    : null,
+                isWicket: (bool) $ball->is_wicket,
+                outPlayerId: $ball->is_wicket && $ball->out_player_id ? (int) $ball->out_player_id : null,
             );
             $this->completionService->evaluate($match->fresh());
-        });
+            $this->logScoringAudit($match, $authUser, 'update_ball', $ball->id);
 
-        $this->logScoringAudit($match, $authUser, 'update_ball', $ball->id);
+            return null;
+        });
+        if ($error !== null) {
+            return $error;
+        }
 
         RefreshMatchStatsJob::dispatch($match->id)->delay(now()->addSeconds(3));
         SyncMatchGraphicContextJob::dispatch($match->id);
 
-        $ball->load(['striker', 'nonStriker', 'bowler', 'outPlayer', 'fielder']);
+        $ball->refresh()->load(['striker', 'nonStriker', 'bowler', 'outPlayer', 'fielder']);
 
         $matchState = $this->matchStateService->build($match->fresh(), $innings->fresh());
         MatchStateUpdated::dispatch($match->id, $matchState);
@@ -296,29 +310,15 @@ class ScorecardController extends Controller
             return $this->notFound('Ball does not belong to this innings and match.');
         }
 
-        if ($locked = $this->superOvers->lockReason($match, $innings)) {
-            return $this->conflict($locked);
-        }
-
-        $this->logScoringAudit($match, $authUser, 'delete_ball', $ball->id);
-
-        $ballId = $ball->id;
-
-        $ball->delete();
-
-        $this->clearPendingCreaseIds($match);
-
-        $this->completionService->evaluate($match->fresh());
-
-        RefreshMatchStatsJob::dispatch($match->id)->delay(now()->addSeconds(3));
-        SyncMatchGraphicContextJob::dispatch($match->id);
-
-        $this->cancelScoringFlash($match, $ballId);
-
-        $matchState = $this->matchStateService->build($match->fresh(), $innings->fresh());
-        MatchStateUpdated::dispatch($match->id, $matchState);
-
-        return $this->success(['match_state' => $matchState], 'Ball deleted.');
+        return $this->removeBall(
+            $match,
+            $innings,
+            $authUser,
+            'delete_ball',
+            fn () => $innings->balls()->whereKey($ball->id)->first(),
+            missing: 'This ball was already deleted.',
+            done: 'Ball deleted.',
+        );
     }
 
     /**
@@ -338,39 +338,20 @@ class ScorecardController extends Controller
             return $this->notFound('Innings does not belong to this match.');
         }
 
-        if ($locked = $this->superOvers->lockReason($match, $innings)) {
-            return $this->conflict($locked);
-        }
-
-        $ball = $innings->balls()
-            ->reorder()
-            ->orderByDesc('over')
-            ->orderByDesc('ball_in_over')
-            ->orderByDesc('id')
-            ->first();
-        if (! $ball) {
-            return $this->failure('No balls to undo.', 'NOT_FOUND');
-        }
-
-        $this->logScoringAudit($match, $authUser, 'delete_last_ball', $ball->id);
-
-        $ballId = $ball->id;
-
-        $ball->delete();
-
-        $this->clearPendingCreaseIds($match);
-
-        $this->completionService->evaluate($match->fresh());
-
-        RefreshMatchStatsJob::dispatch($match->id)->delay(now()->addSeconds(3));
-        SyncMatchGraphicContextJob::dispatch($match->id);
-
-        $this->cancelScoringFlash($match, $ballId);
-
-        $matchState = $this->matchStateService->build($match->fresh(), $innings->fresh());
-        MatchStateUpdated::dispatch($match->id, $matchState);
-
-        return $this->success(['match_state' => $matchState], 'Last ball deleted.');
+        return $this->removeBall(
+            $match,
+            $innings,
+            $authUser,
+            'delete_last_ball',
+            fn () => $innings->balls()
+                ->reorder()
+                ->orderByDesc('over')
+                ->orderByDesc('ball_in_over')
+                ->orderByDesc('id')
+                ->first(),
+            missing: 'No balls to undo.',
+            done: 'Last ball deleted.',
+        );
     }
 
     // ─── Read endpoints ───────────────────────────────────────────────────────
@@ -452,8 +433,7 @@ class ScorecardController extends Controller
     private function computeBallFields(array $data, Collection $existingBalls): array
     {
         $position = InningsStatsService::nextBallPosition($existingBalls);
-        $lastBall = $existingBalls->last();
-        $isFreeHit = InningsStatsService::isFreeHitDelivery($lastBall);
+        $isFreeHit = InningsStatsService::nextIsFreeHit($existingBalls);
 
         $runsOffBat = (int) ($data['runs_off_bat'] ?? 0);
         $extraRuns = (int) ($data['extra_runs'] ?? 0);
@@ -472,16 +452,105 @@ class ScorecardController extends Controller
     }
 
     /**
-     * True when the update request contains any field that affects the runs total.
+     * Columns for a corrected ball: the stored delivery with the scorer's changes on top.
      *
-     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $changes  Validated request data
+     * @return array<string, mixed>
      */
-    private function hasRunsAffectingField(array $data): bool
+    private function correctedBallData(Ball $ball, array $changes): array
     {
-        return (bool) array_intersect_key(
-            $data,
-            array_flip(['runs_off_bat', 'extra_runs', 'is_wide', 'is_no_ball', 'is_bye', 'is_leg_bye']),
-        );
+        $penalty = $ball->is_wide || $ball->is_no_ball ? 1 : 0;
+        $stored = [
+            'is_wide' => $ball->is_wide,
+            'is_no_ball' => $ball->is_no_ball,
+            'no_ball_type' => $ball->no_ball_type,
+            'no_ball_runs_type' => $ball->no_ball_runs_type,
+            'overthrow_delivery_type' => $ball->overthrow_delivery_type,
+            'is_bye' => $ball->is_bye,
+            'is_leg_bye' => $ball->is_leg_bye,
+            'runs_off_bat' => $ball->runs_off_bat,
+            'extra_runs' => max(0, (int) $ball->runs - (int) $ball->runs_off_bat - $penalty),
+            'penalty_runs' => $ball->penalty_runs,
+            'penalty_team' => $ball->penalty_team,
+            'penalty_reason' => $ball->penalty_reason,
+            'dont_count_ball' => $ball->dont_count_ball ?: null,
+        ];
+
+        // An overthrow's delivery type sets the flags, so it must not outlive a change to them.
+        if (array_intersect_key($changes, array_flip(['is_wide', 'is_no_ball', 'is_bye', 'is_leg_bye'])) !== []) {
+            $stored['overthrow_delivery_type'] = null;
+        }
+
+        $data = array_merge($stored, $changes);
+        if ($data['is_no_ball']) {
+            $data['no_ball_type'] ??= NoBallTypeEnum::OVER_FOOTED->value;
+            $data['no_ball_runs_type'] ??= NoBallRunsTypeEnum::FROM_BAT->value;
+
+            // Older apps send every no-ball's runs as off the bat; keep byes as byes.
+            if ($data['no_ball_runs_type'] !== NoBallRunsTypeEnum::FROM_BAT->value
+                && (int) ($changes['runs_off_bat'] ?? 0) > 0) {
+                $data['extra_runs'] = $changes['runs_off_bat'];
+            }
+        }
+
+        $data = BallDeliveryNormalizer::normalize($data);
+
+        $penalty = $data['is_wide'] || $data['is_no_ball'] ? 1 : 0;
+        $data['runs'] = (int) $data['runs_off_bat'] + (int) $data['extra_runs'] + $penalty;
+        unset($data['extra_runs']);
+
+        return ['no_ball_type' => null, 'no_ball_runs_type' => null, ...$data];
+    }
+
+    /**
+     * @param  \Closure(): ?Ball  $find  Runs once the innings is locked, so it sees other scorers' changes.
+     */
+    private function removeBall(
+        TournamentMatch $match,
+        Innings $innings,
+        User $user,
+        string $action,
+        \Closure $find,
+        string $missing,
+        string $done,
+    ): JsonResponse {
+        $result = DB::transaction(function () use ($match, $innings, $user, $action, $find, $missing): int|JsonResponse {
+            $innings->lockForScoring($match);
+
+            if ($locked = $this->superOvers->lockReason($match, $innings)) {
+                return $this->conflict($locked);
+            }
+
+            $ball = $find();
+            if ($ball === null) {
+                return $this->failure($missing, 'NOT_FOUND');
+            }
+
+            // The key is kept so a late resend of this ball can't bring it back.
+            $this->logScoringAudit($match, $user, $action, $ball->id, [
+                'innings_id' => $innings->id,
+                'client_key' => $ball->client_key,
+            ]);
+            $ball->delete();
+            $this->sequencer->resequence($innings);
+            $this->clearPendingCreaseIds($match);
+            $this->completionService->evaluate($match->fresh());
+
+            return $ball->id;
+        });
+        if ($result instanceof JsonResponse) {
+            return $result;
+        }
+
+        RefreshMatchStatsJob::dispatch($match->id)->delay(now()->addSeconds(3));
+        SyncMatchGraphicContextJob::dispatch($match->id);
+
+        $this->cancelScoringFlash($match, $result);
+
+        $matchState = $this->matchStateService->build($match->fresh(), $innings->fresh());
+        MatchStateUpdated::dispatch($match->id, $matchState);
+
+        return $this->success(['match_state' => $matchState], $done);
     }
 
     /**
@@ -548,7 +617,11 @@ class ScorecardController extends Controller
             ->get();
 
         $names = InningsStatsService::namesFromRelations($allBalls);
-        $stats = $this->inningsStats->compute($allBalls, $names);
+        $stats = InningsStatsService::applyCrossInningsPenalties(
+            $this->inningsStats->compute($allBalls, $names),
+            InningsStatsService::crossInningsPenaltyRuns($innings->match, $innings),
+        );
+        $stand = InningsStatsService::lastPartnership($allBalls);
         $outId = (int) $ball->out_player_id;
         $outRow = $stats['batting_by_id'][$outId] ?? null;
 
@@ -561,6 +634,7 @@ class ScorecardController extends Controller
             'total_wickets' => (int) ($stats['total_wickets'] ?? 0),
             'overs_display' => InningsStatsService::oversDisplay($legalBalls),
             'current_run_rate' => InningsStatsService::runRate((int) ($stats['total_runs'] ?? 0), $legalBalls),
+            'partnership' => ['runs' => $stand['runs'], 'balls' => $stand['balls']],
         ];
 
         $formatted['out_player_crease_time_seconds'] = $outRow['crease_time_seconds'] ?? null;
@@ -652,6 +726,8 @@ class ScorecardController extends Controller
                 'runs' => $b->runs,
                 'runs_off_bat' => $b->runs_off_bat,
                 'is_no_ball' => $b->is_no_ball,
+                'no_ball_type' => $b->no_ball_type,
+                'no_ball_runs_type' => $b->no_ball_runs_type,
                 'is_wide' => $b->is_wide,
                 'is_leg_bye' => $b->is_leg_bye,
                 'is_bye' => $b->is_bye,

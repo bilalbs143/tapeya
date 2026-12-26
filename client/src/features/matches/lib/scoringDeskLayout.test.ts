@@ -48,6 +48,8 @@ function session(partial: Partial<ScoringSession> = {}): ScoringSession {
     striker: { id: 1, name: 'A', runs: 0, balls: 0, fours: 0, sixes: 0 },
     nonStriker: { id: 2, name: 'B', runs: 0, balls: 0, fours: 0, sixes: 0 },
     bowler: { id: 3, name: 'C', overs: '0.0', maidens: 0, runs: 0, wickets: 0, econ: '0.00' },
+    dismissedPlayerIds: [],
+    bowlerOvers: {},
     runs: 0,
     wickets: 0,
     oversDisplay: '0.0',
@@ -144,5 +146,26 @@ describe('deriveScoringDeskLayout', () => {
     });
     expect(open.superOverMenu?.canFinishTie).toBe(true);
     expect(deriveScoringDeskLayout({ ...args, session: session() }).superOverMenu).toBeNull();
+  });
+
+  it("leaves batters who are out, and the last over's bowler, off the pickers", () => {
+    const args = { fixture: fixture(), tab: 'pad', summaryOpen: false, declareOpen: false, creaseOpen: true } as const;
+    const homeXi = [1, 2, 4].map((id) => ({ id, name: `H${id}` }));
+    const awayXi = [3, 5].map((id) => ({ id, name: `A${id}` }));
+    const scored = { homeXi, awayXi, runs: 10, wickets: 1, overNumber: 1, dismissedPlayerIds: [1] };
+
+    const nextBatter = deriveScoringDeskLayout({
+      ...args,
+      session: session({ ...scored, striker: null, needsNewBatter: true, vacantEnd: 'striker' }),
+      connectionState: 'online',
+    });
+    expect(nextBatter.creaseBatters.map((p) => p.id)).toEqual([2, 4]);
+
+    const nextBowler = deriveScoringDeskLayout({
+      ...args,
+      session: session({ ...scored, needsNewBowler: true }),
+      connectionState: 'online',
+    });
+    expect(nextBowler.creaseBowlers.map((p) => p.id)).toEqual([5]);
   });
 });

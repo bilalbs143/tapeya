@@ -17,6 +17,7 @@ import {
 } from '../api/matchesApi';
 import { ADMIN_ACTION_TITLES, adminPrimaryLabel } from '../lib/adminActionSheetMeta';
 import type { AdminPlayer, AdminSheetAction } from '../lib/adminActionSheetTypes';
+import { newBallKey } from '../lib/ballQueueStorage';
 
 export type UseAdminActionSheetArgs = {
   action: AdminSheetAction | null;
@@ -66,6 +67,8 @@ export function useAdminActionSheet({
   const [onId, setOnId] = useState<number | null>(null);
   const [fielderId, setFielderId] = useState<number | null>(null);
   const [runs, setRuns] = useState(2);
+  /** One per opening: tapping Add Runs again after a lost reply must not add them twice. */
+  const [runsKey, setRunsKey] = useState(newBallKey);
   const [breakType, setBreakType] = useState('');
   const [breakNotes, setBreakNotes] = useState('');
   const [noteText, setNoteText] = useState('');
@@ -85,6 +88,7 @@ export function useAdminActionSheet({
       setOnId(null);
       setFielderId(null);
       setRuns(action === 'additional_runs' ? 2 : 1);
+      setRunsKey(newBallKey());
       setBreakType(action === 'add_break' ? (breakOptions[0]?.value ?? '') : '');
       setBreakNotes('');
       setNoteText('');
@@ -156,7 +160,7 @@ export function useAdminActionSheet({
         toast({ title: 'Substitute Recorded', tone: 'success' });
       } else if (action === 'additional_runs') {
         if (inningsId == null || runs < 1) return;
-        await storeRuns({ matchId, inningsId, runs }).unwrap();
+        await storeRuns({ matchId, inningsId, runs, clientKey: `${runsKey}-${runs}` }).unwrap();
         toast({ title: 'Additional Runs Added', tone: 'success' });
       } else if (action === 'add_break') {
         if (!breakType) return;
@@ -166,7 +170,7 @@ export function useAdminActionSheet({
           notes: breakNotes.trim() || null,
           inningsId,
         }).unwrap();
-        toast({ title: 'Break Recorded', tone: 'success' });
+        toast({ title: 'Break Started', tone: 'success' });
       } else if (action === 'match_notes') {
         const body = noteText.trim();
         if (!body) return;

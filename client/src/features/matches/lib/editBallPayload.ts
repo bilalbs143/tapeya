@@ -109,15 +109,17 @@ export function buildUpdateBallPayload(ball: EditableBallSnapshot, patch: EditBa
   switch (patch.extra) {
     case 'wd':
       return { ...base, is_wide: true, runs_off_bat: 0, extra_runs: runs };
-    case 'nb':
+    case 'nb': {
+      const offTheBat = ball.noBallRunsType !== 'bye' && ball.noBallRunsType !== 'leg_bye';
       return {
         ...base,
         is_no_ball: true,
-        runs_off_bat: runs,
-        extra_runs: 0,
+        runs_off_bat: offTheBat ? runs : 0,
+        extra_runs: offTheBat ? 0 : runs,
         ...(ball.noBallType ? { no_ball_type: ball.noBallType } : {}),
         ...(ball.noBallRunsType ? { no_ball_runs_type: ball.noBallRunsType } : {}),
       };
+    }
     case 'b':
       return { ...base, is_bye: true, runs_off_bat: 0, extra_runs: runs };
     case 'lb':

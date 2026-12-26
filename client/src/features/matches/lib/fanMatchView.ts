@@ -2,6 +2,7 @@ import { plural } from '@/shared/lib/plural';
 
 import type { ScoringFixture } from '../model/scoringFixture';
 import type { ScoringSession } from '../model/scoringSession';
+import { deliveriesRuns } from './scoringDeskDerived';
 import { superOverRounds, type SuperOverRoundSummary } from './superOver';
 
 export type FanPhase = 'upcoming' | 'live' | 'result';
@@ -33,6 +34,7 @@ export type MatchBandModel = {
   crr: string | null;
   firstInnings: { label: string; value: string } | null;
   overTokens: string[];
+  overRuns: number;
   overNum: number | null;
   /** Super Over rounds, once any were played. */
   superOvers: SuperOverRoundSummary[];
@@ -221,7 +223,8 @@ export function toMatchBandModel(
     crr: session?.currentRunRate ?? null,
     firstInnings,
     overTokens: (session?.deliveries ?? []).map((d) => d.token),
-    overNum: session?.overNumber ? session.overNumber : null,
+    overRuns: deliveriesRuns(session?.deliveries ?? []),
+    overNum: session ? session.overNumber + 1 : null,
     superOvers: bandSuperOvers(fixture, faces),
   };
 }
@@ -280,6 +283,7 @@ function mainMatchBand(fixture: ScoringFixture, session: ScoringSession, faces: 
       ? { label: `${sideShort(fixture, first.battingSide)} 1st Inn`, value: faceValue(first) }
       : null,
     overTokens: [],
+    overRuns: 0,
     overNum: null,
     superOvers: bandSuperOvers(fixture, faces),
   };

@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
-use App\Enums\Event\DismissalTypeEnum;
 use App\Enums\Event\InningsStatusEnum;
+use App\Enums\Event\MatchBreakTypeEnum;
 use App\Enums\Event\MatchStatusEnum;
 use App\Models\Ball;
 use App\Models\Innings;
@@ -106,23 +106,11 @@ class MatchStateService
                 // i.e. it was a legal ball AND legal_balls is a multiple of 6.
                 // Using over_complete alone is wrong: that flag stays true after a Wide/NB
                 // opens the new over, falsely re-triggering the picker.
-                //
-                // Exception: when the over ends on a bowler-credited wicket (caught, bowled,
-                // LBW, stumped, hit-wicket), do NOT prompt for a new bowler — the scorer
-                // can change them manually via Add/Replace Bowler if needed.
-                // Fielding dismissals (run-out, obstructing, hit-ball-twice) and
-                // administrative ones (retired, timed-out) are excluded because the bowler
-                // is not credited, so a bowler-change prompt is still appropriate.
-                $overEndedOnWicket = $lastBall !== null
-                    && (bool) $lastBall->is_wicket
-                    && ($lastBall->dismissal_type instanceof DismissalTypeEnum)
-                    && $lastBall->dismissal_type->countsAsBowlerWicket();
-
+                // An over that ends on a wicket needs one too: nobody bowls two overs in a row.
                 $needsNewBowler = $lastBall !== null
                     && $lastBall->isLegalDelivery()
                     && ($stats['legal_balls'] % InningsLimits::BALLS_PER_OVER === 0)
-                    && empty($pending['next_bowler_id'])
-                    && ! $overEndedOnWicket;
+                    && empty($pending['next_bowler_id']);
 
                 if ($lastBall !== null && (bool) $lastBall->is_wicket && ! $lastBall->isRetiredHurt()) {
                     $lastDismissalBallId = (int) $lastBall->id;
@@ -205,6 +193,20 @@ class MatchStateService
                 'away' => $buildXi((int) $match->away_team_id),
             ],
             'analytics_settings' => $match->analyticsSettings(),
+            'active_break' => $matchComplete ? null : $this->activeBreak($match),
+        ];
+    }
+
+    /** @return array{id: int, type: string, label: string|null, started_at: string|null}|null */
+    private function activeBreak(TournamentMatch $match): ?array
+    {
+        $break = $match->breaks()->whereNull('ended_at')->latest('started_at')->latest('id')->first();
+
+        return $break === null ? null : [
+            'id' => $break->id,
+            'type' => $break->break_type,
+            'label' => MatchBreakTypeEnum::tryLabelFromValue($break->break_type),
+            'started_at' => $break->started_at?->toIso8601String(),
         ];
     }
 
@@ -287,7 +289,8 @@ class MatchStateService
 
         $bowler = $this->bowlerSlice($lastBowlerId, $names, $bowlerById);
 
-        $currentPartnership = $this->currentPartnership($balls);
+        $stand = InningsStatsService::lastPartnership($balls);
+        $currentPartnership = $stand['ended'] ? ['runs' => 0, 'balls' => 0] : ['runs' => $stand['runs'], 'balls' => $stand['balls']];
 
         $limits = InningsLimits::for($match, $innings);
 
@@ -348,6 +351,12 @@ class MatchStateService
             'striker' => $striker,
             'non_striker' => $nonStriker,
             'bowler' => $bowler,
+            // For the next-batter and next-bowler pickers.
+            'dismissed_player_ids' => $dismissedIds,
+            'bowler_overs' => array_map(
+                fn (int $id) => ['id' => $id, 'overs' => InningsStatsService::oversDisplay($bowlerById[$id]['balls'])],
+                array_keys($bowlerById),
+            ),
             'total_runs' => $stats['total_runs'],
             'total_wickets' => $stats['total_wickets'],
             'legal_balls' => $stats['legal_balls'],
@@ -472,34 +481,6 @@ class MatchStateService
             'runs' => $s['runs'] ?? 0,
             'wickets' => $s['wickets'] ?? 0,
         ];
-    }
-
-    /**
-     * Compute runs and balls for the current (most recent) batting partnership.
-     *
-     * @param  Collection<int, Ball>  $balls
-     * @return array{runs: int, balls: int}
-     */
-    private function currentPartnership(Collection $balls): array
-    {
-        $runs = 0;
-        $ballCount = 0;
-
-        foreach ($balls as $ball) {
-            $runs += (int) ($ball->runs ?? 0);
-            if ($ball->isLegalDelivery()) {
-                $ballCount++;
-            }
-
-            // S3: retired_hurt is stored with is_wicket=true but does NOT end a partnership
-            // — the batter may return. Only genuine wickets reset the counter.
-            if ($ball->is_wicket && $ball->out_player_id && ! $ball->isRetiredHurt()) {
-                $runs = 0;
-                $ballCount = 0;
-            }
-        }
-
-        return ['runs' => $runs, 'balls' => $ballCount];
     }
 
     /**

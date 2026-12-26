@@ -71,7 +71,7 @@ class TournamentMatch extends BaseModel
             'result_type' => MatchResultTypeEnum::class,
             'super_over_balls' => 'integer',
             'created_by' => 'integer',
-            'revised_target_at' => 'timestamp',
+            'revised_target_at' => 'datetime',
             'stream_thumbnail' => AsFile::class.':match-stream-thumbnails,false,media',
             'pending_crease' => 'array',
         ];

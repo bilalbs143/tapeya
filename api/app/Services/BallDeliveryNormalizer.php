@@ -256,10 +256,13 @@ class BallDeliveryNormalizer
         if ($extra > 0 && $runType !== null && $runType !== '') {
             $runsTypeEnum = NoBallRunsTypeEnum::from($runType);
             // S6: use shared helper instead of a duplicated inline switch.
-            $data = self::applyRunsType(
-                array_merge($data, ['runs_off_bat' => $extra, 'extra_runs' => $extra]),
-                $runsTypeEnum,
-            );
+            // Runs completed on a wide are wides: nothing can come off the bat.
+            $data = ($data['is_wide'] ?? false)
+                ? array_merge($data, ['runs_off_bat' => 0, 'extra_runs' => $extra])
+                : self::applyRunsType(
+                    array_merge($data, ['runs_off_bat' => $extra, 'extra_runs' => $extra]),
+                    $runsTypeEnum,
+                );
         }
 
         // S5: batter_crossed IS meaningful on no-ball run-outs — it determines which

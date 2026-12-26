@@ -8,7 +8,7 @@ use Tests\Support\Scoring\BuildsScoringMatch;
 use Tests\TestCase;
 
 /**
- * Regression: needs_new_bowler after over-end wicket must only suppress for bowler-credited dismissals.
+ * The over always changes bowler, however its last ball ended.
  *
  * @see docs/SCORECARD_TEST_FINDINGS.md BUG-003
  */
@@ -42,7 +42,7 @@ class MatchStateServiceNeedsNewBowlerTest extends TestCase
         $this->assertTrue($state['needs_new_bowler'], 'Run-out on over end should still prompt bowler change');
     }
 
-    public function test_bowled_on_sixth_legal_ball_does_not_prompt_new_bowler(): void
+    public function test_bowled_on_sixth_legal_ball_prompts_new_bowler(): void
     {
         $this->recordSequence($this->innings1, [
             ...array_fill(0, 5, []),
@@ -55,7 +55,9 @@ class MatchStateServiceNeedsNewBowlerTest extends TestCase
 
         $state = $this->matchStateService->build($this->scoringMatch->fresh(), $this->innings1);
 
-        $this->assertFalse($state['needs_new_bowler'], 'Bowled on over end suppresses automatic bowler prompt');
+        $this->assertTrue($state['needs_new_bowler'], 'Nobody bowls two overs in a row, even after a wicket');
+        $this->assertSame([$this->player(0)->id], $state['active_innings']['dismissed_player_ids']);
+        $this->assertSame([['id' => $this->player(6)->id, 'overs' => '1.0']], $state['active_innings']['bowler_overs']);
     }
 
     public function test_retired_hurt_on_sixth_legal_ball_prompts_new_bowler(): void

@@ -45,3 +45,12 @@ if (typeof window !== 'undefined' && typeof window.matchMedia !== 'function') {
 if (typeof Element !== 'undefined' && typeof Element.prototype.scrollBy !== 'function') {
   Object.defineProperty(Element.prototype, 'scrollBy', { writable: true, configurable: true, value: () => undefined });
 }
+
+// jsdom has no ResizeObserver; Radix form controls (Switch) measure themselves with it.
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver = class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+}

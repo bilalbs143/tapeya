@@ -13,6 +13,7 @@ class Ball extends BaseModel
 
     protected $fillable = [
         'innings_id',
+        'client_key',
         'over',
         'ball_in_over',
         'striker_id',
@@ -185,6 +186,31 @@ class Ball extends BaseModel
         }
 
         return ! $this->is_wide && ! $this->is_no_ball;
+    }
+
+    /**
+     * True when a ball was actually bowled: false for awards, and for dismissals between
+     * balls (a retirement, a timed out batter) that the scorer chose not to count.
+     */
+    public function isDelivery(): bool
+    {
+        return $this->isLegalDelivery() || $this->is_wide || $this->is_no_ball;
+    }
+
+    /** Byes or leg byes run on this ball, without the one-run no-ball penalty. */
+    public function byeRuns(): int
+    {
+        if (! $this->is_bye && ! $this->is_leg_bye) {
+            return 0;
+        }
+
+        return max(0, (int) $this->runs - ($this->is_no_ball ? 1 : 0));
+    }
+
+    /** Byes and leg byes are never charged to the bowler; the no-ball penalty always is. */
+    public function runsChargedToBowler(): int
+    {
+        return (int) $this->runs - $this->byeRuns();
     }
 
     /**

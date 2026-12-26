@@ -48,6 +48,8 @@ export function BallChip({ value, className, ...props }: BallChipProps) {
 type OverTimelineProps = {
   over?: number | null | undefined;
   balls?: Array<string | number> | undefined;
+  /** Runs this over, when known; otherwise read off the ball tokens. */
+  runs?: number | null | undefined;
   emptyHint?: string | undefined;
   /** Empty run slots to show; 6 for a full over, fewer for a short Super Over. */
   slots?: number | undefined;
@@ -58,13 +60,14 @@ type OverTimelineProps = {
 export function OverTimeline({
   over,
   balls = [],
+  runs,
   className,
   emptyHint = 'Tap a run',
   slots = 6,
   ...props
 }: OverTimelineProps) {
   const empty = !balls.length;
-  const overRuns = ballTokensRuns(balls);
+  const overRuns = runs ?? ballTokensRuns(balls);
 
   return (
     <div

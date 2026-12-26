@@ -36,6 +36,8 @@ export const storedBallWireSchema = z
         total_wickets: z.number(),
         overs_display: z.string(),
         current_run_rate: z.union([z.string(), z.number()]).nullable().optional(),
+        /** The stand this wicket broke. */
+        partnership: z.object({ runs: z.number(), balls: z.number() }).optional(),
       })
       .nullable()
       .optional(),
@@ -45,12 +47,13 @@ export const storedBallWireSchema = z
 export type StoredBallWire = z.infer<typeof storedBallWireSchema>;
 
 export const storeBallResponseWireSchema = z.object({
-  ball: storedBallWireSchema,
+  /** Null when the ball was saved and then deleted before this resend arrived. */
+  ball: storedBallWireSchema.nullable(),
   match_state: scoringStateWireSchema,
 });
 
 export type StoreBallResult = {
-  ball: StoredBallWire;
+  ball: StoredBallWire | null;
   matchState: ScoringSession;
 };
 

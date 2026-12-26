@@ -42,7 +42,7 @@ class EnumController extends Controller
      */
     public function index(): JsonResponse
     {
-        $enums = Cache::remember('user:enums:v15', 600, fn () => $this->buildEnums());
+        $enums = Cache::remember('user:enums:v16', 600, fn () => $this->buildEnums());
 
         return $this->success($enums);
     }
@@ -117,7 +117,7 @@ class EnumController extends Controller
 
     /**
      * @param  array<int, DismissalTypeEnum>  $cases
-     * @return array<int, array{value: string, label: string, requires_fielder: bool, valid_on_free_hit: bool, counts_as_wicket: bool, counts_as_bowler_wicket: bool}>
+     * @return array<int, array{value: string, label: string, requires_fielder: bool, valid_on_free_hit: bool, valid_on_wide: bool, valid_on_no_ball: bool, counts_as_wicket: bool, counts_as_bowler_wicket: bool}>
      */
     private function toDismissalOptions(array $cases): array
     {
@@ -128,7 +128,9 @@ class EnumController extends Controller
                 'value' => $case->value,
                 'label' => $case->label(),
                 'requires_fielder' => $case->requiresFielder(),
-                'valid_on_free_hit' => $case->validOnFreeHit(),
+                'valid_on_free_hit' => $case->validOnFreeHit() || $case->happensBetweenBalls(),
+                'valid_on_wide' => $case->validOnWideDelivery(),
+                'valid_on_no_ball' => $case->validOnNoBallDelivery(),
                 'counts_as_wicket' => $case->countsAsWicket(),
                 'counts_as_bowler_wicket' => $case->countsAsBowlerWicket(),
             ];

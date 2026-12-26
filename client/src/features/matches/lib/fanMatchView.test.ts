@@ -41,6 +41,8 @@ const session: ScoringSession = {
   matchStatus: 'in_progress',
   matchComplete: false,
   resultSummary: null,
+  dismissedPlayerIds: [],
+  bowlerOvers: {},
   needsNewBatter: false,
   needsNewBowler: false,
   vacantEnd: null,
@@ -78,6 +80,7 @@ const session: ScoringSession = {
   homeXi: [],
   awayXi: [],
   wagonWheelEnabled: true,
+  activeBreak: null,
 };
 
 describe('fanMatchView', () => {

@@ -52,6 +52,7 @@ class UpdateBallRequest extends FormRequest
             'is_wide' => ['sometimes', 'boolean'],
             'is_leg_bye' => ['sometimes', 'boolean'],
             'is_bye' => ['sometimes', 'boolean'],
+            'additional_runs' => ['sometimes', 'integer', 'min:0', 'max:255'],
             'penalty_runs' => ['sometimes', 'integer', 'min:-999', 'max:999'],
             'penalty_team' => ['nullable', 'string', Rule::in(PenaltyTeamEnum::values())],
             'penalty_reason' => ['nullable', 'string', Rule::in(PenaltyReasonEnum::values())],
