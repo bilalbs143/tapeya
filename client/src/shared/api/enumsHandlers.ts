@@ -171,7 +171,5 @@ export const enumsFixture = {
 };
 
 export const enumsHandlers = [
-  http.get(`${env.VITE_API_URL}/enums`, () =>
-    HttpResponse.json({ type: 'SUCCESS', message: null, data: enumsFixture })
-  ),
+  http.get(`${env.VITE_API_URL}/enums`, () => HttpResponse.json({ type: 'SUCCESS', data: enumsFixture })),
 ];

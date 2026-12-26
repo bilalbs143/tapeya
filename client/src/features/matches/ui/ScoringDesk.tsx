@@ -96,8 +96,6 @@ export function ScoringDesk({ matchId }: { matchId: number }) {
     openWicket,
     wagonWheelEnabled: Boolean(session?.wagonWheelEnabled),
     strikerId: session?.striker?.id,
-    noBallTypes: api.noBallTypes,
-    noBallRunsTypes: api.noBallRunsTypes,
   });
 
   async function runSuperOverAction(action: () => Promise<unknown>, done: string) {

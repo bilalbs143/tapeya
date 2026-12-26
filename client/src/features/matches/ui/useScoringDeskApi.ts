@@ -1,5 +1,3 @@
-import { useNoBallOptions } from '@/shared/api/enumsApi';
-
 import {
   useDeclareResultMutation,
   useDeleteBallMutation,
@@ -18,7 +16,7 @@ import {
   useUpdateCreaseMutation,
 } from '../api/matchesApi';
 
-/** RTK queries + mutations + no-ball enums for the scoring desk. */
+/** RTK queries + mutations for the scoring desk. */
 export function useScoringDeskApi(matchId: number) {
   const fixtureQuery = useGetScoringFixtureQuery(matchId);
   const stateQuery = useGetScoringStateQuery(matchId);
@@ -36,7 +34,6 @@ export function useScoringDeskApi(matchId: number) {
   const [declareResult, declareResultState] = useDeclareResultMutation();
   const [finishTie, finishTieState] = useFinishTieMutation();
   const [removeSuperOver, removeSuperOverState] = useRemoveSuperOverMutation();
-  const { typeOptions: noBallTypes, runsTypeOptions: noBallRunsTypes } = useNoBallOptions();
 
   return {
     fixtureQuery,
@@ -65,8 +62,6 @@ export function useScoringDeskApi(matchId: number) {
     finishTieState,
     removeSuperOver,
     removeSuperOverState,
-    noBallTypes,
-    noBallRunsTypes,
     saving: storeState.isLoading || undoState.isLoading,
   };
 }

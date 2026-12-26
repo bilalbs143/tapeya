@@ -11,7 +11,7 @@ import {
 import { Button } from '@/shared/ui/Button';
 import { Chip } from '@/shared/ui/Chip';
 
-import { EXTRA_RUN_OPTIONS } from '../lib/extraRunOptions';
+import { BYE_RUN_OPTIONS } from '../lib/extraRunOptions';
 import type { ExtraCode } from './ScoringPad';
 
 type ExtraRunsSheetProps = {
@@ -28,6 +28,9 @@ const TITLES = {
 
 export function ExtraRunsSheet({ open, kind, onOpenChange, onConfirm }: ExtraRunsSheetProps) {
   const [runs, setRuns] = useState(1);
+  // `kind` clears on close; keep the last one so the title holds while the sheet animates out.
+  const [titleKind, setTitleKind] = useState(kind);
+  if (kind && kind !== titleKind) setTitleKind(kind);
 
   function reset() {
     setRuns(1);
@@ -42,13 +45,13 @@ export function ExtraRunsSheet({ open, kind, onOpenChange, onConfirm }: ExtraRun
       }}
     >
       <DialogHeader>
-        <DialogTitle>{kind ? TITLES[kind] : 'Extras'}</DialogTitle>
+        <DialogTitle>{titleKind ? TITLES[titleKind] : 'Extras'}</DialogTitle>
         <DialogDescription>How many runs?</DialogDescription>
       </DialogHeader>
 
       <DialogBody>
-        <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
-          {EXTRA_RUN_OPTIONS.map((value) => {
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+          {BYE_RUN_OPTIONS.map((value) => {
             const selected = runs === value;
             return (
               <Chip size="lg" selected={selected} className="font-mono" key={value} onClick={() => setRuns(value)}>

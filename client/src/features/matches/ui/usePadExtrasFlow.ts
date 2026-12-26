@@ -2,15 +2,11 @@ import { useCallback, useState } from 'react';
 
 import { toast } from '@/shared/ui/toast';
 
-import { noBallSelectionToUiFields } from '../lib/noBallExtras';
 import { OVERTHROW_PRESET_NO_BALL, OVERTHROW_PRESET_WIDE } from '../lib/overthrowExtras';
 import type { UiBall } from '../lib/storeBallPayload';
-import { wideBallSelectionToUiFields } from '../lib/wideBallExtras';
 import type { OverflowAction } from './OverflowSheet';
 import type { ExtraCode } from './ScoringPad';
 import type { ZonePending } from './ZonePickerSheet';
-
-type EnumOption = { value: string };
 
 /**
  * Pad extras / overflow / wagon-wheel sheet state.
@@ -21,10 +17,8 @@ export function usePadExtrasFlow(args: {
   openWicket: (fromExtra?: 'wd' | 'nb' | null) => void;
   wagonWheelEnabled: boolean;
   strikerId: number | null | undefined;
-  noBallTypes: EnumOption[];
-  noBallRunsTypes: EnumOption[];
 }) {
-  const { submit, openWicket, wagonWheelEnabled, strikerId, noBallTypes, noBallRunsTypes } = args;
+  const { submit, openWicket, wagonWheelEnabled, strikerId } = args;
 
   const [wideOpen, setWideOpen] = useState(false);
   const [noBallOpen, setNoBallOpen] = useState(false);
@@ -42,36 +36,12 @@ export function usePadExtrasFlow(args: {
     [submit, wagonWheelEnabled]
   );
 
-  const onExtra = useCallback(
-    (code: ExtraCode) => {
-      if (code === 'wd') {
-        void submit(wideBallSelectionToUiFields(0));
-        return;
-      }
-      if (code === 'nb') {
-        const noBallType = noBallTypes[0]?.value;
-        const noBallRunsType = noBallRunsTypes[0]?.value;
-        if (!noBallType || !noBallRunsType) {
-          setNoBallOpen(true);
-          return;
-        }
-        void submit(
-          noBallSelectionToUiFields({
-            extraRuns: 0,
-            noBallType,
-            noBallRunsType,
-          })
-        );
-        return;
-      }
-      if (code === 'bye' || code === 'lb') {
-        void submit({ type: code, runs: 1 });
-        return;
-      }
-      setExtraKind(code);
-    },
-    [noBallRunsTypes, noBallTypes, submit]
-  );
+  // Every extra asks for its runs before the ball is saved.
+  const onExtra = useCallback((code: ExtraCode) => {
+    if (code === 'wd') setWideOpen(true);
+    else if (code === 'nb') setNoBallOpen(true);
+    else setExtraKind(code);
+  }, []);
 
   const onOverflowAction = useCallback(
     (action: OverflowAction) => {
