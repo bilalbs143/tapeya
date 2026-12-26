@@ -7,7 +7,7 @@ import { APP_PATHS } from '@/shared/config/paths';
 import { dialogStore } from '@/shared/dialogs';
 import { shouldPromptAppUpdate } from '@/shared/lib/appVersionCompare';
 import {
-  appUpdateReminderStorageKey,
+  APP_UPDATE_REMINDER_KEY,
   isDialogReminderCooldownElapsed,
   markDialogReminderShown,
   REPEATING_DIALOG_REMINDER_COOLDOWN_MS,
@@ -24,15 +24,17 @@ import { detectMobileWebStorePlatform, resolveDownloadLinksForUserAgent } from '
 import { useNativeStoreVersionInfo } from '@/shared/native/useNativeStoreVersionInfo';
 import { useStoreLinks } from '@/shared/native/useStoreLinks';
 import { isNativePlatform } from '@/shared/platform/platform';
-import { selectIsAuthenticated } from '@/shared/store/authSlice';
+import { selectAuthHydrated, selectIsAuthenticated } from '@/shared/store/authSlice';
 import { useAppSelector } from '@/shared/store/hooks';
 
 const APP_UPDATE_KEY = 'appUpdate' as const;
 const DOWNLOAD_APP_KEY = 'downloadApp' as const;
 const REMINDER_INTERVAL_MS = REPEATING_DIALOG_REMINDER_COOLDOWN_MS;
 
-function isDialogReminderBlockedPath(pathname: string): boolean {
-  return pathname === APP_PATHS.login || pathname === APP_PATHS.register || pathname === APP_PATHS.otp;
+/** Signed in: anywhere. Signed out: login and register. Never over the code entry screen. */
+function canPromptAppUpdate(pathname: string, isAuthenticated: boolean): boolean {
+  if (pathname === APP_PATHS.otp) return false;
+  return isAuthenticated || pathname === APP_PATHS.login || pathname === APP_PATHS.register;
 }
 
 function closeDialogsByKey(key: typeof APP_UPDATE_KEY | typeof DOWNLOAD_APP_KEY): void {
@@ -46,12 +48,13 @@ function hasOpenDialog(): boolean {
 }
 
 /**
- * Soft auto prompts while logged in:
- * - native: repeating app-update reminder
- * - mobile web: one-time get-the-app, 1 minute after login (any non-blocked route)
+ * Soft auto prompts:
+ * - native: app-update reminder, on login / register and repeating while logged in
+ * - mobile web, logged in: one-time get-the-app, 1 minute after login (any non-blocked route)
  */
 export function ProgrammaticDialogPrompts() {
   const { pathname } = useLocation();
+  const isHydrated = useAppSelector(selectAuthHydrated);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data: me } = useMeQuery(undefined, { skip: !isAuthenticated });
   const isNative = isNativePlatform();
@@ -76,18 +79,9 @@ export function ProgrammaticDialogPrompts() {
   });
 
   const tryOpenAppUpdate = useEffectEvent(() => {
-    if (!isAuthenticated || hasOpenDialog()) return;
-
-    const userId = me?.id;
-    if (
-      !userId ||
-      !isNativeMobile ||
-      !isSettingsReady ||
-      !settingsRows?.length ||
-      isDialogReminderBlockedPath(pathname)
-    ) {
-      return;
-    }
+    // Until the saved session is read, login may only be a stop on the way home.
+    if (!isHydrated || hasOpenDialog() || !canPromptAppUpdate(pathname, isAuthenticated)) return;
+    if (!isNativeMobile || !isSettingsReady || !settingsRows?.length) return;
 
     const installed = installedVersion.trim();
     const configured = configuredVersion.trim();
@@ -96,12 +90,11 @@ export function ProgrammaticDialogPrompts() {
       return;
     }
 
-    const storageKey = appUpdateReminderStorageKey(userId);
-    if (!isDialogReminderCooldownElapsed(storageKey, REPEATING_DIALOG_REMINDER_COOLDOWN_MS)) {
+    if (!isDialogReminderCooldownElapsed(APP_UPDATE_REMINDER_KEY, REPEATING_DIALOG_REMINDER_COOLDOWN_MS)) {
       return;
     }
 
-    markDialogReminderShown(storageKey);
+    markDialogReminderShown(APP_UPDATE_REMINDER_KEY);
     dialogStore.open(APP_UPDATE_KEY, { storeUrl, storeName });
   });
 
@@ -156,7 +149,6 @@ export function ProgrammaticDialogPrompts() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      closeDialogsByKey(APP_UPDATE_KEY);
       closeDialogsByKey(DOWNLOAD_APP_KEY);
       clearDownloadTimer();
       downloadDeadlineRef.current = null;
@@ -164,7 +156,7 @@ export function ProgrammaticDialogPrompts() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (isDialogReminderBlockedPath(pathname)) {
+    if (pathname === APP_PATHS.otp) {
       closeDialogsByKey(APP_UPDATE_KEY);
     }
     if (isDownloadAppPromptBlockedPath(pathname)) {
@@ -172,6 +164,7 @@ export function ProgrammaticDialogPrompts() {
     }
   }, [pathname]);
 
+  // Signed out it only shows on opening a screen — a timer would interrupt someone filling the form.
   useEffect(() => {
     if (!isAuthenticated) return undefined;
     const id = window.setInterval(() => tryOpenAppUpdate(), REMINDER_INTERVAL_MS);
@@ -179,11 +172,11 @@ export function ProgrammaticDialogPrompts() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (isAuthenticated) tryOpenAppUpdate();
+    tryOpenAppUpdate();
   }, [
+    isHydrated,
     isAuthenticated,
     pathname,
-    me?.id,
     isNativeMobile,
     isSettingsReady,
     settingsRows?.length,

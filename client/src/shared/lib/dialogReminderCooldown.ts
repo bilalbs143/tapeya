@@ -1,11 +1,8 @@
 /** Cooldown before download-app / app-update reminders may appear again (same as `app/`). */
 export const REPEATING_DIALOG_REMINDER_COOLDOWN_MS = 4 * 60 * 1000;
 
-const APP_UPDATE_REMINDER_KEY_PREFIX = 'tapeya_dialog_reminder_app_update_';
-
-export function appUpdateReminderStorageKey(userId: string | number): string {
-  return `${APP_UPDATE_REMINDER_KEY_PREFIX}${userId}`;
-}
+/** Per device, not per user: dismissing it on login must not bring it straight back after sign-in. */
+export const APP_UPDATE_REMINDER_KEY = 'tapeya_dialog_reminder_app_update';
 
 export function isDialogReminderCooldownElapsed(storageKey: string, cooldownMs: number): boolean {
   if (!storageKey) return false;
