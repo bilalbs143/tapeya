@@ -6,6 +6,8 @@ use App\Http\Controllers\Admin\Ad\BrandPartnerController;
 use App\Http\Controllers\Admin\Ad\LiveAdTakeController;
 use App\Http\Controllers\Admin\AnalyticsDashboardController;
 use App\Http\Controllers\Admin\Auth\AdminAuthController;
+use App\Http\Controllers\Admin\Award\AwardShowContentController;
+use App\Http\Controllers\Admin\Award\AwardShowController;
 use App\Http\Controllers\Admin\CountryController;
 use App\Http\Controllers\Admin\CricketDashboardController;
 use App\Http\Controllers\Admin\DramaEpisodeController as AdminDramaEpisodeController;
@@ -186,6 +188,33 @@ Route::prefix('admin')->group(function () {
 
         Route::get('countries', [CountryController::class, 'index']);
         Route::get('countries/cities', [CountryController::class, 'cities']);
+
+        // Fan Awards (docs/FAN_AWARDS_DESIGN.md). To reuse a show, duplicate it. Full administrators only.
+        Route::middleware(['admin.full'])->group(function () {
+            Route::prefix('award-shows')->group(function () {
+                Route::get('/', [AwardShowController::class, 'index']);
+                Route::post('/', [AwardShowController::class, 'store']);
+                Route::get('{show}', [AwardShowController::class, 'show']);
+                Route::patch('{show}', [AwardShowController::class, 'update']);
+                Route::delete('{show}', [AwardShowController::class, 'destroy']);
+                Route::post('{show}/duplicate', [AwardShowController::class, 'duplicate']);
+                Route::post('{show}/transition', [AwardShowController::class, 'transition']);
+                Route::get('{show}/tallies', [AwardShowController::class, 'tallies']);
+                Route::post('{show}/reveal-next', [AwardShowController::class, 'revealNext']);
+                Route::post('{show}/categories', [AwardShowContentController::class, 'storeCategory']);
+                Route::put('{show}/categories/order', [AwardShowContentController::class, 'reorderCategories']);
+                Route::post('{show}/sponsors', [AwardShowContentController::class, 'storeSponsor']);
+                Route::put('{show}/sponsors/order', [AwardShowContentController::class, 'reorderSponsors']);
+            });
+            Route::patch('award-categories/{category}', [AwardShowContentController::class, 'updateCategory']);
+            Route::delete('award-categories/{category}', [AwardShowContentController::class, 'destroyCategory']);
+            Route::post('award-categories/{category}/nominees', [AwardShowContentController::class, 'storeNominee']);
+            Route::put('award-categories/{category}/nominees/order', [AwardShowContentController::class, 'reorderNominees']);
+            Route::patch('award-nominees/{nominee}', [AwardShowContentController::class, 'updateNominee']);
+            Route::delete('award-nominees/{nominee}', [AwardShowContentController::class, 'destroyNominee']);
+            Route::patch('award-sponsors/{sponsor}', [AwardShowContentController::class, 'updateSponsor']);
+            Route::delete('award-sponsors/{sponsor}', [AwardShowContentController::class, 'destroySponsor']);
+        });
 
         Route::get('interest-campaigns', [TournamentInterestCampaignController::class, 'index']);
         Route::post('interest-campaigns', [TournamentInterestCampaignController::class, 'store']);

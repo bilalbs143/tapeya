@@ -1,0 +1,93 @@
+<app-dialog-wrapper [title]="title">
+  <form
+    [formGroup]="form"
+    (ngSubmit)="onSubmit()"
+    aria-label="Award Category Form"
+  >
+    <div class="dialog-form">
+      <div class="col-span-12">
+        <app-form-field
+          label="Title"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="title"
+            placeholder="e.g. Player of the Season"
+            maxlength="191"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12">
+        <app-form-field
+          label="Decision Mode"
+          [submitted]="submitted"
+          [hint]="
+            form.controls.decision_mode.disabled
+              ? 'Locked once voting has opened.'
+              : 'Fan Vote: fans vote in the app. Panel Pick: your team chooses the winner.'
+          "
+        >
+          <p-select
+            formControlName="decision_mode"
+            [options]="(modeOptions$ | async) ?? []"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12">
+        <app-form-field label="Description">
+          <textarea
+            pTextarea
+            class="w-full"
+            formControlName="description"
+            rows="3"
+            maxlength="2000"
+          ></textarea>
+        </app-form-field>
+      </div>
+      <div class="col-span-12">
+        <app-form-field label="Icon">
+          <app-award-icon-picker formControlName="icon_svg" />
+        </app-form-field>
+      </div>
+      <div class="col-span-12">
+        <app-form-field label="Colour">
+          <app-award-color-picker
+            formControlName="color"
+            [icon]="form.controls.icon_svg.value"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12">
+        <app-file-upload
+          formControlName="stage_artwork"
+          label="Stage Artwork"
+          accept="image/jpeg,image/png,image/webp"
+          acceptLabel="JPG, PNG, WebP"
+          recommendedSize="1200 × 800"
+          [maxSizeMb]="4"
+        ></app-file-upload>
+        <p class="m-0 mt-1 text-xs text-muted">Optional. Replaces the show's stage artwork on this category's page.</p>
+      </div>
+    </div>
+
+    <div class="dialog-actions">
+      <app-ui-button
+        type="button"
+        (click)="dialogRef.close()"
+        variant="secondary"
+      >
+        Cancel
+      </app-ui-button>
+      <app-submit-button
+        [disabled]="form.invalid"
+        [isSubmitting]="isSubmitting()"
+        [text]="isEdit ? 'Save Changes' : 'Add Category'"
+      />
+    </div>
+  </form>
+</app-dialog-wrapper>

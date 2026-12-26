@@ -1,0 +1,72 @@
+<div
+  role="radiogroup"
+  aria-label="Icon"
+  class="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2"
+>
+  @for (option of options(); track option.icon) {
+    <button
+      type="button"
+      role="radio"
+      class="flex min-w-0 cursor-pointer flex-col items-center gap-1 rounded-sm border px-1 py-2 text-xs"
+      [class]="
+        option.icon === value().icon
+          ? 'border-primary bg-light-secondary font-semibold'
+          : 'border-border bg-transparent text-muted'
+      "
+      [attr.aria-checked]="option.icon === value().icon"
+      [disabled]="isDisabled()"
+      (click)="pick(option.icon)"
+    >
+      @if (option.svg) {
+        <app-award-icon [svg]="option.svg" />
+      } @else {
+        <i-tabler
+          name="refresh"
+          class="size-5!"
+        ></i-tabler>
+      }
+      <span class="max-w-full truncate">{{ option.label }}</span>
+    </button>
+  }
+</div>
+
+<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+  <app-ui-button
+    type="button"
+    variant="secondary"
+    size="sm"
+    [disabled]="isDisabled()"
+    (click)="fileInput.click()"
+  >
+    {{ value().svg ? 'Replace SVG' : 'Upload SVG' }}
+  </app-ui-button>
+  <app-ui-button
+    type="button"
+    variant="secondary"
+    size="sm"
+    [disabled]="isDisabled()"
+    (click)="copyPrompt()"
+  >
+    Copy AI Prompt
+  </app-ui-button>
+  <input
+    #fileInput
+    type="file"
+    accept=".svg,image/svg+xml"
+    aria-label="Upload SVG icon"
+    class="hidden"
+    (change)="upload(fileInput)"
+  />
+  <span class="basis-full text-xs text-muted">
+    Automatic picks one from the title. An uploaded icon becomes one solid colour, so use a simple shape with no background. Max
+    20 KB. No icon yet? Copy the prompt, replace the part in {{ '{ }' }}, and paste it into an AI tool.
+  </span>
+</div>
+@if (problem()) {
+  <p
+    class="m-0 mt-1 text-xs text-error"
+    role="alert"
+  >
+    {{ problem() }}
+  </p>
+}

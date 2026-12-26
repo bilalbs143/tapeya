@@ -54,6 +54,12 @@ export const navItems: NavItem[] = [
     ],
   },
   {
+    displayName: 'Fan Awards',
+    iconName: 'trophy',
+    route: '/fan-awards/shows',
+    matchSubroutes: true,
+  },
+  {
     displayName: 'Content Management',
     iconName: 'photo',
     children: [

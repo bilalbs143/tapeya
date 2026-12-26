@@ -29,6 +29,17 @@ describe('deepLinks', () => {
     expect(pathFromDeepLinkUrl('tapeya://reels/u/9')).toBe('/users/9');
   });
 
+  it('allows Fan Awards hub and show links', () => {
+    expect(pathFromDeepLinkUrl('https://tapeya.com/awards/fan-awards-2026')).toBe('/awards/fan-awards-2026');
+    expect(pathFromDeepLinkUrl('tapeya://awards/fan-awards-2026')).toBe('/awards/fan-awards-2026');
+    expect(pathFromDeepLinkUrl('https://tapeya.com/awards')).toBe('/awards');
+    expect(pathFromDeepLinkUrl('https://tapeya.com/awards/Bad_Slug')).toBeNull();
+    expect(pathFromDeepLinkUrl('https://tapeya.com/awards/fan-awards-2026/c/12')).toBe('/awards/fan-awards-2026/c/12');
+    expect(pathFromDeepLinkUrl('tapeya://awards/fan-awards-2026/c/12/n/45')).toBe('/awards/fan-awards-2026/c/12/n/45');
+    expect(pathFromDeepLinkUrl('https://tapeya.com/awards/fan-awards-2026/c/x')).toBeNull();
+    expect(isSafeNotificationNavigatePath('/awards/fan-awards-2026')).toBe(true);
+  });
+
   it('keeps inbox self-links out of card hrefs but allows push navigate', () => {
     expect(resolveNotificationHref('/notification-center')).toBeNull();
     expect(isSafeNotificationNavigatePath('/notification-center')).toBe(true);

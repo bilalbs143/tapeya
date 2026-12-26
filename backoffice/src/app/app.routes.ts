@@ -46,6 +46,10 @@ export const routes: Routes = [
           import('./pages/tournaments-management/tournaments-management.routes').then((m) => m.TournamentsManagementRoutes),
       },
       {
+        path: 'fan-awards',
+        loadChildren: () => import('./pages/fan-awards/fan-awards.routes').then((m) => m.FanAwardsRoutes),
+      },
+      {
         path: 'notifications',
         loadChildren: () => import('./pages/notifications/notifications.routes').then((m) => m.NotificationsRoutes),
       },

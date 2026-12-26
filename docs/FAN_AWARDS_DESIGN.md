@@ -1,7 +1,7 @@
 # Fan Awards – Design
 
-**Status:** Design only — not implemented.
-**Goal:** Run award shows entirely from the backoffice. Reuse a past show as a template, change categories / nominees / order / layout / sponsors, and publish — **no app release** for content or configuration changes.
+**Status:** In progress — see [FAN_AWARDS_IMPLEMENTATION_PLAN.md](FAN_AWARDS_IMPLEMENTATION_PLAN.md).
+**Goal:** Run award shows entirely from the backoffice. Copy a past show, pick what to keep, change categories / nominees / order / layout / sponsors, and publish — **no app release** for content or configuration changes.
 
 **Related systems (do not reuse their tables):** Ad campaigns (`ad_campaigns`), Interest campaigns (`tournament_interest_campaigns`). Avoid the word "campaign" in awards UI/API.
 
@@ -21,8 +21,8 @@
 | Unit of work | **Award Show** |
 | Nominees | **Tapeya users only** (`user_id` required). Someone not on Tapeya → ops creates their account via **Add Player**, then nominates it. No external / name-only nominees. |
 | Same user in several categories | Allowed |
-| How a category is decided | `fan_vote` (public app vote) or `curated` (ops picks the winner — covers jury, committee and stats-based picks) |
-| Templates | A template **is a show** marked `is_template`. **Duplicate** copies it into a new draft show. Later edits never affect copies. |
+| How a category is decided | `fan_vote` (public app vote) or `curated` (shown everywhere as "Panel Pick": ops picks the winner — covers jury, committee and stats-based picks) |
+| Reuse | No separate templates: **Duplicate** opens any show as an editable copy and saves it as a new draft (§3). Later edits never affect copies. A draft nobody publishes can serve as a starting point |
 | Fan voting | Eligible, phone-verified account · **1 vote per category per user** · cannot change · **native app only** (guests browse) |
 | Device check | Also **1 vote per device per category** (hashed). An honesty check, not fraud-proof. |
 | Self-voting | Allowed |
@@ -36,7 +36,7 @@
 
 | No release needed | Release needed |
 |-------------------|----------------|
-| New show, duplicate a template | A brand-new **section type** (new visual component) |
+| New show, copy a past show | A brand-new **section type** (new visual component) |
 | Add / remove / reorder categories, nominees, sections, sponsors | A new interaction the app doesn't already have |
 | Change copy, cover, colours, timeline | |
 | Open / close voting, announce, reveal, archive | |
@@ -48,7 +48,7 @@ Old app versions keep working: they skip section types they don't know.
 ## 2. Flow
 
 ```text
-Ops:  Duplicate template (or New show) → edit categories, nominees, sections, sponsors
+Ops:  New show (blank or copy of a past show) → edit categories, nominees, sections, sponsors
       → Publish → Open voting → Close voting → Confirm winners & Announce
       → [Reveal categories one by one, if ceremony on] → Archive
 
@@ -76,7 +76,7 @@ User:  vote once per fan_vote category in the app → after announce, see winner
 ## 3. Data model
 
 ```text
-award_shows            (is_template, optional tournament_id)
+award_shows
   ├── award_categories
   │     └── award_nominees  (user_id required)
   │           └── award_votes
@@ -86,15 +86,13 @@ award_shows            (is_template, optional tournament_id)
 **`award_shows`**
 
 - `name`, `slug`, `description`, `cover_path`, `theme` JSON (colours)
-- `is_template` bool — templates never appear on the hub and can't be published
+- `stage_artwork_path` nullable — background art the app tints into the award stage (theme colours, faded so text and cards sit on plain colour). `award_categories.stage_artwork_path` overrides it per category; the public document sends both and the app uses the category's, else the show's. Uploaded through the generic admin media endpoint (`award-show` / `award-category`, field `stage_artwork`); copied on duplicate, deleted with its show or category.
 - `status`, `voting_opens_at`, `voting_closes_at`, `announced_at`
-- `tournament_id` nullable (context only)
 - `sections` JSON — ordered `[{ id, type, props }]` (see §5)
 - `ceremony_enabled` bool
 - `hub_priority` int
-- `duplicated_from_id` nullable (where it was copied from)
 
-**`award_categories`** — `show_id`, `title`, `description`, `decision_mode` (`fan_vote` | `curated`), `sort_order`, `revealed_at` nullable (ceremony).
+**`award_categories`** — `show_id`, `title`, `description`, `icon` nullable (null = the app picks one from the title), `icon_svg` nullable (the cleaned markup of a `custom` icon; kept in the row, not on S3, so there are no files to copy or delete), `color` nullable (#RRGGBB; null = by position), `decision_mode` (`fan_vote` | `curated`), `sort_order`, `revealed_at` nullable (ceremony).
 
 **`award_nominees`**
 
@@ -112,9 +110,21 @@ award_shows            (is_template, optional tournament_id)
 
 **`award_sponsors`** — `show_id`, `category_id` nullable, `name`, `logo_path`, `url`, `sort_order`.
 
-### Duplicate (template → show)
+### Duplicate (show → new draft)
 
-Copies the show row, categories, sponsors and sections into a new `draft` show (new slug, `is_template = false`, `duplicated_from_id` set). Nominees are copied **only if** ops ticks "Copy nominees" — off by default, because players change between seasons. Votes and results are never copied.
+Opens a full page (`/fan-awards/shows/{id}/duplicate`) filled in from the source show. Ops edit the new show there; nothing is saved until **Create Show**, which saves the show, categories, nominees and sponsors together or not at all. Images are separate (see below).
+
+| Tab | What can be changed |
+|---|---|
+| Details | Name, description, voting dates (start empty), hub priority, ceremony, cover and stage artwork (keep, replace or remove). Theme colours and page sections are copied or not; edit them on the Overview afterwards |
+| Categories & Nominees | Edit, add, leave out, restore and reorder categories. In each: title, mode, description, artwork, and nominees (add, remove, reorder, copy from another category, restore removed ones). One button clears every nominee for a fresh season |
+| Sponsors | Edit, add, leave out, restore and reorder: name, link, logo, whole show or one category. A sponsor whose category is left out shows for the whole show |
+
+- Players who opted out, or whose account was deleted, are not brought over. Opting out is per show, so ops can still add such a player to the new one by hand; the API allows it on purpose.
+- A category or sponsor that is left out goes back to its own place when restored.
+- Votes, results and status never are. The source show is never changed.
+- Images are copied, so deleting one show's files never breaks another. If one can't be copied or uploaded, the show is still created and ops are told which images to add again.
+- Leaving the page with unsaved changes asks first.
 
 ---
 
@@ -146,7 +156,6 @@ Copies the show row, categories, sponsors and sections into a new `draft` show (
     "status": "voting_open",
     "theme": {},
     "timeline": { "voting_opens_at": "…", "voting_closes_at": "…" },
-    "ceremony_enabled": false,
     "viewer": { "can_vote": true, "votes": { "12": 45 } }
   },
   "sections": [
@@ -169,7 +178,7 @@ Copies the show row, categories, sponsors and sections into a new `draft` show (
 | Type | Shows |
 |------|-------|
 | `hero` | Cover, title, status, main button |
-| `timeline` | Voting opens / closes / results dates |
+| `timeline` | Voting opens / closes / results dates. Right after `hero` they are drawn inside its poster; anywhere else they get their own card |
 | `categories` | Category list → nominees. The vote button appears automatically on `fan_vote` categories while voting is open; winners appear after announce / reveal. |
 | `sponsors` | Show sponsors (category sponsors show inside their category) |
 | `rich_text` | Rules, terms, ops copy |
@@ -222,11 +231,11 @@ Rate-limit the vote endpoint.
 
 ## 8. API
 
-**Admin:** shows CRUD (+ templates via `is_template`), **Duplicate**, status transitions, categories, nominees (user picker), sponsors, sections, live tallies (ops only), **Confirm & Announce**, **Reveal next**.
+**Admin:** shows CRUD, **Duplicate** (edited on its own page before it is created), status transitions, categories, nominees (user picker), sponsors, sections, live tallies (ops only), **Confirm & Announce**, **Reveal next**.
 
 **User:**
 
-- `GET awards` — hub: current shows by `hub_priority`, past shows below
+- `GET awards` — hub: current shows by `hub_priority`, past shows below; each with category and nominee counts and the viewer's ballot progress
 - `GET awards/{slug}` — config document (§5)
 - `POST awards/{slug}/categories/{id}/vote` — `{ nominee_id }` + `X-Device-Id`; create-only, no change or delete
 
@@ -234,9 +243,9 @@ Rate-limit the vote endpoint.
 
 ## 9. Backoffice
 
-Sidebar **Fan Awards** → **Shows** list with a **Templates** filter.
+Sidebar **Fan Awards** → **Shows** list (status filter, search).
 
-- **New show** / **Duplicate** (with a "Copy nominees" option) / **Save as template**
+- **New show**: start blank, or pick a show to copy, which opens the duplicate page. **Duplicate** (on the list and on a show) opens the same page.
 - Show tabs: **Overview** (details, theme, timeline, sections) · **Categories & Nominees** (drag to reorder; user picker; **Add Player** shortcut for people not on Tapeya) · **Sponsors** · **Results** (live tallies, tie handling, Confirm & Announce) · **Ceremony** (Reveal next)
 - The action bar shows only the next valid transition
 
@@ -246,7 +255,7 @@ Sidebar **Fan Awards** → **Shows** list with a **Templates** filter.
 
 1. API — migrations, show / category / nominee / sponsor CRUD, Duplicate, status transitions, edit rules
 2. Fan vote — eligibility, device id, uniqueness, freeze at announce, tests
-3. Backoffice — shows, templates, categories & nominees, results, announce
+3. Backoffice — shows (new / copy), categories & nominees, results, announce
 4. Client — hub, show page from `sections`, vote flow, skip unknown types
 5. Ceremony — reveal + Reverb + replay
 6. Push — voting open, results announced

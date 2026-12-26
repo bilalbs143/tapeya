@@ -109,6 +109,20 @@ class PushNotificationTemplateSeeder extends Seeder
                 'body_template' => 'Open the Tapeya app now and enjoy endless live action.',
                 'available_variables' => ['stream_title', 'stream_id', 'deep_link'],
             ],
+            [
+                'key' => 'award_voting_open',
+                'name' => 'Fan Awards Voting Open',
+                'title_template' => 'Voting is open: {{show_name}}',
+                'body_template' => 'Pick your favourites in every category. One vote each, so choose well.',
+                'available_variables' => ['show_name', 'show_slug', 'deep_link'],
+            ],
+            [
+                'key' => 'award_results_announced',
+                'name' => 'Fan Awards Results Announced',
+                'title_template' => '{{show_name}}: the winners are in',
+                'body_template' => 'See who the fans picked in every category.',
+                'available_variables' => ['show_name', 'show_slug', 'deep_link'],
+            ],
         ];
 
         foreach ($templates as $template) {

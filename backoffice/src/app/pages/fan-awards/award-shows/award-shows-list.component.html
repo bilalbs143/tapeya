@@ -1,0 +1,230 @@
+<app-list-page-card>
+  <div listHeader>
+    <app-page-header
+      title="Award Shows"
+      subtitle="Create award shows, copy past ones and run voting"
+      [badge]="totalRecords()"
+      [showFiltersToggle]="false"
+    >
+      <ng-container pageActions>
+        <app-ui-button
+          type="button"
+          (click)="resetSearchForm()"
+          variant="secondary"
+        >
+          Clear Search
+        </app-ui-button>
+        <app-ui-button
+          variant="primary"
+          type="button"
+          (click)="openCreateDialog()"
+        >
+          New Show
+        </app-ui-button>
+      </ng-container>
+    </app-page-header>
+  </div>
+
+  <div listFilters>
+    <form
+      (ngSubmit)="loadHttpData()"
+      [formGroup]="searchForm"
+      aria-label="Filter Form"
+    >
+      <app-search-filter-bar>
+        <div>
+          <app-form-field label="Search">
+            <input
+              pInputText
+              class="w-full"
+              formControlName="search"
+              type="search"
+              placeholder="Search by Name or Slug"
+              maxlength="191"
+            />
+          </app-form-field>
+        </div>
+        <div>
+          <app-form-field label="Status">
+            <p-select
+              formControlName="status"
+              [options]="(statusOptions$ | async) ?? []"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="All"
+            />
+          </app-form-field>
+        </div>
+      </app-search-filter-bar>
+    </form>
+  </div>
+
+  <div listBody>
+    @if (showSkeleton()) {
+      <app-table-skeleton
+        [columns]="displayedColumnCount"
+        label="Loading Award Shows"
+      />
+    } @else {
+      <div class="sticky-header-table-container relative overflow-auto">
+        <app-table-wrapper [loading]="showRefetchBar()">
+          <p-table
+            [rowTrackBy]="trackByRowId"
+            [value]="rows()"
+            (onSort)="onSort($event)"
+            [sortField]="sortState.active"
+            [sortOrder]="sortState.direction === 'asc' ? 1 : -1"
+            sortMode="single"
+            dataKey="id"
+            ariaLabel="Award Shows List"
+            styleClass="min-w-full text-sm"
+          >
+            <ng-template #header>
+              <tr>
+                <th scope="col">#</th>
+                <th
+                  scope="col"
+                  pSortableColumn="name"
+                >
+                  Name <p-sort-icon field="name" />
+                </th>
+                <th scope="col">Public Link</th>
+                <th
+                  scope="col"
+                  pSortableColumn="status"
+                >
+                  Status <p-sort-icon field="status" />
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="voting_opens_at"
+                >
+                  Voting Window <p-sort-icon field="voting_opens_at" />
+                </th>
+                <th
+                  scope="col"
+                  class="text-right"
+                >
+                  Categories
+                </th>
+                <th
+                  scope="col"
+                  pSortableColumn="updated_at"
+                >
+                  Updated At <p-sort-icon field="updated_at" />
+                </th>
+                <th scope="col">Action</th>
+              </tr>
+            </ng-template>
+            <ng-template
+              #body
+              let-row
+              let-i="rowIndex"
+            >
+              <tr>
+                <td>{{ totalRecords() - currentPage * pageSize - i }}</td>
+                <td
+                  class="max-w-[280px] font-medium"
+                  [title]="row.name"
+                >
+                  <div class="flex items-center gap-2">
+                    @if (row.cover_url) {
+                      <img
+                        [src]="row.cover_url"
+                        alt=""
+                        width="28"
+                        height="28"
+                        class="size-7 shrink-0 rounded object-cover border border-border bg-light-secondary"
+                        loading="lazy"
+                      />
+                    }
+                    <a
+                      class="min-w-0 truncate"
+                      [routerLink]="['/fan-awards/shows', row.id, 'overview']"
+                      >{{ row.name }}</a
+                    >
+                  </div>
+                </td>
+                <td
+                  class="max-w-[280px]"
+                  [title]="'/awards/' + row.slug"
+                >
+                  <div class="flex items-center gap-1">
+                    <code class="min-w-0 truncate text-xs text-muted">/awards/{{ row.slug }}</code>
+                    <app-row-action-button
+                      ariaLabel="Copy Public Link"
+                      (action)="copyLink(row)"
+                    >
+                      <i-tabler
+                        name="copy"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  </div>
+                </td>
+                <td>
+                  <app-status-chip
+                    [status]="row.status"
+                    [label]="row.status_label"
+                  />
+                </td>
+                <td class="whitespace-nowrap">
+                  @if (row.voting_opens_at || row.voting_closes_at) {
+                    {{ row.voting_opens_at ? (row.voting_opens_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                    →
+                    {{ row.voting_closes_at ? (row.voting_closes_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                  } @else {
+                    {{ emptyCell }}
+                  }
+                </td>
+                <td class="text-right tabular-nums">{{ row.categories_count ?? 0 }}</td>
+                <td class="whitespace-nowrap">
+                  {{ row.updated_at ? (row.updated_at | date: 'yyyy-MM-dd HH:mm') : emptyCell }}
+                </td>
+                <td class="action-link whitespace-nowrap">
+                  <div class="row-actions">
+                    <app-row-action-button
+                      ariaLabel="View Show"
+                      [routerLink]="['/fan-awards/shows', row.id, 'overview']"
+                    >
+                      <i-tabler
+                        name="eye"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                    <app-row-action-button
+                      ariaLabel="Duplicate Show"
+                      [routerLink]="['/fan-awards/shows', row.id, 'duplicate']"
+                    >
+                      <i-tabler
+                        name="files"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </app-table-wrapper>
+      </div>
+    }
+
+    <app-paginator
+      [loading]="isLoading()"
+      [error]="hasError()"
+      errorMessage="Could not load award shows"
+      (retry)="loadHttpData()"
+      [noRecMessage]="emptyCopy.noRecMessage"
+      [noRecDescription]="emptyCopy.noRecDescription"
+      [noRecIcon]="emptyCopy.noRecIcon"
+      [noRecActionLabel]="emptyCopy.noRecActionLabel"
+      (noRecAction)="resetSearchForm()"
+      [length]="totalRecords()"
+      [pageIndex]="currentPage"
+      [pageSize]="pageSize"
+      (page)="onPaginationChange($event)"
+    ></app-paginator>
+  </div>
+</app-list-page-card>

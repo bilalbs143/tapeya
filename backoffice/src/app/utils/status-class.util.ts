@@ -59,6 +59,11 @@ const STATUS_CLASS_MAP: Record<string, string> = {
   paused: 'bg-light-warning text-warning',
   archived: 'bg-light-secondary text-muted',
   pending_review: 'bg-light-warning text-warning',
+  /** Fan Awards show lifecycle (draft / archived share the neutral tones above). */
+  published: 'bg-light-info text-info',
+  voting_open: 'bg-light-primary text-primary',
+  voting_closed: 'bg-light-warning text-warning',
+  announced: 'bg-light-success text-success',
   /** Neutral pill for non-status labels (e.g. tournament type). */
   generic: 'bg-light-secondary text-muted',
 };

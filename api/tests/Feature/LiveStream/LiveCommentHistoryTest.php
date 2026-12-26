@@ -9,8 +9,11 @@ use App\Settings\LiveChatSettings;
 use App\Support\LiveChat\LiveChatRedisKeys;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Redis;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\TestCase;
 
+// Live chat history lives in Redis; CI installs the extension.
+#[RequiresPhpExtension('redis')]
 class LiveCommentHistoryTest extends TestCase
 {
     use RefreshDatabase;
@@ -30,8 +33,13 @@ class LiveCommentHistoryTest extends TestCase
 
     protected function tearDown(): void
     {
-        Redis::flushdb();
-        parent::tearDown();
+        // parent::tearDown() rolls back the RefreshDatabase transaction. If the flush throws and that is
+        // skipped, the open transaction keeps its row locks and the next test's settings write waits forever.
+        try {
+            Redis::flushdb();
+        } finally {
+            parent::tearDown();
+        }
     }
 
     private function liveStream(): LiveStream

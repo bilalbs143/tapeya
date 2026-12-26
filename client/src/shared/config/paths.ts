@@ -36,6 +36,8 @@ export const APP_PATHS = {
   highlights: '/highlights',
   upcomingTournaments: '/upcoming-tournaments',
   interest: '/interest',
+  /** Fan Awards hub; show at `/awards/:slug`. */
+  awards: '/awards',
   seller: '/seller',
   sellerApply: '/seller/apply',
   sellerStore: '/seller/store',

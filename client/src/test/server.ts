@@ -2,6 +2,7 @@ import { setupServer } from 'msw/node';
 
 import { adsHandlers } from '@/features/ads/test/handlers';
 import { authHandlers } from '@/features/auth/test/handlers';
+import { awardsHandlers } from '@/features/awards/test/handlers';
 import { entertainmentHandlers } from '@/features/entertainment/test/handlers';
 import { exploreHandlers } from '@/features/explore/test/handlers';
 import { feedHandlers } from '@/features/feed/test/handlers';
@@ -35,6 +36,7 @@ export const server = setupServer(
   ...liveHandlers,
   ...notificationsHandlers,
   ...interestHandlers,
+  ...awardsHandlers,
   ...highlightsHandlers,
   ...shopHandlers,
   ...entertainmentHandlers,

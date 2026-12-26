@@ -1,6 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router-dom';
 
 import { authRouteObjects } from '@/features/auth';
+import { awardsRouteObjects } from '@/features/awards';
 import { cmsRouteObjects } from '@/features/cms';
 import { entertainmentRedirectObjects, entertainmentRouteObjects } from '@/features/entertainment';
 import { exploreRouteObjects } from '@/features/explore';
@@ -80,6 +81,7 @@ export const routes: RouteObject[] = [
           ...rankingRouteObjects,
           ...notificationRouteObjects,
           ...interestRouteObjects,
+          ...awardsRouteObjects,
           ...highlightRouteObjects,
           ...shopRouteObjects,
           ...entertainmentRouteObjects,

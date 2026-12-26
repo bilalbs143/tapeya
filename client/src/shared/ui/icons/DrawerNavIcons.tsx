@@ -1,3 +1,5 @@
+import { AwardsIcon } from './AwardsIcon';
+import { BarChartIcon } from './BarChartIcon';
 import { DrawerIcon } from './DrawerIcon';
 import { QuickMatchIcon } from './QuickMatchIcon';
 
@@ -38,6 +40,8 @@ export const NAV_ICONS = {
       <path d="M9 16v-4M13 16V9M17 16v-2" />
     </DrawerIcon>
   ),
+  awards: <AwardsIcon />,
+  ranking: <BarChartIcon size="md" strokeWidth={1.9} />,
   players: (
     <DrawerIcon>
       <circle cx="9" cy="8" r="3" />

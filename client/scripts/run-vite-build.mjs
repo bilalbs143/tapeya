@@ -99,12 +99,15 @@ if (profileName === 'local' && !resolve('VITE_REVERB_HOST')) {
 console.log('└────────────────────────────────────────');
 console.log('');
 
-const env = { ...process.env, ...pinned };
+// Local builds use `.env.production` too, as the banner says; Vite only reads the file named after its mode.
+const env = { ...(pinned ? {} : fromDotenv), ...process.env, ...pinned };
 if (platform) env.VITE_NATIVE_PLATFORM = platform;
 
 const viteBin = path.join(root, 'node_modules', 'vite', 'bin', 'vite.js');
 // Pin Vite MODE to the build profile so Sentry/env can tell local vs staging vs production.
-const result = spawnSync(process.execPath, [viteBin, 'build', '--mode', profileName], {
+// Vite rejects plain "local" (it clashes with the `.env.local` suffix).
+const mode = profileName === 'local' ? 'local-build' : profileName;
+const result = spawnSync(process.execPath, [viteBin, 'build', '--mode', mode], {
   env,
   stdio: 'inherit',
   cwd: root,

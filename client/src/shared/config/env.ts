@@ -18,6 +18,8 @@ const envSchema = z.object({
   VITE_REVERB_SCHEME: z.preprocess(emptyToUndefined, z.enum(['http', 'https']).optional()),
   // Optional — unset locally; required in staging/prod when API TURNSTILE_SECRET_KEY is set.
   VITE_TURNSTILE_SITE_KEY: z.preprocess(emptyToUndefined, z.string().optional()),
+  // Dev server only (`.env.development.local`): fake device id, to test device-bound features in a browser.
+  VITE_DEV_DEVICE_ID: z.preprocess(emptyToUndefined, z.string().optional()),
 });
 
 const parsed = envSchema.safeParse(import.meta.env);

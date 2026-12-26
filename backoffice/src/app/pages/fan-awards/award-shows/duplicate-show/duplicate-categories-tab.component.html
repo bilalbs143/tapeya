@@ -1,0 +1,333 @@
+<div class="grid grid-cols-1 gap-5 px-5 py-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
+  <aside aria-label="Categories">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Categories</h2>
+      <app-ui-button
+        type="button"
+        variant="secondary"
+        size="sm"
+        (click)="store.addCategory()"
+      >
+        Add Category
+      </app-ui-button>
+    </div>
+
+    <ul class="m-0 flex list-none flex-col gap-1 p-0">
+      @for (category of store.categories(); track category.key; let i = $index) {
+        <li>
+          <button
+            type="button"
+            class="w-full cursor-pointer rounded-sm border px-3 py-2 text-left"
+            [class]="
+              category.key === store.selected()?.key ? 'border-primary bg-light-secondary' : 'border-border bg-transparent'
+            "
+            [attr.aria-current]="category.key === store.selected()?.key ? 'true' : null"
+            (click)="select(category)"
+          >
+            <span
+              class="block truncate text-sm font-medium"
+              [class.text-error]="!!store.categoryIssue(category)"
+              >{{ i + 1 }}. {{ category.title || 'Untitled Category' }}</span
+            >
+            <span class="block text-xs text-muted">
+              {{ modeLabels[category.mode] }} · {{ category.nominees.length }}
+              {{ category.nominees.length === 1 ? 'nominee' : 'nominees' }}
+            </span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    @if (store.nomineeCount()) {
+      <app-ui-button
+        class="mt-2"
+        type="button"
+        variant="ghost"
+        size="sm"
+        (click)="confirmRemoveAllNominees()"
+      >
+        Remove All Nominees
+      </app-ui-button>
+    }
+
+    @if (store.leftOutCategories().length) {
+      <h3 class="m-0 mb-1 mt-5 text-sm font-semibold">Left Out</h3>
+      <ul class="m-0 list-none p-0">
+        @for (category of store.leftOutCategories(); track category.key) {
+          <li class="flex items-center justify-between gap-2 text-sm">
+            <span class="min-w-0 truncate text-muted">{{ category.title || 'Untitled Category' }}</span>
+            <app-ui-button
+              type="button"
+              variant="ghost"
+              size="sm"
+              (click)="store.restoreCategory(category)"
+            >
+              Restore
+            </app-ui-button>
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+
+  <!-- A one-item loop: the editor is rebuilt per category, so no field keeps the last one's state. -->
+  @for (category of store.selected() ? [store.selected()!] : []; track category.key) {
+    <section
+      class="min-w-0 rounded-sm border border-border"
+      [attr.aria-label]="category.title || 'Untitled Category'"
+    >
+      <div class="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+        <h2 class="m-0 min-w-0 truncate text-sm font-semibold">{{ category.title || 'Untitled Category' }}</h2>
+        <div class="row-actions">
+          <app-row-action-button
+            ariaLabel="Move category up"
+            [disabled]="category === store.categories()[0]"
+            (action)="store.moveCategory(category.key, -1)"
+          >
+            <i-tabler
+              name="arrow-up"
+              class="size-4.5!"
+            ></i-tabler>
+          </app-row-action-button>
+          <app-row-action-button
+            ariaLabel="Move category down"
+            [disabled]="category === store.categories().at(-1)"
+            (action)="store.moveCategory(category.key, 1)"
+          >
+            <i-tabler
+              name="arrow-down"
+              class="size-4.5!"
+            ></i-tabler>
+          </app-row-action-button>
+          <app-row-action-button
+            ariaLabel="Leave out category"
+            danger
+            (action)="leaveOut(category)"
+          >
+            <i-tabler
+              name="trash"
+              class="size-4.5!"
+            ></i-tabler>
+          </app-row-action-button>
+        </div>
+      </div>
+
+      @if (store.categoryIssue(category); as message) {
+        <p
+          class="m-0 border-b border-border px-4 py-2 text-xs text-error"
+          role="alert"
+        >
+          {{ message }}
+        </p>
+      }
+
+      <div class="dialog-form px-4 py-4">
+        <div class="col-span-12 sm:col-span-8">
+          <app-form-field
+            label="Title"
+            required
+          >
+            <input
+              pInputText
+              class="w-full"
+              placeholder="e.g. Player of the Season"
+              maxlength="191"
+              [ngModel]="category.title"
+              (ngModelChange)="store.patchCategory(category.key, { title: $event })"
+            />
+          </app-form-field>
+        </div>
+        <div class="col-span-12 sm:col-span-4">
+          <app-form-field label="Decision Mode">
+            <p-select
+              [options]="(modeOptions$ | async) ?? []"
+              optionLabel="label"
+              optionValue="value"
+              appendTo="body"
+              class="w-full"
+              [ngModel]="category.mode"
+              (ngModelChange)="store.patchCategory(category.key, { mode: $event })"
+            />
+          </app-form-field>
+        </div>
+        <div class="col-span-12">
+          <app-form-field label="Description">
+            <textarea
+              pTextarea
+              class="w-full"
+              rows="2"
+              maxlength="2000"
+              [ngModel]="category.description"
+              (ngModelChange)="store.patchCategory(category.key, { description: $event })"
+            ></textarea>
+          </app-form-field>
+        </div>
+        <div class="col-span-12">
+          <app-form-field label="Icon">
+            <app-award-icon-picker
+              [ngModel]="category.icon"
+              (ngModelChange)="store.patchCategory(category.key, { icon: $event })"
+            />
+          </app-form-field>
+        </div>
+        <div class="col-span-12">
+          <app-form-field label="Colour">
+            <app-award-color-picker
+              [icon]="category.icon"
+              [ngModel]="category.color"
+              (ngModelChange)="store.patchCategory(category.key, { color: $event })"
+            />
+          </app-form-field>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3">
+        <h3 class="m-0 text-sm font-semibold">Nominees ({{ category.nominees.length }})</h3>
+        <div class="flex flex-wrap gap-1">
+          @if (missingOriginals(category); as missing) {
+            @if (missing.length) {
+              <app-ui-button
+                type="button"
+                variant="ghost"
+                size="sm"
+                (click)="store.addNominees(category, missing)"
+              >
+                Restore Removed ({{ missing.length }})
+              </app-ui-button>
+            }
+          }
+          @if (category.nominees.length) {
+            <app-ui-button
+              type="button"
+              variant="ghost"
+              size="sm"
+              (click)="setNominees(category, [])"
+            >
+              Remove All
+            </app-ui-button>
+          }
+        </div>
+      </div>
+
+      <ul class="m-0 list-none border-t border-border p-0">
+        @for (nominee of category.nominees; track nominee.userId; let i = $index; let last = $last) {
+          <li class="flex items-center gap-3 border-b border-border px-4 py-2">
+            @if (nominee.avatarUrl) {
+              <img
+                [src]="nominee.avatarUrl"
+                alt=""
+                width="32"
+                height="32"
+                class="size-8 shrink-0 rounded-full border border-border object-cover"
+                loading="lazy"
+              />
+            } @else {
+              <span
+                class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-light-secondary text-xs font-semibold text-muted"
+                aria-hidden="true"
+                >{{ initials(nominee.name) }}</span
+              >
+            }
+            <div class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium">{{ nominee.name }}</span>
+              @if (nominee.nickname) {
+                <span class="block truncate text-xs text-muted">{{ '@' + nominee.nickname }}</span>
+              }
+            </div>
+            <div class="row-actions">
+              <app-row-action-button
+                [ariaLabel]="'Move ' + nominee.name + ' up'"
+                [disabled]="i === 0"
+                (action)="moveNominee(category, i, -1)"
+              >
+                <i-tabler
+                  name="arrow-up"
+                  class="size-4.5!"
+                ></i-tabler>
+              </app-row-action-button>
+              <app-row-action-button
+                [ariaLabel]="'Move ' + nominee.name + ' down'"
+                [disabled]="last"
+                (action)="moveNominee(category, i, 1)"
+              >
+                <i-tabler
+                  name="arrow-down"
+                  class="size-4.5!"
+                ></i-tabler>
+              </app-row-action-button>
+              <app-row-action-button
+                [ariaLabel]="'Remove ' + nominee.name"
+                danger
+                (action)="removeNominee(category, nominee)"
+              >
+                <i-tabler
+                  name="trash"
+                  class="size-4.5!"
+                ></i-tabler>
+              </app-row-action-button>
+            </div>
+          </li>
+        } @empty {
+          <li class="border-b border-border px-4 py-3 text-xs text-muted">No nominees yet.</li>
+        }
+      </ul>
+
+      <div class="flex flex-col gap-3 px-4 py-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="min-w-[16rem] flex-1">
+            <app-award-nominee-picker
+              [excludeUserIds]="userIds(category)"
+              (picked)="addPlayer(category, $event)"
+            />
+          </div>
+          <app-ui-button
+            type="button"
+            variant="secondary"
+            (click)="openAddPlayer(category)"
+          >
+            Add Player
+          </app-ui-button>
+        </div>
+        @if (copyFromOptions().length) {
+          <div class="flex flex-wrap items-center gap-2">
+            <p-select
+              class="min-w-[16rem] flex-1"
+              [options]="copyFromOptions()"
+              optionLabel="label"
+              optionValue="value"
+              appendTo="body"
+              placeholder="Copy nominees from another category"
+              ariaLabel="Copy nominees from another category"
+              [(ngModel)]="copyFromKey"
+            />
+            <app-ui-button
+              type="button"
+              variant="secondary"
+              [disabled]="copyFromKey === null"
+              (click)="copyNomineesIn(category)"
+            >
+              Copy Nominees
+            </app-ui-button>
+          </div>
+        }
+      </div>
+      <div class="border-t border-border px-4 py-4">
+        <app-file-upload
+          label="Stage Artwork"
+          hint="Optional. Replaces the show's stage artwork here. JPG, PNG, WebP · Max 4 MB · 1200 × 800"
+          accept="image/jpeg,image/png,image/webp"
+          [maxSizeMb]="4"
+          [ngModel]="category.artwork"
+          (ngModelChange)="store.patchCategory(category.key, { artwork: $event })"
+        />
+      </div>
+    </section>
+  } @empty {
+    <app-empty-data-message
+      variant="inline"
+      icon="trophy"
+      message="No Categories"
+      description="Add a category, or restore one you left out."
+    />
+  }
+</div>

@@ -1,0 +1,47 @@
+@if (show(); as s) {
+  <div class="px-5 py-5">
+    <header class="mb-4">
+      <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Ceremony</h2>
+      <p class="m-0 mt-1 text-xs text-muted">
+        @if (!s.ceremony_enabled) {
+          Ceremony mode is off for this show. Turn it on in Overview before announcing.
+        } @else if (s.status !== 'announced') {
+          Winners can be revealed one by one after the show is announced.
+        } @else if (nextCategory(); as next) {
+          Next up: {{ next.title }}
+        } @else {
+          Every category has been revealed.
+        }
+      </p>
+    </header>
+
+    <ol class="m-0 flex list-none flex-col gap-2 p-0">
+      @for (category of s.categories; track category.id; let i = $index) {
+        <li
+          class="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border px-4 py-3"
+          [class.border-primary]="nextCategory()?.id === category.id"
+        >
+          <div class="min-w-0">
+            <span class="text-sm font-semibold">{{ i + 1 }}. {{ category.title }}</span>
+            @if (category.revealed_at && winnerNames(category)) {
+              <span class="block text-xs text-muted">Winner(s): {{ winnerNames(category) }}</span>
+            }
+          </div>
+          @if (category.revealed_at) {
+            <app-status-chip
+              status="completed"
+              [label]="'Revealed ' + (category.revealed_at | date: 'HH:mm')"
+            />
+          } @else {
+            <app-status-chip
+              status="scheduled"
+              label="Not Revealed"
+            />
+          }
+        </li>
+      } @empty {
+        <li class="text-xs text-muted">No categories.</li>
+      }
+    </ol>
+  </div>
+}

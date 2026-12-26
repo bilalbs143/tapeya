@@ -16,6 +16,7 @@ use App\Services\Post\AutoCommentService;
 use App\Services\Post\PostCommentService;
 use App\Settings\PostsSettings;
 use App\Support\Post\AutoCommentPhrases;
+use App\Support\Post\AutoEngagementUserPool;
 use Database\Seeders\SystemSettingsSeeder;
 use Illuminate\Events\CallQueuedListener;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,9 +48,19 @@ class AutoCommentTest extends TestCase
         ], $overrides));
     }
 
+    /**
+     * Auto comments only use pool members (ids not ending in 8 or 9). Ids keep climbing across the
+     * suite, so a plain factory user falls outside the pool ~20% of the time — retry until one is in.
+     */
     private function dormantUser(): User
     {
-        return $this->activeUser(['last_active_at' => null]);
+        while (true) {
+            $user = $this->activeUser(['last_active_at' => null]);
+            if (AutoEngagementUserPool::containsUserId((int) $user->id)) {
+                return $user;
+            }
+            $user->forceDelete();
+        }
     }
 
     private function recentUser(): User

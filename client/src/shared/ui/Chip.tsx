@@ -5,8 +5,10 @@ import { cn } from '@/shared/lib/cn';
 
 import { HScroll } from './HScroll';
 
-/** Selectable chips — selected = brand tint + border (not colour alone). Use Tabs for pane switches. */
-const chipVariants = cva(
+/** Selectable chips — selected = brand tint + border (not colour alone). Use Tabs for pane switches.
+ * Exported for chips that are links. */
+// eslint-disable-next-line react-refresh/only-export-components
+export const chipVariants = cva(
   [
     'inline-flex shrink-0 items-center justify-center rounded-field border font-bold transition-colors',
     'focus-visible:outline-brand focus-visible:outline-2 focus-visible:outline-offset-2',

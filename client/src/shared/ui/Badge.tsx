@@ -11,6 +11,7 @@ const badgeVariants = cva('inline-flex h-5 items-center gap-1.5 rounded-full px-
       positive: 'bg-positive/18 text-positive-2',
       danger: 'bg-danger/20 text-danger-soft',
       warning: 'bg-warning/16 text-warning-soft',
+      gold: 'bg-award-gold/18 text-award-gold-text',
       neutral: 'bg-surface-raised text-muted',
       navy: 'bg-surface-navy text-navy-text border border-border-subtle',
     },

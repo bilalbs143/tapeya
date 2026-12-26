@@ -59,6 +59,8 @@ Two layers, unchanged: `:root` / `[data-theme='light']` hold runtime `--c-*` val
 | `like`                      | The liked heart only                 | —                                         |
 | `sponsored`                 | Paid-placement disclosure only       | —                                         |
 | `debug`                     | QA-only affordances, never product   | —                                         |
+| `award-gold`                | Fan Awards only: trophies, winners, rank #1, award stages (`bg-award-stage`, `bg-award-sheen`). Never an action colour | `text-award-gold-text` |
+| `award-accent`              | Fan Awards only: the category's colour (`--c-award-accent-1…5`, set by `categoryAccentStyle`) for edges, glyphs and light on award stages. Never text or an action | — |
 
 Tints are opacity on the semantic fill: `/10` hover wash, `/12–/18` badge and selected wash, `/25` media danger. Keep to those steps.
 
@@ -275,7 +277,7 @@ All live in `client/src/shared/ui` (barrel: `@/shared/ui`) or `client/src/shared
 | --- | --- |
 | `Button`, `IconButton` | §4 |
 | `Chip` / `ChipRow` | Filters and toggles. `sm` 32 · `md` 36 · `lg` 44. Selected = brand wash + brand border (never colour alone). `rounded-field`. Rows scroll horizontally. |
-| `Badge` | Status pills, `rounded-full`, `text-4xs`/`2xs` bold. Variants brand · positive · danger · warning · neutral · navy. `LiveBadge` for live. |
+| `Badge` | Status pills, `rounded-full`, `text-4xs`/`2xs` bold. Variants brand · positive · danger · warning · gold (winners only) · neutral · navy. `LiveBadge` for live. |
 | `Card` (+ `CardHeader/Title/Description/Content/Footer`) | `rounded-card`, `bg-surface`, hairline `border-border`. Padding `p-4` (phone) — `CardHeader` / `CardContent` own it. `navy` for cricket chrome. |
 | `ListGroup` + `ListRow` | **The** list row — people, teams, search results, pickers, menus, nav lists (`to` renders a router link). 56px min, `px-3.5 py-2`, `leading` (Avatar / icon well), title `body-sm` bold, subtitle `type-meta`, `trailing`, `chevron` (icon, never a `›` character), `selected` = `bg-brand/12` + ✓ and announces `aria-pressed` (pass `selected` on every row of a pick list, `false` included). Group rows in one `ListGroup` card with hairline dividers — never a stack of separately bordered row cards. Row action = quiet brand text (`Add`, `Pick`) or `Button variant="tertiary" size="sm"`; never a solid button per row. |
 | `SectionHeading` | Section title on a page: `type-section`, optional `action` (tertiary "View more"). 36px row + `mb-1` = 12px from title text to content; the heading owns that space, so its parent adds no `gap` between heading and content. Sections stack with the layout doc's hub gap. |

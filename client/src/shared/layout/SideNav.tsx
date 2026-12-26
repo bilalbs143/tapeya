@@ -30,7 +30,7 @@ type SideNavProps = {
   user?: SideNavUser | null;
 };
 
-/** Desktop grouped nav — same IA as phone drawer. Only mounted when authenticated. */
+/** Desktop grouped nav — same IA as phone drawer, plus Fan Awards. Only mounted when authenticated. */
 export function SideNav({ className, user }: SideNavProps) {
   const { pathname } = useLocation();
   const { data: me } = useMeQuery();
@@ -41,6 +41,7 @@ export function SideNav({ className, user }: SideNavProps) {
   const groups = buildNavGroups({
     hasStore: userHasVendorAccess(me),
     canApplyAsSeller: userCanApplyAsSeller(me),
+    withAwards: true,
   });
 
   async function handleLogout() {

@@ -42,6 +42,8 @@ export function buildNavGroups(opts?: {
   /** No shop_vendors row — show Become a Seller (same as app `userCanApplyAsSeller`). */
   canApplyAsSeller?: boolean | undefined;
   ordersBadge?: number | undefined;
+  /** Desktop only: phones open Fan Awards from Home's quick links, which desktop doesn't have. */
+  withAwards?: boolean | undefined;
 }): NavGroup[] {
   const hasStore = Boolean(opts?.hasStore);
   const canApplyAsSeller = opts?.canApplyAsSeller ?? !hasStore;
@@ -63,6 +65,8 @@ export function buildNavGroups(opts?: {
       items: [
         { to: APP_PATHS.home, label: 'Home', icon: 'home' },
         { to: APP_PATHS.stats, label: 'My Stats', icon: 'stats' },
+        { to: APP_PATHS.ranking, label: 'Rankings', icon: 'ranking' },
+        ...(opts?.withAwards ? [{ to: APP_PATHS.awards, label: 'Fan Awards', icon: 'awards' } as const] : []),
       ],
     },
     {

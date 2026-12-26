@@ -1,11 +1,19 @@
 import { animate, state, style, transition, trigger } from '@angular/animations';
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, HostBinding, Input, Output, computed, inject, signal } from '@angular/core';
-import { Router, RouterModule } from '@angular/router';
+import { type IsActiveMatchOptions, Router, RouterModule } from '@angular/router';
 import { TablerIconsModule } from 'angular-tabler-icons';
 
 import { NavService } from '../../../../../services/nav.service';
 import { NavItem } from '../../../shared/nav/nav-item.model';
+
+const EXACT_MATCH: IsActiveMatchOptions = {
+  paths: 'exact',
+  queryParams: 'ignored',
+  fragment: 'ignored',
+  matrixParams: 'ignored',
+};
+const SUBROUTE_MATCH: IsActiveMatchOptions = { ...EXACT_MATCH, paths: 'subset' };
 
 @Component({
   selector: 'app-nav-item',
@@ -52,6 +60,10 @@ export class AppNavItemComponent {
   }
 
   @Input() public depth = 0;
+
+  public matchOptions(item: NavItem): IsActiveMatchOptions {
+    return item.matchSubroutes ? SUBROUTE_MATCH : EXACT_MATCH;
+  }
 
   public readonly navService = inject(NavService);
   public readonly router = inject(Router);
@@ -114,7 +126,7 @@ function pathMatches(url: string, route: string, exact: boolean): boolean {
 function itemHasActiveChild(item: NavItem, url: string): boolean {
   if (!item.children?.length) return false;
   return item.children.some((child) => {
-    if (child.route && pathMatches(url, child.route, true)) return true;
+    if (child.route && pathMatches(url, child.route, !child.matchSubroutes)) return true;
     return itemHasActiveChild(child, url);
   });
 }

@@ -31,13 +31,15 @@ body {
 }
 
 .pageWrapper {
-  padding: var(--sp-6);
+  /* Exposed so full-height pages (app-detail-page) can size themselves to the viewport. */
+  --page-pad: var(--sp-6);
+  padding: var(--page-pad);
   min-height: calc(100vh - #{$header-height});
   margin: 0 auto;
   background: var(--n-05);
 
   @media (max-width: 767px) {
-    padding: var(--sp-4);
+    --page-pad: var(--sp-4);
   }
 }
 

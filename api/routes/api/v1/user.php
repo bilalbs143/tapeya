@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\GraphicThemeController;
 use App\Http\Controllers\User\AdditionalRunsController;
 use App\Http\Controllers\User\AdEventController;
 use App\Http\Controllers\User\Auth\UserAuthController;
+use App\Http\Controllers\User\AwardController;
 use App\Http\Controllers\User\DeviceTokenController;
 use App\Http\Controllers\User\DramaEpisodeCommentController;
 use App\Http\Controllers\User\DramaEpisodeController;
@@ -365,6 +366,13 @@ Route::middleware(['auth:api', 'touch.last_active'])->group(function () {
     Route::get('interest-campaigns/dialog', [InterestCampaignController::class, 'dialog']);
     Route::get('interest-campaigns/{slug}', [InterestCampaignController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
     Route::post('interest-campaigns/{slug}/submissions', [InterestCampaignController::class, 'store'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+    // Fan Awards (docs/FAN_AWARDS_DESIGN.md §8). Browse on every platform; vote in the native app only.
+    Route::get('awards', [AwardController::class, 'index']);
+    Route::get('awards/{slug}', [AwardController::class, 'show'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+    Route::get('awards/{slug}/me', [AwardController::class, 'me'])->where('slug', '[a-z0-9]+(?:-[a-z0-9]+)*');
+    Route::post('awards/{slug}/categories/{categoryId}/vote', [AwardController::class, 'vote'])
+        ->where(['slug' => '[a-z0-9]+(?:-[a-z0-9]+)*', 'categoryId' => '[0-9]+'])
+        ->middleware('throttle:award-vote');
     Route::get('countries', [CountryController::class, 'index']);
     Route::get('countries/cities', [CountryController::class, 'cities']);
 

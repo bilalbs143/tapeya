@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Short phones (375×667): drop secondary detail so the main subject stays on screen. */
+@custom-variant short (@media (max-height: 700px));
+
 /* ---------------------------------------------------------------------------
    Design tokens — ported from tapeya-ui/src/app/globals.css (dark + light).
 
@@ -62,6 +65,17 @@
   --c-media-ink: #07070b;
   --c-media-deep-from: #123049;
   --c-post-accent-gold: #f0b94a;
+  /* Fan Awards accent — trophies, winners, rank #1. Never an action colour (that stays brand). */
+  --c-award-gold: #f0b94a;
+  --c-award-gold-text: #f2c766;
+  /* Shaded edge of the award medal. */
+  --c-award-gold-deep: #a86d12;
+  /* Category identity on award stages (always dark chrome) — light, edges and glyphs. Never text or an action. */
+  --c-award-accent-1: #4f9dff;
+  --c-award-accent-2: #9ed84a;
+  --c-award-accent-3: #ff9d47;
+  --c-award-accent-4: #a78bfa;
+  --c-award-accent-5: #ff7a8a;
   --grad-post-pitch:
     radial-gradient(circle at 12% 0%, rgba(110, 245, 175, 0.2), transparent 38%),
     radial-gradient(circle at 100% 100%, rgba(218, 152, 17, 0.15), transparent 40%),
@@ -154,6 +168,8 @@
   --c-warning: #9a6b00;
   --c-warning-soft: #8a6100;
   --c-sponsored: #8a6100;
+  --c-award-gold: #d99e2b;
+  --c-award-gold-text: #8a6100;
 
   --c-page: #f3f4f8;
   --c-page-deep: #e8eaf0;
@@ -204,6 +220,11 @@
   --color-warning: var(--c-warning);
   --color-warning-soft: var(--c-warning-soft);
   --color-sponsored: var(--c-sponsored);
+  --color-award-gold: var(--c-award-gold);
+  --color-award-gold-text: var(--c-award-gold-text);
+  --color-award-gold-deep: var(--c-award-gold-deep);
+  /* Set per category (`categoryAccentStyle`); the show's own colour everywhere else. */
+  --color-award-accent: var(--award-accent, var(--award-primary, var(--c-brand)));
 
   --color-page: var(--c-page);
   --color-page-deep: var(--c-page-deep);
@@ -324,6 +345,11 @@
   --animate-drawer-in: drawer-in 0.24s cubic-bezier(0.32, 0.72, 0, 1);
   --animate-drawer-out: drawer-out 0.2s ease-in;
   --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  --animate-award-pop: award-pop 0.42s cubic-bezier(0.2, 0, 0, 1) both;
+  /* Entrance for award cards and podium steps; stagger with an inline `animationDelay`. */
+  --animate-award-rise: award-rise 0.42s cubic-bezier(0.2, 0, 0, 1) both;
+  /* Light passing over the medal, with a long rest between passes. */
+  --animate-award-shine: award-shine 5s ease-in-out infinite;
   /* Duration set per instance — pauses at each end so long titles stay readable. */
   --animate-title-slide: title-slide 8s ease-in-out infinite;
 }
@@ -455,6 +481,41 @@
     opacity: 0;
   }
 }
+@keyframes award-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes award-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes award-shine {
+  0%,
+  60% {
+    transform: translateX(-120%);
+  }
+  85%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
 @keyframes shimmer {
   0% {
     background-position: 100% 0;
@@ -563,6 +624,7 @@ body {
   --c-positive-2: #5ac14f;
   --c-positive-light: #84dc55;
   --c-surface-navy: #161a28;
+  --c-award-gold-text: #f2c766;
   --icon-inv: 1;
 }
 
@@ -687,6 +749,66 @@ body {
 
 @utility bg-stripe-scrim {
   background-image: var(--grad-stripe-scrim);
+}
+
+/* Fan Awards stage: the show's theme colour lights a navy stage. The gradient is declared on the
+   element (not as a root --grad-* var) so the page-scoped --award-* vars resolve here. */
+@utility bg-award-stage {
+  background-color: var(--award-stage, var(--c-surface-navy));
+  background-image:
+    radial-gradient(
+      120% 95% at 100% 0%,
+      color-mix(in srgb, var(--award-accent, var(--award-primary, var(--c-brand))) 42%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      90% 80% at 0% 100%,
+      color-mix(in srgb, var(--award-secondary, var(--c-award-gold)) 16%, transparent),
+      transparent 66%
+    );
+}
+
+/* Floodlight beams falling from above the stage; fades out before the content below. */
+@utility bg-award-beams {
+  background-image: repeating-conic-gradient(
+    from 140deg at 72% -12%,
+    transparent 0deg 7deg,
+    color-mix(in srgb, var(--c-ink) 7%, transparent) 10deg 13deg,
+    transparent 16deg 20deg
+  );
+  mask-image: linear-gradient(to bottom, #000, transparent 85%);
+}
+
+/* Scoreboard dot matrix. */
+@utility bg-award-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--c-ink) 13%, transparent) 1px, transparent 1.5px);
+  background-size: 8px 8px;
+}
+
+/* Soft pool of the category colour behind a player. */
+@utility bg-award-glow {
+  background-image: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--award-glow, var(--award-accent, var(--award-primary, var(--c-brand)))) 60%, transparent),
+    transparent
+  );
+}
+
+/* Award stage artwork: full strength top-right, gone by the bottom and the left edge. */
+@utility award-artwork {
+  mask-image:
+    linear-gradient(to bottom, #000 25%, transparent 95%), linear-gradient(to left, #000 30%, transparent 90%);
+  mask-composite: intersect;
+}
+
+/* Thin theme → gold edge under award stages. */
+@utility bg-award-sheen {
+  background-image: linear-gradient(
+    90deg,
+    var(--award-primary, var(--c-brand)),
+    var(--c-award-gold) 70%,
+    var(--award-primary, var(--c-brand))
+  );
 }
 
 @utility shadow-positive-glow {

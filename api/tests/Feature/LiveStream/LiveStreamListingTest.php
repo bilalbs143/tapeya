@@ -8,6 +8,7 @@ use App\Models\LiveStream;
 use App\Models\User;
 use Database\Seeders\SystemSettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\Support\Streaming\CreatesTestMatch;
 use Tests\TestCase;
 
@@ -190,6 +191,7 @@ class LiveStreamListingTest extends TestCase
             ->assertJsonPath('data.orientation', 'landscape');
     }
 
+    #[RequiresPhpExtension('redis')] // live chat lives in Redis; CI installs the extension
     public function test_comment_on_standalone_stream(): void
     {
         $user = User::factory()->create();

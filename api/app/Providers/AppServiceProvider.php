@@ -75,6 +75,15 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by($request->user()?->getAuthIdentifier() ?: $request->ip());
         });
 
+        // Fan Awards vote: create-only, so a handful per minute is plenty for a real user. The IP cap only
+        // stops floods: a stadium or a mobile carrier can put hundreds of fans on one address.
+        RateLimiter::for('award-vote', function (Request $request) {
+            return [
+                Limit::perMinute(20)->by('award-vote:user:'.($request->user()?->getAuthIdentifier() ?: $request->ip())),
+                Limit::perMinute(600)->by('award-vote:ip:'.$request->ip()),
+            ];
+        });
+
         // Per-IP before Turnstile (saves siteverify). Softened to 5 for shared NAT / CGNAT.
         RateLimiter::for('auth-register-ip', function (Request $request) {
             return Limit::perMinute(5)->by('auth-register:ip:'.$request->ip());

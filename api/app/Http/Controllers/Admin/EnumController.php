@@ -12,6 +12,9 @@ use App\Enums\Ad\AdSurfaceEnum;
 use App\Enums\Ad\BrandPartnerStatusEnum;
 use App\Enums\Ad\LiveAdTakeModeEnum;
 use App\Enums\Ad\LiveAdTakeStatusEnum;
+use App\Enums\Award\AwardDecisionModeEnum;
+use App\Enums\Award\AwardSectionTypeEnum;
+use App\Enums\Award\AwardShowStatusEnum;
 use App\Enums\Common\StatusEnum;
 use App\Enums\Content\HeroSliderCtaTypeEnum;
 use App\Enums\Event\MatchStatusEnum;
@@ -58,7 +61,7 @@ class EnumController extends Controller
      */
     public function index(): JsonResponse
     {
-        $enums = Cache::remember('admin:enums:v24', 600, fn () => $this->buildEnums());
+        $enums = Cache::remember('admin:enums:v25', 600, fn () => $this->buildEnums());
 
         return $this->success($enums);
     }
@@ -99,6 +102,9 @@ class EnumController extends Controller
             'tournament_schedule_window' => $this->toOptions(TournamentScheduleWindowEnum::cases()),
             'group_mode' => $this->toOptions(GroupModeEnum::cases()),
             'match_status' => $this->toOptions(MatchStatusEnum::cases()),
+            'award_show_status' => $this->toOptions(AwardShowStatusEnum::cases()),
+            'award_decision_mode' => $this->toOptions(AwardDecisionModeEnum::cases()),
+            'award_section_type' => $this->toOptions(AwardSectionTypeEnum::cases()),
             'tournament_interest_campaign_status' => $this->toOptions(TournamentInterestCampaignStatusEnum::cases()),
             'tournament_interest_submission_status' => $this->toOptions(TournamentInterestSubmissionStatusEnum::cases()),
             'tournament_interest_form_field' => $this->toOptions(TournamentInterestFormFieldEnum::cases()),

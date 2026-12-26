@@ -1,0 +1,69 @@
+<app-dialog-wrapper title="New Award Show">
+  <form
+    [formGroup]="form"
+    (ngSubmit)="onSubmit()"
+    aria-label="Award Show Form"
+  >
+    <div class="dialog-form">
+      <div class="col-span-12">
+        <app-form-field label="Start From">
+          <p-selectbutton
+            formControlName="start"
+            [options]="startOptions"
+            optionLabel="label"
+            optionValue="value"
+            [allowEmpty]="false"
+            aria-label="Start From"
+          />
+        </app-form-field>
+      </div>
+
+      <div class="col-span-12">
+        @if (copying()) {
+          <app-form-field
+            label="Show to Copy"
+            hint="Next, edit its details, categories, nominees and sponsors before the new show is created."
+          >
+            <p-select
+              formControlName="source_id"
+              [options]="sourceOptions()"
+              optionLabel="name"
+              optionValue="id"
+              [filter]="true"
+              filterBy="name"
+              [loading]="sourcesLoading()"
+              placeholder="Select a Show"
+              appendTo="body"
+              class="w-full"
+            />
+          </app-form-field>
+        } @else {
+          <app-form-field label="Name">
+            <input
+              pInputText
+              class="w-full"
+              formControlName="name"
+              placeholder="e.g. Tapeya Fan Awards 2027"
+              maxlength="191"
+            />
+          </app-form-field>
+        }
+      </div>
+    </div>
+
+    <div class="dialog-actions">
+      <app-ui-button
+        type="button"
+        (click)="dialogRef.close()"
+        variant="secondary"
+      >
+        Cancel
+      </app-ui-button>
+      <app-submit-button
+        [disabled]="copying() ? sourceId.invalid : name.invalid"
+        [isSubmitting]="isSubmitting()"
+        [text]="copying() ? 'Continue' : 'Create'"
+      />
+    </div>
+  </form>
+</app-dialog-wrapper>

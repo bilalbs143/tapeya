@@ -91,6 +91,11 @@ export class MediaService {
     return of(undefined);
   }
 
+  /** Whether {@link applyField} would do anything: a new file was picked, or an existing one was cleared. */
+  public static fieldChanged(value: FileUploadValue | null, originalHasFile: boolean): boolean {
+    return (value?.files?.length ?? 0) > 0 || (originalHasFile && !(value?.existingUrls?.length ?? 0));
+  }
+
   /**
    * Resolve and execute the correct action for an optional single-file field:
    *

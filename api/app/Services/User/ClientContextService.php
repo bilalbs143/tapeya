@@ -60,7 +60,8 @@ class ClientContextService
     {
         $updates = self::updatesFor($data);
         if ($updates !== []) {
-            $user->update($updates);
+            // A platform sync is app activity: bump last_active_at even inside TouchLastActive's throttle window.
+            $user->update([...$updates, 'last_active_at' => now()]);
         }
 
         $this->detectRegionAfterResponse($user, $request);

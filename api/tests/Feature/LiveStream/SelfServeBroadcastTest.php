@@ -12,6 +12,7 @@ use Database\Seeders\SystemSettingsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use Tests\Support\Streaming\FakeStreamProvider;
 use Tests\TestCase;
 
@@ -320,6 +321,7 @@ class SelfServeBroadcastTest extends TestCase
         $this->assertDatabaseHas('live_streams', ['id' => $streamId, 'status' => 'idle']);
     }
 
+    #[RequiresPhpExtension('redis')] // live chat lives in Redis; CI installs the extension
     public function test_start_marks_idle_stream_starting_until_provider_live(): void
     {
         // Do not promote on the immediate post-start sync — mimics YouTube ingest lag.

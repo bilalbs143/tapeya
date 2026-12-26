@@ -10,10 +10,21 @@ function shopLabels(opts?: Parameters<typeof buildNavGroups>[0]): string[] {
 }
 
 describe('buildNavGroups', () => {
-  it('puts My Stats in Main and drops the You group', () => {
+  it('puts My Stats and Rankings in Main and drops the You group', () => {
     const groups = buildNavGroups();
     expect(groups.map((g) => g.label)).toEqual(['Main', 'Play', 'Shop', 'Help']);
-    expect(groups.find((g) => g.label === 'Main')?.items.map((i) => i.label)).toEqual(['Home', 'My Stats']);
+    expect(groups.find((g) => g.label === 'Main')?.items.map((i) => i.label)).toEqual(['Home', 'My Stats', 'Rankings']);
+  });
+
+  it('links Rankings to the ranking page', () => {
+    const main = buildNavGroups().find((g) => g.label === 'Main');
+    expect(main?.items.at(-1)).toMatchObject({ to: APP_PATHS.ranking, icon: 'ranking' });
+  });
+
+  it('adds Fan Awards below Rankings on desktop only', () => {
+    const last = (opts?: Parameters<typeof buildNavGroups>[0]) => buildNavGroups(opts)[0]?.items.at(-1);
+    expect(last({ withAwards: true })).toMatchObject({ to: APP_PATHS.awards, label: 'Fan Awards' });
+    expect(last()).toMatchObject({ label: 'Rankings' });
   });
 
   it('shows Shop, My Orders, and Become a Seller when the user can apply', () => {

@@ -1,7 +1,61 @@
 /*
- * Shared detail-page chrome (tournament / campaign / live-stream / player-stats).
- * Structure lives in app-detail-page; this file owns spacing + nested list flattening.
+ * Shared detail-page chrome (tournament / campaign / live-stream / player-stats / award show).
+ * Structure lives in app-detail-page; this file owns height, scrolling, spacing + nested list flattening.
  */
+
+/*
+ * Fixed chrome, one scroller (tablet and up): the card fills the viewport under the top bar; the
+ * header band and tabs stay put and only the tab body scrolls. Phones keep the page scroll — a
+ * wrapped header with actions would take half the screen — and so do screens shorter than the
+ * card's min-height.
+ */
+@media (min-width: 768px) {
+  .detail-page {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--header-height) - 2 * var(--page-pad, var(--sp-6)));
+    min-height: 26rem;
+
+    > * {
+      flex-shrink: 0;
+    }
+  }
+
+  .detail-page__body {
+    /* Zero basis: fills what the bands leave, whatever its content height. */
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  /*
+   * A tab that is a list page (filters + table + paginator) fills the body instead: every element
+   * between the body and the table's scrollport becomes a flex column, and the scrollport takes the
+   * space left — so the table scrolls under its sticky header, not the body around it.
+   */
+  .detail-page__body:has(:is(.sticky-header-table-container, app-table-skeleton)) {
+    display: flex;
+    flex-direction: column;
+
+    :has(:is(.sticky-header-table-container, app-table-skeleton)) {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      min-height: 0;
+
+      > * {
+        flex-shrink: 0;
+      }
+    }
+
+    :is(.sticky-header-table-container, app-table-skeleton) {
+      flex: 1 1 0;
+      height: auto;
+      min-height: 12rem;
+    }
+  }
+}
 
 /* Header band uses the list-page band padding so titles line up page to page. */
 .detail-page > .app-surface-card__body:first-of-type {

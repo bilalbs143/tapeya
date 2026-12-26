@@ -28,6 +28,10 @@ final class ApiErrorCatalog
         'CONFLICT' => 409,
         // Reel multipart: another complete is still running for this reel — retry shortly.
         'UPLOAD_IN_PROGRESS' => 409,
+        // Fan Awards vote (docs/FAN_AWARDS_DESIGN.md §7).
+        'AWARD_VOTE_USER_EXISTS' => 409,
+        'AWARD_VOTE_DEVICE_EXISTS' => 409,
+        'AWARD_VOTE_NOT_ALLOWED' => 422,
         'GONE' => 410,
         'VALIDATION_ERROR' => 422,
         // Reel multipart: upload_id unknown/expired — client re-inits and re-sends parts.

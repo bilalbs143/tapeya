@@ -21,7 +21,7 @@ function overlaySlot(): VodAdSlot {
       disclosureLabel: 'Sponsored',
       title: 'Banner',
       cta: { label: 'Learn More', url: 'https://example.com/x', type: 'url' },
-      brand: { name: 'Brand', logoUrl: null, partnerId: null },
+      brand: { name: 'Brand', logoUrl: null, partnerId: null, title: null, disclosureLabel: null, cta: null },
     },
     creative: {
       id: 3,

@@ -21,6 +21,8 @@ enum NotificationEventEnum: string
     case POST_PUBLISHED = 'post_published';
     case USER_FOLLOWED = 'user_followed';
     case LIVE_STREAM_CREATED = 'live_stream_created';
+    case AWARD_VOTING_OPEN = 'award_voting_open';
+    case AWARD_RESULTS_ANNOUNCED = 'award_results_announced';
 
     public function label(): string
     {
@@ -38,6 +40,8 @@ enum NotificationEventEnum: string
             self::POST_PUBLISHED => 'Post Published',
             self::USER_FOLLOWED => 'User Followed',
             self::LIVE_STREAM_CREATED => 'Live Stream Started',
+            self::AWARD_VOTING_OPEN => 'Fan Awards Voting Open',
+            self::AWARD_RESULTS_ANNOUNCED => 'Fan Awards Results Announced',
         };
     }
 }

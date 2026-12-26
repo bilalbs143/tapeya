@@ -1,0 +1,128 @@
+@if (show(); as s) {
+  <div>
+    <!-- Like other detail tabs: a padded intro, then the table full width of the card. -->
+    <header class="border-b border-border px-5 py-5">
+      <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Sponsors</h2>
+      <p class="m-0 mt-1 text-xs text-muted">Shown on the whole show or on a single category.</p>
+    </header>
+
+    @if (s.sponsors.length === 0) {
+      <div class="min-h-[14rem] w-full px-5">
+        <app-empty-data-message
+          variant="inline"
+          icon="speakerphone"
+          message="No Sponsors Yet"
+          description="Add a sponsor to show its logo on the show page."
+        />
+      </div>
+    } @else {
+      <app-table-wrapper [loading]="isBusy()">
+        <p-table
+          [rowTrackBy]="trackByRowId"
+          [value]="s.sponsors"
+          dataKey="id"
+          ariaLabel="Sponsors List"
+          styleClass="min-w-full text-sm"
+        >
+          <ng-template #header>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Sponsor</th>
+              <th scope="col">Scope</th>
+              <th scope="col">Website</th>
+              <th scope="col">Action</th>
+            </tr>
+          </ng-template>
+          <ng-template
+            #body
+            let-row
+            let-i="rowIndex"
+          >
+            <tr>
+              <td>{{ i + 1 }}</td>
+              <td class="font-medium">
+                <div class="flex items-center gap-2">
+                  @if (row.logo_url) {
+                    <img
+                      [src]="row.logo_url"
+                      alt=""
+                      width="28"
+                      height="28"
+                      class="size-7 shrink-0 rounded border border-border bg-light-secondary object-contain"
+                      loading="lazy"
+                    />
+                  }
+                  <span class="truncate">{{ row.name }}</span>
+                </div>
+              </td>
+              <td>
+                <app-status-chip
+                  [status]="row.category_id === null ? 'linked' : 'generic'"
+                  [label]="scopeLabel(row)"
+                />
+              </td>
+              <td class="max-w-[240px] truncate">
+                @if (row.url) {
+                  <a
+                    [href]="row.url"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >{{ row.url }}</a
+                  >
+                } @else {
+                  {{ emptyCell }}
+                }
+              </td>
+              <td class="action-link whitespace-nowrap">
+                <div class="row-actions">
+                  @if (s.rules.can_reorder) {
+                    <app-row-action-button
+                      ariaLabel="Move sponsor up"
+                      [disabled]="i === 0 || isBusy()"
+                      (action)="move(i, -1)"
+                    >
+                      <i-tabler
+                        name="arrow-up"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                    <app-row-action-button
+                      ariaLabel="Move sponsor down"
+                      [disabled]="i === s.sponsors.length - 1 || isBusy()"
+                      (action)="move(i, 1)"
+                    >
+                      <i-tabler
+                        name="arrow-down"
+                        class="size-4.5!"
+                      ></i-tabler>
+                    </app-row-action-button>
+                  }
+                  <app-row-action-button
+                    ariaLabel="Edit sponsor"
+                    (action)="openDialog(row)"
+                  >
+                    <i-tabler
+                      name="edit"
+                      class="size-4.5!"
+                    ></i-tabler>
+                  </app-row-action-button>
+                  <app-row-action-button
+                    ariaLabel="Delete sponsor"
+                    danger
+                    [disabled]="isBusy()"
+                    (action)="confirmDelete(row)"
+                  >
+                    <i-tabler
+                      name="trash"
+                      class="size-4.5!"
+                    ></i-tabler>
+                  </app-row-action-button>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </app-table-wrapper>
+    }
+  </div>
+}

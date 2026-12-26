@@ -1,0 +1,140 @@
+<form
+  class="px-5 py-5"
+  [formGroup]="form"
+  aria-label="New Show Details"
+>
+  <div class="dialog-form p-0">
+    <div class="col-span-12">
+      <app-form-field
+        label="Name"
+        hint="The public link is made from this name. You can change it on the Overview while the show is a draft."
+      >
+        <input
+          pInputText
+          class="w-full"
+          formControlName="name"
+          maxlength="191"
+        />
+      </app-form-field>
+    </div>
+    <div class="col-span-12">
+      <app-form-field label="Description">
+        <textarea
+          pTextarea
+          class="w-full"
+          formControlName="description"
+          rows="3"
+          maxlength="5000"
+        ></textarea>
+      </app-form-field>
+    </div>
+
+    @for (field of dates; track field.date) {
+      <div class="col-span-12 lg:col-span-6">
+        <div class="flex flex-wrap items-start gap-2">
+          <app-form-field
+            [label]="field.label"
+            class="min-w-[120px] flex-1"
+            hint="Optional. Dates are not copied."
+          >
+            <p-datepicker
+              [formControlName]="field.date"
+              dateFormat="yy-mm-dd"
+              [showIcon]="true"
+              [showClear]="true"
+              appendTo="body"
+              styleClass="w-full"
+              inputStyleClass="w-full"
+              placeholder="Date"
+            />
+          </app-form-field>
+          <app-form-field
+            label="Time"
+            class="w-28"
+          >
+            <input
+              pInputText
+              class="w-full"
+              type="time"
+              [formControlName]="field.time"
+            />
+          </app-form-field>
+        </div>
+      </div>
+    }
+
+    <div class="col-span-12 sm:col-span-6">
+      <app-form-field
+        label="Hub Priority"
+        hint="Higher shows first on the hub."
+      >
+        <input
+          pInputText
+          class="w-full"
+          type="number"
+          min="-1000"
+          max="1000"
+          formControlName="hub_priority"
+        />
+      </app-form-field>
+    </div>
+    <div class="col-span-12 sm:col-span-6">
+      <app-form-field
+        label="Ceremony"
+        hint="Reveal winners one category at a time."
+      >
+        <div class="flex min-h-10 items-center gap-2 text-sm">
+          <p-toggleswitch
+            formControlName="ceremony_enabled"
+            ariaLabelledBy="copy-ceremony-label"
+          />
+          <span id="copy-ceremony-label">Ceremony Mode</span>
+        </div>
+      </app-form-field>
+    </div>
+
+    <div class="col-span-12 flex flex-col gap-3 sm:flex-row sm:gap-8">
+      <label class="flex cursor-pointer items-start gap-2 text-sm">
+        <p-checkbox
+          [binary]="true"
+          formControlName="copy_theme"
+        />
+        <span>
+          Copy Theme Colours
+          <span class="block text-xs text-muted">Off uses the app's own colours.</span>
+        </span>
+      </label>
+      <label class="flex cursor-pointer items-start gap-2 text-sm">
+        <p-checkbox
+          [binary]="true"
+          formControlName="copy_sections"
+        />
+        <span>
+          Copy Page Sections
+          <span class="block text-xs text-muted">Off starts from the default sections. Edit the text on the Overview.</span>
+        </span>
+      </label>
+    </div>
+
+    <div class="col-span-12 lg:col-span-6">
+      <app-file-upload
+        formControlName="cover"
+        label="Cover Image"
+        accept="image/jpeg,image/png,image/webp"
+        acceptLabel="JPG, PNG, WebP"
+        recommendedSize="16:9 aspect ratio"
+        [maxSizeMb]="4"
+      />
+    </div>
+    <div class="col-span-12 lg:col-span-6">
+      <app-file-upload
+        formControlName="stage_artwork"
+        label="Stage Artwork"
+        accept="image/jpeg,image/png,image/webp"
+        acceptLabel="JPG, PNG, WebP"
+        recommendedSize="1200 × 800"
+        [maxSizeMb]="4"
+      />
+    </div>
+  </div>
+</form>

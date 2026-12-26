@@ -32,6 +32,8 @@ class MediaController extends Controller
      */
     public function upload(Request $request, string $type, int $id, string $field): JsonResponse
     {
+        abort_if(MediaRegistry::needsFullAdmin($type) && ! $request->user()->isAdmin(), 403, 'Forbidden');
+
         try {
             [$record, $config] = MediaRegistry::resolve($type, $id, $field);
         } catch (\InvalidArgumentException $e) {
@@ -108,6 +110,8 @@ class MediaController extends Controller
      */
     public function delete(Request $request, string $type, int $id, string $field): JsonResponse
     {
+        abort_if(MediaRegistry::needsFullAdmin($type) && ! $request->user()->isAdmin(), 403, 'Forbidden');
+
         try {
             [$record, $config] = MediaRegistry::resolve($type, $id, $field);
         } catch (\InvalidArgumentException $e) {

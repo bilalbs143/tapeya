@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom';
 
+import { useAwardsEntryPath } from '@/features/awards';
 import { HOME_EXPLORE_TILES } from '@/features/feed/lib/homeExploreTiles';
 import type { HomeHeroSlide, HomeLiveMatch, HomeStream } from '@/features/feed/model/homeSchemas';
 import { liveRoutes } from '@/features/live';
 
 import { APP_PATHS } from '@/shared/config/paths';
 import { SectionHeading, SectionMore } from '@/shared/layout';
+import { useTabLayout } from '@/shared/layout/useTabLayout';
 import { cn } from '@/shared/lib/cn';
 import { BallChip } from '@/shared/ui/BallChip';
 import { HScroll } from '@/shared/ui/HScroll';
@@ -27,6 +29,8 @@ export function MobileHomeHeader({
   slides = [],
   slidesLoading = false,
 }: MobileHomeHeaderProps) {
+  // Hidden on desk (`tab:hidden`), so nothing to look up there.
+  const awardsPath = useAwardsEntryPath({ skip: useTabLayout() });
   const liveCount = matches.length;
   const showHero = slidesLoading || slides.length > 0;
 
@@ -41,7 +45,12 @@ export function MobileHomeHeader({
       {/* Quick links: four equal columns, so they fit with no scroll even on 320px phones (~70px each). */}
       <nav aria-label="Quick Links" className="grid grid-cols-4 gap-1 px-3 pt-4 pb-5">
         {HOME_EXPLORE_TILES.map((item) => (
-          <Link key={item.label} to={item.href} aria-label={item.name} className="flex min-w-0 flex-col items-center">
+          <Link
+            key={item.label}
+            to={item.href === APP_PATHS.awards ? awardsPath : item.href}
+            aria-label={item.name}
+            className="flex min-w-0 flex-col items-center"
+          >
             <span className="border-border-subtle grid size-13 place-items-center rounded-card border">
               <item.icon size="md" className="text-body" />
             </span>

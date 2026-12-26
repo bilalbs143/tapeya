@@ -12,7 +12,9 @@
           "/live/go-live/*",
           "/live/broadcast/*",
           "/scorecard",
-          "/scorecard/*"
+          "/scorecard/*",
+          "/awards",
+          "/awards/*"
         ]
       }
     ]

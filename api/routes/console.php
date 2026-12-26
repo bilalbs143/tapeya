@@ -43,3 +43,8 @@ Schedule::command('ads:reconcile-flights')->everyMinute()->withoutOverlapping()-
 Schedule::command('ads:rollup-stats')->hourly()->withoutOverlapping();
 
 Schedule::command('ads:purge-expired-events')->dailyAt('04:45')->withoutOverlapping();
+
+// Fan Awards: flip voting_open → voting_closed once voting_closes_at passes.
+Schedule::command('awards:close-expired')->everyMinute()->withoutOverlapping();
+// Fan Awards: the "voting is open" push for shows opened ahead of voting_opens_at.
+Schedule::command('awards:notify-voting-open')->everyMinute()->withoutOverlapping();

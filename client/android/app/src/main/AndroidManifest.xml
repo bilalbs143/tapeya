@@ -45,6 +45,7 @@
                 <data android:scheme="tapeya" android:host="notifications" />
                 <data android:scheme="tapeya" android:host="shop" />
                 <data android:scheme="tapeya" android:host="seller" />
+                <data android:scheme="tapeya" android:host="awards" />
             </intent-filter>
 
             <!-- HTTPS App Links — host must serve assetlinks without redirect (apex tapeya.com). -->
@@ -59,6 +60,7 @@
                 <data android:scheme="https" android:host="tapeya.com" android:pathPrefix="/match" />
                 <data android:scheme="https" android:host="tapeya.com" android:pathPrefix="/entertainment" />
                 <data android:scheme="https" android:host="tapeya.com" android:pathPrefix="/users" />
+                <data android:scheme="https" android:host="tapeya.com" android:pathPrefix="/awards" />
             </intent-filter>
 
         </activity>

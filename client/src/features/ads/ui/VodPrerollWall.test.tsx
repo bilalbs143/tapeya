@@ -19,7 +19,7 @@ function videoSlot(): VodAdSlot {
       disclosureLabel: 'Sponsored',
       title: 'Pre-roll',
       cta: { label: 'Shop', url: 'https://example.com', type: 'url' },
-      brand: { name: 'Brand', logoUrl: null, partnerId: null },
+      brand: { name: 'Brand', logoUrl: null, partnerId: null, title: null, disclosureLabel: null, cta: null },
     },
     creative: {
       id: 9,

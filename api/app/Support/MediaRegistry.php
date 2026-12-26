@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\AwardCategory;
+use App\Models\AwardShow;
+use App\Models\AwardSponsor;
 use App\Models\BrandPartner;
 use App\Models\DramaEpisode;
 use App\Models\DramaSerial;
@@ -37,11 +40,34 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 class MediaRegistry
 {
     /**
-     * @return array<string, array{model: class-string<Model>, fields: array<string, array<string, mixed>>}>
+     * @return array<string, array{model: class-string<Model>, full_admin?: bool, fields: array<string, array<string, mixed>>}>
      */
     public static function types(): array
     {
         return [
+            'award-show' => [
+                'model' => AwardShow::class,
+                'full_admin' => true,
+                'fields' => [
+                    'cover' => ['dir' => 'awards/covers', 'column' => 'cover_path'],
+                    'stage_artwork' => ['dir' => 'awards/stage', 'column' => 'stage_artwork_path'],
+                ],
+            ],
+            // Per-category stage artwork overrides the show's.
+            'award-category' => [
+                'model' => AwardCategory::class,
+                'full_admin' => true,
+                'fields' => [
+                    'stage_artwork' => ['dir' => 'awards/stage', 'column' => 'stage_artwork_path'],
+                ],
+            ],
+            'award-sponsor' => [
+                'model' => AwardSponsor::class,
+                'full_admin' => true,
+                'fields' => [
+                    'logo' => ['dir' => 'awards/sponsors', 'column' => 'logo_path'],
+                ],
+            ],
             'brand' => [
                 'model' => Brand::class,
                 'fields' => [
@@ -179,6 +205,12 @@ class MediaRegistry
                 ],
             ],
         ];
+    }
+
+    /** Types Broadcast Operators may not touch, although they can reach the media endpoints. */
+    public static function needsFullAdmin(string $type): bool
+    {
+        return self::types()[$type]['full_admin'] ?? false;
     }
 
     /**

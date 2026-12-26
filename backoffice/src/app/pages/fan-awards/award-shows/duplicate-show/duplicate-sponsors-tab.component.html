@@ -1,0 +1,141 @@
+<div class="px-5 py-5">
+  <header class="mb-4 flex flex-wrap items-start justify-between gap-2">
+    <div>
+      <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Sponsors</h2>
+      <p class="m-0 mt-1 text-xs text-muted">Shown for the whole show, or on one category.</p>
+    </div>
+    <app-ui-button
+      type="button"
+      variant="secondary"
+      size="sm"
+      (click)="store.addSponsor()"
+    >
+      Add Sponsor
+    </app-ui-button>
+  </header>
+
+  <div class="flex flex-col gap-4">
+    @for (sponsor of store.sponsors(); track sponsor.key; let first = $first; let last = $last) {
+      <section
+        class="rounded-sm border border-border"
+        [attr.aria-label]="sponsor.name || 'New Sponsor'"
+      >
+        <div class="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
+          <h3 class="m-0 min-w-0 truncate text-sm font-semibold">{{ sponsor.name || 'New Sponsor' }}</h3>
+          <div class="row-actions">
+            <app-row-action-button
+              ariaLabel="Move sponsor up"
+              [disabled]="first"
+              (action)="store.moveSponsor(sponsor.key, -1)"
+            >
+              <i-tabler
+                name="arrow-up"
+                class="size-4.5!"
+              ></i-tabler>
+            </app-row-action-button>
+            <app-row-action-button
+              ariaLabel="Move sponsor down"
+              [disabled]="last"
+              (action)="store.moveSponsor(sponsor.key, 1)"
+            >
+              <i-tabler
+                name="arrow-down"
+                class="size-4.5!"
+              ></i-tabler>
+            </app-row-action-button>
+            <app-row-action-button
+              ariaLabel="Leave out sponsor"
+              danger
+              (action)="store.leaveOutSponsor(sponsor)"
+            >
+              <i-tabler
+                name="trash"
+                class="size-4.5!"
+              ></i-tabler>
+            </app-row-action-button>
+          </div>
+        </div>
+        <div class="dialog-form px-4 py-4">
+          <div class="col-span-12 md:col-span-4">
+            <app-form-field
+              label="Name"
+              required
+            >
+              <input
+                pInputText
+                class="w-full"
+                maxlength="191"
+                [ngModel]="sponsor.name"
+                (ngModelChange)="store.patchSponsor(sponsor.key, { name: $event })"
+              />
+            </app-form-field>
+          </div>
+          <div class="col-span-12 md:col-span-4">
+            <app-form-field label="Link">
+              <input
+                pInputText
+                class="w-full"
+                type="url"
+                placeholder="https://"
+                maxlength="2048"
+                [ngModel]="sponsor.url"
+                (ngModelChange)="store.patchSponsor(sponsor.key, { url: $event })"
+              />
+            </app-form-field>
+          </div>
+          <div class="col-span-12 md:col-span-4">
+            <app-form-field label="Shown On">
+              <p-select
+                class="w-full"
+                [options]="scopeOptions()"
+                optionLabel="label"
+                optionValue="value"
+                appendTo="body"
+                [ngModel]="scope(sponsor)"
+                (ngModelChange)="setScope(sponsor, $event)"
+              />
+            </app-form-field>
+          </div>
+          @if (store.sponsorIssue(sponsor); as message) {
+            <p class="col-span-12 m-0 text-xs text-error">{{ message }}</p>
+          }
+          <div class="col-span-12">
+            <app-file-upload
+              label="Logo"
+              accept="image/jpeg,image/png,image/webp"
+              acceptLabel="JPG, PNG, WebP"
+              [ngModel]="sponsor.logo"
+              (ngModelChange)="store.patchSponsor(sponsor.key, { logo: $event })"
+            />
+          </div>
+        </div>
+      </section>
+    } @empty {
+      <app-empty-data-message
+        variant="inline"
+        icon="speakerphone"
+        message="No Sponsors"
+        description="Add a sponsor, or restore one you left out."
+      />
+    }
+  </div>
+
+  @if (store.leftOutSponsors().length) {
+    <h3 class="m-0 mb-1 mt-5 text-sm font-semibold">Left Out</h3>
+    <ul class="m-0 max-w-md list-none p-0">
+      @for (sponsor of store.leftOutSponsors(); track sponsor.key) {
+        <li class="flex items-center justify-between gap-2 text-sm">
+          <span class="min-w-0 truncate text-muted">{{ sponsor.name || 'New Sponsor' }}</span>
+          <app-ui-button
+            type="button"
+            variant="ghost"
+            size="sm"
+            (click)="store.restoreSponsor(sponsor)"
+          >
+            Restore
+          </app-ui-button>
+        </li>
+      }
+    </ul>
+  }
+</div>

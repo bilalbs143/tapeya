@@ -1,0 +1,74 @@
+<app-dialog-wrapper [title]="title">
+  <form
+    [formGroup]="form"
+    (ngSubmit)="onSubmit()"
+    aria-label="Award Sponsor Form"
+  >
+    <div class="dialog-form">
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field
+          label="Name"
+          [submitted]="submitted"
+        >
+          <input
+            pInputText
+            class="w-full"
+            formControlName="name"
+            maxlength="191"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12 lg:col-span-6">
+        <app-form-field label="Scope">
+          <p-select
+            formControlName="category_id"
+            [options]="scopeOptions"
+            optionLabel="label"
+            optionValue="value"
+            class="w-full"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12">
+        <app-form-field
+          label="Website"
+          [submitted]="submitted"
+          errorOverride="Enter a Full URL Starting with http:// or https://."
+        >
+          <input
+            pInputText
+            class="w-full"
+            type="url"
+            formControlName="url"
+            placeholder="https://"
+            maxlength="2048"
+          />
+        </app-form-field>
+      </div>
+      <div class="col-span-12">
+        <app-file-upload
+          formControlName="logo"
+          label="Logo"
+          accept="image/jpeg,image/png,image/webp"
+          acceptLabel="JPG, PNG, WebP"
+          [maxSizeMb]="2"
+        ></app-file-upload>
+      </div>
+    </div>
+
+    <div class="dialog-actions">
+      <app-ui-button
+        type="button"
+        (click)="dialogRef.close()"
+        variant="secondary"
+      >
+        Cancel
+      </app-ui-button>
+      <app-submit-button
+        [disabled]="form.invalid"
+        [isSubmitting]="isSubmitting()"
+        [text]="isEdit ? 'Save Changes' : 'Add Sponsor'"
+      />
+    </div>
+  </form>
+</app-dialog-wrapper>

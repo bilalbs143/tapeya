@@ -36,7 +36,7 @@
   <a
     [routerLink]="item.route"
     routerLinkActive="activeMenu"
-    [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', fragment: 'ignored', matrixParams: 'ignored' }"
+    [routerLinkActiveOptions]="matchOptions(item)"
     (click)="onLeafNavigated()"
     [class.disabled]="item.disabled"
     [class.menu-list-item--child]="depth > 0"

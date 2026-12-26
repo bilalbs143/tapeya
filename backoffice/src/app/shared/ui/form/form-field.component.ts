@@ -1,5 +1,17 @@
-import { afterRenderEffect, booleanAttribute, Component, ElementRef, inject, input, contentChild } from '@angular/core';
-import { FormGroupDirective, NgControl, Validators } from '@angular/forms';
+import {
+  AfterContentChecked,
+  afterRenderEffect,
+  booleanAttribute,
+  ChangeDetectorRef,
+  Component,
+  contentChild,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+} from '@angular/core';
+import { AbstractControl, FormGroupDirective, NgControl, Validators } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 import { validationMessageFor } from './validation-messages';
 
@@ -35,7 +47,7 @@ import { validationMessageFor } from './validation-messages';
     </div>
   `,
 })
-export class FormFieldComponent {
+export class FormFieldComponent implements AfterContentChecked {
   private static nextId = 0;
 
   private readonly uid = FormFieldComponent.nextId++;
@@ -57,8 +69,12 @@ export class FormFieldComponent {
   private readonly ngControl = contentChild(NgControl);
   private readonly parentForm = inject(FormGroupDirective, { optional: true });
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private watched: AbstractControl | null = null;
+  private changes?: Subscription;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.changes?.unsubscribe());
     afterRenderEffect(() => {
       void this.label();
       void this.submitted();
@@ -68,6 +84,19 @@ export class FormFieldComponent {
       void this.parentForm?.submitted;
       this.syncControlA11y();
     });
+  }
+
+  /**
+   * Touched and server errors change on the control, not on our inputs: redraw or the message never shows.
+   * Checked on every pass because a page that rebuilds its form gives the same directive a new control.
+   */
+  public ngAfterContentChecked(): void {
+    const control = this.ngControl()?.control ?? null;
+    if (control === this.watched) return;
+    this.watched = control;
+    this.changes?.unsubscribe();
+    this.changes = control?.events.subscribe(() => this.cdr.markForCheck());
+    this.cdr.markForCheck();
   }
 
   public get formSubmitted(): boolean {

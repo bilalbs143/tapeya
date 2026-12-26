@@ -1,6 +1,7 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
 import { dialogStore } from '@/shared/dialogs/dialogStore';
+import { getDeviceId } from '@/shared/native/deviceId';
 import { getPlatform } from '@/shared/platform/platform';
 import { clearAuthSession } from '@/shared/store/authSession';
 import { selectAccessToken } from '@/shared/store/authSlice';
@@ -32,6 +33,8 @@ export const TAG_TYPES = [
   'HeroSlider',
   'Notification',
   'InterestCampaign',
+  'AwardShow',
+  'AwardViewer',
   'DramaSerial',
   'DramaEpisode',
   'Enums',
@@ -63,13 +66,17 @@ function accessTokenFrom(getState: () => unknown): string | null {
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: env.VITE_API_URL,
-  prepareHeaders: (headers, { getState }) => {
+  prepareHeaders: async (headers, { getState }) => {
     const token = accessTokenFrom(getState);
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }
     headers.set('Accept', 'application/json');
     headers.set('X-Platform', getPlatform());
+    const deviceId = await getDeviceId();
+    if (deviceId) {
+      headers.set('X-Device-Id', deviceId);
+    }
     return headers;
   },
 });

@@ -1,0 +1,68 @@
+@if (store.source(); as source) {
+  <app-detail-page>
+    <ng-container detailHeader>
+      <app-page-header
+        title="Duplicate Show"
+        currentCrumb="Duplicate"
+        [subtitle]="'From ' + source.name + '. Nothing is saved until you create it.'"
+        [showFiltersToggle]="false"
+      >
+        <ng-container pageActions>
+          <app-ui-button
+            type="button"
+            variant="secondary"
+            [disabled]="isSaving()"
+            [routerLink]="['/fan-awards/shows', source.id, 'overview']"
+          >
+            Cancel
+          </app-ui-button>
+          <app-ui-button
+            type="button"
+            variant="primary"
+            [loading]="isSaving()"
+            (click)="create()"
+          >
+            Create Show
+          </app-ui-button>
+        </ng-container>
+      </app-page-header>
+    </ng-container>
+
+    <nav
+      detailTabs
+      class="app-detail-nav"
+      aria-label="Duplicate show steps"
+    >
+      <a
+        routerLink="details"
+        routerLinkActive="is-active"
+        class="app-detail-nav__link"
+        >Details</a
+      >
+      <a
+        routerLink="categories"
+        routerLinkActive="is-active"
+        class="app-detail-nav__link"
+        >Categories &amp; Nominees ({{ store.categories().length }} · {{ store.nomineeCount() }})</a
+      >
+      <a
+        routerLink="sponsors"
+        routerLinkActive="is-active"
+        class="app-detail-nav__link"
+        >Sponsors ({{ store.sponsors().length }})</a
+      >
+    </nav>
+
+    <div
+      detailBody
+      [inert]="isSaving()"
+    >
+      <router-outlet />
+    </div>
+  </app-detail-page>
+} @else {
+  <app-loader-block
+    label="Loading award show"
+    class="py-16"
+  />
+}

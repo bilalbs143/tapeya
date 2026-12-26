@@ -79,6 +79,10 @@ const SHAREABLE_PATHS: RegExp[] = [
   /^\/entertainment\/\d+$/,
   /^\/entertainment\/\d+\/e\/\d+$/,
   /^\/users\/[^/]+$/,
+  /^\/awards$/,
+  /^\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*$/,
+  /^\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*\/c\/\d+$/,
+  /^\/awards\/[a-z0-9]+(?:-[a-z0-9]+)*\/c\/\d+\/n\/\d+$/,
 ];
 
 const NOTIFICATION_EXTRA_PATHS: RegExp[] = [/^\/shop\/orders\/\d+$/, /^\/seller\/orders\/\d+$/];

@@ -1,0 +1,350 @@
+@if (show(); as s) {
+  <form
+    class="px-5 py-5"
+    [formGroup]="form"
+    (ngSubmit)="onSubmit()"
+    aria-label="Award Show Overview Form"
+  >
+    <section class="mb-6">
+      <header class="mb-3.5">
+        <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Show Details</h2>
+        <p class="m-0 mt-1 text-xs text-muted">Name, public link, and timeline shown on the app.</p>
+      </header>
+
+      <!-- The dialog grid, without the inset a dialog body needs: fields line up with the heading. -->
+      <div class="dialog-form p-0">
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field
+            label="Name"
+            [submitted]="submitted"
+          >
+            <input
+              pInputText
+              class="w-full"
+              formControlName="name"
+              maxlength="191"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12 lg:col-span-6">
+          <app-form-field
+            label="Public Slug"
+            [submitted]="submitted"
+            errorOverride="Slug May Only Contain Lowercase Letters, Digits, and Dashes."
+            [hint]="slugLocked() ? 'The link is locked once the show is published.' : 'Lowercase, digits, and dashes.'"
+          >
+            <div class="flex w-full items-center gap-1">
+              <span class="text-muted shrink-0 text-sm">/awards/</span>
+              <input
+                pInputText
+                class="w-full min-w-0"
+                formControlName="slug"
+                maxlength="180"
+              />
+            </div>
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12">
+          <app-form-field label="Description">
+            <textarea
+              pTextarea
+              class="w-full"
+              formControlName="description"
+              rows="3"
+              maxlength="5000"
+            ></textarea>
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12 sm:col-span-6">
+          <app-form-field
+            label="Hub Priority"
+            [submitted]="submitted"
+            hint="Higher shows first on the hub."
+          >
+            <input
+              pInputText
+              class="w-full"
+              type="number"
+              min="-1000"
+              max="1000"
+              formControlName="hub_priority"
+            />
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12 sm:col-span-6">
+          <app-form-field
+            label="Ceremony"
+            [hint]="ceremonyLocked() ? 'Locked after results are announced.' : 'Reveal winners one category at a time.'"
+          >
+            <div class="flex min-h-10 items-center gap-2 text-sm">
+              <p-toggleswitch
+                formControlName="ceremony_enabled"
+                ariaLabelledBy="award-ceremony-label"
+              />
+              <span id="award-ceremony-label">Ceremony Mode</span>
+            </div>
+          </app-form-field>
+        </div>
+
+        <div class="col-span-12 lg:col-span-6">
+          <div class="flex flex-wrap items-start gap-2">
+            <app-form-field
+              label="Voting Opens"
+              class="min-w-[120px] flex-1"
+            >
+              <p-datepicker
+                formControlName="voting_opens_at_date"
+                dateFormat="yy-mm-dd"
+                [showIcon]="true"
+                [showClear]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                placeholder="Date"
+              />
+            </app-form-field>
+            <app-form-field
+              label="Time"
+              class="w-28"
+            >
+              <input
+                pInputText
+                class="w-full"
+                type="time"
+                formControlName="voting_opens_at_time"
+              />
+            </app-form-field>
+          </div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-6">
+          <div class="flex flex-wrap items-start gap-2">
+            <app-form-field
+              label="Voting Closes"
+              class="min-w-[120px] flex-1"
+              [submitted]="submitted"
+            >
+              <p-datepicker
+                formControlName="voting_closes_at_date"
+                dateFormat="yy-mm-dd"
+                [showIcon]="true"
+                [showClear]="true"
+                styleClass="w-full"
+                inputStyleClass="w-full"
+                placeholder="Date"
+              />
+            </app-form-field>
+            <app-form-field
+              label="Time"
+              class="w-28"
+            >
+              <input
+                pInputText
+                class="w-full"
+                type="time"
+                formControlName="voting_closes_at_time"
+              />
+            </app-form-field>
+          </div>
+        </div>
+
+        <div class="col-span-12">
+          <app-file-upload
+            formControlName="cover"
+            label="Cover Image"
+            accept="image/jpeg,image/png,image/webp"
+            acceptLabel="JPG, PNG, WebP"
+            recommendedSize="16:9 aspect ratio"
+            [maxSizeMb]="4"
+          ></app-file-upload>
+        </div>
+
+        <div class="col-span-12">
+          <app-file-upload
+            formControlName="stage_artwork"
+            label="Stage Artwork"
+            accept="image/jpeg,image/png,image/webp"
+            acceptLabel="JPG, PNG, WebP"
+            recommendedSize="1200 × 800"
+            [maxSizeMb]="4"
+          ></app-file-upload>
+          <p class="m-0 mt-1 text-xs text-muted">
+            Tinted into the background of every category page in the app; a category can set its own. Works best dark and simple,
+            with the subject on the right (e.g. a player silhouette under floodlights).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="mb-6 border-t border-border"></div>
+
+    <section
+      class="mb-6"
+      formGroupName="theme"
+    >
+      <header class="mb-3.5">
+        <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Theme</h2>
+        <p class="m-0 mt-1 text-xs text-muted">Hex colours (#RRGGBB) for the show page. Leave blank to use app defaults.</p>
+      </header>
+      <div class="grid grid-cols-1 gap-x-(--dialog-form-col-gap) gap-y-(--dialog-form-row-gap) sm:grid-cols-2 lg:grid-cols-4">
+        @for (key of themeKeys; track key) {
+          <app-form-field
+            [label]="themeLabels[key]"
+            [submitted]="submitted"
+            errorOverride="Use #RRGGBB."
+          >
+            <div class="flex w-full items-center gap-2">
+              <input
+                type="color"
+                class="h-9 w-10 shrink-0 cursor-pointer rounded border border-border bg-transparent p-0.5"
+                [value]="themeValue(key)"
+                (input)="onThemePicked(key, $any($event.target).value)"
+                [attr.aria-label]="themeLabels[key] + ' colour picker'"
+              />
+              <input
+                pInputText
+                class="w-full min-w-0"
+                [formControlName]="key"
+                placeholder="#000000"
+                maxlength="7"
+              />
+            </div>
+          </app-form-field>
+        }
+      </div>
+    </section>
+
+    <div class="mb-6 border-t border-border"></div>
+
+    <section class="mb-6">
+      <header class="mb-3.5">
+        <h2 class="m-0 text-[length:var(--fs-section)] font-semibold leading-snug">Sections</h2>
+        <p class="m-0 mt-1 text-xs text-muted">Blocks rendered on the show page, top to bottom.</p>
+      </header>
+
+      @if (sectionTypeOptions$ | async; as typeOpts) {
+        <div class="mb-3 flex flex-wrap items-end gap-2">
+          <app-form-field
+            label="Add Section"
+            class="w-60"
+          >
+            <p-select
+              [(ngModel)]="newSectionType"
+              [ngModelOptions]="{ standalone: true }"
+              [options]="typeOpts"
+              optionLabel="label"
+              optionValue="value"
+              class="w-full"
+              placeholder="Select Type"
+            />
+          </app-form-field>
+          <app-ui-button
+            type="button"
+            variant="secondary"
+            [disabled]="!newSectionType"
+            (click)="addSection()"
+          >
+            Add Section
+          </app-ui-button>
+        </div>
+
+        @if (sections.length === 0) {
+          <p class="m-0 text-xs text-muted">No sections — the app falls back to its default layout.</p>
+        }
+
+        <div class="flex flex-col gap-3">
+          @for (section of sections; track section.id; let i = $index) {
+            <div class="rounded-sm border border-border p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-semibold">
+                  {{ i + 1 }}. {{ sectionLabel(section.type, typeOpts) }}
+                  <code class="ms-1 text-xs font-normal text-muted">{{ section.id }}</code>
+                </span>
+                <div class="flex flex-wrap gap-1">
+                  <app-row-action-button
+                    ariaLabel="Move up"
+                    [disabled]="i === 0"
+                    (action)="moveSection(i, -1)"
+                  >
+                    <i-tabler
+                      name="arrow-up"
+                      class="size-4.5!"
+                    ></i-tabler>
+                  </app-row-action-button>
+                  <app-row-action-button
+                    ariaLabel="Move down"
+                    [disabled]="i === sections.length - 1"
+                    (action)="moveSection(i, 1)"
+                  >
+                    <i-tabler
+                      name="arrow-down"
+                      class="size-4.5!"
+                    ></i-tabler>
+                  </app-row-action-button>
+                  <app-row-action-button
+                    ariaLabel="Remove section"
+                    danger
+                    (action)="removeSection(i)"
+                  >
+                    <i-tabler
+                      name="trash"
+                      class="size-4.5!"
+                    ></i-tabler>
+                  </app-row-action-button>
+                </div>
+              </div>
+
+              @if (section.type === 'rich_text') {
+                <div class="mt-3 grid grid-cols-12 gap-3">
+                  <div class="col-span-12">
+                    <app-form-field label="Title">
+                      <input
+                        pInputText
+                        class="w-full"
+                        [ngModel]="section.props.title ?? ''"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="patchSectionProp(i, 'title', $event)"
+                        maxlength="191"
+                      />
+                    </app-form-field>
+                  </div>
+                  <div class="col-span-12">
+                    <app-form-field
+                      label="Body"
+                      [required]="true"
+                    >
+                      <textarea
+                        pTextarea
+                        class="w-full"
+                        rows="4"
+                        maxlength="20000"
+                        [ngModel]="section.props.body ?? ''"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="patchSectionProp(i, 'body', $event)"
+                      ></textarea>
+                    </app-form-field>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        @if (sectionsError) {
+          <p class="mt-2 text-xs text-error">{{ sectionsError }}</p>
+        }
+      }
+    </section>
+
+    <div class="flex justify-end gap-2 border-t border-border pt-4">
+      <app-submit-button
+        [disabled]="form.invalid"
+        [isSubmitting]="isSubmitting()"
+        text="Save Changes"
+      />
+    </div>
+  </form>
+}

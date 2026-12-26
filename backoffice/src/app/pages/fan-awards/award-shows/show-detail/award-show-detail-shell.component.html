@@ -1,0 +1,130 @@
+@if (isLoading()) {
+  <app-loader-block
+    label="Loading award show"
+    class="py-16"
+  />
+} @else {
+  @if (show(); as s) {
+    <app-detail-page>
+      <ng-container detailHeader>
+        <app-page-header
+          [title]="s.name"
+          [currentCrumb]="s.name"
+          [subtitle]="'/awards/' + s.slug"
+          [showFiltersToggle]="false"
+        >
+          <span
+            titleBadge
+            class="inline-flex items-center gap-1.5"
+          >
+            <app-status-chip
+              [status]="s.status"
+              [label]="s.status_label"
+            />
+          </span>
+          <ng-container pageActions>
+            @for (action of tabActions(); track action.label) {
+              <app-ui-button
+                type="button"
+                [variant]="action.variant ?? 'primary'"
+                [disabled]="!!action.disabled"
+                [loading]="!!action.loading"
+                (click)="action.run()"
+              >
+                {{ action.label }}
+              </app-ui-button>
+            }
+            @for (t of transitions(); track t.status) {
+              <app-ui-button
+                type="button"
+                [variant]="t.status === 'archived' ? 'secondary' : 'primary'"
+                [loading]="isBusy() && pendingTransition() === t.status"
+                [disabled]="isBusy()"
+                (click)="runTransition(t.status)"
+              >
+                {{ t.label }}
+              </app-ui-button>
+            }
+            <app-ui-button
+              type="button"
+              variant="secondary"
+              [routerLink]="['/fan-awards/shows', s.id, 'duplicate']"
+            >
+              Duplicate
+            </app-ui-button>
+            @if (s.rules.can_delete) {
+              <app-ui-button
+                type="button"
+                variant="danger"
+                (click)="confirmDelete()"
+              >
+                Delete
+              </app-ui-button>
+            }
+          </ng-container>
+        </app-page-header>
+      </ng-container>
+
+      <nav
+        detailTabs
+        class="app-detail-nav"
+        aria-label="Award show sections"
+      >
+        <a
+          routerLink="overview"
+          routerLinkActive
+          #rlaO="routerLinkActive"
+          class="app-detail-nav__link"
+          [class.is-active]="rlaO.isActive"
+        >
+          Overview
+        </a>
+        <a
+          routerLink="categories"
+          routerLinkActive
+          #rlaC="routerLinkActive"
+          class="app-detail-nav__link"
+          [class.is-active]="rlaC.isActive"
+        >
+          Categories &amp; Nominees
+        </a>
+        <a
+          routerLink="sponsors"
+          routerLinkActive
+          #rlaS="routerLinkActive"
+          class="app-detail-nav__link"
+          [class.is-active]="rlaS.isActive"
+        >
+          Sponsors
+        </a>
+        <a
+          routerLink="results"
+          routerLinkActive
+          #rlaR="routerLinkActive"
+          class="app-detail-nav__link"
+          [class.is-active]="rlaR.isActive"
+        >
+          Results
+        </a>
+        @if (s.ceremony_enabled) {
+          <a
+            routerLink="ceremony"
+            routerLinkActive
+            #rlaCe="routerLinkActive"
+            class="app-detail-nav__link"
+            [class.is-active]="rlaCe.isActive"
+          >
+            Ceremony
+          </a>
+        }
+      </nav>
+
+      <div detailBody>
+        <router-outlet
+          (activate)="onOutletActivate($event)"
+          (deactivate)="onOutletDeactivate()"
+        />
+      </div>
+    </app-detail-page>
+  }
+}

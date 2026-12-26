@@ -1,0 +1,67 @@
+<ng-template
+  #badge
+  let-color
+>
+  <!-- The app's dark stage. -->
+  <span
+    class="grid size-9 place-items-center rounded-full border border-current bg-[#0b1630]"
+    [style.color]="color"
+  >
+    @if (iconSvg(); as svg) {
+      <app-award-icon [svg]="svg" />
+    } @else {
+      <span class="size-3 rounded-full bg-current"></span>
+    }
+  </span>
+</ng-template>
+
+<div
+  role="radiogroup"
+  aria-label="Colour"
+  class="grid grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] gap-2"
+>
+  <button
+    type="button"
+    role="radio"
+    [class]="optionClass(value() === null)"
+    [attr.aria-checked]="value() === null"
+    [disabled]="isDisabled()"
+    (click)="pick(null)"
+  >
+    <span
+      class="size-9 rounded-full"
+      [style.background]="automaticFill"
+    ></span>
+    Automatic
+  </button>
+  @for (color of colors; track color.hex) {
+    <button
+      type="button"
+      role="radio"
+      [class]="optionClass(value() === color.hex)"
+      [attr.aria-checked]="value() === color.hex"
+      [disabled]="isDisabled()"
+      (click)="pick(color.hex)"
+    >
+      <ng-container *ngTemplateOutlet="badge; context: { $implicit: color.hex }" />
+      {{ color.label }}
+    </button>
+  }
+  <label [class]="optionClass(customColor() !== null) + ' relative focus-within:border-primary'">
+    <ng-container *ngTemplateOutlet="badge; context: { $implicit: customColor() ?? '#ffffff' }" />
+    {{ customColor() ?? 'Custom' }}
+    <input
+      #customInput
+      type="color"
+      aria-label="Custom colour"
+      class="absolute inset-0 size-full cursor-pointer opacity-0"
+      [value]="customColor() ?? '#ffffff'"
+      [disabled]="isDisabled()"
+      (input)="pick(customInput.value)"
+    />
+  </label>
+</div>
+<p class="m-0 mt-2 text-xs text-muted">
+  Automatic gives each category a colour by its position, so it changes when you reorder. The app adjusts colours too close to the
+  show's background.
+</p>
