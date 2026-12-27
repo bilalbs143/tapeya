@@ -102,7 +102,11 @@ export function CreateReelSteps({
           <Button variant="secondary" className="flex-1" disabled={isValidatingFile} onClick={openPicker}>
             {isValidatingFile ? 'Checking…' : 'Change'}
           </Button>
-          <Button className="flex-[1.3]" disabled={isValidatingFile} onClick={goDetails}>
+          <Button
+            className="flex-[1.3]"
+            disabled={isValidatingFile || previewIssue === 'unreadable'}
+            onClick={goDetails}
+          >
             Next
           </Button>
         </div>
@@ -204,7 +208,7 @@ export function CreateReelSteps({
         {/* Full-bleed stage between ScreenBar and StickyActionBar (object-contain letterboxes). */}
         <div className="bg-page relative min-h-0 flex-1 overflow-hidden">
           <ReelPreviewVideo key={previewUrl} src={previewUrl} videoRef={videoRef} />
-          {previewIssue === 'failed' ? (
+          {previewIssue ? (
             // Opaque cover: hides the WebView's grey "no frame" placeholder glyph.
             <div
               role="status"
@@ -213,12 +217,16 @@ export function CreateReelSteps({
               <span className="bg-surface mb-3 grid h-[52px] w-[52px] place-items-center rounded-full">
                 <WarningIcon size="md" className="text-muted" />
               </span>
-              <p className="text-ink mb-1 text-body-sm font-bold">Can&apos;t Preview This Video</p>
-              <p className="text-muted mb-4 max-w-[280px] text-2xs leading-snug">
-                Your phone can&apos;t play this format here. You can still post it — we&apos;ll convert it after upload.
+              <p className="text-ink mb-1 text-body-sm font-bold">
+                {previewIssue === 'unreadable' ? "Can't Read This Video" : "Can't Preview This Video"}
               </p>
-              <Button variant="secondary" size="sm" onClick={retryPreview}>
-                Try Again
+              <p className="text-muted mb-4 max-w-[280px] text-2xs leading-snug">
+                {previewIssue === 'unreadable'
+                  ? 'Your phone stopped sharing this video with the app. Pick it again from your gallery.'
+                  : "Your phone can't play this format here. You can still post it — we'll convert it after upload."}
+              </p>
+              <Button variant="secondary" size="sm" onClick={previewIssue === 'unreadable' ? openPicker : retryPreview}>
+                {previewIssue === 'unreadable' ? 'Pick Again' : 'Try Again'}
               </Button>
             </div>
           ) : (

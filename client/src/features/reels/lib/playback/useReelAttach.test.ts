@@ -190,7 +190,8 @@ describe('useReelAttach', () => {
     expect(captureException).not.toHaveBeenCalled();
   });
 
-  it('reports the final failure to Sentry with reason and media state', async () => {
+  it('reports the final failure to Sentry with reason, media and network state', async () => {
+    vi.stubGlobal('navigator', { onLine: false, connection: { effectiveType: '3g' } });
     render();
     await flush();
     act(() => last().onError('watchdog'));
@@ -201,6 +202,8 @@ describe('useReelAttach', () => {
       mode: 'hls',
       role: 'active',
       attempt: 0,
+      online: false,
+      connection: '3g',
       url: playback.hlsUrl,
     });
   });

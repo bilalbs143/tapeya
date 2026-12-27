@@ -49,6 +49,7 @@ export function startWebReelAttach(options: StartReelAttachOptions): ReelAttachH
       attempt,
       cancelled,
       isReady: () => readyHandled,
+      downloadProgress: mse?.downloadProgress,
       onRetry,
       onError,
     });

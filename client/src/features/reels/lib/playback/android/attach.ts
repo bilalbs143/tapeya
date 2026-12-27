@@ -49,6 +49,7 @@ export function startAndroidReelAttach(options: StartReelAttachOptions): ReelAtt
       attempt,
       cancelled,
       isReady: () => readyHandled,
+      downloadProgress: mse?.downloadProgress,
       onRetry,
       onError,
     });

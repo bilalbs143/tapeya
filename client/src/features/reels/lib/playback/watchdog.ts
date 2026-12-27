@@ -17,6 +17,11 @@ type ArmWatchdogOptions = {
   attempt: () => number;
   cancelled: () => boolean;
   isReady: () => boolean;
+  /**
+   * hls.js only: changes whenever the network load moves. Segments arrive over XHR, so the
+   * `<video>` shows nothing until a whole one is appended.
+   */
+  downloadProgress?: (() => string) | undefined;
   onRetry: () => void;
   onError: (reason: ReelFailReason) => void;
 };
@@ -34,18 +39,20 @@ function bufferedEnd(video: HTMLVideoElement): number {
  * Active-only, progress-aware attach watchdog.
  *
  * An attempt only times out after {@link ATTACH_IDLE_TIMEOUT_MS} with no progress (no media
- * progress events, no readyState / buffered growth) or after {@link ATTACH_MAX_ATTEMPT_MS} total.
+ * progress events, no readyState / buffered growth, no hls.js bytes) or after
+ * {@link ATTACH_MAX_ATTEMPT_MS} since the last hls.js bytes (or the start).
  * A slow-but-downloading first segment is never torn down — re-attaching throws its bytes away.
  * Counts ticks (not wall clock) so it stays deterministic under fake timers.
  */
 export function armActiveAttachWatchdog(options: ArmWatchdogOptions): () => void {
-  const { video, role, attempt, cancelled, isReady, onRetry, onError } = options;
+  const { video, role, attempt, cancelled, isReady, downloadProgress, onRetry, onError } = options;
   if (role !== 'active') return () => {};
 
   const idleTicks = Math.ceil(ATTACH_IDLE_TIMEOUT_MS / TICK_MS);
   const maxTicks = Math.ceil(ATTACH_MAX_ATTEMPT_MS / TICK_MS);
   let ticks = 0;
   let ticksSinceProgress = 0;
+  let lastDownload = downloadProgress?.();
   let lastSnapshot = `${video.readyState}:${bufferedEnd(video)}`;
 
   const markProgress = () => {
@@ -61,6 +68,13 @@ export function armActiveAttachWatchdog(options: ArmWatchdogOptions): () => void
   const timer = window.setInterval(() => {
     if (cancelled() || isReady()) {
       stop();
+      return;
+    }
+    const download = downloadProgress?.();
+    if (download !== lastDownload) {
+      lastDownload = download;
+      ticks = 0;
+      ticksSinceProgress = 0;
       return;
     }
     ticks += 1;

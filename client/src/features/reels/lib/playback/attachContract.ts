@@ -3,8 +3,8 @@ import type Hls from 'hls.js';
 import type { ReelAttachRole, ReelPlaybackMode } from './types';
 
 /** Active attach gives up an attempt after this long with no load progress (bytes / readyState). */
-export const ATTACH_IDLE_TIMEOUT_MS = 4000;
-/** Hard cap per attempt even while bytes trickle in (decode never produces a frame). */
+export const ATTACH_IDLE_TIMEOUT_MS = 8000;
+/** Cap per attempt, restarted by hls.js bytes (media events fire but no frame ever decodes). */
 export const ATTACH_MAX_ATTEMPT_MS = 12000;
 /** Re-attach attempts (watchdog or media error) before the UI shows "Couldn't play". */
 export const MAX_ATTACH_RETRIES = 2;

@@ -199,7 +199,7 @@ export function useCreateReelFlow() {
     if (isBusyPublishing) return;
     setError(null);
     const video = videoRef.current;
-    if (video && previewIssue !== 'failed') {
+    if (video && !previewIssue) {
       thumbGenRef.current += 1;
       const generation = thumbGenRef.current;
       void captureHtmlVideoFrameJpeg(video, REEL_THUMB_MAX_EDGE).then((blob) => {

@@ -34,6 +34,12 @@ type RetryState = { token: number; resetBudget: boolean };
 /** Seconds of real playback past a mid-play resume before the retry budget refills. */
 const BUDGET_RESET_AFTER_RESUME_S = 5;
 
+/** Network Information API: Android WebView only. */
+function connectionType(): string | null {
+  const { connection } = navigator as Navigator & { connection?: { effectiveType?: string } };
+  return connection?.effectiveType ?? null;
+}
+
 export function useReelAttach(
   videoRef: RefObject<HTMLVideoElement | null>,
   playback: ReelPlaybackSource | null | undefined,
@@ -158,6 +164,8 @@ export function useReelAttach(
         readyState: video.readyState,
         networkState: video.networkState,
         currentTime: Number.isFinite(video.currentTime) ? video.currentTime : null,
+        online: navigator.onLine,
+        connection: connectionType(),
         url: sourceUrl,
       });
     };

@@ -112,6 +112,29 @@ describe('reel upload session', () => {
     expect(getReelUploadSession().reelId).toBe(5);
   });
 
+  it('asks for the video again when the phone stops sharing it, keeping the draft and Try Again', async () => {
+    const m = mutations();
+    const picked = file();
+    // Readable for the scan, revoked once the upload starts.
+    uploadPart.mockImplementation(() => {
+      picked.slice = () => {
+        throw new DOMException('gone', 'NotReadableError');
+      };
+      return Promise.resolve({});
+    });
+
+    startReelUpload({ file: picked, draft: { caption: 'Keep me', hashtags: 'cricket' }, mutations: m });
+    await vi.runAllTimersAsync();
+
+    expect(getReelUploadSession()).toMatchObject({ status: 'error', retryable: true, needsVideoChange: true });
+    expect(getReelUploadSession().error).toMatch(/Pick it again/);
+    expect(captureException).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ kind: 'file_read', part_number: 2 })
+    );
+    expect(takeReelUploadDraft()).toEqual({ caption: 'Keep me', hashtags: 'cricket' });
+  });
+
   it('Discard removes the unfinished reel and closes', async () => {
     const m = mutations();
     uploadPart.mockRejectedValue(NETWORK);

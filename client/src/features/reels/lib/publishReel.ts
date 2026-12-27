@@ -45,7 +45,8 @@ export function newUploadCheckpoint(): ReelUploadCheckpoint {
 /**
  * network  — connection dropped / offline (retryable)
  * server   — our API or storage failed (retryable)
- * file_read — the phone could not read the picked video (retryable; often a gallery/content:// glitch)
+ * file_read — the phone could not read the picked video (retryable, but Android often
+ *   revokes the picked file for good, so picking it again is the main way out)
  * rejected — server refused the video (too big, not a video, signed out); retry will not help
  */
 export type ReelUploadErrorKind = 'network' | 'server' | 'file_read' | 'rejected';
@@ -470,7 +471,7 @@ export function uploadErrorMessage(err: unknown): string {
     case 'server':
       return 'We could not save your reel just now. Your progress is saved — tap Try Again.';
     case 'file_read':
-      return 'We could not read this video from your phone. Tap Try Again, or pick the video again from your gallery.';
+      return 'Your phone stopped sharing this video with the app. Pick it again from your gallery to post it.';
     default: {
       if (err instanceof ReelUploadError && err.message) return err.message;
       const apiMessage = asErr(err)?.data?.message;

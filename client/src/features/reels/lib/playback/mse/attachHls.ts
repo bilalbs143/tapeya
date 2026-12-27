@@ -3,7 +3,7 @@
  * iOS never imports this — native HLS lives in ios/attach.ts.
  */
 
-import Hls from 'hls.js';
+import Hls, { type Fragment } from 'hls.js';
 
 import type { ReelAttachRole } from '../types';
 import { hlsBufferForRole, hlsNetworkRetryConfig } from './config';
@@ -19,6 +19,8 @@ type AttachMseHlsOptions = {
 
 export type MseHlsHandle = {
   hls: Hls;
+  /** Changes whenever a playlist or segment download moves (attach watchdog). */
+  downloadProgress: () => string;
   disposeListeners: () => void;
   promote: (role: ReelAttachRole) => void;
   destroy: () => void;
@@ -40,6 +42,18 @@ export function attachMseHls(options: AttachMseHlsOptions): MseHlsHandle | null 
     abrEwmaDefaultEstimate: 1_200_000,
     ...hlsNetworkRetryConfig(),
     ...(role !== 'active' ? { startLevel: 0 } : {}),
+  });
+
+  let loadsDone = 0;
+  let loadingFrag: Fragment | null = null;
+  const onLoadDone = () => {
+    loadsDone += 1;
+  };
+  hls.on(Hls.Events.MANIFEST_LOADED, onLoadDone);
+  hls.on(Hls.Events.LEVEL_LOADED, onLoadDone);
+  hls.on(Hls.Events.FRAG_LOADED, onLoadDone);
+  hls.on(Hls.Events.FRAG_LOADING, (_event, data) => {
+    loadingFrag = data.frag;
   });
 
   bindHls(hls);
@@ -101,6 +115,8 @@ export function attachMseHls(options: AttachMseHlsOptions): MseHlsHandle | null 
 
   return {
     hls,
+    // hls.js updates `stats.loaded` on every XHR progress event.
+    downloadProgress: () => `${loadsDone}:${loadingFrag?.stats.loaded ?? 0}`,
     disposeListeners: removeReady,
     promote: (nextRole) => {
       const next = hlsBufferForRole(nextRole);

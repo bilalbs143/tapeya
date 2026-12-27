@@ -25,7 +25,7 @@ export type ReelUploadSession = {
   error: string | null;
   /** Error state only: Try Again can resume from where the upload stopped. */
   retryable: boolean;
-  /** Error state only: scan refused the file — Change Video is the right CTA. */
+  /** Error state only: the file was refused or can no longer be read — picking a video is the right CTA. */
   needsVideoChange: boolean;
   reelId: number | null;
 };
@@ -219,7 +219,7 @@ function run(upload: ActiveUpload) {
         status: 'error',
         error: uploadErrorMessage(err),
         retryable,
-        needsVideoChange: isScanReject,
+        needsVideoChange: isScanReject || (err instanceof ReelUploadError && err.kind === 'file_read'),
       });
       detachBeforeUnload();
     } finally {

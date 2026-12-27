@@ -3,13 +3,16 @@ import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useStat
 import { captureException } from '@/shared/config/sentry';
 
 import { applyInlineVideoAttributes, setReelVideoMuted } from './inlineVideo';
-import { reelVideoExtension } from './reelVideoFormats';
+import { isVideoFileReadable, reelVideoExtension } from './reelVideoFormats';
 
 /** No decoded frame by this point → the phone can't play the file; show the failure panel. */
 export const REEL_PREVIEW_STALL_MS = 6_000;
 
-/** `failed`: no frame could be decoded (a codec the WebView can't play, or an unreadable file). */
-export type ReelPreviewIssue = 'failed';
+/**
+ * `failed`: no frame could be decoded (a codec the WebView can't play). Posting still works.
+ * `unreadable`: the phone no longer lets us read the file, so posting would fail too.
+ */
+export type ReelPreviewIssue = 'failed' | 'unreadable';
 
 type Options = {
   videoRef: RefObject<HTMLVideoElement | null>;
@@ -32,7 +35,9 @@ type Options = {
 export function useReelPreviewPlayback({ videoRef, url, active, file }: Options) {
   // Remembered per URL, so picking a new file clears the failure without an extra effect.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
-  const issue: ReelPreviewIssue | null = url !== null && failedUrl === url ? 'failed' : null;
+  const [unreadableUrl, setUnreadableUrl] = useState<string | null>(null);
+  const issue: ReelPreviewIssue | null =
+    url === null || failedUrl !== url ? null : unreadableUrl === url ? 'unreadable' : 'failed';
 
   // Try Again bumps this to re-arm failure detection for the same file.
   const [attempt, setAttempt] = useState(0);
@@ -42,7 +47,8 @@ export function useReelPreviewPlayback({ videoRef, url, active, file }: Options)
   const reportFailure = useEffectEvent((video: HTMLVideoElement, reason: string) => {
     if (reportedUrlRef.current === url) return;
     reportedUrlRef.current = url;
-    captureException(new Error('Reel preview could not decode the picked video'), {
+    // Snapshot before the read below: the element may be reset by then.
+    const context = {
       reason,
       attempt,
       readyState: video.readyState,
@@ -52,6 +58,11 @@ export function useReelPreviewPlayback({ videoRef, url, active, file }: Options)
       mime: file?.type || null,
       extension: reelVideoExtension(file?.name),
       sizeBytes: file?.size ?? null,
+    };
+    void (file ? isVideoFileReadable(file) : Promise.resolve(true)).then((readable) => {
+      if (!readable) setUnreadableUrl(url);
+      const what = readable ? 'decode' : 'read';
+      captureException(new Error(`Reel preview could not ${what} the picked video`), context);
     });
   });
 

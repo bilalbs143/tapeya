@@ -24,7 +24,13 @@ function makeVideo(): FakeVideo {
   return video;
 }
 
-function arm(video: HTMLVideoElement, attempt = 0, role: 'active' | 'next' = 'active', ready = () => false) {
+function arm(
+  video: HTMLVideoElement,
+  attempt = 0,
+  role: 'active' | 'next' = 'active',
+  ready = () => false,
+  downloadProgress?: () => string
+) {
   const onRetry = vi.fn();
   const onError = vi.fn();
   const stop = armActiveAttachWatchdog({
@@ -33,6 +39,7 @@ function arm(video: HTMLVideoElement, attempt = 0, role: 'active' | 'next' = 'ac
     attempt: () => attempt,
     cancelled: () => false,
     isReady: ready,
+    downloadProgress,
     onRetry,
     onError,
   });
@@ -67,12 +74,24 @@ describe('armActiveAttachWatchdog', () => {
   it('counts buffered / readyState growth as progress', () => {
     const video = makeVideo();
     const { onRetry } = arm(video);
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(ATTACH_IDLE_TIMEOUT_MS - 1000);
     video.setReadyState(1);
     vi.advanceTimersByTime(3000);
     video.setBufferedEnd(1.5);
-    vi.advanceTimersByTime(3000);
+    vi.advanceTimersByTime(1000);
     expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it('never tears down an hls.js download while bytes keep arriving, even past the cap', () => {
+    let bytes = 0;
+    const { onRetry } = arm(makeVideo(), 0, 'active', undefined, () => `1:${bytes}`);
+    for (let t = 0; t < ATTACH_MAX_ATTEMPT_MS * 3; t += 2000) {
+      bytes += 10_000;
+      vi.advanceTimersByTime(2000);
+    }
+    expect(onRetry).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(ATTACH_IDLE_TIMEOUT_MS);
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('fails instead of retrying once the budget is spent', () => {

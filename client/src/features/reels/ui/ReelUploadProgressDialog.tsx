@@ -26,6 +26,9 @@ import { reelRoutes } from '../routes';
 
 function uploadCopy(status: string, stage: string, retryable: boolean, needsVideoChange: boolean) {
   if (status === 'error') {
+    if (needsVideoChange && retryable) {
+      return { title: "Couldn't Read Video", detail: 'Pick the video again from your gallery.' };
+    }
     if (needsVideoChange) {
       return {
         title: 'Video Needs a Change',
@@ -109,7 +112,16 @@ export function ReelUploadProgressDialog() {
             </div>
           </DialogHeader>
           <DialogFooter>
-            {session.retryable ? (
+            {session.retryable && session.needsVideoChange ? (
+              <>
+                <Button variant="secondary" size="md" onClick={() => retryReelUpload()}>
+                  Try Again
+                </Button>
+                <Button variant="primary" size="md" onClick={handleChangeVideo}>
+                  Pick Again
+                </Button>
+              </>
+            ) : session.retryable ? (
               <>
                 <Button variant="secondary" size="md" onClick={() => discardReelUpload()}>
                   Discard

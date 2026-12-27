@@ -3,7 +3,12 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vitest';
 
 const captureException = vi.hoisted(() => vi.fn());
+const readable = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('@/shared/config/sentry', () => ({ captureException }));
+vi.mock('./reelVideoFormats', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isVideoFileReadable: readable,
+}));
 
 import { REEL_PREVIEW_STALL_MS, useReelPreviewPlayback } from './useReelPreviewPlayback';
 
@@ -69,10 +74,18 @@ function advance(ms: number) {
   });
 }
 
+/** Let the file-readable check settle. */
+async function flush() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
 describe('useReelPreviewPlayback', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     captureException.mockClear();
+    readable.mockResolvedValue(true);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -101,11 +114,12 @@ describe('useReelPreviewPlayback', () => {
   });
 
   describe('fails only when no frame decodes', () => {
-    it('fails and reports after the stall timeout with no frame', () => {
+    it('fails and reports after the stall timeout with no frame', async () => {
       const video = makeVideo();
       const { result } = renderPreview(video);
       advance(REEL_PREVIEW_STALL_MS);
       expect(result.current.issue).toBe('failed');
+      await flush();
       expect(captureException).toHaveBeenCalledTimes(1);
       expect(captureException.mock.calls[0]?.[1]).toMatchObject({
         reason: 'no_frame_timeout',
@@ -114,14 +128,31 @@ describe('useReelPreviewPlayback', () => {
       });
     });
 
-    it('fails immediately on a media error', () => {
+    it('fails immediately on a media error', async () => {
       const video = makeVideo();
       const { result } = renderPreview(video);
       act(() => {
         video.dispatchEvent(new Event('error'));
       });
       expect(result.current.issue).toBe('failed');
+      await flush();
       expect(captureException.mock.calls[0]?.[1]).toMatchObject({ reason: 'media_error' });
+    });
+
+    it('says the file is unreadable when the phone no longer shares it', async () => {
+      readable.mockResolvedValue(false);
+      const video = makeVideo();
+      const { result, rerender } = renderPreview(video);
+      act(() => {
+        video.dispatchEvent(new Event('error'));
+      });
+      await flush();
+      expect(result.current.issue).toBe('unreadable');
+      expect((captureException.mock.calls[0]?.[0] as Error).message).toBe(
+        'Reel preview could not read the picked video'
+      );
+      rerender({ u: 'blob:b', a: true });
+      expect(result.current.issue).toBeNull();
     });
 
     it('never fails once playback has started', () => {
@@ -141,13 +172,14 @@ describe('useReelPreviewPlayback', () => {
       expect(result.current.issue).toBeNull();
     });
 
-    it('reports a failing file once, even when the preview step is re-entered', () => {
+    it('reports a failing file once, even when the preview step is re-entered', async () => {
       const video = makeVideo();
       const { rerender } = renderPreview(video);
       advance(REEL_PREVIEW_STALL_MS);
       rerender({ u: 'blob:a', a: false });
       rerender({ u: 'blob:a', a: true });
       advance(REEL_PREVIEW_STALL_MS);
+      await flush();
       expect(captureException).toHaveBeenCalledTimes(1);
     });
   });
