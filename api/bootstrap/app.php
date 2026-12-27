@@ -28,6 +28,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Named limiter `api` in AppServiceProvider. Uses CACHE_STORE (redis in prod, array in PHPUnit).
         $middleware->throttleApi('api');
+
+        // There is no login page to send guests to; the handler below answers 401 instead.
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->render(function (ValidationException $e, $request) {
@@ -43,13 +46,8 @@ return Application::configure(basePath: dirname(__DIR__))
             }
         });
 
-        $exceptions->render(function (AuthenticationException $e, $request) {
-            if ($request->expectsJson()) {
-                return response()->failure(
-                    $e->getMessage(),
-                    'UNAUTHORIZED'
-                );
-            }
+        $exceptions->render(function (AuthenticationException $e) {
+            return response()->failure($e->getMessage(), 'UNAUTHORIZED');
         });
 
         $exceptions->render(function (OtpSmsDeliveryException $e, $request) {

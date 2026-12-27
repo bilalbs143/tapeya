@@ -35,12 +35,13 @@ class PostInteractionService
         $wasCreated = false;
 
         DB::transaction(function () use ($post, $user, &$wasCreated) {
-            $like = PostLike::query()->firstOrCreate([
+            // insertOrIgnore, not firstOrCreate: quick repeat taps race and must never raise a duplicate error.
+            $wasCreated = PostLike::query()->insertOrIgnore([
                 'post_id' => $post->id,
                 'user_id' => $user->id,
-            ]);
-
-            $wasCreated = $like->wasRecentlyCreated;
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]) > 0;
             if ($wasCreated) {
                 $post->increment('likes_count');
             }
@@ -89,12 +90,14 @@ class PostInteractionService
     public function save(Post $post, User $user): array
     {
         DB::transaction(function () use ($post, $user) {
-            $created = PostSave::query()->firstOrCreate([
+            $created = PostSave::query()->insertOrIgnore([
                 'post_id' => $post->id,
                 'user_id' => $user->id,
+                'created_at' => now(),
+                'updated_at' => now(),
             ]);
 
-            if ($created->wasRecentlyCreated) {
+            if ($created > 0) {
                 $post->increment('saves_count');
             }
         });

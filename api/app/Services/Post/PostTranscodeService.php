@@ -47,7 +47,7 @@ class PostTranscodeService
         $originalPath = $post->videoRaw('original_path');
 
         if (! $originalPath || ! MediaDisk::exists($originalPath)) {
-            if ($post->status !== PostStatusEnum::Ready) {
+            if ($post->status !== PostStatusEnum::Ready && ! app(PostService::class)->restoreIfPlayable($post)) {
                 app(PostService::class)->markFailed($post, 'Original video file is missing.');
             }
 
@@ -124,7 +124,7 @@ class PostTranscodeService
                 $localHlsDir = $tmpDir.'/hls_'.$height;
 
                 // Local MP4 is an encode scratch file only — not uploaded as progressive delivery.
-                $this->transcodeRung($localOriginal, $localProcessed, $rung);
+                $this->transcodeRung($localOriginal, $localProcessed, $rung, $meta);
 
                 $scaledWidth = $sourceWidth && $sourceHeight
                     ? (int) max(2, round($sourceWidth * ($height / max(1, $sourceHeight)) / 2) * 2)
@@ -205,6 +205,12 @@ class PostTranscodeService
                 'abr_complete' => true,
             ]);
 
+            // A reprocess asked for mid-run set the status back to processing, and its own job was dropped as a
+            // duplicate of this one, so nothing else would ever mark the video ready again.
+            if ($latest = $post->fresh(['video'])) {
+                app(PostService::class)->restoreIfPlayable($latest);
+            }
+
             event(new PostProcessingUpdated($post->fresh(['video']) ?? $post));
 
             // Keep original ≥48h for re-encode / debugging; daily purge is the safety net.
@@ -212,6 +218,11 @@ class PostTranscodeService
 
             return $post->fresh(['video']);
         } catch (\Throwable $e) {
+            // Deleted for good while it was encoding: nothing left to retry or report.
+            if (! Post::withTrashed()->whereKey($post->id)->exists()) {
+                return $post;
+            }
+
             Log::error('Post transcode failed', [
                 'post_id' => $post->id,
                 'message' => $e->getMessage(),
@@ -235,6 +246,9 @@ class PostTranscodeService
                 $post->fillVideo([
                     'abr_complete' => false,
                 ]);
+
+                // Same mid-run reprocess as above: this job ends here, so failed() will not put the status back.
+                app(PostService::class)->restoreIfPlayable($post);
 
                 return $post->fresh(['video']);
             }
@@ -323,7 +337,7 @@ class PostTranscodeService
     }
 
     /**
-     * @return array{duration_ms: ?int, width: ?int, height: ?int}
+     * @return array{duration_ms: ?int, width: ?int, height: ?int, color_transfer: ?string, audio_index: ?int}
      */
     private function probe(string $localPath): array
     {
@@ -349,11 +363,23 @@ class PostTranscodeService
 
         $width = null;
         $height = null;
+        $colorTransfer = null;
+        $audioIndex = null;
+        $hasVideo = false;
         foreach ($json['streams'] ?? [] as $stream) {
-            if (($stream['codec_type'] ?? null) === 'video') {
+            $type = $stream['codec_type'] ?? null;
+
+            if ($type === 'video' && ! $hasVideo) {
+                $hasVideo = true;
+                $colorTransfer = $stream['color_transfer'] ?? null;
                 $width = isset($stream['width']) ? (int) $stream['width'] : null;
                 $height = isset($stream['height']) ? (int) $stream['height'] : null;
-                break;
+            }
+
+            // iPhones add a second, spatial audio track (apac) that ffmpeg cannot decode.
+            $codec = $stream['codec_name'] ?? 'unknown';
+            if ($type === 'audio' && $audioIndex === null && ! in_array($codec, ['unknown', 'none', 'apac'], true)) {
+                $audioIndex = (int) $stream['index'];
             }
         }
 
@@ -361,6 +387,8 @@ class PostTranscodeService
             'duration_ms' => $durationSec !== null ? (int) round($durationSec * 1000) : null,
             'width' => $width,
             'height' => $height,
+            'color_transfer' => $colorTransfer,
+            'audio_index' => $audioIndex,
         ];
     }
 
@@ -384,8 +412,9 @@ class PostTranscodeService
 
     /**
      * @param  array{height: int, crf: int, maxrate: string, bufsize: string, audio_bitrate: string}  $rung
+     * @param  array{color_transfer: ?string, audio_index: ?int}  $meta
      */
-    private function transcodeRung(string $input, string $output, array $rung): void
+    private function transcodeRung(string $input, string $output, array $rung, array $meta): void
     {
         $ffmpeg = config('posts.ffmpeg_path', 'ffmpeg');
         $cfg = config('posts.output', []);
@@ -393,8 +422,12 @@ class PostTranscodeService
 
         $process = new Process([
             $ffmpeg,
+            '-hide_banner',
+            '-loglevel', 'error',
             '-y',
             '-i', $input,
+            '-map', '0:v:0',
+            ...($meta['audio_index'] !== null ? ['-map', '0:'.$meta['audio_index']] : []),
             '-c:v', $cfg['video_codec'] ?? 'libx264',
             '-preset', $cfg['preset'] ?? 'medium',
             '-profile:v', 'main',
@@ -402,7 +435,7 @@ class PostTranscodeService
             '-crf', (string) ($rung['crf'] ?? $cfg['crf'] ?? 23),
             '-maxrate', $rung['maxrate'] ?? $cfg['maxrate'] ?? '2500k',
             '-bufsize', $rung['bufsize'] ?? $cfg['bufsize'] ?? '5000k',
-            '-vf', "scale=-2:{$height}:force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2",
+            '-vf', $this->videoFilter($height, $meta['color_transfer']),
             '-c:a', $cfg['audio_codec'] ?? 'aac',
             '-b:a', $rung['audio_bitrate'] ?? $cfg['audio_bitrate'] ?? '128k',
             '-ac', '2',
@@ -416,6 +449,22 @@ class PostTranscodeService
         if (! $process->isSuccessful() || ! is_file($output)) {
             throw new \RuntimeException('ffmpeg transcode failed: '.$process->getErrorOutput());
         }
+    }
+
+    /**
+     * Scale to the rung, then always hand x264 8-bit 4:2:0: its main profile rejects 10-bit (iPhone HDR)
+     * and 4:4:4 sources. HDR is also tone-mapped to SDR so colours do not come out washed out.
+     */
+    private function videoFilter(int $height, ?string $colorTransfer): string
+    {
+        $filter = "scale=-2:{$height}:force_original_aspect_ratio=decrease,pad=ceil(iw/2)*2:ceil(ih/2)*2";
+
+        if (in_array($colorTransfer, ['arib-std-b67', 'smpte2084'], true)) {
+            $filter .= ",zscale=tin={$colorTransfer}:pin=bt2020:min=bt2020nc:t=linear:npl=100,format=gbrpf32le"
+                .',zscale=p=bt709,tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv';
+        }
+
+        return $filter.',format=yuv420p';
     }
 
     private function extractPoster(string $input, string $output, ?int $durationMs): void

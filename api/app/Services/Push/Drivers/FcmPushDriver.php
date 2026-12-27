@@ -85,6 +85,8 @@ class FcmPushDriver implements PushDriverInterface
                     $requests[$index] = $pool->as((string) $index)
                         ->withToken($accessToken)
                         ->acceptJson()
+                        ->connectTimeout(5)
+                        ->timeout(15)
                         ->post($endpoint, $message);
                 }
 

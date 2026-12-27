@@ -45,6 +45,25 @@ class PostInteractionTest extends TestCase
             ->assertJsonPath('data.likes_count', 0);
     }
 
+    public function test_repeat_likes_and_saves_count_once(): void
+    {
+        $owner = User::factory()->create();
+        $viewer = User::factory()->create();
+        $post = $this->readyReel($owner);
+        $comment = PostComment::query()->create(['post_id' => $post->id, 'user_id' => $owner->id, 'body' => 'Nice']);
+        $this->actingAs($viewer, 'api');
+
+        foreach ([1, 2] as $tap) {
+            $this->postJson("/api/v1/posts/{$post->id}/like")->assertOk()->assertJsonPath('data.likes_count', 1);
+            $this->postJson("/api/v1/posts/{$post->id}/save")->assertOk()->assertJsonPath('data.saves_count', 1);
+            $this->postJson("/api/v1/posts/{$post->id}/comments/{$comment->id}/like")
+                ->assertOk()
+                ->assertJsonPath('data.likes_count', 1);
+        }
+
+        $this->assertDatabaseMissing('post_comment_likes', ['comment_id' => $comment->id, 'created_at' => null]);
+    }
+
     public function test_user_can_save_share_and_list_comments_on_posts_routes(): void
     {
         $owner = User::factory()->create();

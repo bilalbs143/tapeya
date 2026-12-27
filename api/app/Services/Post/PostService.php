@@ -320,6 +320,33 @@ class PostService
     }
 
     /**
+     * A processing post whose stream already exists only lost its status (a reprocess that arrived
+     * mid-encode, or one whose re-encode failed). Put it back instead of failing a video people can watch.
+     */
+    public function restoreIfPlayable(Post $post): bool
+    {
+        $master = $post->videoRaw('hls_master_path');
+
+        if ($post->status !== PostStatusEnum::Processing || blank($master) || ! MediaDisk::exists((string) $master)) {
+            return false;
+        }
+
+        $post->forceFill([
+            'status' => PostStatusEnum::Ready,
+            'published_at' => $post->published_at ?? now(),
+        ])->save();
+
+        $post->fillVideo([
+            'processing_error' => null,
+            'ready_at' => $post->video?->ready_at ?? now(),
+        ]);
+
+        event(new PostProcessingUpdated($post->load('video')));
+
+        return true;
+    }
+
+    /**
      * Owner delete: SoftDeletes for published content; hard-purge unfinished upload shells.
      */
     public function remove(Post $post): void

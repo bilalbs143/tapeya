@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Enums\Post\PostStatusEnum;
 use App\Models\Post;
+use App\Services\Post\PostService;
 use App\Services\Post\PostTranscodeService;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -64,16 +65,16 @@ class ProcessPostVideoJob implements ShouldBeUnique, ShouldQueue
     public function failed(?\Throwable $exception): void
     {
         $post = Post::query()->find($this->postId);
-        if (! $post || $post->status === PostStatusEnum::Ready) {
+        if (! $post || in_array($post->status, [PostStatusEnum::Ready, PostStatusEnum::Removed], true)) {
             return;
         }
 
-        $post->forceFill([
-            'status' => PostStatusEnum::Failed,
-            'processing_error' => $exception
+        $posts = app(PostService::class);
+        if (! $posts->restoreIfPlayable($post)) {
+            $posts->markFailed($post, $exception
                 ? Str::limit($exception->getMessage(), 500)
-                : 'Video processing failed after retries.',
-        ])->save();
+                : 'Video processing failed after retries.');
+        }
 
         Log::error('ProcessPostVideoJob permanently failed', [
             'post_id' => $this->postId,

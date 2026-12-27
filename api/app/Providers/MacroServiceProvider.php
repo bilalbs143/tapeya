@@ -3,25 +3,24 @@
 namespace App\Providers;
 
 use App\Http\ApiErrorCatalog;
-use Illuminate\Support\Facades\Response;
+use Illuminate\Routing\ResponseFactory;
 use Illuminate\Support\ServiceProvider;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class MacroServiceProvider extends ServiceProvider
 {
+    /**
+     * Registered before any provider boots: the exception handler builds its JSON with these, and a
+     * database outage throws while booting. Set on the class, so nothing is resolved this early.
+     */
     public function register(): void
-    {
-        //
-    }
-
-    public function boot(): void
     {
         $this->response();
     }
 
     private function response(): void
     {
-        Response::macro('success', function ($data = null, ?string $message = null, string $type = 'SUCCESS') {
+        ResponseFactory::macro('success', function ($data = null, ?string $message = null, string $type = 'SUCCESS') {
             $payload = array_filter(
                 [
                     'data' => $data,
@@ -36,7 +35,7 @@ class MacroServiceProvider extends ServiceProvider
             return response()->json($payload, $status);
         });
 
-        Response::macro('failure', function (?string $message = null, string $type = 'BAD_REQUEST', $errors = null) {
+        ResponseFactory::macro('failure', function (?string $message = null, string $type = 'BAD_REQUEST', $errors = null) {
             $status = ApiErrorCatalog::statusForType($type);
 
             $payload = array_filter(
@@ -51,15 +50,15 @@ class MacroServiceProvider extends ServiceProvider
             return response()->json($payload, $status);
         });
 
-        Response::macro('fromHttpException', function (HttpExceptionInterface $e) {
+        ResponseFactory::macro('fromHttpException', function (HttpExceptionInterface $e) {
             return ApiErrorCatalog::jsonFromHttpException($e);
         });
 
-        Response::macro('forbidden', function (?string $message = null) {
+        ResponseFactory::macro('forbidden', function (?string $message = null) {
             return response()->failure($message ?? 'This action is unauthorized.', 'FORBIDDEN');
         });
 
-        Response::macro('noContent', function () {
+        ResponseFactory::macro('noContent', function () {
             return response()->noContent();
         });
     }

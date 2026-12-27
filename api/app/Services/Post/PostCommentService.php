@@ -149,12 +149,13 @@ class PostCommentService
         $wasCreated = false;
 
         DB::transaction(function () use ($comment, $user, &$wasCreated) {
-            $like = PostCommentLike::query()->firstOrCreate([
+            // insertOrIgnore, not firstOrCreate: quick repeat taps race and must never raise a duplicate error.
+            $wasCreated = PostCommentLike::query()->insertOrIgnore([
                 'comment_id' => $comment->id,
                 'user_id' => $user->id,
-            ]);
-
-            $wasCreated = $like->wasRecentlyCreated;
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]) > 0;
             if ($wasCreated) {
                 $comment->increment('likes_count');
             }
