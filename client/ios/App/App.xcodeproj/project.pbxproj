@@ -3,13 +3,10 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 60;
+	objectVersion = 48;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		94A843C62FB2482DB39AFBBA /* AttPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E2DC726B9D64C8DAC162B0D /* AttPrompt.swift */; };
-		CE34CEF3A01C4AF8B36C4529 /* SplashBrandOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85DDE6691469475EB40FF04F /* SplashBrandOverlay.swift */; };
-		B2C3D4E5F60718293A4B5C6D /* YoutubeStreamOverlayPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* YoutubeStreamOverlayPlugin.swift */; };
 		245DF6F83119464F98CB6375 /* AppBridgeViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 245DF6F83119464F98CB6374 /* AppBridgeViewController.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		50379B232058CBB4000EE86E /* capacitor.config.json in Resources */ = {isa = PBXBuildFile; fileRef = 50379B222058CBB4000EE86E /* capacitor.config.json */; };
@@ -19,19 +16,23 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		58C017B8DFD14BD6BE18C412 /* TapeyaBroadcastPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = 58C017B8DFD14BD6BE18C411 /* TapeyaBroadcastPlugin.m */; };
-		A1FB0001FACEBOOK00000002 /* FacebookAnalyticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FB0001FACEBOOK00000001 /* FacebookAnalyticsPlugin.swift */; };
-		A1FB0001FACEBOOK00000004 /* FacebookAnalyticsPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = A1FB0001FACEBOOK00000003 /* FacebookAnalyticsPlugin.m */; };
 		728A63B783FB45718ADFFBBF /* TapeyaBroadcastPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 728A63B783FB45718ADFFBBE /* TapeyaBroadcastPlugin.swift */; };
+		94A843C62FB2482DB39AFBBA /* AttPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E2DC726B9D64C8DAC162B0D /* AttPrompt.swift */; };
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		96596DBB53184F7083A3C751 /* TapeyaAppearancePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05583107C05841029F0AD02F /* TapeyaAppearancePlugin.swift */; };
-		BA811C51F52EF5332060AD4F /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1BF724E8B249F7B36840D8E /* Pods_App.framework */; };
 		A1B2C3D51FED79650016851A /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A1B2C3D41FED79650016851A /* GoogleService-Info.plist */; };
+		A1FB0001FACEBOOK00000002 /* FacebookAnalyticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FB0001FACEBOOK00000001 /* FacebookAnalyticsPlugin.swift */; };
+		A1FB0001FACEBOOK00000004 /* FacebookAnalyticsPlugin.m in Sources */ = {isa = PBXBuildFile; fileRef = A1FB0001FACEBOOK00000003 /* FacebookAnalyticsPlugin.m */; };
+		B2C3D4E5F60718293A4B5C6D /* YoutubeStreamOverlayPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* YoutubeStreamOverlayPlugin.swift */; };
+		BA811C51F52EF5332060AD4F /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B1BF724E8B249F7B36840D8E /* Pods_App.framework */; };
+		CE34CEF3A01C4AF8B36C4529 /* SplashBrandOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85DDE6691469475EB40FF04F /* SplashBrandOverlay.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		A1B2C3D4E5F60718293A4B5C /* YoutubeStreamOverlayPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutubeStreamOverlayPlugin.swift; sourceTree = "<group>"; };
+		05583107C05841029F0AD02F /* TapeyaAppearancePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapeyaAppearancePlugin.swift; sourceTree = "<group>"; };
 		245DF6F83119464F98CB6374 /* AppBridgeViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBridgeViewController.swift; sourceTree = "<group>"; };
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
+		4E2DC726B9D64C8DAC162B0D /* AttPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttPrompt.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -41,18 +42,17 @@
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		58C017B8DFD14BD6BE18C411 /* TapeyaBroadcastPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = TapeyaBroadcastPlugin.m; sourceTree = "<group>"; };
+		728A63B783FB45718ADFFBBE /* TapeyaBroadcastPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapeyaBroadcastPlugin.swift; sourceTree = "<group>"; };
+		85DDE6691469475EB40FF04F /* SplashBrandOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashBrandOverlay.swift; sourceTree = "<group>"; };
+		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
+		A1B2C3D41FED79650016851A /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* YoutubeStreamOverlayPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YoutubeStreamOverlayPlugin.swift; sourceTree = "<group>"; };
 		A1FB0001FACEBOOK00000001 /* FacebookAnalyticsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FacebookAnalyticsPlugin.swift; sourceTree = "<group>"; };
 		A1FB0001FACEBOOK00000003 /* FacebookAnalyticsPlugin.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FacebookAnalyticsPlugin.m; sourceTree = "<group>"; };
-		728A63B783FB45718ADFFBBE /* TapeyaBroadcastPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapeyaBroadcastPlugin.swift; sourceTree = "<group>"; };
-		9582B6822FE993A50072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
-		05583107C05841029F0AD02F /* TapeyaAppearancePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TapeyaAppearancePlugin.swift; sourceTree = "<group>"; };
-		85DDE6691469475EB40FF04F /* SplashBrandOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashBrandOverlay.swift; sourceTree = "<group>"; };
-		4E2DC726B9D64C8DAC162B0D /* AttPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttPrompt.swift; sourceTree = "<group>"; };
-		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		B1BF724E8B249F7B36840D8E /* Pods_App.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_App.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB5488674EDB2F3A9FD99F36 /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
 		DA0C3B8C744B411064724E84 /* Pods-App.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.release.xcconfig"; path = "Target Support Files/Pods-App/Pods-App.release.xcconfig"; sourceTree = "<group>"; };
-		A1B2C3D41FED79650016851A /* GoogleService-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "GoogleService-Info.plist"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -126,7 +126,6 @@
 				CB5488674EDB2F3A9FD99F36 /* Pods-App.debug.xcconfig */,
 				DA0C3B8C744B411064724E84 /* Pods-App.release.xcconfig */,
 			);
-			name = Pods;
 			path = Pods;
 			sourceTree = "<group>";
 		};
@@ -387,8 +386,7 @@
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_OPTIMIZATION_LEVEL = "-Owholemodule";
 				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
@@ -404,10 +402,7 @@
 				DEVELOPMENT_TEAM = M7P9P5UTTZ;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 1.1.12;
 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
 				PRODUCT_BUNDLE_IDENTIFIER = com.tapbytapeya.app;
@@ -428,10 +423,7 @@
 				DEVELOPMENT_TEAM = M7P9P5UTTZ;
 				INFOPLIST_FILE = App/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 1.1.12;
 				PRODUCT_BUNDLE_IDENTIFIER = com.tapbytapeya.app;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -463,7 +455,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
 	};
 	rootObject = 504EC2FC1FED79650016851F /* Project object */;
 }
