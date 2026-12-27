@@ -83,6 +83,7 @@ export function YouPageBody({ flow }: YouPageBodyProps) {
             <ReelGrid
               className="p-4"
               reels={reels}
+              profileId={me.id}
               loadMoreRef={loadMoreReelsRef}
               canLoadMore={canLoadMoreReels}
               loadingMore={loadingMoreReels}
@@ -113,6 +114,7 @@ export function YouPageBody({ flow }: YouPageBodyProps) {
                   key={post.id}
                   post={post}
                   isOwn
+                  reelProfileId={me.id}
                   className="border-border-subtle rounded-none border-0 border-b shadow-none"
                 />
               ))}

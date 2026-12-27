@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 import { useGetFeedQuery } from '@/features/feed';
-import { useGetReelsQuery } from '@/features/reels';
+import { PROFILE_REELS_PER_PAGE, useGetReelsQuery } from '@/features/reels';
 
 import { userHandle } from '@/entities/user';
 
@@ -12,7 +12,6 @@ import { useCursorLoadMore } from '@/shared/hooks/useCursorLoadMore';
 import { shareLink } from '@/shared/native/share';
 import { toast } from '@/shared/ui/toast';
 
-import { PROFILE_REELS_PER_PAGE } from '../lib/profileShelves';
 import { publicProfileShareTitle } from '../lib/publicProfile';
 import { type YouProfileTab } from '../lib/youPage';
 import { profileRoutes } from '../routes';

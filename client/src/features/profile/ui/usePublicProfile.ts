@@ -4,7 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useMeQuery } from '@/features/auth';
 import { confirmBlockUser, useFollowUserMutation, useUnfollowUserMutation } from '@/features/explore';
 import { useGetUserPostsQuery } from '@/features/feed';
-import { useGetUserReelsQuery } from '@/features/reels';
+import { PROFILE_REELS_PER_PAGE, useGetUserReelsQuery } from '@/features/reels';
 
 import { userHandle } from '@/entities/user';
 
@@ -16,7 +16,6 @@ import { useAppDispatch } from '@/shared/store/hooks';
 import { toast } from '@/shared/ui/toast';
 
 import { useGetUserProfileQuery, useLookupUsersQuery } from '../api/profileApi';
-import { PROFILE_REELS_PER_PAGE } from '../lib/profileShelves';
 import { publicProfileShareTitle, type PublicProfileTab } from '../lib/publicProfile';
 import { parseProfileHandle } from '../lib/resolveHandle';
 import { profileRoutes } from '../routes';

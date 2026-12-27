@@ -15,7 +15,7 @@ export {
 } from './api/reelsApi';
 export { useReelProcessingChannel } from './lib/useReelProcessingChannel';
 export type { Reel, ReelTab } from './model/schemas';
-export { formatDurationMs, REEL_TAB_META, REEL_TABS, toDomain } from './model/schemas';
+export { formatDurationMs, PROFILE_REELS_PER_PAGE, REEL_TAB_META, REEL_TABS, toDomain } from './model/schemas';
 export { reelRouteObjects, reelRoutes, reelShellRouteObjects } from './routes';
 export { ReelActions } from './ui/ReelActions';
 export { ReelCaption } from './ui/ReelCaption';

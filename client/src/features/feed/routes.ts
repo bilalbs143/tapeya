@@ -1,7 +1,7 @@
 import { lazy } from 'react';
 import type { RouteObject } from 'react-router-dom';
 
-import { APP_PATHS } from '@/shared/config/paths';
+import { APP_PATHS, reelPath } from '@/shared/config/paths';
 
 export const feedRoutes = {
   home: () => '/',
@@ -9,7 +9,7 @@ export const feedRoutes = {
   create: () => APP_PATHS.create,
   createReel: () => APP_PATHS.createReel,
   /** Video posts open the reels player. */
-  reel: (id: number) => `/reels/${id}`,
+  reel: reelPath,
 };
 
 const FeedPage = lazy(() => import('./pages/FeedPage'));

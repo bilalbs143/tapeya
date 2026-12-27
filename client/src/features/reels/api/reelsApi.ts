@@ -5,7 +5,15 @@ import { mergeCursorPages } from '@/shared/api/mergeCursorPages';
 import type { CursorPage } from '@/shared/api/types';
 import { unwrapCursorPage, unwrapData, unwrapMessage } from '@/shared/api/unwrap';
 
-import { type Reel, REEL_TAB_PATH, REEL_TABS, type ReelTab, reelWireSchema, toDomain } from '../model/schemas';
+import {
+  PROFILE_REELS_PER_PAGE,
+  type Reel,
+  REEL_TAB_PATH,
+  REEL_TABS,
+  type ReelTab,
+  reelWireSchema,
+  toDomain,
+} from '../model/schemas';
 
 const likeResultSchema = z.object({
   liked: z.boolean(),
@@ -81,7 +89,7 @@ export const reelsApi = baseApi.injectEndpoints({
       CursorPage<Reel>,
       { userId: number; cursor?: string | undefined; perPage?: number | undefined }
     >({
-      query: ({ userId, cursor, perPage = 50 }) => ({
+      query: ({ userId, cursor, perPage = PROFILE_REELS_PER_PAGE }) => ({
         url: `/users/${userId}/reels`,
         params: { cursor: cursor ?? undefined, per_page: perPage },
       }),
@@ -91,7 +99,7 @@ export const reelsApi = baseApi.injectEndpoints({
       forceRefetch: ({ currentArg, previousArg }) =>
         currentArg?.userId !== previousArg?.userId ||
         currentArg?.cursor !== previousArg?.cursor ||
-        (currentArg?.perPage ?? 50) !== (previousArg?.perPage ?? 50),
+        (currentArg?.perPage ?? PROFILE_REELS_PER_PAGE) !== (previousArg?.perPage ?? PROFILE_REELS_PER_PAGE),
       providesTags: (result, _e, arg) =>
         result
           ? [
@@ -358,17 +366,25 @@ export function patchReelDetail(draft: Reel | null | undefined, updater: (reel: 
   Object.assign(draft, updater(draft));
 }
 
+/** Change one or more reels in every loaded list: the feed tabs and each opened profile. */
+export function patchReelLists(recipe: (draft: { items: Reel[] }) => void) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RTK dispatch
+  return (dispatch: any, getState: () => any) => [
+    ...REEL_TABS.map((tab) => dispatch(reelsApi.util.updateQueryData('getReels', { tab }, recipe))),
+    ...reelsApi.util
+      .selectCachedArgsForQuery(getState(), 'getUserReels')
+      .map((args) => dispatch(reelsApi.util.updateQueryData('getUserReels', args, recipe))),
+  ];
+}
+
 function patchReelEngagement(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RTK dispatch
   dispatch: any,
   id: number,
   updater: (reel: Reel) => Reel
 ) {
-  const tabs: ReelTab[] = ['explore', 'following', 'mine', 'saved'];
   return [
-    ...tabs.map((tab) =>
-      dispatch(reelsApi.util.updateQueryData('getReels', { tab }, (draft) => patchReelInPage(draft, id, updater)))
-    ),
+    ...dispatch(patchReelLists((draft) => patchReelInPage(draft, id, updater))),
     dispatch(reelsApi.util.updateQueryData('getReel', id, (draft) => patchReelDetail(draft, updater))),
   ];
 }

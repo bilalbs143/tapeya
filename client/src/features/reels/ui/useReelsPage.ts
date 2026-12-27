@@ -1,23 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 import { useFollowUserMutation } from '@/features/explore';
 import { confirmDeletePost } from '@/features/feed';
 
+import { userProfilePath } from '@/entities/user';
+
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { APP_PATHS } from '@/shared/config/paths';
 import { shareLink } from '@/shared/native/share';
 import { useKeepAwake } from '@/shared/native/useKeepAwake';
-import { selectIsAuthenticated } from '@/shared/store/authSlice';
+import { selectIsAuthenticated, selectUserId } from '@/shared/store/authSlice';
 import { useAppDispatch, useAppSelector } from '@/shared/store/hooks';
 import { toast } from '@/shared/ui/toast';
 
 import {
+  patchReelLists,
   reelsApi,
   useDeleteReelMutation,
   useGetReelQuery,
   useGetReelsQuery,
+  useGetUserReelsQuery,
   useLikeReelMutation,
   useSaveReelMutation,
   useShareReelMutation,
@@ -26,11 +30,14 @@ import {
 } from '../api/reelsApi';
 import { useReelPrefetch } from '../lib/useReelPrefetch';
 import { useReelsTabLayout } from '../lib/useReelsTabLayout';
-import { type Reel, REEL_TAB_META, REEL_TABS, type ReelTab } from '../model/schemas';
+import { PROFILE_REELS_PER_PAGE, type Reel, REEL_TAB_META, type ReelTab } from '../model/schemas';
 import { buildReelShareUrl } from '../routes';
 
-/** Feed query, scroll/desk navigation, and slide actions for ReelsPage. */
-export function useReelsPage() {
+/**
+ * Feed query, scroll/desk navigation, and slide actions for ReelsPage.
+ * With `profileId` it plays only that user's reels, in profile order, from the one that was tapped.
+ */
+export function useReelsPage(profileId: number | null) {
   const { id: idParam } = useParams<{ id?: string }>();
   const focusedId = idParam ? Number(idParam) : null;
   const navigate = useNavigate();
@@ -41,8 +48,20 @@ export function useReelsPage() {
   const { data: me } = useMeQuery(undefined, { skip: !isAuthenticated });
   useKeepAwake(true);
 
-  const [tab, setTab] = useState<ReelTab>('explore');
-  const [cursor, setCursor] = useState<string | undefined>();
+  // Your own profile grid is the My Videos list (it includes reels still processing).
+  const viewerId = useAppSelector(selectUserId);
+  const isOwnProfile = profileId != null && profileId === viewerId;
+  const isOtherProfile = profileId != null && !isOwnProfile;
+
+  const [tab, setTab] = useState<ReelTab>(isOwnProfile ? 'mine' : 'explore');
+  // Carry on from the pages the profile grid already loaded; asking for page one again would drop the rest.
+  const loadedCursor = useAppSelector((state) => {
+    if (profileId == null) return undefined;
+    return isOwnProfile
+      ? reelsApi.endpoints.getReels.select({ tab: 'mine' })(state).originalArgs?.cursor
+      : reelsApi.endpoints.getUserReels.select({ userId: profileId })(state).originalArgs?.cursor;
+  });
+  const [cursor, setCursor] = useState(loadedCursor);
   const [active, setActive] = useState(0);
   const [commentsForId, setCommentsForId] = useState<number | null>(null);
   const [reportForId, setReportForId] = useState<number | null>(null);
@@ -51,11 +70,13 @@ export function useReelsPage() {
 
   const tabMeta = REEL_TAB_META.find((t) => t.id === tab);
   const feedTab: ReelTab = tabMeta?.requiresAuth && !isAuthenticated ? 'explore' : tab;
-  const { data, isLoading, isError, isFetching, refetch } = useGetReelsQuery(
-    cursor ? { tab: feedTab, cursor } : { tab: feedTab }
-  );
+  // Same page size as the profile grid: a different one refetches and replaces the pages it loaded.
+  const perPage = profileId != null ? PROFILE_REELS_PER_PAGE : undefined;
+  const tabReels = useGetReelsQuery({ tab: feedTab, cursor, perPage }, { skip: isOtherProfile });
+  const userReels = useGetUserReelsQuery({ userId: profileId ?? 0, cursor, perPage }, { skip: !isOtherProfile });
+  const { data, isError, isFetching, refetch } = isOtherProfile ? userReels : tabReels;
   const focusedReelId = focusedId != null && Number.isFinite(focusedId) ? focusedId : 0;
-  const { data: focusedReel } = useGetReelQuery(focusedReelId, {
+  const { data: focusedReel, isLoading: focusedLoading } = useGetReelQuery(focusedReelId, {
     skip: focusedReelId <= 0,
   });
 
@@ -67,8 +88,27 @@ export function useReelsPage() {
   const [deleteReel] = useDeleteReelMutation();
   const [followUser] = useFollowUserMutation();
 
+  /** Profile only, settled once: the tapped reel is not in the loaded pages, so it plays first. */
+  const [focusFirst, setFocusFirst] = useState<boolean | null>(null);
+  if (profileId != null && data && !isFetching && focusFirst === null) {
+    const index = data.items.findIndex((r) => r.id === focusedId);
+    setFocusFirst(index < 0);
+    setActive(Math.max(0, index));
+    // Tapped near the end of the loaded pages: have the next one ready.
+    if (index >= data.items.length - 4 && data.hasMore && data.nextCursor) setCursor(data.nextCursor);
+  }
+  /** Profile only: which reel comes first is not known yet. */
+  const settling =
+    profileId != null && !isError && (focusFirst === null || (focusFirst && !focusedReel && focusedLoading));
+  const isLoading = (isOtherProfile ? userReels : tabReels).isLoading || settling;
+
   const ordered = useMemo(() => {
     const feedItems = data?.items ?? [];
+    if (profileId != null) {
+      if (settling) return [];
+      if (!focusFirst || !focusedReel) return feedItems;
+      return [focusedReel, ...feedItems.filter((r) => r.id !== focusedReel.id)];
+    }
     if (feedTab !== 'explore' || !focusedId) return feedItems;
     if (focusedReel && !feedItems.some((r) => r.id === focusedReel.id)) {
       return [focusedReel, ...feedItems];
@@ -76,7 +116,7 @@ export function useReelsPage() {
     const hit = feedItems.find((r) => r.id === focusedId);
     if (hit) return [hit, ...feedItems.filter((r) => r.id !== hit.id)];
     return feedItems;
-  }, [data?.items, feedTab, focusedId, focusedReel]);
+  }, [data?.items, feedTab, focusFirst, focusedId, focusedReel, profileId, settling]);
 
   const current = ordered[active] ?? ordered[0];
 
@@ -136,6 +176,15 @@ export function useReelsPage() {
     },
     [loadMore, ordered.length]
   );
+
+  // Phone, on a profile: land on the tapped reel before the first paint.
+  const scrollToActive = useEffectEvent(() => {
+    const el = scroller.current;
+    if (el) el.scrollTop = active * el.clientHeight;
+  });
+  useLayoutEffect(() => {
+    if (focusFirst === false) scrollToActive();
+  }, [focusFirst]);
 
   useEffect(() => {
     const root = scroller.current;
@@ -218,16 +267,23 @@ export function useReelsPage() {
     }
   }
 
-  function patchAuthorFollowing(authorId: number, following: boolean) {
-    for (const t of REEL_TABS) {
-      dispatch(
-        reelsApi.util.updateQueryData('getReels', { tab: t }, (draft) => {
-          for (const item of draft.items) {
-            if (item.author.id === authorId) item.author.following = following;
-          }
-        })
-      );
+  function goBack() {
+    // Opened from a link: there is no profile behind this screen to go back to.
+    if (location.key === 'default' && profileId != null) {
+      navigate(userProfilePath({ id: profileId }), { replace: true });
+    } else {
+      navigate(-1);
     }
+  }
+
+  function patchAuthorFollowing(authorId: number, following: boolean) {
+    dispatch(
+      patchReelLists((draft) => {
+        for (const item of draft.items) {
+          if (item.author.id === authorId) item.author.following = following;
+        }
+      })
+    );
     if (current) {
       dispatch(
         reelsApi.util.updateQueryData('getReel', current.id, (draft) => {
@@ -264,7 +320,9 @@ export function useReelsPage() {
       setCommentsForId(null);
       setReportForId(null);
       setActive(nextActive);
-      if (focusedId === reel.id) {
+      if (profileId != null) {
+        setFocusFirst(false);
+      } else if (focusedId === reel.id) {
         navigate(APP_PATHS.reels, { replace: true });
       }
     } catch (err) {
@@ -286,6 +344,7 @@ export function useReelsPage() {
     desk,
     feedTab,
     selectTab,
+    onBack: profileId != null ? goBack : undefined,
     ordered,
     current,
     active,

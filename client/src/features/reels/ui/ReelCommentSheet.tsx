@@ -21,8 +21,7 @@ import { useAppDispatch, useAppSelector } from '@/shared/store/hooks';
 import { CommentRowSkeleton, EmptyState, ErrorState } from '@/shared/ui/states';
 import { toast } from '@/shared/ui/toast';
 
-import { reelsApi } from '../api/reelsApi';
-import { REEL_TABS } from '../model/schemas';
+import { patchReelLists, reelsApi } from '../api/reelsApi';
 
 type ReelCommentSheetProps = {
   reelId: number | null;
@@ -57,14 +56,12 @@ export function ReelCommentSheet({ reelId, open, onOpenChange, commentsCount = 0
 
   function bumpReelComments(delta: number) {
     if (reelId == null) return;
-    for (const tab of REEL_TABS) {
-      dispatch(
-        reelsApi.util.updateQueryData('getReels', { tab }, (draftPage) => {
-          const hit = draftPage.items.find((r) => r.id === reelId);
-          if (hit) hit.comments = Math.max(0, hit.comments + delta);
-        })
-      );
-    }
+    dispatch(
+      patchReelLists((draftPage) => {
+        const hit = draftPage.items.find((r) => r.id === reelId);
+        if (hit) hit.comments = Math.max(0, hit.comments + delta);
+      })
+    );
     dispatch(
       reelsApi.util.updateQueryData('getReel', reelId, (draftReel) => {
         draftReel.comments = Math.max(0, draftReel.comments + delta);

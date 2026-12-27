@@ -11,20 +11,22 @@ type ReelTile = {
 
 type ReelGridProps = {
   reels: ReelTile[];
+  /** Whose profile this is — the player stays on their reels. */
+  profileId: number;
   className?: string | undefined;
   loadMoreRef?: Ref<HTMLDivElement> | undefined;
   canLoadMore?: boolean | undefined;
   loadingMore?: boolean | undefined;
 };
 
-export function ReelGrid({ reels, className, loadMoreRef, canLoadMore, loadingMore }: ReelGridProps) {
+export function ReelGrid({ reels, profileId, className, loadMoreRef, canLoadMore, loadingMore }: ReelGridProps) {
   return (
     <div className={className}>
       <ul className="grid grid-cols-3 gap-1.5">
         {reels.map((reel) => (
           <li key={reel.id}>
             <Link
-              to={reelRoutes.detail(reel.id)}
+              to={reelRoutes.detail(reel.id, profileId)}
               aria-label={`Reel, ${reel.views.toLocaleString()} views`}
               className="relative block aspect-reel-poster overflow-hidden rounded-icon bg-[image:var(--gradient-media-placeholder)]"
             >

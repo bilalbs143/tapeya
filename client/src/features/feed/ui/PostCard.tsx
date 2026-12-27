@@ -35,6 +35,8 @@ import { TextPostBackground } from './TextPostBackground';
 type PostCardProps = {
   post: Post;
   isOwn?: boolean;
+  /** On a profile: opening a reel keeps the player on this user's reels. */
+  reelProfileId?: number | undefined;
   onLike?: (() => void) | undefined;
   onComment?: (() => void) | undefined;
   onRepost?: (() => void) | undefined;
@@ -46,6 +48,7 @@ type PostCardProps = {
 export function PostCard({
   post,
   isOwn = false,
+  reelProfileId,
   onLike,
   onComment,
   onRepost,
@@ -64,7 +67,7 @@ export function PostCard({
   const cta = sponsorship?.cta ?? brand?.cta ?? null;
   const ctaTitle = sponsorship?.title ?? brand?.title ?? identity.name;
   const textBg = kind === 'text' ? getFeedTextBackground(background) : null;
-  const href = kind === 'video' ? feedRoutes.reel(post.id) : feedRoutes.post(post.id);
+  const href = kind === 'video' ? feedRoutes.reel(post.id, reelProfileId) : feedRoutes.post(post.id);
   const commentsHref = `${href}#comments`;
   const authorProfileHref = userProfilePath({ id: author.id, nickname: author.nickname });
   const profileHref = identity.linkToProfile ? authorProfileHref : undefined;
@@ -100,11 +103,12 @@ export function PostCard({
   }
 
   async function share() {
-    const url = new URL(href, window.location.origin).toString();
+    const url = new URL(href, window.location.origin);
+    url.search = ''; // The profile only matters to this viewer's player.
     const snippet = body?.trim().slice(0, 120);
     const result = await shareLink({
       title: `${identity.name} on Tapeya`,
-      url,
+      url: url.toString(),
       ...(snippet ? { text: snippet } : {}),
     });
     if (result === 'copied') toast({ title: 'Link Copied', tone: 'success' });

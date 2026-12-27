@@ -122,6 +122,7 @@ export function PublicProfileBody({ flow }: PublicProfileBodyProps) {
               <ReelGrid
                 className="p-4"
                 reels={reelsPage.items}
+                profileId={profile.id}
                 loadMoreRef={loadMoreReelsRef}
                 canLoadMore={canLoadMoreReels}
                 loadingMore={loadingMoreReels}

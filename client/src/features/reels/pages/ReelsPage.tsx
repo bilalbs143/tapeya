@@ -1,3 +1,5 @@
+import { useSearchParams } from 'react-router-dom';
+
 import { ReportSheet } from '@/features/feed';
 
 import { IconButton } from '@/shared/ui/IconButton';
@@ -8,12 +10,20 @@ import { ReelsPageBody } from '../ui/ReelsPageBody';
 import { ReelsPageChrome } from '../ui/ReelsPageChrome';
 import { useReelsPage } from '../ui/useReelsPage';
 
-/** Reels player — phone: vertical snap; desk: boxed 9:16 with prev/next. */
+/** Remounts when the source changes, so one list's place never carries over to another. */
 export default function ReelsPage() {
+  const [params] = useSearchParams();
+  const profileId = Number(params.get('profile')) || null;
+  return <ReelsPlayer key={profileId} profileId={profileId} />;
+}
+
+/** Reels player — phone: vertical snap; desk: boxed 9:16 with prev/next. */
+function ReelsPlayer({ profileId }: { profileId: number | null }) {
   const {
     desk,
     feedTab,
     selectTab,
+    onBack,
     ordered,
     current,
     active,
@@ -28,13 +38,14 @@ export default function ReelsPage() {
     skip,
     isOwn,
     slideHandlers,
-  } = useReelsPage();
+  } = useReelsPage(profileId);
 
   const body = (
     <ReelsPageBody
       desk={desk}
       feedTab={feedTab}
       onSelectTab={selectTab}
+      onBack={onBack}
       ordered={ordered}
       current={current}
       active={active}
@@ -88,7 +99,9 @@ export default function ReelsPage() {
         <>
           {body}
           {/* Tabs stay mounted on empty/loading so Following / Saved remain switchable. */}
-          {ordered.length ? <ReelsPageChrome desk={false} feedTab={feedTab} onSelectTab={selectTab} /> : null}
+          {ordered.length ? (
+            <ReelsPageChrome desk={false} feedTab={feedTab} onSelectTab={selectTab} onBack={onBack} />
+          ) : null}
         </>
       )}
 

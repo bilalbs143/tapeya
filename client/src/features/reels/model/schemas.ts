@@ -28,6 +28,9 @@ export const REEL_TAB_PATH: Record<ReelTab, string> = {
   saved: '/reels/saved',
 };
 
+/** Profile grids and the player opened from them share cached pages, so both must ask for this size. */
+export const PROFILE_REELS_PER_PAGE = 50;
+
 /**
  * Wire shape aligned with `app/` `normalizeReel` / Reel feed payloads.
  */

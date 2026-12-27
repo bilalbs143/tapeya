@@ -16,6 +16,7 @@ type ReelsPageBodyProps = {
   desk: boolean;
   feedTab: ReelTab;
   onSelectTab: (tab: ReelTab) => void;
+  onBack: (() => void) | undefined;
   ordered: Reel[];
   current: Reel | undefined;
   active: number;
@@ -32,6 +33,7 @@ export function ReelsPageBody({
   desk,
   feedTab,
   onSelectTab,
+  onBack,
   ordered,
   current,
   active,
@@ -47,7 +49,7 @@ export function ReelsPageBody({
     return (
       <div className="relative h-full">
         <Skeleton className="h-full w-full rounded-none" />
-        <ReelsPageChrome desk={desk} feedTab={feedTab} onSelectTab={onSelectTab} />
+        <ReelsPageChrome desk={desk} feedTab={feedTab} onSelectTab={onSelectTab} onBack={onBack} />
       </div>
     );
   }
@@ -55,20 +57,24 @@ export function ReelsPageBody({
     return (
       <div className="relative flex h-full items-center justify-center px-6">
         <ErrorState title="Couldn't Load Reels" onRetry={onRetry} />
-        <ReelsPageChrome desk={desk} feedTab={feedTab} onSelectTab={onSelectTab} />
+        <ReelsPageChrome desk={desk} feedTab={feedTab} onSelectTab={onSelectTab} onBack={onBack} />
       </div>
     );
   }
   if (!ordered.length) {
-    const copy = reelsEmptyCopy(feedTab);
+    const copy = onBack
+      ? { title: 'No Reels Yet', description: 'There are no reels on this profile.' }
+      : reelsEmptyCopy(feedTab);
     return (
       <div className="relative flex h-full items-center justify-center px-6">
         <EmptyState
           title={copy.title}
           description={copy.description}
-          primaryAction={feedTab === 'explore' ? { label: 'Upload a Reel', to: APP_PATHS.createReel } : undefined}
+          primaryAction={
+            !onBack && feedTab === 'explore' ? { label: 'Upload a Reel', to: APP_PATHS.createReel } : undefined
+          }
         />
-        <ReelsPageChrome desk={desk} feedTab={feedTab} onSelectTab={onSelectTab} />
+        <ReelsPageChrome desk={desk} feedTab={feedTab} onSelectTab={onSelectTab} onBack={onBack} />
       </div>
     );
   }
@@ -94,7 +100,7 @@ export function ReelsPageBody({
             />
           </div>
         ) : null}
-        <ReelsPageChrome desk feedTab={feedTab} onSelectTab={onSelectTab} />
+        <ReelsPageChrome desk feedTab={feedTab} onSelectTab={onSelectTab} onBack={onBack} />
       </div>
     );
   }

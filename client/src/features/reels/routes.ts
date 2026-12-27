@@ -1,12 +1,12 @@
 import { lazy } from 'react';
 import type { RouteObject } from 'react-router-dom';
 
-import { APP_PATHS } from '@/shared/config/paths';
+import { APP_PATHS, reelPath } from '@/shared/config/paths';
 import { buildHttpsDeepLink } from '@/shared/lib/deepLinks';
 
 export const reelRoutes = {
   list: () => APP_PATHS.reels,
-  detail: (id: number) => `${APP_PATHS.reels}/${id}`,
+  detail: reelPath,
   create: () => APP_PATHS.createReel,
 };
 

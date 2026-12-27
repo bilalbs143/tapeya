@@ -72,6 +72,11 @@ export function isLiveImmersivePath(pathname: string): boolean {
   return /^\/live\/broadcast\/[^/]+$/.test(pathname) || /^\/live\/go-live\/[^/]+$/.test(pathname);
 }
 
+/** Reels player opened on one reel. With `profileId` it plays only that user's reels, not the main feed. */
+export function reelPath(id: number, profileId?: number): string {
+  return `${APP_PATHS.reels}/${id}${profileId == null ? '' : `?profile=${profileId}`}`;
+}
+
 /** Immersive reels player (`/reels`, `/reels/:id`) — not create (`/create/reel`). */
 export function isReelsImmersivePath(pathname: string): boolean {
   return pathname === APP_PATHS.reels || pathname.startsWith(`${APP_PATHS.reels}/`);
