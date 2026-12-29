@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 import { baseApi } from '@/shared/api/baseApi';
+import { patchFollowing } from '@/shared/api/cachedLists';
+import { LIST_KEEP_S } from '@/shared/api/listCache';
 import { unwrapData, unwrapList } from '@/shared/api/unwrap';
+import { selectUserId } from '@/shared/store/authSlice';
 
 import {
   type FollowResult,
@@ -54,20 +57,6 @@ type ReportUserArg = {
   details?: string | undefined;
 };
 
-function patchSuggestion(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- onQueryStarted dispatch
-  dispatch: any,
-  userId: number,
-  following: boolean
-) {
-  return dispatch(
-    exploreApi.util.updateQueryData('getSuggestedUsers', {}, (draft) => {
-      const row = draft.find((u) => u.id === userId);
-      if (row) row.following = following;
-    })
-  );
-}
-
 export const exploreApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     /** Ranked who-to-follow — Explore rail, Discover page, Following empty CTA. */
@@ -78,6 +67,7 @@ export const exploreApi = baseApi.injectEndpoints({
       }),
       transformResponse: mapSuggestions,
       serializeQueryArgs: ({ endpointName }) => endpointName,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: [{ type: 'User', id: 'SUGGESTIONS' }],
     }),
 
@@ -98,16 +88,19 @@ export const exploreApi = baseApi.injectEndpoints({
         { type: 'User', id: userId },
         { type: 'User', id: 'SUGGESTIONS' },
         { type: 'User', id: 'SEARCH' },
-        { type: 'User', id: 'FOLLOW_LISTS' },
+        { type: 'User', id: `FOLLOW_FOLLOWERS_${userId}` },
         { type: 'User', id: 'ME' },
       ],
-      async onQueryStarted(userId, { dispatch, queryFulfilled }) {
-        const patch = patchSuggestion(dispatch, userId, true);
+      async onQueryStarted(userId, { dispatch, getState, queryFulfilled }) {
+        const patches = dispatch(patchFollowing(userId, true));
         try {
           const { data } = await queryFulfilled;
-          patchSuggestion(dispatch, userId, data.following);
+          dispatch(patchFollowing(userId, data.following));
+          // Adds a row to your own Following list. Unfollowing keeps the row, now with a Follow button.
+          const me = selectUserId(getState() as unknown as Parameters<typeof selectUserId>[0]);
+          dispatch(exploreApi.util.invalidateTags([{ type: 'User', id: `FOLLOW_FOLLOWING_${me}` }]));
         } catch {
-          patch.undo();
+          patches.forEach((p) => p.undo());
         }
       },
     }),
@@ -119,16 +112,16 @@ export const exploreApi = baseApi.injectEndpoints({
         { type: 'User', id: userId },
         { type: 'User', id: 'SUGGESTIONS' },
         { type: 'User', id: 'SEARCH' },
-        { type: 'User', id: 'FOLLOW_LISTS' },
+        { type: 'User', id: `FOLLOW_FOLLOWERS_${userId}` },
         { type: 'User', id: 'ME' },
       ],
       async onQueryStarted(userId, { dispatch, queryFulfilled }) {
-        const patch = patchSuggestion(dispatch, userId, false);
+        const patches = dispatch(patchFollowing(userId, false));
         try {
           const { data } = await queryFulfilled;
-          patchSuggestion(dispatch, userId, data.following);
+          dispatch(patchFollowing(userId, data.following));
         } catch {
-          patch.undo();
+          patches.forEach((p) => p.undo());
         }
       },
     }),

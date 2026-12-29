@@ -14,6 +14,7 @@ import { confirmBlockUser, useFollowUserMutation, useUnfollowUserMutation } from
 import { UserIdentity, userProfilePath } from '@/entities/user';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
+import { useGoBack } from '@/shared/hooks/useGoBack';
 import { cn } from '@/shared/lib/cn';
 import { shareLink } from '@/shared/native/share';
 import { useAppDispatch } from '@/shared/store/hooks';
@@ -59,6 +60,7 @@ export function PostCard({
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  const goBack = useGoBack(feedRoutes.home());
   const articleRef = useRef<HTMLElement>(null);
   const { author, age, body, kind, background, counts, liked, saved, sponsorship, isSponsored } = post;
   const brand = post.brand;
@@ -78,7 +80,6 @@ export function PostCard({
   const [unfollow, { isLoading: unfollowing }] = useUnfollowUserMutation();
   const [deletePost] = useDeletePostMutation();
   const followBusy = following || unfollowing;
-  const [isFollowing, setIsFollowing] = useState(author.following);
   const [reportOpen, setReportOpen] = useState(false);
   const deleteKind = kind === 'video' ? 'reel' : 'post';
   const noun = deleteKind === 'reel' ? 'Reel' : 'Post';
@@ -91,13 +92,10 @@ export function PostCard({
   });
 
   async function toggleFollow() {
-    const next = !isFollowing;
-    setIsFollowing(next);
     try {
-      if (next) await follow(author.id).unwrap();
-      else await unfollow(author.id).unwrap();
+      if (author.following) await unfollow(author.id).unwrap();
+      else await follow(author.id).unwrap();
     } catch {
-      setIsFollowing(!next);
       toast({ title: 'Could Not Update Follow', tone: 'error' });
     }
   }
@@ -128,7 +126,7 @@ export function PostCard({
       await deletePost({ id: post.id, authorId: author.id }).unwrap();
       toast({ title: `${noun} Deleted`, tone: 'success' });
       if (location.pathname === feedRoutes.post(post.id)) {
-        navigate(feedRoutes.home(), { replace: true });
+        goBack();
       }
     } catch (err) {
       toast({ title: getApiErrorMessage(err, `Could not delete ${noun.toLowerCase()}.`), tone: 'error' });
@@ -178,7 +176,7 @@ export function PostCard({
         {showHeaderActions ? (
           <div className="flex shrink-0 items-center gap-1.5">
             {showFollow ? (
-              isFollowing ? (
+              author.following ? (
                 <Button
                   variant="secondary"
                   size="sm"

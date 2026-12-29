@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
@@ -7,8 +7,15 @@ import { userHandle } from '@/entities/user';
 
 import { APP_PATHS } from '@/shared/config/paths';
 import { useCursorLoadMore } from '@/shared/hooks/useCursorLoadMore';
+import { useListCursor } from '@/shared/hooks/useListCursor';
+import { useAppSelector } from '@/shared/store/hooks';
 
-import { useGetUserFollowListQuery, useGetUserProfileQuery, useLookupUsersQuery } from '../api/profileApi';
+import {
+  selectLoadedFollowCursor,
+  useGetUserFollowListQuery,
+  useGetUserProfileQuery,
+  useLookupUsersQuery,
+} from '../api/profileApi';
 import {
   followListEmptyDescription,
   followListEmptyTitle,
@@ -33,7 +40,6 @@ export function useFollowList() {
   const kind = kindFromPath(pathname);
   const parsed = parseProfileHandle(rawHandle);
   const navigate = useNavigate();
-  const [cursor, setCursor] = useState<string | undefined>();
 
   const lookupSearch = parsed?.kind === 'nickname' ? parsed.nickname : '';
   const {
@@ -70,6 +76,9 @@ export function useFollowList() {
           ? parsed.nickname
           : rawHandle?.trim() || 'player';
 
+  const { cursor, setCursor, refetchOnMountOrArgChange } = useListCursor(
+    useAppSelector((state) => selectLoadedFollowCursor(state, userId == null || kind == null ? null : { userId, kind }))
+  );
   const listEnabled = kind != null && userId != null && !resolveFailed;
   const {
     data: page,
@@ -79,7 +88,7 @@ export function useFollowList() {
     refetch,
   } = useGetUserFollowListQuery(
     { userId: userId ?? 0, kind: kind ?? 'followers', cursor, perPage: PER_PAGE },
-    { skip: !listEnabled }
+    { skip: !listEnabled, refetchOnMountOrArgChange }
   );
 
   const users = page?.items ?? [];

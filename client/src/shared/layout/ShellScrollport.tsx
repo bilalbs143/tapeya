@@ -1,4 +1,4 @@
-import { type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
 import { cn } from '@/shared/lib/cn';
@@ -6,9 +6,9 @@ import { useKeyboardInset } from '@/shared/native/useKeyboardInset';
 
 import { isPullToRefreshPath } from './pullToRefresh';
 import { PullToRefreshIndicator } from './PullToRefreshIndicator';
-import { scrollShellToTop } from './shellScroll';
 import { useKeepFocusedFieldVisible } from './useKeepFocusedFieldVisible';
 import { usePullToRefresh } from './usePullToRefresh';
+import { useScrollMemory } from './useScrollMemory';
 
 if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
   window.history.scrollRestoration = 'manual';
@@ -24,11 +24,9 @@ type ShellScrollportProps = {
   fill?: boolean | undefined;
 };
 
-/** Main shell scroller — reset scrollTop on pathname/search change (window does not scroll). */
+/** Main shell scroller — new screens start at the top, Back restores the offset (window does not scroll). */
 export function ShellScrollport({ children, className, fill = false }: ShellScrollportProps) {
-  const { pathname, search } = useLocation();
-  const routeKey = `${pathname}${search}`;
-  const prevRouteKey = useRef(routeKey);
+  const { pathname } = useLocation();
   const keyboardInset = useKeyboardInset();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -41,14 +39,7 @@ export function ShellScrollport({ children, className, fill = false }: ShellScro
     enabled: ptrEnabled,
   });
 
-  useLayoutEffect(() => {
-    const pathChanged = prevRouteKey.current !== routeKey;
-    prevRouteKey.current = routeKey;
-    if (!pathChanged) return;
-
-    // Shell column + PageDock `[data-scroll-to-top]` panes (page owns scroll when docked).
-    scrollShellToTop('instant' as ScrollBehavior);
-  }, [routeKey]);
+  useScrollMemory({ name: 'shell-scroll', scrollerRef, contentRef });
 
   // Focus + keyboard-height reveal. Docked/fill frames: PageDock owns the scroller and
   // `ensureShellFocusedFieldVisible` skips footer composers, so no inset re-check here.

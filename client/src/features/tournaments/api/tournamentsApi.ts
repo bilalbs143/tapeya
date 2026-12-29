@@ -1,6 +1,8 @@
 import { baseApi } from '@/shared/api/baseApi';
+import { LIST_KEEP_S } from '@/shared/api/listCache';
 import type { MutationResult, Paginated } from '@/shared/api/types';
 import { unwrapData, unwrapList, unwrapMessage, unwrapMutation, unwrapPaginated } from '@/shared/api/unwrap';
+import type { RootState } from '@/shared/store/store';
 
 import { type GeneratedFixturesResult, parseGeneratedFixtures } from '../model/generatorSchemas';
 import {
@@ -130,6 +132,7 @@ export const tournamentsApi = baseApi.injectEndpoints({
         params: { page, ...(tournamentId != null ? { tournament_id: tournamentId } : {}) },
       }),
       transformResponse: (raw: unknown) => parseMatchFeed(raw),
+      keepUnusedDataFor: LIST_KEEP_S,
       serializeQueryArgs: ({ queryArgs }) => `matchFeed-${queryArgs.tournamentId ?? 'all'}`,
       merge: (cache, incoming, { arg }) => {
         if (arg.page === 1) return incoming;
@@ -376,6 +379,11 @@ export const tournamentsApi = baseApi.injectEndpoints({
     }),
   }),
 });
+
+/** Last page loaded of the public scorecard feed. */
+export function selectLoadedMatchFeedPage(state: RootState, tournamentId: number | null): number | undefined {
+  return tournamentsApi.endpoints.getMatchFeed.select({ tournamentId, page: 1 })(state).originalArgs?.page;
+}
 
 export const {
   useGetTournamentsQuery,

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll } from 'vitest';
 
 import { dialogStore } from '@/shared/dialogs';
+import { forgetEntries } from '@/shared/lib/entryMemory';
 import { toastStore } from '@/shared/ui/toast';
 
 import { server } from './server';
@@ -12,6 +13,8 @@ afterEach(() => {
   server.resetHandlers();
   dialogStore.closeAll();
   toastStore.clear();
+  // Every test router starts on the same history key.
+  forgetEntries();
 });
 afterAll(() => server.close());
 

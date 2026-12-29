@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 
 import { baseApi, TAG_TYPES } from '@/shared/api/baseApi';
+import { forgetEntries } from '@/shared/lib/entryMemory';
 import { useAppDispatch } from '@/shared/store/hooks';
 import type { AppDispatch } from '@/shared/store/store';
 
@@ -18,6 +19,7 @@ const SOFT_REFRESH_HOLD_MS = 420;
  */
 export async function softRefreshContent(dispatch: AppDispatch): Promise<void> {
   dispatch(baseApi.util.invalidateTags([...TAG_TYPES]));
+  forgetEntries();
   bumpContentRefreshKey();
   scrollShellToTop('instant');
   await new Promise<void>((resolve) => {

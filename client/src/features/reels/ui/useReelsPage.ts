@@ -9,15 +9,18 @@ import { userProfilePath } from '@/entities/user';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { APP_PATHS } from '@/shared/config/paths';
+import { useEntryState } from '@/shared/hooks/useEntryState';
+import { useGoBack } from '@/shared/hooks/useGoBack';
+import { useListCursor } from '@/shared/hooks/useListCursor';
+import { recallEntry, rememberEntry } from '@/shared/lib/entryMemory';
 import { shareLink } from '@/shared/native/share';
 import { useKeepAwake } from '@/shared/native/useKeepAwake';
 import { selectIsAuthenticated, selectUserId } from '@/shared/store/authSlice';
-import { useAppDispatch, useAppSelector } from '@/shared/store/hooks';
+import { useAppSelector } from '@/shared/store/hooks';
 import { toast } from '@/shared/ui/toast';
 
 import {
-  patchReelLists,
-  reelsApi,
+  selectLoadedReelsCursor,
   useDeleteReelMutation,
   useGetReelQuery,
   useGetReelsQuery,
@@ -41,8 +44,8 @@ export function useReelsPage(profileId: number | null) {
   const { id: idParam } = useParams<{ id?: string }>();
   const focusedId = idParam ? Number(idParam) : null;
   const navigate = useNavigate();
+  const goBack = useGoBack(profileId != null ? userProfilePath({ id: profileId }) : APP_PATHS.reels);
   const location = useLocation();
-  const dispatch = useAppDispatch();
   const desk = useReelsTabLayout();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const { data: me } = useMeQuery(undefined, { skip: !isAuthenticated });
@@ -53,31 +56,39 @@ export function useReelsPage(profileId: number | null) {
   const isOwnProfile = profileId != null && profileId === viewerId;
   const isOtherProfile = profileId != null && !isOwnProfile;
 
-  const [tab, setTab] = useState<ReelTab>(isOwnProfile ? 'mine' : 'explore');
-  // Carry on from the pages the profile grid already loaded; asking for page one again would drop the rest.
-  const loadedCursor = useAppSelector((state) => {
-    if (profileId == null) return undefined;
-    return isOwnProfile
-      ? reelsApi.endpoints.getReels.select({ tab: 'mine' })(state).originalArgs?.cursor
-      : reelsApi.endpoints.getUserReels.select({ userId: profileId })(state).originalArgs?.cursor;
-  });
-  const [cursor, setCursor] = useState(loadedCursor);
+  const [tab, setTab] = useEntryState<ReelTab>('reels-tab', isOwnProfile ? 'mine' : 'explore');
   const [active, setActive] = useState(0);
   const [commentsForId, setCommentsForId] = useState<number | null>(null);
+  /** Back to the player: the reel that was showing, until its place in the list is known. */
+  const [returnToId, setReturnToId] = useState(() => recallEntry<number>(location.key, 'reel') ?? null);
   const [reportForId, setReportForId] = useState<number | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const loadMoreLock = useRef(false);
 
   const tabMeta = REEL_TAB_META.find((t) => t.id === tab);
   const feedTab: ReelTab = tabMeta?.requiresAuth && !isAuthenticated ? 'explore' : tab;
+  const { cursor, setCursor, restart, refetchOnMountOrArgChange } = useListCursor(
+    useAppSelector((state) =>
+      selectLoadedReelsCursor(state, isOtherProfile ? { userId: profileId } : { tab: feedTab })
+    ),
+    // From a profile, carry on from the pages its grid already loaded.
+    { resume: profileId != null }
+  );
   // Same page size as the profile grid: a different one refetches and replaces the pages it loaded.
   const perPage = profileId != null ? PROFILE_REELS_PER_PAGE : undefined;
-  const tabReels = useGetReelsQuery({ tab: feedTab, cursor, perPage }, { skip: isOtherProfile });
-  const userReels = useGetUserReelsQuery({ userId: profileId ?? 0, cursor, perPage }, { skip: !isOtherProfile });
+  const tabReels = useGetReelsQuery(
+    { tab: feedTab, cursor, perPage },
+    { skip: isOtherProfile, refetchOnMountOrArgChange }
+  );
+  const userReels = useGetUserReelsQuery(
+    { userId: profileId ?? 0, cursor, perPage },
+    { skip: !isOtherProfile, refetchOnMountOrArgChange }
+  );
   const { data, isError, isFetching, refetch } = isOtherProfile ? userReels : tabReels;
   const focusedReelId = focusedId != null && Number.isFinite(focusedId) ? focusedId : 0;
   const { data: focusedReel, isLoading: focusedLoading } = useGetReelQuery(focusedReelId, {
     skip: focusedReelId <= 0,
+    refetchOnMountOrArgChange,
   });
 
   const [likeReel] = useLikeReelMutation();
@@ -91,9 +102,11 @@ export function useReelsPage(profileId: number | null) {
   /** Profile only, settled once: the tapped reel is not in the loaded pages, so it plays first. */
   const [focusFirst, setFocusFirst] = useState<boolean | null>(null);
   if (profileId != null && data && !isFetching && focusFirst === null) {
-    const index = data.items.findIndex((r) => r.id === focusedId);
+    let index = data.items.findIndex((r) => r.id === returnToId);
+    if (index < 0) index = data.items.findIndex((r) => r.id === focusedId);
     setFocusFirst(index < 0);
     setActive(Math.max(0, index));
+    setReturnToId(null);
     // Tapped near the end of the loaded pages: have the next one ready.
     if (index >= data.items.length - 4 && data.hasMore && data.nextCursor) setCursor(data.nextCursor);
   }
@@ -118,7 +131,18 @@ export function useReelsPage(profileId: number | null) {
     return feedItems;
   }, [data?.items, feedTab, focusFirst, focusedId, focusedReel, profileId, settling]);
 
+  if (profileId == null && returnToId != null && data && !isFetching && !focusedLoading) {
+    const index = ordered.findIndex((r) => r.id === returnToId);
+    setActive(Math.max(0, index));
+    setReturnToId(null);
+  }
+
   const current = ordered[active] ?? ordered[0];
+  const currentId = current?.id;
+
+  useEffect(() => {
+    if (returnToId == null && currentId != null) rememberEntry(location.key, 'reel', currentId);
+  }, [currentId, location.key, returnToId]);
 
   function selectTab(next: ReelTab) {
     const meta = REEL_TAB_META.find((t) => t.id === next);
@@ -129,7 +153,7 @@ export function useReelsPage(profileId: number | null) {
       return;
     }
     setTab(next);
-    setCursor(undefined);
+    restart();
     setActive(0);
     setCommentsForId(null);
     setReportForId(null);
@@ -142,7 +166,7 @@ export function useReelsPage(profileId: number | null) {
     if (!data?.hasMore || !next) return;
     loadMoreLock.current = true;
     setCursor(next);
-  }, [data?.hasMore, data?.nextCursor, isFetching]);
+  }, [data?.hasMore, data?.nextCursor, isFetching, setCursor]);
 
   useEffect(() => {
     if (!isFetching) loadMoreLock.current = false;
@@ -177,14 +201,14 @@ export function useReelsPage(profileId: number | null) {
     [loadMore, ordered.length]
   );
 
-  // Phone, on a profile: land on the tapped reel before the first paint.
+  // Phone: land on the tapped reel (profile) or the one Back returns to, before the first paint.
   const scrollToActive = useEffectEvent(() => {
     const el = scroller.current;
     if (el) el.scrollTop = active * el.clientHeight;
   });
   useLayoutEffect(() => {
-    if (focusFirst === false) scrollToActive();
-  }, [focusFirst]);
+    if (returnToId == null) scrollToActive();
+  }, [focusFirst, returnToId]);
 
   useEffect(() => {
     const root = scroller.current;
@@ -267,40 +291,12 @@ export function useReelsPage(profileId: number | null) {
     }
   }
 
-  function goBack() {
-    // Opened from a link: there is no profile behind this screen to go back to.
-    if (location.key === 'default' && profileId != null) {
-      navigate(userProfilePath({ id: profileId }), { replace: true });
-    } else {
-      navigate(-1);
-    }
-  }
-
-  function patchAuthorFollowing(authorId: number, following: boolean) {
-    dispatch(
-      patchReelLists((draft) => {
-        for (const item of draft.items) {
-          if (item.author.id === authorId) item.author.following = following;
-        }
-      })
-    );
-    if (current) {
-      dispatch(
-        reelsApi.util.updateQueryData('getReel', current.id, (draft) => {
-          if (draft.author.id === authorId) draft.author.following = following;
-        })
-      );
-    }
-  }
-
   async function follow(reel: Reel) {
     const authorId = reel.author.id;
     if (reel.author.following || authorId == null) return;
-    patchAuthorFollowing(authorId, true);
     try {
       await followUser(authorId).unwrap();
     } catch (err) {
-      patchAuthorFollowing(authorId, false);
       toast({ title: getApiErrorMessage(err, 'Could not update follow.'), tone: 'error' });
     }
   }

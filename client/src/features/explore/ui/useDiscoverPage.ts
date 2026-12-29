@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { RELOAD_STALE } from '@/shared/api/listCache';
 import { APP_PATHS } from '@/shared/config/paths';
 
 import { useGetSuggestedUsersQuery, useSearchUsersQuery } from '../api/exploreApi';
@@ -28,7 +29,7 @@ export function useDiscoverPage() {
     isLoading: suggestionsLoading,
     isError: suggestionsError,
     refetch: refetchSuggestions,
-  } = useGetSuggestedUsersQuery({ limit: DISCOVER_SUGGESTIONS_LIMIT }, { skip: searching });
+  } = useGetSuggestedUsersQuery({ limit: DISCOVER_SUGGESTIONS_LIMIT }, { ...RELOAD_STALE, skip: searching });
 
   const {
     data: searchResults,

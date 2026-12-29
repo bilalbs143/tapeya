@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
+import { useEntryState } from '@/shared/hooks/useEntryState';
 import { toast } from '@/shared/ui/toast';
 
 import {
@@ -21,9 +22,9 @@ import type { AppNotification } from '../model/schemas';
 /** Paginate, mark read, and open deep links for NotificationsPage. */
 export function useNotifications() {
   const navigate = useNavigate();
-  const [page, setPage] = useState(1);
-  const [older, setOlder] = useState<AppNotification[]>([]);
-  const [optimisticRead, setOptimisticRead] = useState<Set<string>>(() => new Set());
+  const [page, setPage] = useEntryState('notifications-page', 1);
+  const [older, setOlder] = useEntryState<AppNotification[]>('notifications-older', []);
+  const [optimisticRead, setOptimisticRead] = useEntryState<Set<string>>('notifications-read', new Set());
 
   const listQuery = useGetNotificationsQuery({ page: 1, perPage: NOTIFICATIONS_PAGE_SIZE });
   const [fetchPage, olderState] = useLazyGetNotificationsQuery();

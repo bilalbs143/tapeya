@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { RELOAD_STALE } from '@/shared/api/listCache';
+
 import { useGetDramaSerialsQuery } from '../api/entertainmentApi';
 import {
   applyEntertainmentSearchParams,
@@ -18,7 +20,7 @@ export function useEntertainmentPage() {
   const [q, setQ] = useState(() => params.get('q') ?? '');
   const [debounced, setDebounced] = useState(() => seedEntertainmentDebounced(params.get('q')));
 
-  const { data = [], isLoading, isError, refetch } = useGetDramaSerialsQuery({ perPage: 50 });
+  const { data = [], isLoading, isError, refetch } = useGetDramaSerialsQuery({ perPage: 50 }, RELOAD_STALE);
 
   useEffect(() => {
     const t = window.setTimeout(() => {

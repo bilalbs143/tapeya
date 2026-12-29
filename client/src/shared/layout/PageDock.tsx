@@ -8,6 +8,7 @@ import { retainPageDock } from './pageDockStore';
 import { isPullToRefreshPath } from './pullToRefresh';
 import { PullToRefreshIndicator } from './PullToRefreshIndicator';
 import { usePullToRefresh } from './usePullToRefresh';
+import { useScrollMemory } from './useScrollMemory';
 
 export const PAGE_SCROLL_ATTR = 'data-page-scroll';
 
@@ -49,6 +50,8 @@ export function PageDock({ children, header, footer, className, body = 'scroll',
     contentRef,
     enabled: ptrEnabled,
   });
+
+  useScrollMemory({ name: 'page-scroll', scrollerRef, contentRef });
 
   // Layout effect so AppShell flips to fixed-frame / keyboard policy before paint.
   useLayoutEffect(() => retainPageDock({ padKeyboard }), [padKeyboard]);

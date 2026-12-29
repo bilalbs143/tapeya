@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { type HomeLiveMatch, useGetHomeLiveScoresQuery } from '@/features/feed';
 import { matchRoutes } from '@/features/matches';
 
+import { RELOAD_STALE } from '@/shared/api/listCache';
 import { BallChip } from '@/shared/ui/BallChip';
 import { Spinner } from '@/shared/ui/Spinner';
 import { EmptyState, ErrorState } from '@/shared/ui/states';
@@ -16,7 +17,7 @@ type PublicTournamentLiveTabProps = {
 /** Public `/tournaments/:id` Live tab — rich live-score cards for this tournament, else live fixtures. */
 
 export function PublicTournamentLiveTab({ tournamentId }: PublicTournamentLiveTabProps) {
-  const liveScores = useGetHomeLiveScoresQuery(undefined, { pollingInterval: 60_000 });
+  const liveScores = useGetHomeLiveScoresQuery(undefined, { ...RELOAD_STALE, pollingInterval: 60_000 });
   const fixtures = useGetTournamentMatchesQuery(tournamentId);
 
   if (liveScores.isLoading && fixtures.isLoading) {

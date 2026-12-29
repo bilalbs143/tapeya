@@ -2,10 +2,10 @@ import { z } from 'zod';
 
 import { toUserSummary, userSummaryWireSchema } from '@/entities/user';
 
-import { baseApi } from '@/shared/api/baseApi';
+import { baseApi, endSession } from '@/shared/api/baseApi';
 import { wireSuccessSchema } from '@/shared/api/envelope';
 import { unwrapData, unwrapMessage } from '@/shared/api/unwrap';
-import { clearAuthSession, persistAuthSession } from '@/shared/store/authSession';
+import { persistAuthSession } from '@/shared/store/authSession';
 
 import {
   type RegisterInput,
@@ -148,7 +148,7 @@ export const authApi = baseApi.injectEndpoints({
         try {
           await queryFulfilled;
         } finally {
-          await clearAuthSession(dispatch);
+          await endSession(dispatch);
         }
       },
     }),
@@ -161,7 +161,7 @@ export const authApi = baseApi.injectEndpoints({
         try {
           await queryFulfilled;
         } finally {
-          await clearAuthSession(dispatch);
+          await endSession(dispatch);
         }
       },
     }),

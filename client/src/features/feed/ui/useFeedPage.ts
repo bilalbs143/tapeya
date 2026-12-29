@@ -1,16 +1,19 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 import { useGetSuggestedUsersQuery } from '@/features/explore';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
+import { RELOAD_STALE } from '@/shared/api/listCache';
 import { useCursorSentinel } from '@/shared/hooks/useCursorSentinel';
+import { useEntryState } from '@/shared/hooks/useEntryState';
+import { useListCursor } from '@/shared/hooks/useListCursor';
 import { selectUserId } from '@/shared/store/authSlice';
 import { useAppSelector } from '@/shared/store/hooks';
 import { toast } from '@/shared/ui/toast';
 
 import {
+  selectLoadedFeedCursor,
   useGetFeedQuery,
   useGetReelBandQuery,
   useLikePostMutation,
@@ -26,18 +29,25 @@ import type { FeedTab } from '../model/schemas';
 /** Home feed tabs, cursor pagination, and post actions. */
 export function useFeedPage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<FeedTab>('explore');
-  const [cursor, setCursor] = useState<string | undefined>();
+  const [tab, setTab] = useEntryState<FeedTab>('feed-tab', 'explore');
+  const { cursor, setCursor, restart, refetchOnMountOrArgChange } = useListCursor(
+    useAppSelector((state) => selectLoadedFeedCursor(state, tab))
+  );
   const userId = useAppSelector(selectUserId);
   const { data: me } = useMeQuery();
 
   const home = useFeedHomeWidgets(true);
 
-  const { data, isLoading, isError, isFetching, refetch } = useGetFeedQuery(cursor ? { tab, cursor } : { tab });
-  const { data: reels, isLoading: reelsLoading } = useGetReelBandQuery(undefined, { skip: tab !== 'explore' });
+  const { data, isLoading, isError, isFetching, refetch } = useGetFeedQuery(cursor ? { tab, cursor } : { tab }, {
+    refetchOnMountOrArgChange,
+  });
+  const { data: reels, isLoading: reelsLoading } = useGetReelBandQuery(undefined, {
+    ...RELOAD_STALE,
+    skip: tab !== 'explore',
+  });
   const { data: suggestions } = useGetSuggestedUsersQuery(
     { limit: 20 },
-    { skip: tab !== 'explore' && tab !== 'following' }
+    { ...RELOAD_STALE, skip: tab !== 'explore' && tab !== 'following' }
   );
 
   const [likePost] = useLikePostMutation();
@@ -56,7 +66,7 @@ export function useFeedPage() {
 
   function selectTab(next: string) {
     setTab(next as FeedTab);
-    setCursor(undefined);
+    restart();
   }
 
   async function toggleLike(postId: number, liked: boolean) {

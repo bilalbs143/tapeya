@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 
+import { RELOAD_STALE } from '@/shared/api/listCache';
 import { APP_PATHS } from '@/shared/config/paths';
 
 import { useGetMyMatchesQuery } from '../api/matchesApi';
@@ -13,7 +14,7 @@ import { matchRoutes } from '../routes';
 export function useMatchesList() {
   const navigate = useNavigate();
   const { data: me } = useMeQuery();
-  const { data, isLoading, isError, refetch } = useGetMyMatchesQuery(undefined);
+  const { data, isLoading, isError, refetch } = useGetMyMatchesQuery(undefined, RELOAD_STALE);
 
   const scorer = matchesListScorerFirstName(me?.nickname, me?.name);
   const subtitle = matchesListSubtitle(scorer);

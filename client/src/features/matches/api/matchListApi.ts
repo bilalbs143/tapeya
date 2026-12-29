@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { baseApi } from '@/shared/api/baseApi';
+import { LIST_KEEP_S } from '@/shared/api/listCache';
 import type { MutationResult, Paginated } from '@/shared/api/types';
 import { unwrapData, unwrapMessage, unwrapMutation } from '@/shared/api/unwrap';
 
@@ -26,6 +27,7 @@ export const matchListApi = baseApi.injectEndpoints({
         params: { all: 1, ...(params && 'status' in params && params.status ? { status: params.status } : {}) },
       }),
       transformResponse: mapMatchList,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: (result) =>
         result
           ? [...result.items.map((m) => ({ type: 'Match' as const, id: m.id })), { type: 'Match', id: 'MY_LIST' }]

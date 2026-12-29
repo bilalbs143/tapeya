@@ -1,9 +1,12 @@
 import { z } from 'zod';
 
 import { baseApi } from '@/shared/api/baseApi';
+import { patchCachedQueries, removePostFromLists } from '@/shared/api/cachedLists';
+import { LIST_KEEP_S } from '@/shared/api/listCache';
 import { mergeCursorPages } from '@/shared/api/mergeCursorPages';
 import type { CursorPage } from '@/shared/api/types';
 import { unwrapCursorPage, unwrapData, unwrapMessage } from '@/shared/api/unwrap';
+import type { RootState } from '@/shared/store/store';
 
 import type { PostBackgroundId } from '../lib/composeBackgrounds';
 import {
@@ -102,31 +105,26 @@ function mapReelBand(raw: unknown): CursorPage<ReelBandItem> {
   return unwrapCursorPage(reelBandItemWireSchema, toReelBandItem)(raw);
 }
 
-const FEED_TABS: FeedTab[] = ['explore', 'following', 'mine', 'saved'];
-
-function patchPostInFeeds(
+/** The feed tabs, the opened profiles' posts, and the open post. */
+export function patchPostInFeeds(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dispatch from onQueryStarted
   dispatch: any,
   postId: number,
   updater: (post: Post) => Post
-) {
-  const feedPatches = FEED_TABS.map((tab) =>
-    dispatch(
-      feedApi.util.updateQueryData('getFeed', { tab }, (draft) => {
-        const idx = draft.items.findIndex((p) => p.id === postId);
-        if (idx >= 0) {
-          const current = draft.items[idx];
-          if (current) draft.items[idx] = updater(current);
-        }
+): { undo: () => void }[] {
+  return [
+    ...dispatch(
+      patchCachedQueries<{ items: Post[] }>(['getFeed', 'getUserPosts'], (draft) => {
+        const hit = draft.items.find((p) => p.id === postId);
+        if (hit) Object.assign(hit, updater(hit));
       })
-    )
-  );
-  const detailPatch = dispatch(
-    feedApi.util.updateQueryData('getPost', postId, (draft) => {
-      Object.assign(draft, updater(draft));
-    })
-  );
-  return [...feedPatches, detailPatch];
+    ),
+    dispatch(
+      feedApi.util.updateQueryData('getPost', postId, (draft) => {
+        Object.assign(draft, updater(draft));
+      })
+    ),
+  ];
 }
 
 function bumpPostCommentCount(
@@ -199,10 +197,9 @@ export const feedApi = baseApi.injectEndpoints({
       merge: mergeCursorPages,
       forceRefetch: ({ currentArg, previousArg }) =>
         currentArg?.cursor !== previousArg?.cursor || currentArg?.tab !== previousArg?.tab,
-      providesTags: (result, _error, arg) =>
-        result
-          ? [...result.items.map((p) => ({ type: 'Post' as const, id: p.id })), { type: 'Post', id: `FEED-${arg.tab}` }]
-          : [{ type: 'Post', id: `FEED-${arg.tab}` }],
+      keepUnusedDataFor: LIST_KEEP_S,
+      // Not tagged per post: commenting would drop every loaded page. `patchPostInFeeds` updates posts in place.
+      providesTags: (_r, _e, arg) => [{ type: 'Post', id: `FEED-${arg.tab}` }],
     }),
 
     getPost: builder.query<Post, number>({
@@ -224,13 +221,8 @@ export const feedApi = baseApi.injectEndpoints({
       merge: mergeCursorPages,
       forceRefetch: ({ currentArg, previousArg }) =>
         currentArg?.userId !== previousArg?.userId || currentArg?.cursor !== previousArg?.cursor,
-      providesTags: (result, _e, arg) =>
-        result
-          ? [
-              ...result.items.map((p) => ({ type: 'Post' as const, id: p.id })),
-              { type: 'Post', id: `USER-${arg.userId}` },
-            ]
-          : [{ type: 'Post', id: `USER-${arg.userId}` }],
+      keepUnusedDataFor: LIST_KEEP_S,
+      providesTags: (_r, _e, arg) => [{ type: 'Post', id: `USER-${arg.userId}` }],
     }),
 
     /** Explore reel strip — first page only. */
@@ -238,6 +230,7 @@ export const feedApi = baseApi.injectEndpoints({
     getReelBand: builder.query<ReelBandItem[], void>({
       query: () => ({ url: '/reels/feed', params: { per_page: 12 } }),
       transformResponse: (raw) => mapReelBand(raw).items,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: [{ type: 'Post', id: 'REEL-BAND' }],
     }),
 
@@ -483,27 +476,8 @@ export const feedApi = baseApi.injectEndpoints({
       transformResponse: (raw) => {
         unwrapMessage()(raw);
       },
-      async onQueryStarted({ id, authorId }, { dispatch, queryFulfilled }) {
-        const patches = [
-          ...FEED_TABS.map((tab) =>
-            dispatch(
-              feedApi.util.updateQueryData('getFeed', { tab }, (draft) => {
-                draft.items = draft.items.filter((p) => p.id !== id);
-              })
-            )
-          ),
-          dispatch(
-            feedApi.util.updateQueryData('getUserPosts', { userId: authorId }, (draft) => {
-              draft.items = draft.items.filter((p) => p.id !== id);
-            })
-          ),
-          dispatch(
-            feedApi.util.updateQueryData('getReelBand', undefined, (draft) => {
-              const idx = draft.findIndex((r) => r.id === id);
-              if (idx >= 0) draft.splice(idx, 1);
-            })
-          ),
-        ];
+      async onQueryStarted({ id }, { dispatch, queryFulfilled }) {
+        const patches = dispatch(removePostFromLists(id));
         try {
           await queryFulfilled;
         } catch {
@@ -514,14 +488,7 @@ export const feedApi = baseApi.injectEndpoints({
       invalidatesTags: (_r, _e, { id, authorId }) => [
         { type: 'User', id: 'ME' },
         { type: 'User', id: authorId },
-        { type: 'Post', id: `USER-${authorId}` },
-        { type: 'Post', id: 'REEL-BAND' },
         { type: 'Reel', id },
-        { type: 'Reel', id: 'LIST-explore' },
-        { type: 'Reel', id: 'LIST-following' },
-        { type: 'Reel', id: 'LIST-mine' },
-        { type: 'Reel', id: 'LIST-saved' },
-        { type: 'Reel', id: `USER-${authorId}` },
       ],
     }),
 
@@ -554,20 +521,26 @@ export const feedApi = baseApi.injectEndpoints({
           counts: { ...p.counts, reposts: p.counts.reposts + 1 },
         }));
         try {
-          await queryFulfilled;
+          const { data: repost } = await queryFulfilled;
+          dispatch(
+            feedApi.util.updateQueryData('getFeed', { tab: 'mine' }, (draft) => {
+              draft.items.unshift(repost);
+            })
+          );
         } catch {
           patches.forEach((p) => p.undo());
         }
       },
-      invalidatesTags: (_r, _e, { postId }) => [
-        { type: 'Post', id: postId },
-        { type: 'Post', id: 'FEED-explore' },
-        { type: 'Post', id: 'FEED-following' },
-        { type: 'Post', id: 'FEED-mine' },
-      ],
+      // Not the feed tabs: that would drop the pages Back returns to.
+      invalidatesTags: (_r, _e, { postId }) => [{ type: 'Post', id: postId }],
     }),
   }),
 });
+
+/** Cursor of the last feed page loaded for a tab. */
+export function selectLoadedFeedCursor(state: RootState, tab: FeedTab): string | undefined {
+  return feedApi.endpoints.getFeed.select({ tab })(state).originalArgs?.cursor;
+}
 
 export const {
   useGetFeedQuery,

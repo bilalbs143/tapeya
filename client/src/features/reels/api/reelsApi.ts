@@ -1,15 +1,19 @@
 import { z } from 'zod';
 
+import { patchPostInFeeds } from '@/features/feed/api/feedApi';
+
 import { baseApi } from '@/shared/api/baseApi';
+import { patchCachedQueries, removePostFromLists } from '@/shared/api/cachedLists';
+import { LIST_KEEP_S } from '@/shared/api/listCache';
 import { mergeCursorPages } from '@/shared/api/mergeCursorPages';
 import type { CursorPage } from '@/shared/api/types';
 import { unwrapCursorPage, unwrapData, unwrapMessage } from '@/shared/api/unwrap';
+import type { RootState } from '@/shared/store/store';
 
 import {
   PROFILE_REELS_PER_PAGE,
   type Reel,
   REEL_TAB_PATH,
-  REEL_TABS,
   type ReelTab,
   reelWireSchema,
   toDomain,
@@ -73,15 +77,15 @@ export const reelsApi = baseApi.injectEndpoints({
         currentArg?.tab !== previousArg?.tab ||
         currentArg?.cursor !== previousArg?.cursor ||
         (currentArg?.perPage ?? 10) !== (previousArg?.perPage ?? 10),
-      providesTags: (result, _err, arg) =>
-        result
-          ? [...result.items.map((r) => ({ type: 'Reel' as const, id: r.id })), { type: 'Reel', id: `LIST-${arg.tab}` }]
-          : [{ type: 'Reel', id: `LIST-${arg.tab}` }],
+      keepUnusedDataFor: LIST_KEEP_S,
+      // Not tagged per reel: a change to one reel would drop every loaded page. Lists are patched in place.
+      providesTags: (_r, _e, arg) => [{ type: 'Reel', id: `LIST-${arg.tab}` }],
     }),
 
     getReel: builder.query<Reel, number>({
       query: (id) => `/reels/${id}`,
       transformResponse: mapReel,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: (_r, _e, id) => [{ type: 'Reel', id }],
     }),
 
@@ -100,13 +104,8 @@ export const reelsApi = baseApi.injectEndpoints({
         currentArg?.userId !== previousArg?.userId ||
         currentArg?.cursor !== previousArg?.cursor ||
         (currentArg?.perPage ?? PROFILE_REELS_PER_PAGE) !== (previousArg?.perPage ?? PROFILE_REELS_PER_PAGE),
-      providesTags: (result, _e, arg) =>
-        result
-          ? [
-              ...result.items.map((r) => ({ type: 'Reel' as const, id: r.id })),
-              { type: 'Reel', id: `USER-${arg.userId}` },
-            ]
-          : [{ type: 'Reel', id: `USER-${arg.userId}` }],
+      keepUnusedDataFor: LIST_KEEP_S,
+      providesTags: (_r, _e, arg) => [{ type: 'Reel', id: `USER-${arg.userId}` }],
     }),
 
     createReel: builder.mutation<Reel, { caption?: string | undefined; client_duration_ms?: number | undefined }>({
@@ -121,62 +120,20 @@ export const reelsApi = baseApi.injectEndpoints({
       transformResponse: (raw) => {
         unwrapMessage()(raw);
       },
-      async onQueryStarted(arg, { dispatch, getState, queryFulfilled }) {
-        const id = typeof arg === 'number' ? arg : arg.id;
-        let authorId = typeof arg === 'number' ? undefined : arg.authorId;
-
-        if (authorId == null) {
-          for (const tab of REEL_TABS) {
-            const page = reelsApi.endpoints.getReels.select({ tab })(getState()).data;
-            const hit = page?.items.find((r) => r.id === id);
-            if (hit?.author.id != null) {
-              authorId = hit.author.id;
-              break;
-            }
-          }
-        }
-
-        const patches = [
-          ...REEL_TABS.map((tab) =>
-            dispatch(
-              reelsApi.util.updateQueryData('getReels', { tab }, (draft) => {
-                draft.items = draft.items.filter((r) => r.id !== id);
-              })
-            )
-          ),
-        ];
-        if (authorId != null) {
-          patches.push(
-            dispatch(
-              reelsApi.util.updateQueryData('getUserReels', { userId: authorId }, (draft) => {
-                draft.items = draft.items.filter((r) => r.id !== id);
-              })
-            )
-          );
-        }
+      async onQueryStarted(arg, { dispatch, queryFulfilled }) {
+        const patches = dispatch(removePostFromLists(typeof arg === 'number' ? arg : arg.id));
         try {
           await queryFulfilled;
         } catch {
           patches.forEach((p) => p.undo());
         }
       },
-      // Skip { Post, id } / { Reel, id } detail refetch flash. Lists + counts via tags / patches.
+      // Profile counts and the reel itself. The lists are patched above.
       invalidatesTags: (_r, _e, arg) => {
-        const id = typeof arg === 'number' ? arg : arg.id;
-        const authorId = typeof arg === 'number' ? undefined : arg.authorId;
+        const { id, authorId } = typeof arg === 'number' ? { id: arg, authorId: undefined } : arg;
         return [
           { type: 'User', id: 'ME' },
           ...(authorId != null ? [{ type: 'User' as const, id: authorId }] : []),
-          { type: 'Post', id: 'REEL-BAND' },
-          { type: 'Post', id: 'FEED-explore' },
-          { type: 'Post', id: 'FEED-following' },
-          { type: 'Post', id: 'FEED-mine' },
-          { type: 'Post', id: 'FEED-saved' },
-          { type: 'Reel', id: 'LIST-explore' },
-          { type: 'Reel', id: 'LIST-following' },
-          { type: 'Reel', id: 'LIST-mine' },
-          { type: 'Reel', id: 'LIST-saved' },
-          ...(authorId != null ? [{ type: 'Reel' as const, id: `USER-${authorId}` }] : []),
           { type: 'Reel', id },
         ];
       },
@@ -349,6 +306,16 @@ export const reelsApi = baseApi.injectEndpoints({
   }),
 });
 
+/** Cursor of the last page loaded for a reels tab, or for a user's profile reels. */
+export function selectLoadedReelsCursor(
+  state: RootState,
+  list: { tab: ReelTab } | { userId: number } | null
+): string | undefined {
+  if (!list) return undefined;
+  const { getReels, getUserReels } = reelsApi.endpoints;
+  return ('tab' in list ? getReels.select(list)(state) : getUserReels.select(list)(state)).originalArgs?.cursor;
+}
+
 /** Optimistic engagement patch for list pages — no-op when cache draft has no `items` yet. */
 export function patchReelInPage(
   draft: { items: Reel[] } | null | undefined,
@@ -368,24 +335,32 @@ export function patchReelDetail(draft: Reel | null | undefined, updater: (reel: 
 
 /** Change one or more reels in every loaded list: the feed tabs and each opened profile. */
 export function patchReelLists(recipe: (draft: { items: Reel[] }) => void) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RTK dispatch
-  return (dispatch: any, getState: () => any) => [
-    ...REEL_TABS.map((tab) => dispatch(reelsApi.util.updateQueryData('getReels', { tab }, recipe))),
-    ...reelsApi.util
-      .selectCachedArgsForQuery(getState(), 'getUserReels')
-      .map((args) => dispatch(reelsApi.util.updateQueryData('getUserReels', args, recipe))),
-  ];
+  return patchCachedQueries(['getReels', 'getUserReels'], recipe);
 }
 
+type Engagement = Pick<Reel, 'liked' | 'likes' | 'saved' | 'saves' | 'shares'>;
+
+/** The reel lists, the open reel, and the same post in the feed. */
 function patchReelEngagement(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- RTK dispatch
   dispatch: any,
   id: number,
-  updater: (reel: Reel) => Reel
+  updater: (engagement: Engagement) => Engagement
 ) {
+  const patchReel = (reel: Reel): Reel => ({ ...reel, ...updater(reel) });
   return [
-    ...dispatch(patchReelLists((draft) => patchReelInPage(draft, id, updater))),
-    dispatch(reelsApi.util.updateQueryData('getReel', id, (draft) => patchReelDetail(draft, updater))),
+    ...dispatch(patchReelLists((draft) => patchReelInPage(draft, id, patchReel))),
+    dispatch(reelsApi.util.updateQueryData('getReel', id, (draft) => patchReelDetail(draft, patchReel))),
+    ...patchPostInFeeds(dispatch, id, (post) => {
+      const { likes, shares } = post.counts;
+      const next = updater({ liked: post.liked, saved: post.saved, likes, shares, saves: 0 }); // A post has no saves count.
+      return {
+        ...post,
+        liked: next.liked,
+        saved: next.saved,
+        counts: { ...post.counts, likes: next.likes, shares: next.shares },
+      };
+    }),
   ];
 }
 

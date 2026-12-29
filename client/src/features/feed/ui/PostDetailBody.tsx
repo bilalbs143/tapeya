@@ -34,6 +34,7 @@ export function PostDetailBody({ flow }: PostDetailBodyProps) {
     draft,
     setDraft,
     replyTo,
+    goBack,
     goHome,
     toggleLike,
     toggleSave,
@@ -50,7 +51,7 @@ export function PostDetailBody({ flow }: PostDetailBodyProps) {
   return (
     <PageDock
       body="fill"
-      header={<ScreenBar title="Activity Feed" subtitle="Post and Comments" onBack={goHome} />}
+      header={<ScreenBar title="Activity Feed" subtitle="Post and Comments" onBack={goBack} />}
       footer={
         data ? (
           <CommentComposer

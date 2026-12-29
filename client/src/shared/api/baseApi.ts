@@ -1,6 +1,8 @@
+import type { ThunkDispatch, UnknownAction } from '@reduxjs/toolkit';
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
 
 import { dialogStore } from '@/shared/dialogs/dialogStore';
+import { forgetEntries } from '@/shared/lib/entryMemory';
 import { getDeviceId } from '@/shared/native/deviceId';
 import { getPlatform } from '@/shared/platform/platform';
 import { clearAuthSession } from '@/shared/store/authSession';
@@ -101,7 +103,7 @@ export const baseApi = createApi({
     if (result.error?.status === 401 && tokenAtStart && !isPublicAuthRequest(resolveRequestUrl(args))) {
       const tokenNow = accessTokenFrom(api.getState);
       if (tokenNow && tokenNow === tokenAtStart) {
-        await clearAuthSession(api.dispatch);
+        await endSession(api.dispatch);
         // dialogStore is callable outside React — §13.1
         dialogStore.open('sessionExpired', {
           onLogIn: () => {
@@ -116,3 +118,10 @@ export const baseApi = createApi({
   },
   endpoints: () => ({}),
 });
+
+/** Sign out. Cached lists outlive their screens, so they go too: the next account must not see them. */
+export async function endSession(dispatch: ThunkDispatch<unknown, unknown, UnknownAction>): Promise<void> {
+  await clearAuthSession(dispatch);
+  forgetEntries();
+  dispatch(baseApi.util.resetApiState());
+}

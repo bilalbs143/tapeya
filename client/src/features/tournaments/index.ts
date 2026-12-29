@@ -1,4 +1,5 @@
 export {
+  selectLoadedMatchFeedPage,
   useAttachTeamsToTournamentMutation,
   useCreateTeamMutation,
   useCreateTournamentMutation,

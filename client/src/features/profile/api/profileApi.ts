@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { type SuggestedUser, suggestedUserWireSchema, toSuggestedUser } from '@/features/explore';
 
 import { baseApi } from '@/shared/api/baseApi';
+import { LIST_KEEP_S } from '@/shared/api/listCache';
 import { mergeCursorPages } from '@/shared/api/mergeCursorPages';
 import type { CursorPage } from '@/shared/api/types';
 import { unwrapCursorPage, unwrapData, unwrapList } from '@/shared/api/unwrap';
+import type { RootState } from '@/shared/store/store';
 
 import type { FollowListKind } from '../lib/followList';
 import { type PublicProfile, publicProfileWireSchema, toPublicProfile } from '../model/schemas';
@@ -92,13 +94,20 @@ export const profileApi = baseApi.injectEndpoints({
         currentArg?.kind !== previousArg?.kind ||
         currentArg?.cursor !== previousArg?.cursor ||
         (currentArg?.perPage ?? 20) !== (previousArg?.perPage ?? 20),
-      providesTags: (_r, _e, arg) => [
-        { type: 'User', id: `FOLLOW_${arg.kind.toUpperCase()}_${arg.userId}` },
-        { type: 'User', id: 'FOLLOW_LISTS' },
-      ],
+      keepUnusedDataFor: LIST_KEEP_S,
+      providesTags: (_r, _e, arg) => [{ type: 'User', id: `FOLLOW_${arg.kind.toUpperCase()}_${arg.userId}` }],
     }),
   }),
 });
+
+/** Cursor of the last page loaded of a Followers / Following list. */
+export function selectLoadedFollowCursor(
+  state: RootState,
+  list: { userId: number; kind: FollowListKind } | null
+): string | undefined {
+  if (!list) return undefined;
+  return profileApi.endpoints.getUserFollowList.select(list)(state).originalArgs?.cursor;
+}
 
 export const { useGetUserProfileQuery, useLookupUsersQuery, useLookupMyUsersQuery, useGetUserFollowListQuery } =
   profileApi;

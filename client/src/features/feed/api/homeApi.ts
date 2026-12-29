@@ -1,4 +1,5 @@
 import { baseApi } from '@/shared/api/baseApi';
+import { LIST_KEEP_S } from '@/shared/api/listCache';
 import { unwrapList, unwrapPaginated } from '@/shared/api/unwrap';
 
 import {
@@ -57,6 +58,7 @@ export const homeApi = baseApi.injectEndpoints({
     getHomeLiveScores: builder.query<HomeLiveMatch[], void>({
       query: () => ({ url: '/live/scores' }),
       transformResponse: mapLiveScores,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: (result) =>
         result?.length
           ? [...result.map((m) => ({ type: 'LiveScores' as const, id: m.id })), { type: 'LiveScores', id: 'LIST' }]
@@ -68,6 +70,7 @@ export const homeApi = baseApi.injectEndpoints({
     getHomeLiveStreams: builder.query<HomeStream[], void>({
       query: () => ({ url: '/live/matches' }),
       transformResponse: mapLiveStreams,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: (result) =>
         result?.length
           ? [...result.map((s) => ({ type: 'LiveStreams' as const, id: s.id })), { type: 'LiveStreams', id: 'LIST' }]
@@ -83,6 +86,7 @@ export const homeApi = baseApi.injectEndpoints({
         },
       }),
       transformResponse: mapProducts,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: [{ type: 'Shop', id: 'POPULAR' }],
     }),
 
@@ -95,6 +99,7 @@ export const homeApi = baseApi.injectEndpoints({
         },
       }),
       transformResponse: mapHighlights,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: (result) =>
         result?.length
           ? [...result.map((h) => ({ type: 'Highlight' as const, id: h.id })), { type: 'Highlight', id: 'LIST' }]
@@ -106,6 +111,7 @@ export const homeApi = baseApi.injectEndpoints({
     getHomeHeroSliders: builder.query<HomeHeroSlide[], void>({
       query: () => ({ url: '/hero-sliders' }),
       transformResponse: mapHeroSliders,
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: (result) =>
         result?.length
           ? [...result.map((s) => ({ type: 'HeroSlider' as const, id: s.id })), { type: 'HeroSlider', id: 'LIST' }]

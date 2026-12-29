@@ -1,15 +1,18 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 import { useGetFeedQuery } from '@/features/feed';
-import { PROFILE_REELS_PER_PAGE, useGetReelsQuery } from '@/features/reels';
+import { PROFILE_REELS_PER_PAGE, selectLoadedReelsCursor, useGetReelsQuery } from '@/features/reels';
 
 import { userHandle } from '@/entities/user';
 
+import { RELOAD_STALE } from '@/shared/api/listCache';
 import { APP_PATHS } from '@/shared/config/paths';
 import { useCursorLoadMore } from '@/shared/hooks/useCursorLoadMore';
+import { useEntryState } from '@/shared/hooks/useEntryState';
+import { useListCursor } from '@/shared/hooks/useListCursor';
 import { shareLink } from '@/shared/native/share';
+import { useAppSelector } from '@/shared/store/hooks';
 import { toast } from '@/shared/ui/toast';
 
 import { publicProfileShareTitle } from '../lib/publicProfile';
@@ -19,8 +22,13 @@ import { profileRoutes } from '../routes';
 /** Own profile shelves (reels / posts / saved) and share for YouPage. */
 export function useYouPage() {
   const navigate = useNavigate();
-  const [tab, setTab] = useState<YouProfileTab>('reels');
-  const [reelsCursor, setReelsCursor] = useState<string | undefined>();
+  const [tab, setTab] = useEntryState<YouProfileTab>('profile-tab', 'reels');
+  const {
+    cursor: reelsCursor,
+    setCursor: setReelsCursor,
+    restart: restartReels,
+    refetchOnMountOrArgChange,
+  } = useListCursor(useAppSelector((state) => selectLoadedReelsCursor(state, { tab: 'mine' })));
   const { data: me, isLoading, isError, refetch } = useMeQuery();
 
   const reelsActive = Boolean(me && tab === 'reels');
@@ -30,7 +38,10 @@ export function useYouPage() {
     isError: reelsError,
     isFetching: reelsFetching,
     refetch: refetchReels,
-  } = useGetReelsQuery({ tab: 'mine', cursor: reelsCursor, perPage: PROFILE_REELS_PER_PAGE }, { skip: !reelsActive });
+  } = useGetReelsQuery(
+    { tab: 'mine', cursor: reelsCursor, perPage: PROFILE_REELS_PER_PAGE },
+    { skip: !reelsActive, refetchOnMountOrArgChange }
+  );
 
   const reels = mineReels?.items ?? [];
   const {
@@ -53,20 +64,20 @@ export function useYouPage() {
     isLoading: postsLoading,
     isError: postsError,
     refetch: refetchPosts,
-  } = useGetFeedQuery({ tab: 'mine' }, { skip: !me || tab !== 'posts' });
+  } = useGetFeedQuery({ tab: 'mine' }, { ...RELOAD_STALE, skip: !me || tab !== 'posts' });
   const {
     data: savedPosts,
     isLoading: savedLoading,
     isError: savedError,
     refetch: refetchSaved,
-  } = useGetFeedQuery({ tab: 'saved' }, { skip: !me || tab !== 'saved' });
+  } = useGetFeedQuery({ tab: 'saved' }, { ...RELOAD_STALE, skip: !me || tab !== 'saved' });
 
   const posts = minePosts?.items ?? [];
   const saved = savedPosts?.items ?? [];
 
   function selectTab(value: string) {
     setTab(value as YouProfileTab);
-    setReelsCursor(undefined);
+    restartReels();
   }
 
   async function handleShare() {

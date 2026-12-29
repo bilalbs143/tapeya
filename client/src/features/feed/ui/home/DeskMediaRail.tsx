@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { entertainmentPaths, useGetDramaSerialsQuery } from '@/features/entertainment';
 import { useGetHomeHighlightsQuery } from '@/features/feed/api/homeApi';
 
+import { RELOAD_STALE } from '@/shared/api/listCache';
 import { APP_PATHS } from '@/shared/config/paths';
 import { SectionHeading, SectionMore } from '@/shared/layout';
 import { Card } from '@/shared/ui/Card';
@@ -14,8 +15,8 @@ import { MediaPosterChip } from './MediaPosterChip';
  * (shop “Gear near you” is `DeskGearRail`).
  */
 export function DeskMediaRail() {
-  const { data: highlights = [] } = useGetHomeHighlightsQuery({ perPage: 4 });
-  const { data: serials = [] } = useGetDramaSerialsQuery({ perPage: 6 });
+  const { data: highlights = [] } = useGetHomeHighlightsQuery({ perPage: 4 }, RELOAD_STALE);
+  const { data: serials = [] } = useGetDramaSerialsQuery({ perPage: 6 }, RELOAD_STALE);
 
   const highlightItems = highlights.slice(0, 2);
   const serialItems = serials.slice(0, 3);

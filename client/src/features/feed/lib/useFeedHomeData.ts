@@ -1,6 +1,7 @@
 import { useGetDramaSerialsQuery } from '@/features/entertainment';
 import { useGetMyMatchesQuery } from '@/features/matches';
 
+import { RELOAD_STALE } from '@/shared/api/listCache';
 import { selectUserId } from '@/shared/store/authSlice';
 import { useAppSelector } from '@/shared/store/hooks';
 
@@ -27,23 +28,29 @@ function pickNextMatch(items: ReturnType<typeof useGetMyMatchesQuery>['data']): 
   };
 }
 
-/** Live scores, streams, products, highlights, next match for Home chrome. */
+/**
+ * Live scores, streams, products, highlights, next match for Home chrome.
+ * Kept while away, so on Back the rails above the posts have their height at once.
+ */
 export function useFeedHomeWidgets(enabled: boolean) {
   const userId = useAppSelector(selectUserId);
   const scores = useGetHomeLiveScoresQuery(undefined, {
+    ...RELOAD_STALE,
     skip: !enabled,
     pollingInterval: enabled ? 60_000 : 0,
   });
   const streams = useGetHomeLiveStreamsQuery(undefined, {
+    ...RELOAD_STALE,
     skip: !enabled,
     // Safety net — primary updates come from private `live-hub` (useLiveHubChannel).
     pollingInterval: enabled ? 60_000 : 0,
   });
-  const products = useGetHomePopularProductsQuery({ perPage: 9 }, { skip: !enabled });
-  const highlights = useGetHomeHighlightsQuery({ perPage: 12 }, { skip: !enabled });
-  const serials = useGetDramaSerialsQuery({ perPage: 12 }, { skip: !enabled });
-  const heroSliders = useGetHomeHeroSlidersQuery(undefined, { skip: !enabled });
+  const products = useGetHomePopularProductsQuery({ perPage: 9 }, { ...RELOAD_STALE, skip: !enabled });
+  const highlights = useGetHomeHighlightsQuery({ perPage: 12 }, { ...RELOAD_STALE, skip: !enabled });
+  const serials = useGetDramaSerialsQuery({ perPage: 12 }, { ...RELOAD_STALE, skip: !enabled });
+  const heroSliders = useGetHomeHeroSlidersQuery(undefined, { ...RELOAD_STALE, skip: !enabled });
   const { data: myMatches } = useGetMyMatchesQuery(undefined, {
+    ...RELOAD_STALE,
     skip: !enabled || userId == null,
   });
 
@@ -78,7 +85,7 @@ export function useFeedHomeWidgets(enabled: boolean) {
 
 export function useFeedHomeRailData() {
   const userId = useAppSelector(selectUserId);
-  const { data: myMatches } = useGetMyMatchesQuery(undefined, { skip: userId == null });
+  const { data: myMatches } = useGetMyMatchesQuery(undefined, { ...RELOAD_STALE, skip: userId == null });
   return {
     nextMatch: pickNextMatch(myMatches),
   };

@@ -13,11 +13,11 @@ export default function PostDetailPage() {
   const valid = isValidPostId(postId);
 
   const flow = usePostDetail(postId, valid);
-  const { isVideo, goHome } = flow;
+  const { isVideo, goBack } = flow;
 
   if (isVideo) {
     return (
-      <PageDock header={<ScreenBar title="Activity Feed" subtitle="Post and Comments" onBack={goHome} />}>
+      <PageDock header={<ScreenBar title="Activity Feed" subtitle="Post and Comments" onBack={goBack} />}>
         <div className="flex min-h-full items-center justify-center px-4 py-16">
           <div className="border-border-subtle bg-surface flex w-full max-w-[360px] items-center gap-2.5 rounded-field border px-3.5 py-3.5">
             <Spinner size="sm" label="Opening Reel" />

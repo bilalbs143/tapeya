@@ -4,15 +4,18 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useMeQuery } from '@/features/auth';
 import { confirmBlockUser, useFollowUserMutation, useUnfollowUserMutation } from '@/features/explore';
 import { useGetUserPostsQuery } from '@/features/feed';
-import { PROFILE_REELS_PER_PAGE, useGetUserReelsQuery } from '@/features/reels';
+import { PROFILE_REELS_PER_PAGE, selectLoadedReelsCursor, useGetUserReelsQuery } from '@/features/reels';
 
 import { userHandle } from '@/entities/user';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
+import { RELOAD_STALE } from '@/shared/api/listCache';
 import { APP_PATHS } from '@/shared/config/paths';
 import { useCursorLoadMore } from '@/shared/hooks/useCursorLoadMore';
+import { useEntryState } from '@/shared/hooks/useEntryState';
+import { useListCursor } from '@/shared/hooks/useListCursor';
 import { shareLink } from '@/shared/native/share';
-import { useAppDispatch } from '@/shared/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/shared/store/hooks';
 import { toast } from '@/shared/ui/toast';
 
 import { useGetUserProfileQuery, useLookupUsersQuery } from '../api/profileApi';
@@ -26,8 +29,7 @@ export function usePublicProfile() {
   const parsed = parseProfileHandle(rawHandle);
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const [tab, setTab] = useState<PublicProfileTab>('reels');
-  const [reelsCursor, setReelsCursor] = useState<string | undefined>();
+  const [tab, setTab] = useEntryState<PublicProfileTab>('profile-tab', 'reels');
   const [reportOpen, setReportOpen] = useState(false);
 
   const lookupSearch = parsed?.kind === 'nickname' ? parsed.nickname : '';
@@ -44,6 +46,13 @@ export function usePublicProfile() {
     const hit = lookupHits?.find((u) => u.nickname?.trim().toLowerCase() === needle);
     return hit?.id ?? null;
   }, [parsed, lookupHits]);
+
+  const {
+    cursor: reelsCursor,
+    setCursor: setReelsCursor,
+    restart: restartReels,
+    refetchOnMountOrArgChange,
+  } = useListCursor(useAppSelector((state) => selectLoadedReelsCursor(state, userId == null ? null : { userId })));
 
   const resolving = parsed?.kind === 'nickname' && lookupLoading;
   const resolveFailed =
@@ -66,7 +75,7 @@ export function usePublicProfile() {
     refetch: refetchReels,
   } = useGetUserReelsQuery(
     { userId: userId ?? 0, cursor: reelsCursor, perPage: PROFILE_REELS_PER_PAGE },
-    { skip: !reelsActive }
+    { skip: !reelsActive, refetchOnMountOrArgChange }
   );
 
   const reels = reelsPage?.items ?? [];
@@ -87,7 +96,7 @@ export function usePublicProfile() {
 
   const { data: postsPage, isLoading: postsLoading } = useGetUserPostsQuery(
     { userId: userId ?? 0 },
-    { skip: userId == null || isOwn || tab !== 'posts' }
+    { ...RELOAD_STALE, skip: userId == null || isOwn || tab !== 'posts' }
   );
 
   const [follow, { isLoading: following }] = useFollowUserMutation();
@@ -140,7 +149,7 @@ export function usePublicProfile() {
 
   function selectTab(next: string) {
     setTab(next as PublicProfileTab);
-    setReelsCursor(undefined);
+    restartReels();
   }
 
   return {

@@ -5,6 +5,7 @@ import { useMeQuery } from '@/features/auth';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { confirm } from '@/shared/dialogs';
+import { useGoBack } from '@/shared/hooks/useGoBack';
 import { selectUserId } from '@/shared/store/authSlice';
 import { useAppSelector } from '@/shared/store/hooks';
 import { toast } from '@/shared/ui/toast';
@@ -164,8 +165,10 @@ export function usePostDetail(postId: number, valid: boolean) {
     return page.items;
   }
 
+  const goBack = useGoBack(feedRoutes.home());
+
   function goHome() {
-    navigate(feedRoutes.home());
+    navigate(feedRoutes.home(), { replace: true });
   }
 
   const comments = commentsPage?.items ?? [];
@@ -192,6 +195,7 @@ export function usePostDetail(postId: number, valid: boolean) {
     setDraft,
     replyTo,
     isVideo,
+    goBack,
     goHome,
     toggleLike,
     toggleSave,

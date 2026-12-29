@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { type Comment, type CommentPage, commentPageWireSchema, commentWireSchema, toComment } from '@/features/feed';
 
 import { baseApi } from '@/shared/api/baseApi';
+import { LIST_KEEP_S } from '@/shared/api/listCache';
 import { unwrapData, unwrapVoid } from '@/shared/api/unwrap';
 
 import {
@@ -91,6 +92,7 @@ export const entertainmentApi = baseApi.injectEndpoints({
         },
       }),
       transformResponse: (raw: unknown) => parseSerialList(raw),
+      keepUnusedDataFor: LIST_KEEP_S,
       providesTags: (result) =>
         result
           ? [...result.map((s) => ({ type: 'DramaSerial' as const, id: s.id })), { type: 'DramaSerial', id: 'LIST' }]
