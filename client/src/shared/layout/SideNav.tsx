@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
 import { useLogoutMutation, useMeQuery } from '@/features/auth';
 import { useGetSidebarInterestCampaignQuery } from '@/features/interest';
@@ -17,6 +17,7 @@ import { toast } from '@/shared/ui/toast';
 
 import { buildNavGroups } from './navGroups';
 import { NavGroupList, NavInterestBanner } from './navMenu';
+import { ShellLink } from './ShellLink';
 import { ShellPrimaryCtas } from './ShellPrimaryCtas';
 
 type SideNavUser = {
@@ -113,7 +114,7 @@ export function SideNav({ className, user }: SideNavProps) {
         </button>
 
         {user ? (
-          <Link
+          <ShellLink
             to={APP_PATHS.you}
             aria-label={`Profile, ${user.name}`}
             className="bg-page-deep border-border-subtle mt-1.5 flex items-center gap-2.5 rounded-panel border p-2.5"
@@ -123,7 +124,7 @@ export function SideNav({ className, user }: SideNavProps) {
               <span className="block truncate text-2xs font-bold text-ink">{user.name}</span>
               {user.handle ? <span className="text-dim block truncate text-2xs">@{user.handle}</span> : null}
             </span>
-          </Link>
+          </ShellLink>
         ) : null}
       </div>
     </aside>

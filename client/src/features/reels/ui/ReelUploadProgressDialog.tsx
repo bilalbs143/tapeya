@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { APP_PATHS } from '@/shared/config/paths';
@@ -72,10 +72,16 @@ export function ReelUploadProgressDialog() {
   const stage = reelUploadProgressStage(session.stage, pct);
   const { scanEnd, prepareEnd, uploadEnd } = REEL_UPLOAD_PROGRESS;
 
+  // Once per upload: `navigate` changes with every path, so depending on it reopened the reel
+  // when the user moved on before the success state cleared.
+  const openPostedReel = useEffectEvent((reelId: number) => {
+    navigate(reelRoutes.detail(reelId), { replace: true });
+  });
+
   useEffect(() => {
     if (session.status !== 'success' || !session.reelId) return;
-    navigate(reelRoutes.detail(session.reelId), { replace: true });
-  }, [navigate, session.reelId, session.status]);
+    openPostedReel(session.reelId);
+  }, [session.reelId, session.status]);
 
   function handleOpenChange(next: boolean) {
     if (next || isUploading) return;

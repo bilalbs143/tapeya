@@ -1,11 +1,10 @@
-import { Link } from 'react-router-dom';
-
 import { APP_PATHS } from '@/shared/config/paths';
 import { cn } from '@/shared/lib/cn';
 import { Avatar } from '@/shared/ui/Avatar';
 import { ChevronRightIcon, NAV_ICONS } from '@/shared/ui/icons';
 
 import { isActivePath, type NavGroup, type NavItem, type SidebarInterestNav } from './navGroups';
+import { ShellLink } from './ShellLink';
 import { handleNavRootReselect } from './shellScroll';
 
 type NavGroupListProps = {
@@ -61,7 +60,7 @@ function NavDefaultLink({
   onNavigate?: (() => void) | undefined;
 }) {
   return (
-    <Link
+    <ShellLink
       to={item.to}
       onClick={(event) => {
         handleNavRootReselect(event, pathname, item.to);
@@ -83,7 +82,7 @@ function NavDefaultLink({
           {item.badge}
         </span>
       ) : null}
-    </Link>
+    </ShellLink>
   );
 }
 
@@ -108,7 +107,7 @@ export function NavInterestBanner({
   const active = pathname === to || pathname.startsWith(`${to}/`);
 
   return (
-    <Link
+    <ShellLink
       to={to}
       title={title}
       onClick={(event) => {
@@ -134,6 +133,6 @@ export function NavInterestBanner({
         <span className="block truncate text-body-sm leading-snug font-bold text-ink">{title}</span>
       </span>
       <ChevronRightIcon size="2xs" className="text-dim shrink-0" />
-    </Link>
+    </ShellLink>
   );
 }

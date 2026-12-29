@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { APP_PATHS } from '@/shared/config/paths';
@@ -74,11 +74,12 @@ function routeFromPushData(
 export function usePushNotifications() {
   const navigate = useNavigate();
   const location = useLocation();
-  const locationRef = useRef(location.pathname);
 
-  useEffect(() => {
-    locationRef.current = location.pathname;
-  }, [location.pathname]);
+  // Not an effect dependency: `navigate` changes with every path, which registered the device again
+  // and dropped the tap listener for a moment on each screen change.
+  const openFromPush = useEffectEvent((data: PushActionPayload) => {
+    routeFromPushData(data, navigate, location.pathname);
+  });
 
   // Token presence is enough — no need to hit /me from this global effect.
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
@@ -110,7 +111,7 @@ export function usePushNotifications() {
     })();
 
     void addPushNotificationActionListener((data) => {
-      routeFromPushData(data, navigate, locationRef.current);
+      openFromPush(data);
     }).then((handle) => {
       if (cancelled) handle.remove();
       else removeAction = handle.remove;
@@ -120,5 +121,5 @@ export function usePushNotifications() {
       cancelled = true;
       removeAction?.();
     };
-  }, [isAuthenticated, navigate, registerToken]);
+  }, [isAuthenticated, registerToken]);
 }

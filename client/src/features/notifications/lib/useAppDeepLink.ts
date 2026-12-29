@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { dispatchDeepLinkNavigation, pathFromDeepLinkUrl } from '@/shared/lib/deepLinks';
@@ -9,11 +9,13 @@ import { isNativePlatform } from '@/shared/platform/platform';
 export function useAppDeepLink() {
   const navigate = useNavigate();
   const location = useLocation();
-  const locationRef = useRef(location.pathname);
 
-  useEffect(() => {
-    locationRef.current = location.pathname;
-  }, [location.pathname]);
+  // `navigate` is a new function after every path change. As an effect dependency it re-read the
+  // launch URL on each screen change and pulled the user back to a link they had already left
+  // (on iOS `getLaunchUrl` is the last link opened, not only the one that started the app).
+  const openUrl = useEffectEvent((url: string) => {
+    dispatchDeepLinkNavigation(navigate, pathFromDeepLinkUrl(url), { currentPath: location.pathname });
+  });
 
   useEffect(() => {
     if (!isNativePlatform()) return undefined;
@@ -21,18 +23,11 @@ export function useAppDeepLink() {
     let remove: (() => void) | undefined;
     let cancelled = false;
 
-    const openUrl = (url: string) => {
-      if (cancelled) return;
-      dispatchDeepLinkNavigation(navigate, pathFromDeepLinkUrl(url), {
-        currentPath: locationRef.current,
-      });
-    };
-
     void import('@capacitor/app').then(({ App }) => {
       if (cancelled) return;
 
       void App.addListener('appUrlOpen', ({ url }) => {
-        openUrl(url);
+        if (!cancelled) openUrl(url);
       }).then((listener) => {
         if (cancelled) {
           void listener.remove();
@@ -56,5 +51,5 @@ export function useAppDeepLink() {
       cancelled = true;
       remove?.();
     };
-  }, [navigate]);
+  }, []);
 }

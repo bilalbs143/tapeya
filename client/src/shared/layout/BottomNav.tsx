@@ -1,10 +1,11 @@
-import { NavLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
 import { useHasLiveStreams } from '@/features/live';
 
 import { cn } from '@/shared/lib/cn';
 
 import { BOTTOM_NAV } from './navConfig';
+import { ShellLink } from './ShellLink';
 import { handleNavRootReselect } from './shellScroll';
 
 type BottomNavProps = {
@@ -36,10 +37,9 @@ export function BottomNav({ className, overlay = false }: BottomNavProps) {
         const active = isActive(pathname);
         const showDot = Boolean(dot && liveOn);
         return (
-          <NavLink
+          <ShellLink
             key={id}
             to={to}
-            end={id === 'home'}
             onClick={(event) => handleNavRootReselect(event, pathname, to)}
             className="focus-visible:outline-brand rounded-panel focus-visible:outline-2"
             aria-current={active ? 'page' : undefined}
@@ -60,7 +60,7 @@ export function BottomNav({ className, overlay = false }: BottomNavProps) {
                 {label}
               </span>
             </span>
-          </NavLink>
+          </ShellLink>
         );
       })}
     </nav>
