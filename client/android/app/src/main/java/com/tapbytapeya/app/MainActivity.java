@@ -1,6 +1,10 @@
 package com.tapbytapeya.app;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -29,9 +33,8 @@ public class MainActivity extends BridgeActivity {
         SplashBrandOverlay.show(this);
         keepSplash.set(false);
 
-        // Hide OS nav early (before JS). Transient-by-swipe: edge swipe peeks then auto-hides.
-        // Status bar stays visible. JS re-applies on resume via androidSystemNav.ts.
-        applyHiddenAndroidNavigationBar();
+        keepNavigationBarHidden();
+
         FacebookSdk.setAdvertiserIDCollectionEnabled(true);
         FacebookSdk.setAutoLogAppEventsEnabled(true);
         FacebookSdk.setAutoInitEnabled(true);
@@ -41,16 +44,37 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onResume() {
         super.onResume();
-        applyHiddenAndroidNavigationBar();
+        hideNavigationBar();
         AppEventsLogger.activateApp(getApplication());
     }
 
-    private void applyHiddenAndroidNavigationBar() {
-        WindowInsetsControllerCompat controller =
-            WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        controller.setSystemBarsBehavior(
-            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        );
-        controller.hide(WindowInsetsCompat.Type.navigationBars());
+    /** Back from a dialog, the share sheet, a permission prompt or another app: Android may have restored the bar. */
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) hideNavigationBar();
+    }
+
+    /**
+     * The only owner of the OS navigation bar: hidden on every screen, so nothing in the web app has to manage it.
+     * The status bar stays. A swipe from the bottom edge still peeks the bar; Android hides it again by itself.
+     */
+    private void keepNavigationBarHidden() {
+        // Whatever brings the bar back (a plugin, the system), hide it again. Android insists on it while the
+        // keyboard is open, then drops it. A peek is not reported here.
+        // Relies on SystemBars `insetsHandling: disable`: otherwise Capacitor needs this same listener slot.
+        ViewCompat.setOnApplyWindowInsetsListener(getWindow().getDecorView(), (view, insets) -> {
+            if (insets.isVisible(WindowInsetsCompat.Type.navigationBars())) hideNavigationBar();
+            return ViewCompat.onApplyWindowInsets(view, insets);
+        });
+
+        // Capacitor's SystemBars plugin has just queued "show all bars"; queue this behind it.
+        new Handler(Looper.getMainLooper()).post(this::hideNavigationBar);
+    }
+
+    private void hideNavigationBar() {
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        bars.hide(WindowInsetsCompat.Type.navigationBars());
     }
 }
