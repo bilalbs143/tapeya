@@ -107,4 +107,12 @@ describe('isVideoFileReadable', () => {
     } as unknown as Blob);
     expect(await isVideoFileReadable(broken)).toBe(false);
   });
+
+  it('tries again when a good file fails its first read', async () => {
+    const flaky = video();
+    vi.spyOn(flaky, 'slice').mockReturnValueOnce({
+      arrayBuffer: () => Promise.reject(new Error('content:// read failed')),
+    } as unknown as Blob);
+    expect(await isVideoFileReadable(flaky)).toBe(true);
+  });
 });

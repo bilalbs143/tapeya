@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { App } from '@capacitor/app';
 
 import { useAppDeepLink, usePushNotifications } from '@/features/notifications';
+import { useReelPickRecovery } from '@/features/reels';
 
 import { useClientContextTracking } from '@/shared/hooks/useClientContextTracking';
 import { reapplyKeepAwake } from '@/shared/native/keepAwake';
@@ -14,6 +15,7 @@ export function NativeEffects() {
   useAppDeepLink();
   usePushNotifications();
   useClientContextTracking();
+  useReelPickRecovery();
 
   useEffect(() => {
     if (!isNativePlatform()) return undefined;

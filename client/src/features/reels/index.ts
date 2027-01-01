@@ -14,6 +14,7 @@ export {
   useUnlikeReelMutation,
   useUnsaveReelMutation,
 } from './api/reelsApi';
+export { useReelPickRecovery } from './lib/useReelPickRecovery';
 export { useReelProcessingChannel } from './lib/useReelProcessingChannel';
 export type { Reel, ReelTab } from './model/schemas';
 export { formatDurationMs, PROFILE_REELS_PER_PAGE, REEL_TAB_META, REEL_TABS, toDomain } from './model/schemas';

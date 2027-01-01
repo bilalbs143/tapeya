@@ -1,5 +1,6 @@
 package com.tapbytapeya.app;
 
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -12,6 +13,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.facebook.FacebookSdk;
 import com.facebook.appevents.AppEventsLogger;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.PluginHandle;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -28,7 +30,11 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TapeyaAppearancePlugin.class);
         registerPlugin(TapeyaBroadcastPlugin.class);
         registerPlugin(FacebookAnalyticsPlugin.class);
+        registerPlugin(FilePickRecoveryPlugin.class);
         super.onCreate(savedInstanceState);
+
+        FilePickRecoveryPlugin filePicks = filePicks();
+        if (filePicks != null) filePicks.watchFileInputs();
 
         SplashBrandOverlay.show(this);
         keepSplash.set(false);
@@ -39,6 +45,19 @@ public class MainActivity extends BridgeActivity {
         FacebookSdk.setAutoLogAppEventsEnabled(true);
         FacebookSdk.setAutoInitEnabled(true);
         FacebookSdk.fullyInitialize();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        FilePickRecoveryPlugin filePicks = filePicks();
+        if (filePicks != null) filePicks.onActivityResult(resultCode, data);
+    }
+
+    /** Null only when the WebView could not start. */
+    private FilePickRecoveryPlugin filePicks() {
+        PluginHandle handle = getBridge() == null ? null : getBridge().getPlugin("FilePickRecovery");
+        return handle == null ? null : (FilePickRecoveryPlugin) handle.getInstance();
     }
 
     @Override

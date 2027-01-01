@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { createRoutesFromChildren, matchRoutes, useLocation, useNavigationType } from 'react-router-dom';
 import {
   captureException as sentryCaptureException,
+  captureMessage as sentryCaptureMessage,
   init,
   reactRouterV7BrowserTracingIntegration,
   replayIntegration,
@@ -59,4 +60,13 @@ export function captureException(error: unknown, context?: Record<string, unknow
   if (!env.VITE_SENTRY_DSN) return;
 
   sentryCaptureException(error, context ? { extra: context } : undefined);
+}
+
+/** Something worth counting that is not an error. `tags` can be filtered and charted in Sentry. */
+export function captureMessage(
+  message: string,
+  { tags, extra }: { tags: Record<string, string | boolean>; extra?: Record<string, unknown> }
+): void {
+  if (!initialized) return;
+  sentryCaptureMessage(message, { level: 'warning', tags, ...(extra ? { extra } : {}) });
 }

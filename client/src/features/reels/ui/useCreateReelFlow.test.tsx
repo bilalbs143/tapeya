@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import type { ChangeEvent, ReactNode } from 'react';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router-dom';
+import { type InitialEntry, MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -23,6 +23,7 @@ vi.mock('../lib/useReelPreviewPlayback', () => ({
 }));
 vi.mock('../lib/reelVideoFormats', () => ({
   formatReelMaxUploadLabel: () => null,
+  UNREADABLE_VIDEO_MESSAGE: 'unreadable',
   validateReelVideoForUpload: vi.fn(async () => ({ ok: true, durationSec: 10 })),
 }));
 vi.mock('../lib/extractReelPoster', () => ({
@@ -32,16 +33,27 @@ vi.mock('../lib/extractReelPoster', () => ({
 
 import { useCreateReelFlow } from './useCreateReelFlow';
 
-function wrapper({ children }: { children: ReactNode }) {
+function wrapper({ children, entry = '/' }: { children: ReactNode; entry?: InitialEntry }) {
   const store = configureStore({
     reducer: { auth: authReducer, [baseApi.reducerPath]: baseApi.reducer },
     middleware: (getDefault) => getDefault().concat(baseApi.middleware),
   });
   return (
     <Provider store={store}>
-      <MemoryRouter>{children}</MemoryRouter>
+      <MemoryRouter initialEntries={[entry]}>{children}</MemoryRouter>
     </Provider>
   );
+}
+
+const PICKED_URL = 'https://localhost/_capacitor_content_/1';
+
+/** As `useReelPickRecovery` opens the screen after Android restarted the app. */
+function renderRecovered() {
+  const pickedVideo = { url: PICKED_URL, name: 'a.mp4', type: 'video/mp4' };
+  const state = { caption: 'Six!', hashtags: 'cricket', restoreDraft: true, pickedVideo };
+  return renderHook(() => useCreateReelFlow(), {
+    wrapper: ({ children }) => wrapper({ children, entry: { pathname: '/create/reel', state } }),
+  });
 }
 
 let urlSeq = 0;
@@ -68,10 +80,10 @@ describe('useCreateReelFlow — Next / details thumb', () => {
     urlSeq = 0;
     vi.stubGlobal(
       'URL',
-      Object.assign(Object.create(URL), URL, {
-        createObjectURL: vi.fn(() => `blob:${++urlSeq}`),
-        revokeObjectURL: vi.fn(),
-      })
+      class extends URL {
+        static override createObjectURL = vi.fn(() => `blob:${++urlSeq}`);
+        static override revokeObjectURL = vi.fn();
+      }
     );
     server.use(http.get(`${env.VITE_API_URL}/system-settings`, () => HttpResponse.json({ data: [], type: 'SUCCESS' })));
   });
@@ -121,5 +133,23 @@ describe('useCreateReelFlow — Next / details thumb', () => {
       await Promise.resolve();
     });
     expect(result.current.thumbUrl).toBeNull();
+  });
+
+  it('opens the preview with a video recovered after a restart', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('video')));
+    const { result } = renderRecovered();
+    expect(result.current.isValidatingFile).toBe(true);
+    await waitFor(() => expect(result.current.step).toBe(CREATE_REEL_STEPS.PREVIEW));
+    expect(result.current.selectedFile).toMatchObject({ name: 'a.mp4', type: 'video/mp4' });
+    expect(result.current).toMatchObject({ caption: 'Six!', hashtags: 'cricket' });
+    expect(vi.mocked(fetch).mock.calls.filter(([url]) => url === PICKED_URL)).toHaveLength(1);
+    expect(result.current.isValidatingFile).toBe(false);
+  });
+
+  it('asks for the video again when the phone no longer shares it', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 404 })));
+    const { result } = renderRecovered();
+    await waitFor(() => expect(result.current.error).toBe('unreadable'));
+    expect(result.current).toMatchObject({ step: CREATE_REEL_STEPS.EMPTY, isValidatingFile: false });
   });
 });

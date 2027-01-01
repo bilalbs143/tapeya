@@ -1,5 +1,7 @@
 /** Reel upload — allowed extensions/MIME, client validation, and pre-upload scan. */
 
+import { captureException } from '@/shared/config/sentry';
+
 import { probeReelVideoDuration } from './reelVideoProbe';
 
 export { probeReelVideoDuration } from './reelVideoProbe';
@@ -35,6 +37,8 @@ const MIN_VIDEO_BYTES = 12;
 const SCAN_STEPS = 6;
 
 const PROBE_BYTES = 64 * 1024;
+const READ_ATTEMPTS = 3;
+const READ_RETRY_MS = 300;
 
 export const UNREADABLE_VIDEO_MESSAGE =
   'We could not read this video from your phone. Pick it again, or save it to your gallery first.';
@@ -73,16 +77,23 @@ export function formatReelMaxUploadLabel(maxUploadMb: number): string | null {
 /**
  * Cheap check that the picked video can actually be read (start and end). Catches gallery
  * files the phone cannot hand over before the user writes a caption and starts uploading.
+ * Tries again first: right after a pick, Android sometimes fails a read of a good file.
  */
 export async function isVideoFileReadable(file: Blob): Promise<boolean> {
-  try {
-    // slice().arrayBuffer() throws on unreadable gallery URIs; a short buffer is not expected.
-    await file.slice(0, Math.min(PROBE_BYTES, file.size)).arrayBuffer();
-    const tailStart = Math.max(0, file.size - PROBE_BYTES);
-    await file.slice(tailStart, file.size).arrayBuffer();
-    return true;
-  } catch {
-    return false;
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      // slice().arrayBuffer() throws on unreadable gallery URIs; a short buffer is not expected.
+      await file.slice(0, Math.min(PROBE_BYTES, file.size)).arrayBuffer();
+      const tailStart = Math.max(0, file.size - PROBE_BYTES);
+      await file.slice(tailStart, file.size).arrayBuffer();
+      return true;
+    } catch (err) {
+      if (attempt === READ_ATTEMPTS) {
+        captureException(err, { feature: 'reel_video_read' });
+        return false;
+      }
+      await new Promise((resolve) => setTimeout(resolve, READ_RETRY_MS * attempt));
+    }
   }
 }
 

@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { useGetPublicSystemSettingsQuery } from '@/shared/api/systemSettingsApi';
 import { APP_PATHS } from '@/shared/config/paths';
+import { captureException } from '@/shared/config/sentry';
 import { formatHashtagLabel, mergeCaptionWithHashtags } from '@/shared/lib/hashtags';
+import { readPickedFile } from '@/shared/native/filePickRecovery';
 import { toast } from '@/shared/ui/toast';
 
 import {
@@ -23,7 +25,12 @@ import {
 } from '../lib/createReelFlow';
 import { captureHtmlVideoFrameJpeg, REEL_THUMB_MAX_EDGE } from '../lib/extractReelPoster';
 import { getReelUploadSession, startReelUpload, useReelUploadSession } from '../lib/reelUploadSession';
-import { formatReelMaxUploadLabel, validateReelVideoForUpload } from '../lib/reelVideoFormats';
+import {
+  formatReelMaxUploadLabel,
+  UNREADABLE_VIDEO_MESSAGE,
+  validateReelVideoForUpload,
+} from '../lib/reelVideoFormats';
+import { saveReelPickDraft } from '../lib/useReelPickRecovery';
 import { useReelPreviewPlayback } from '../lib/useReelPreviewPlayback';
 
 /**
@@ -105,8 +112,9 @@ export function useCreateReelFlow() {
 
   const openPicker = useCallback(() => {
     if (isBusyPublishing || isValidatingFile) return;
+    saveReelPickDraft({ caption, hashtags });
     fileRef.current?.click();
-  }, [isBusyPublishing, isValidatingFile]);
+  }, [caption, hashtags, isBusyPublishing, isValidatingFile]);
 
   const commitSelectedFile = useCallback(
     (file: File) => {
@@ -145,21 +153,18 @@ export function useCreateReelFlow() {
     if (hashEditing) hashRef.current?.focus();
   }, [hashEditing]);
 
-  // Change Video after a scan reject: create page may already be mounted — re-apply draft from nav
-  // state during render (not useEffect) so we don't trip react-hooks/set-state-in-effect.
+  // Change Video after a scan reject, or a pick recovered after a restart: the create page may already
+  // be mounted — re-apply the draft from nav state during render (not useEffect) so we don't trip
+  // react-hooks/set-state-in-effect.
   const draft = (location.state ?? {}) as CreateReelLocationState;
   if (draft.restoreDraft && location.key !== seenRestoreKey) {
     setSeenRestoreKey(location.key);
     setCaption(typeof draft.caption === 'string' ? draft.caption : '');
     setHashtags(typeof draft.hashtags === 'string' ? draft.hashtags : '');
     setError(null);
+    setIsValidatingFile(Boolean(draft.pickedVideo));
     setStep(CREATE_REEL_STEPS.EMPTY);
   }
-
-  useEffect(() => {
-    if (!(location.state as CreateReelLocationState | null)?.restoreDraft) return;
-    navigate(APP_PATHS.createReel, { replace: true, state: {} });
-  }, [location.state, navigate]);
 
   const { issue: previewIssue, retryFromTap: retryPreview } = useReelPreviewPlayback({
     videoRef,
@@ -168,12 +173,8 @@ export function useCreateReelFlow() {
     file: selectedFile,
   });
 
-  const handleFileChange = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      e.target.value = '';
-      if (!file || isBusyPublishing) return;
-
+  const checkVideo = useCallback(
+    async (file: File) => {
       setIsValidatingFile(true);
       setError(null);
       try {
@@ -187,7 +188,33 @@ export function useCreateReelFlow() {
         setIsValidatingFile(false);
       }
     },
-    [commitSelectedFile, isBusyPublishing, uploadLimits]
+    [commitSelectedFile, uploadLimits]
+  );
+
+  const checkPickedVideo = useEffectEvent((file: File) => checkVideo(file));
+
+  useEffect(() => {
+    const restored = location.state as CreateReelLocationState | null;
+    if (!restored?.restoreDraft) return;
+    if (restored.pickedVideo) {
+      readPickedFile(restored.pickedVideo)
+        .then((file) => checkPickedVideo(file))
+        .catch((err: unknown) => {
+          captureException(err, { feature: 'reel_pick_recovery' });
+          setError(UNREADABLE_VIDEO_MESSAGE);
+          setIsValidatingFile(false);
+        });
+    }
+    navigate(APP_PATHS.createReel, { replace: true, state: {} });
+  }, [location.state, navigate]);
+
+  const handleFileChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (file && !isBusyPublishing) await checkVideo(file);
+    },
+    [checkVideo, isBusyPublishing]
   );
 
   /**

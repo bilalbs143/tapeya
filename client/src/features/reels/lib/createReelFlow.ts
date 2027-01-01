@@ -1,3 +1,5 @@
+import type { PickedFile } from '@/shared/native/filePickRecovery';
+
 export const CREATE_REEL_STEPS = {
   EMPTY: 1,
   PREVIEW: 2,
@@ -21,8 +23,10 @@ export type CreateReelLocationState = {
   body?: string;
   caption?: string;
   hashtags?: string;
-  /** Restored after a scan reject via Change Video. */
+  /** Restored after a scan reject via Change Video, or after Android restarted the app behind the gallery. */
   restoreDraft?: boolean;
+  /** Chosen in the gallery before that restart. */
+  pickedVideo?: PickedFile | undefined;
   fromCompose?: boolean;
 };
 
