@@ -224,6 +224,52 @@ class PostInteractionTest extends TestCase
         $this->assertNotContains('From stranger', $captions);
     }
 
+    public function test_reels_feed_carries_on_after_the_opened_reel(): void
+    {
+        $viewer = User::factory()->create();
+        $owner = User::factory()->create();
+        // Newest first. The middle three share a publish time, so only the id orders them.
+        $reels = collect([1, 2, 2, 2, 3])
+            ->map(fn (int $minutes) => $this->readyReel($owner)->forceFill(['published_at' => now()->subMinutes($minutes)]))
+            ->each(fn (Post $reel) => $reel->save())
+            ->sortBy([['published_at', 'desc'], ['id', 'desc']])
+            ->pluck('id')
+            ->values();
+        $page = fn (array $query) => $this->actingAs($viewer, 'api')
+            ->getJson('/api/v1/reels/feed?'.http_build_query($query))
+            ->assertOk();
+        $ids = fn ($response) => collect($response->json('data.items'))->pluck('id')->all();
+
+        $first = $page(['after' => $reels[1], 'per_page' => 2]);
+        $this->assertSame([$reels[2], $reels[3]], $ids($first));
+
+        // The cursor wins from page two on, so sending both keeps going down the feed.
+        $second = $page(['after' => $reels[1], 'per_page' => 2, 'cursor' => $first->json('data.next_cursor')]);
+        $this->assertSame([$reels[4]], $ids($second));
+        $this->assertFalse($second->json('data.has_more'));
+    }
+
+    public function test_reels_feed_starts_at_the_top_after_a_reel_that_is_not_in_it(): void
+    {
+        $viewer = User::factory()->create();
+        $listed = $this->readyReel($viewer);
+        $unlisted = $this->readyReel($viewer);
+        $unlisted->update(['status' => PostStatusEnum::Removed]);
+
+        foreach ([$unlisted->id, 999999, 'x'] as $after) {
+            $this->actingAs($viewer, 'api')
+                ->getJson('/api/v1/reels/feed?after='.$after)
+                ->assertOk()
+                ->assertJsonPath('data.items.0.id', $listed->id);
+        }
+
+        $this->actingAs($viewer, 'api')
+            ->getJson('/api/v1/reels/feed?after='.$listed->id)
+            ->assertOk()
+            ->assertJsonPath('data.items', [])
+            ->assertJsonPath('data.has_more', false);
+    }
+
     public function test_user_can_report_reel_once(): void
     {
         $owner = User::factory()->create();

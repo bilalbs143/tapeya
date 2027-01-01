@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 const PAGE = 10;
 const TOTAL = 40;
@@ -71,7 +71,9 @@ async function mockApi(page: Page) {
     const path = url.pathname.split('/api/v1')[1] ?? '';
     const json = (data: unknown) => route.fulfill({ json: { data, type: 'SUCCESS' } });
     if (/^\/(feed|feed\/following|feed\/saved|reels\/feed|users\/7\/(reels|followers))$/.test(path)) {
-      const from = Number(url.searchParams.get('cursor') ?? 0);
+      // Like the server: `after` starts the reels feed right after that reel.
+      const after = Number(url.searchParams.get('after') ?? BASE - 1);
+      const from = Number(url.searchParams.get('cursor') ?? after + 1 - BASE);
       requests.push(`${path}@${from}`);
       const video = !path.startsWith('/feed');
       const items = Array.from({ length: PAGE }, (_, i) => BASE + from + i).map((id) =>
@@ -144,22 +146,61 @@ test('Back from a post returns to the same place in the feed, repeatedly', async
   }
 });
 
+/** The post after `post` is a reel; its comment button opens the player. */
+async function openReelBelow(page: Page, post: Locator, reelId: number) {
+  await post
+    .locator('xpath=ancestor::article/parent::div/following-sibling::div[1]')
+    .getByRole('button', { name: 'Comment' })
+    .evaluate((el: HTMLElement) => el.click());
+  await expect(page).toHaveURL(new RegExp(`/reels/${reelId}`));
+}
+
 test('Back from a reel returns to the same place in the feed', async ({ page }) => {
   await mockApi(page);
   await page.goto('/');
   for (const id of [113, 123]) {
     const post = await scrollToPost(page, id);
     const top = await shellTop(page);
-    // The next post is a reel; its comment button opens the player.
-    await post
-      .locator('xpath=ancestor::article/parent::div/following-sibling::div[1]')
-      .getByRole('button', { name: 'Comment' })
-      .evaluate((el: HTMLElement) => el.click());
-    await expect(page).toHaveURL(new RegExp(`/reels/${id + 1}`));
+    await openReelBelow(page, post, id + 1);
     await expect(page.locator('[data-index]').first()).toBeVisible();
     await page.goBack();
     await expect.poll(() => shellTop(page)).toBe(top);
   }
+});
+
+const reelScroller = (page: Page) => page.locator('[data-scroll-to-top].snap-y');
+
+const shownReel = (page: Page) =>
+  reelScroller(page).evaluate((el) => {
+    const slide = el.children[Math.round(el.scrollTop / el.clientHeight)];
+    return Number(/Clip (\d{3})/.exec(slide?.textContent ?? '')?.[1]);
+  });
+
+/** Snap to the next reel and return its id. */
+async function swipe(page: Page) {
+  await reelScroller(page).evaluate((el) => el.scrollBy({ top: el.clientHeight }));
+  await page.waitForTimeout(400);
+  return shownReel(page);
+}
+
+test('a reel opened from deep in the feed is followed by the next one, and Back keeps the place', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  const opened = 114;
+  await openReelBelow(page, await scrollToPost(page, opened - 1), opened);
+  await expect.poll(() => shownReel(page)).toBe(opened);
+  for (let id = opened + 1; id <= opened + 12; id += 1) expect(await swipe(page)).toBe(id);
+
+  // Another reel opened while the player is showing: from that one, not from the old place.
+  await page.evaluate(() => {
+    history.pushState({ idx: 9, key: 'other' }, '', '/reels/112');
+    dispatchEvent(new PopStateEvent('popstate', { state: history.state }));
+  });
+  await expect.poll(() => shownReel(page)).toBe(112);
+  expect(await swipe(page)).toBe(113);
+
+  await page.goBack();
+  await expect.poll(() => shownReel(page)).toBe(opened + 12);
 });
 
 test('Back from a profile returns to the same reel, repeatedly', async ({ page }) => {

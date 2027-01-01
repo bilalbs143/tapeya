@@ -10,6 +10,7 @@ use App\Services\Safety\UserBlockService;
 use App\Support\Post\PostVisibilityGate;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\Cursor;
 
 class PostFeedService
 {
@@ -51,10 +52,17 @@ class PostFeedService
     }
 
     /**
+     * Without a cursor the list starts at the top, or right after `$afterId`.
+     *
      * @return CursorPaginator<int, Post>
      */
-    public function explore(?string $cursor, int $perPage = 10, bool $videosOnly = false, ?int $viewerId = null): CursorPaginator
-    {
+    public function explore(
+        ?string $cursor,
+        int $perPage = 10,
+        bool $videosOnly = false,
+        ?int $viewerId = null,
+        int $afterId = 0,
+    ): CursorPaginator {
         $perPage = max(1, min($perPage, 20));
 
         $query = Post::query()->explore();
@@ -67,7 +75,18 @@ class PostFeedService
             ->with(self::withRelations())
             ->orderByDesc('published_at')
             ->orderByDesc('id')
-            ->cursorPaginate($perPage, ['*'], 'cursor', $cursor);
+            ->cursorPaginate($perPage, ['*'], 'cursor', $cursor ?? $this->exploreCursorAfter($afterId));
+    }
+
+    /** Null (the top) when the reel is not in this feed: an ad, removed, or not published yet. */
+    private function exploreCursorAfter(int $postId): ?Cursor
+    {
+        $post = $postId > 0
+            ? Post::query()->explore()->videosOnly()->find($postId, ['id', 'published_at'])
+            : null;
+
+        // The same values Laravel puts in the cursors it makes.
+        return $post ? new Cursor(['published_at' => (string) $post->published_at, 'id' => $post->id]) : null;
     }
 
     /**

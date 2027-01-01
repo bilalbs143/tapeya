@@ -60,7 +60,11 @@ function cursorPage(items: ReelWire[]) {
 }
 
 export const reelsHandlers = [
-  http.get(`${env.VITE_API_URL}/reels/feed`, () => cursorPage(fixtures)),
+  http.get(`${env.VITE_API_URL}/reels/feed`, ({ request }) => {
+    const after = Number(new URL(request.url).searchParams.get('after'));
+    // Not found is -1, so an unknown or missing `after` starts at the top, like the server.
+    return cursorPage(fixtures.slice(fixtures.findIndex((reel) => reel.id === after) + 1));
+  }),
   http.get(`${env.VITE_API_URL}/reels/feed/following`, () => {
     const saved = fixtures.find((r) => r.id === 4);
     return cursorPage(saved ? [saved] : []);

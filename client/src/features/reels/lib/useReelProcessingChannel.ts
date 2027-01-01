@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { z } from 'zod';
 
+import { patchCachedQueries } from '@/shared/api/cachedLists';
 import { acquireRealtimeClient, isRealtimeConfigured, releaseRealtimeClient } from '@/shared/config/realtime';
 import { selectAccessToken, selectUserId } from '@/shared/store/authSlice';
 import { useAppDispatch, useAppSelector } from '@/shared/store/hooks';
 import type { AppDispatch } from '@/shared/store/store';
 
 import { reelsApi } from '../api/reelsApi';
-import { type Reel, REEL_TABS } from '../model/schemas';
+import type { Reel } from '../model/schemas';
 
 /** `PostProcessingUpdated` on the owner's private channel (poster stored, HLS rung ready, ladder done). */
 const EVENT = '.reel.processing.updated';
@@ -60,9 +61,7 @@ export function patchReelProcessing(dispatch: AppDispatch, update: ReelProcessin
     const hit = draft.items.find((r) => r.id === update.id);
     if (hit) applyUpdate(hit, update);
   };
-  for (const tab of REEL_TABS) {
-    dispatch(reelsApi.util.updateQueryData('getReels', { tab }, patchPage));
-  }
+  dispatch(patchCachedQueries(['getReels'], patchPage));
   dispatch(reelsApi.util.updateQueryData('getUserReels', { userId: ownerId }, patchPage));
 }
 

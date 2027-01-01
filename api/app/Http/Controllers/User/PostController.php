@@ -32,6 +32,7 @@ class PostController extends Controller
 
     /**
      * Explore feed — public ready reels (cursor pagination).
+     * `after={reel id}` starts right after that reel instead of at the top.
      */
     public function feed(Request $request): JsonResponse
     {
@@ -40,6 +41,7 @@ class PostController extends Controller
             (int) $request->query('per_page', 10),
             videosOnly: true,
             viewerId: (int) $request->user()->id,
+            afterId: (int) $request->query('after'),
         );
 
         return $this->cursorSuccess($paginator, $request, injectAds: true);

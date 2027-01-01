@@ -72,6 +72,7 @@ async function makeStore() {
   await Promise.all([
     store.dispatch(reelsApi.util.upsertQueryData('getReel', 7, reel(7))),
     store.dispatch(reelsApi.util.upsertQueryData('getReels', { tab: 'mine' }, page([reel(7), reel(8)]))),
+    store.dispatch(reelsApi.util.upsertQueryData('getReels', { tab: 'explore', after: 6 }, page([reel(7)]))),
     store.dispatch(reelsApi.util.upsertQueryData('getUserReels', { userId: OWNER }, page([reel(7)]))),
   ]);
   return store;
@@ -113,9 +114,10 @@ describe('patchReelProcessing', () => {
     const state = store.getState();
     const detail = reelsApi.endpoints.getReel.select(7)(state).data;
     const mine = reelsApi.endpoints.getReels.select({ tab: 'mine' })(state).data;
+    const after = reelsApi.endpoints.getReels.select({ tab: 'explore', after: 6 })(state).data;
     const grid = reelsApi.endpoints.getUserReels.select({ userId: OWNER })(state).data;
 
-    for (const r of [detail, mine?.items[0], grid?.items[0]]) {
+    for (const r of [detail, mine?.items[0], after?.items[0], grid?.items[0]]) {
       expect(r?.posterUrl).toBe('https://cdn.test/poster.webp');
       expect(r?.status).toBe('ready');
       // Playing source untouched: no src swap under a playing reel.

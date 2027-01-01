@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 
 import { ReportSheet } from '@/features/feed';
 
@@ -10,11 +10,12 @@ import { ReelsPageBody } from '../ui/ReelsPageBody';
 import { ReelsPageChrome } from '../ui/ReelsPageChrome';
 import { useReelsPage } from '../ui/useReelsPage';
 
-/** Remounts when the source changes, so one list's place never carries over to another. */
+/** Remounts when the source or the opened reel changes, so one list's place never carries over to another. */
 export default function ReelsPage() {
+  const { id } = useParams<{ id?: string }>();
   const [params] = useSearchParams();
   const profileId = Number(params.get('profile')) || null;
-  return <ReelsPlayer key={profileId} profileId={profileId} />;
+  return <ReelsPlayer key={`${profileId}:${id}`} profileId={profileId} />;
 }
 
 /** Reels player — phone: vertical snap; desk: boxed 9:16 with prev/next. */

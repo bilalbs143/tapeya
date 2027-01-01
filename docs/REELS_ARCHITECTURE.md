@@ -661,7 +661,7 @@ Envelope: `docs/API.md` (`SUCCESS`, `CREATED`, `VALIDATION_ERROR`, …)
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| `GET` | `/reels/feed` | optional | Explore / For You (public ready reels) |
+| `GET` | `/reels/feed` | optional | Explore / For You (public ready reels). `after={id}`: start right after that reel |
 | `GET` | `/reels/feed/following` | yes | Creators the user follows |
 | `GET` | `/users/{user}/reels` | optional | Profile grid / list |
 | `GET` | `/reels/trending` | optional | Ranked by recent engagement |

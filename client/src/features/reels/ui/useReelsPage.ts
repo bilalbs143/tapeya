@@ -38,11 +38,12 @@ import { buildReelShareUrl } from '../routes';
 
 /**
  * Feed query, scroll/desk navigation, and slide actions for ReelsPage.
+ * A tapped reel plays first, then the ones that follow it in the feed.
  * With `profileId` it plays only that user's reels, in profile order, from the one that was tapped.
  */
 export function useReelsPage(profileId: number | null) {
   const { id: idParam } = useParams<{ id?: string }>();
-  const focusedId = idParam ? Number(idParam) : null;
+  const focusedId = Number(idParam) || null;
   const navigate = useNavigate();
   const goBack = useGoBack(profileId != null ? userProfilePath({ id: profileId }) : APP_PATHS.reels);
   const location = useLocation();
@@ -67,9 +68,11 @@ export function useReelsPage(profileId: number | null) {
 
   const tabMeta = REEL_TAB_META.find((t) => t.id === tab);
   const feedTab: ReelTab = tabMeta?.requiresAuth && !isAuthenticated ? 'explore' : tab;
+  /** Main feed opened on a reel: the list starts right after it. */
+  const after = (profileId == null && feedTab === 'explore' && focusedId) || undefined;
   const { cursor, setCursor, restart, refetchOnMountOrArgChange } = useListCursor(
     useAppSelector((state) =>
-      selectLoadedReelsCursor(state, isOtherProfile ? { userId: profileId } : { tab: feedTab })
+      selectLoadedReelsCursor(state, isOtherProfile ? { userId: profileId } : { tab: feedTab, after })
     ),
     // From a profile, carry on from the pages its grid already loaded.
     { resume: profileId != null }
@@ -77,7 +80,7 @@ export function useReelsPage(profileId: number | null) {
   // Same page size as the profile grid: a different one refetches and replaces the pages it loaded.
   const perPage = profileId != null ? PROFILE_REELS_PER_PAGE : undefined;
   const tabReels = useGetReelsQuery(
-    { tab: feedTab, cursor, perPage },
+    { tab: feedTab, after, cursor, perPage },
     { skip: isOtherProfile, refetchOnMountOrArgChange }
   );
   const userReels = useGetUserReelsQuery(
@@ -85,9 +88,8 @@ export function useReelsPage(profileId: number | null) {
     { skip: !isOtherProfile, refetchOnMountOrArgChange }
   );
   const { data, isError, isFetching, refetch } = isOtherProfile ? userReels : tabReels;
-  const focusedReelId = focusedId != null && Number.isFinite(focusedId) ? focusedId : 0;
-  const { data: focusedReel, isLoading: focusedLoading } = useGetReelQuery(focusedReelId, {
-    skip: focusedReelId <= 0,
+  const { data: focusedReel, isLoading: focusedLoading } = useGetReelQuery(focusedId ?? 0, {
+    skip: focusedId == null,
     refetchOnMountOrArgChange,
   });
 
@@ -110,26 +112,21 @@ export function useReelsPage(profileId: number | null) {
     // Tapped near the end of the loaded pages: have the next one ready.
     if (index >= data.items.length - 4 && data.hasMore && data.nextCursor) setCursor(data.nextCursor);
   }
-  /** Profile only: which reel comes first is not known yet. */
+  /** Which reel comes first is not known yet. */
   const settling =
-    profileId != null && !isError && (focusFirst === null || (focusFirst && !focusedReel && focusedLoading));
+    profileId != null
+      ? !isError && (focusFirst === null || (focusFirst && !focusedReel && focusedLoading))
+      : after != null && focusedLoading;
   const isLoading = (isOtherProfile ? userReels : tabReels).isLoading || settling;
 
   const ordered = useMemo(() => {
-    const feedItems = data?.items ?? [];
-    if (profileId != null) {
-      if (settling) return [];
-      if (!focusFirst || !focusedReel) return feedItems;
-      return [focusedReel, ...feedItems.filter((r) => r.id !== focusedReel.id)];
-    }
-    if (feedTab !== 'explore' || !focusedId) return feedItems;
-    if (focusedReel && !feedItems.some((r) => r.id === focusedReel.id)) {
-      return [focusedReel, ...feedItems];
-    }
-    const hit = feedItems.find((r) => r.id === focusedId);
-    if (hit) return [hit, ...feedItems.filter((r) => r.id !== hit.id)];
-    return feedItems;
-  }, [data?.items, feedTab, focusFirst, focusedId, focusedReel, profileId, settling]);
+    const items = data?.items ?? [];
+    if (settling) return [];
+    if (!focusFirst && !after) return items;
+    // An ad or a reel still processing can be in the list too; that copy of an ad carries its sponsor.
+    const first = items.find((r) => r.id === focusedId) ?? focusedReel;
+    return first ? [first, ...items.filter((r) => r.id !== first.id)] : items;
+  }, [after, data?.items, focusFirst, focusedId, focusedReel, settling]);
 
   if (profileId == null && returnToId != null && data && !isFetching && !focusedLoading) {
     const index = ordered.findIndex((r) => r.id === returnToId);

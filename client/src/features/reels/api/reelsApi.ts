@@ -60,21 +60,29 @@ export const reelsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getReels: builder.query<
       CursorPage<Reel>,
-      { tab: ReelTab; cursor?: string | undefined; perPage?: number | undefined }
+      {
+        tab: ReelTab;
+        /** Explore only: start right after this reel instead of at the top. */
+        after?: number | undefined;
+        cursor?: string | undefined;
+        perPage?: number | undefined;
+      }
     >({
-      query: ({ tab, cursor, perPage = 10 }) => ({
+      query: ({ tab, after, cursor, perPage = 10 }) => ({
         url: REEL_TAB_PATH[tab],
         params: {
           per_page: perPage,
-          ...(cursor ? { cursor } : {}),
+          ...(cursor ? { cursor } : after ? { after } : {}),
         },
       }),
       transformResponse: mapReelPage,
-      // One cache entry per tab (same as feed) — perPage is request-only.
-      serializeQueryArgs: ({ endpointName, queryArgs }) => `${endpointName}(${queryArgs.tab})`,
+      // One cache entry per tab and starting reel — cursor and perPage are request-only.
+      serializeQueryArgs: ({ endpointName, queryArgs: { tab, after } }) =>
+        `${endpointName}(${after ? `${tab}:${after}` : tab})`,
       merge: mergeCursorPages,
       forceRefetch: ({ currentArg, previousArg }) =>
         currentArg?.tab !== previousArg?.tab ||
+        currentArg?.after !== previousArg?.after ||
         currentArg?.cursor !== previousArg?.cursor ||
         (currentArg?.perPage ?? 10) !== (previousArg?.perPage ?? 10),
       keepUnusedDataFor: LIST_KEEP_S,
@@ -309,7 +317,7 @@ export const reelsApi = baseApi.injectEndpoints({
 /** Cursor of the last page loaded for a reels tab, or for a user's profile reels. */
 export function selectLoadedReelsCursor(
   state: RootState,
-  list: { tab: ReelTab } | { userId: number } | null
+  list: { tab: ReelTab; after?: number | undefined } | { userId: number } | null
 ): string | undefined {
   if (!list) return undefined;
   const { getReels, getUserReels } = reelsApi.endpoints;

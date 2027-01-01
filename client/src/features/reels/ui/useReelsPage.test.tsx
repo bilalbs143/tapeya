@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Route, Routes, useSearchParams } from 'react-router-dom';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { delay, http, HttpResponse } from 'msw';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { env } from '@/shared/config/env';
 import { reelPath } from '@/shared/config/paths';
@@ -12,8 +12,15 @@ import { renderWithProviders } from '@/test/renderWithProviders';
 import { server } from '@/test/server';
 
 import { reelsApi } from '../api/reelsApi';
-import { PROFILE_REELS_PER_PAGE } from '../model/schemas';
+import { buildReelPrefetchQueue } from '../lib/useReelPrefetch';
+import { PROFILE_REELS_PER_PAGE, type Reel } from '../model/schemas';
 import { useReelsPage } from './useReelsPage';
+
+const prefetch = vi.hoisted(() => vi.fn());
+vi.mock('../lib/useReelPrefetch', async (original) => ({
+  ...((await original()) as object),
+  useReelPrefetch: prefetch,
+}));
 
 const SARA = 5;
 const ME = 9;
@@ -32,7 +39,8 @@ function list(ids: number[], userId: number) {
   return ({ request }: { request: Request }) => {
     const url = new URL(request.url);
     requests.push(`${url.pathname.split('/v1')[1] ?? url.pathname}${url.searchParams.get('cursor') ?? ''}`);
-    const from = Number(url.searchParams.get('cursor') ?? 0);
+    const after = Number(url.searchParams.get('after') ?? 0);
+    const from = Number(url.searchParams.get('cursor') ?? ids.indexOf(after) + 1);
     const next = from + 2 < ids.length ? String(from + 2) : null;
     return HttpResponse.json({
       data: {
@@ -179,10 +187,75 @@ describe('reels opened from a profile', () => {
     fireEvent.click(screen.getByText('Like'));
     await waitFor(() => expect(current()).not.toBe('51 likes 1'));
   });
+});
 
-  it('leaves the main feed as it was', async () => {
-    openPlayer(reelPath(2));
-    await waitFor(() => expect(reels()).toMatch(/^2 1/));
+describe('reels opened from the home feed', () => {
+  const FEED = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+
+  beforeEach(() => {
+    requests = [];
+    server.use(
+      http.get(`${env.VITE_API_URL}/reels/feed`, list(FEED, 1)),
+      http.get(`${env.VITE_API_URL}/reels/:id`, ({ params }) =>
+        HttpResponse.json({ data: wire(Number(params.id), 1), type: 'SUCCESS' })
+      )
+    );
+  });
+
+  it('carries on from the opened reel, not from the top of the feed', async () => {
+    openPlayer(reelPath(4));
+    await waitFor(() => expect(current()).toContain('4 '));
+    for (const id of ['5', '6', '7', '8', '9']) {
+      await waitFor(() => expect(reels()).toContain(id));
+      fireEvent.click(screen.getByText('Next'));
+      expect(current()).toContain(`${id} `);
+    }
+    expect(reels()).toBe('4 5 6 7 8 9');
     expect(requests.some((r) => r.includes('/users/'))).toBe(false);
+  });
+
+  it('warms up the reels that follow the opened one, never the top of the feed', async () => {
+    /** The reel playing and the two after it, as handed to the warm-up. */
+    const warmed = () => {
+      const [list, active] = prefetch.mock.lastCall as [Reel[], number];
+      return (buildReelPrefetchQueue(list, active, 2) as Reel[]).map((r) => r.id);
+    };
+    prefetch.mockClear();
+    openPlayer(reelPath(4));
+    await waitFor(() => expect(warmed()).toEqual([4, 5, 6]));
+    for (const next of [
+      [5, 6, 7],
+      [6, 7, 8],
+      [7, 8, 9],
+    ]) {
+      fireEvent.click(screen.getByText('Next'));
+      await waitFor(() => expect(warmed()).toEqual(next));
+    }
+    const everGiven = prefetch.mock.calls.flatMap(([list]) => (list as Reel[]).map((r) => r.id));
+    expect(everGiven.filter((id) => id < 4)).toEqual([]);
+  });
+
+  it('never shows another reel before the opened one', async () => {
+    server.use(
+      http.get(`${env.VITE_API_URL}/reels/feed`, list(FEED, 1)),
+      http.get(`${env.VITE_API_URL}/reels/:id`, async ({ params }) => {
+        await delay(60);
+        return HttpResponse.json({ data: wire(Number(params.id), 1), type: 'SUCCESS' });
+      })
+    );
+    openPlayer(reelPath(4));
+    await waitFor(() => expect(requests.length).toBeGreaterThan(0));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(reels()).toBe('loading');
+    await waitFor(() => expect(reels()).toMatch(/^4 5/));
+  });
+
+  it('plays the feed when the opened reel is gone', async () => {
+    server.use(
+      http.get(`${env.VITE_API_URL}/reels/feed`, list(FEED, 1)),
+      http.get(`${env.VITE_API_URL}/reels/:id`, () => HttpResponse.json({ message: 'Gone' }, { status: 404 }))
+    );
+    openPlayer(reelPath(77));
+    await waitFor(() => expect(reels()).toMatch(/^1 2/));
   });
 });
