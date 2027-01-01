@@ -8,10 +8,12 @@ use App\Jobs\ProcessPostVideoJob;
 use App\Models\Post;
 use App\Models\User;
 use Database\Seeders\SystemSettingsSeeder;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -170,6 +172,30 @@ class PostMultipartResilienceTest extends TestCase
 
         $this->assertSame(2, $calls);
         $real->assertExists($this->reel->refresh()->videoRaw('original_path'));
+    }
+
+    public function test_reel_is_published_while_the_socket_server_is_down(): void
+    {
+        $uploadId = $this->initAndSendParts();
+        // The real dispatcher, so the live update is really sent — to a port nobody listens on.
+        Event::swap(Event::getFacadeRoot()->dispatcher);
+        config([
+            'broadcasting.default' => 'reverb',
+            'broadcasting.connections.reverb' => [
+                'driver' => 'reverb',
+                'key' => 'key',
+                'secret' => 'secret',
+                'app_id' => 'app',
+                'options' => ['host' => '127.0.0.1', 'port' => 1, 'scheme' => 'http', 'useTLS' => false],
+            ],
+        ]);
+        Exceptions::fake();
+
+        $this->complete($uploadId)->assertOk()->assertJsonPath('data.status', 'processing');
+
+        Exceptions::assertReported(BroadcastException::class);
+        $this->assertSame(PostStatusEnum::Processing, $this->reel->refresh()->status);
+        Queue::assertPushed(ProcessPostVideoJob::class, 1);
     }
 
     private function init(): string

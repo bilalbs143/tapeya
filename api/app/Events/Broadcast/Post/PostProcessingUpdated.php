@@ -7,10 +7,15 @@ use App\Models\Post;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
+use Illuminate\Contracts\Broadcasting\ShouldRescue;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class PostProcessingUpdated implements ShouldBroadcastNow
+/**
+ * ShouldRescue: this is sent while a reel is being published or encoded. With the socket server down it is
+ * only reported; without it, the error rolled back the publish and the reel stayed on "uploading".
+ */
+class PostProcessingUpdated implements ShouldBroadcastNow, ShouldRescue
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
