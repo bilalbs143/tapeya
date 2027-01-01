@@ -133,7 +133,86 @@ describe('publishReel', () => {
   it('retries a dropped part and carries on', async () => {
     uploadPart.mockRejectedValueOnce(NETWORK).mockRejectedValueOnce(NETWORK);
     await expect(settle(publishReel(makeMutations(), { file: video() }))).resolves.toBe(REEL_ID);
-    expect(sentParts()).toEqual([1, 1, 1, 2, 3]);
+    expect(sentParts().sort()).toEqual([1, 1, 2, 2, 3]);
+  });
+
+  /** Each part takes a second. Returns how many were on their way at the same time, per part sent. */
+  function countTogether(outcome: (partNumber: number, call: number) => unknown = () => null) {
+    const together: number[] = [];
+    let sending = 0;
+    uploadPart.mockImplementation(async ({ partNumber }: { partNumber: number }) => {
+      together.push((sending += 1));
+      const error = outcome(partNumber, together.length);
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      sending -= 1;
+      if (error) throw error;
+    });
+    return together;
+  }
+  const longVideo = () => new File([new Uint8Array(32).fill(7)], 'clip.mp4', { type: 'video/mp4' });
+
+  it('sends three parts at a time, each once, and completes after the last', async () => {
+    const together = countTogether();
+    const m = makeMutations({
+      completeMultipart: vi.fn(() => {
+        expect(uploadPart).toHaveBeenCalledTimes(8);
+        return ok({ id: REEL_ID });
+      }),
+    });
+
+    await expect(settle(publishReel(m, { file: longVideo() }))).resolves.toBe(REEL_ID);
+
+    expect(Math.max(...together)).toBe(3);
+    expect(sentParts()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('goes on with one part at a time after the connection dropped', async () => {
+    const together = countTogether((_part, call) => (call === 1 ? NETWORK : null));
+
+    await expect(settle(publishReel(makeMutations(), { file: longVideo() }))).resolves.toBe(REEL_ID);
+
+    expect(together.slice(0, 3)).toEqual([1, 2, 3]);
+    expect(together.slice(3).every((n) => n === 1)).toBe(true);
+    expect(new Set(sentParts()).size).toBe(8);
+  });
+
+  it('sends no further parts once one is refused', async () => {
+    countTogether((part) => (part === 2 ? { status: 413, data: { message: 'Too big' } } : null));
+    const m = makeMutations();
+
+    const err = (await settle(publishReel(m, { file: longVideo() })).catch((e: unknown) => e)) as ReelUploadError;
+
+    expect(err).toMatchObject({ kind: 'rejected', step: 'part', partNumber: 2 });
+    expect(Math.max(...sentParts())).toBeLessThanOrEqual(4);
+    expect(m.completeMultipart).not.toHaveBeenCalled();
+  });
+
+  it('reports a refused part at once and cuts off the others', async () => {
+    const signals: AbortSignal[] = [];
+    uploadPart.mockImplementation(({ partNumber, signal }: { partNumber: number; signal: AbortSignal }) => {
+      signals.push(signal);
+      return partNumber === 2 ? Promise.reject({ status: 413 }) : new Promise(() => {});
+    });
+
+    await expect(settle(publishReel(makeMutations(), { file: longVideo() }))).rejects.toMatchObject({ partNumber: 2 });
+
+    expect(signals).toHaveLength(3);
+    expect(signals.every((signal) => signal.aborted)).toBe(true);
+  });
+
+  it('never moves the progress back when a part starts over', async () => {
+    const percents: number[] = [];
+    let calls = 0;
+    uploadPart.mockImplementation(async ({ onUploadProgress }: { onUploadProgress: (n: number) => void }) => {
+      onUploadProgress(1);
+      onUploadProgress(4);
+      if ((calls += 1) <= 2) throw NETWORK;
+    });
+
+    await settle(publishReel(makeMutations(), { file: longVideo(), onProgress: (p) => percents.push(p.percent) }));
+
+    expect(percents).toEqual([...percents].sort((a, b) => a - b));
+    expect(percents.at(-1)).toBe(100);
   });
 
   it('keeps the checkpoint on a lasting drop, then resumes only the missing parts', async () => {
@@ -169,7 +248,7 @@ describe('publishReel', () => {
 
     await expect(settle(publishReel(m, { file: video() }))).resolves.toBe(REEL_ID);
     expect(m.initMultipart).toHaveBeenCalledTimes(2);
-    expect(sentParts()).toEqual([1, 1, 2, 3]);
+    expect(sentParts()).toEqual([1, 2, 3, 1, 2, 3]);
     expect(m.completeMultipart).toHaveBeenCalledWith(expect.objectContaining({ uploadId: 'up-2' }));
   });
 

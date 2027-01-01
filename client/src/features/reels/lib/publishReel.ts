@@ -92,6 +92,8 @@ type RtkErrorLike = {
 };
 
 const DEFAULT_PART_SIZE = 5 * 1024 * 1024;
+/** Parts sent together, so the line is not idle while the server answers each one. */
+const PARALLEL_PARTS = 3;
 const MAX_ATTEMPTS = 10;
 const MAX_BACKOFF_MS = 15_000;
 /** Longest we sit waiting for the network / app to come back before reporting the drop. */
@@ -163,11 +165,13 @@ function waitUntilUsable(maxMs: number): Promise<boolean> {
   });
 }
 
-async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
+/** `onFailure` hears of every failed attempt, and may throw to stop trying. */
+async function withRetry<T>(fn: () => Promise<T>, onFailure?: (err: unknown) => void): Promise<T> {
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await fn();
     } catch (err) {
+      onFailure?.(err);
       if (attempt >= MAX_ATTEMPTS || !isTransientUploadError(err)) throw err;
       if (!(await waitUntilUsable(MAX_WAIT_FOR_USABLE_MS))) throw err;
       await sleep(Math.min(MAX_BACKOFF_MS, 1000 * 2 ** (attempt - 1)));
@@ -205,7 +209,7 @@ function classify(err: unknown): ReelUploadErrorKind {
 type PassOutcome = 'done' | 'renew' | 'resume';
 
 /**
- * Create the reel (once) and upload the original in resumable 5 MB parts.
+ * Create the reel (once) and upload the original in resumable 5 MB parts, a few at a time.
  *
  * Safety rules (each one maps to a production failure we saw):
  * - Never delete the reel here. Failures keep the checkpoint so Try Again resumes.
@@ -302,38 +306,71 @@ export async function publishReel(
     const parts = track.totalParts;
     const partBytes = (n: number) => Math.min(n * partSize, file.size) - (n - 1) * partSize;
 
+    const missing: number[] = [];
     let bytesDone = 0;
-    for (const n of received) if (n >= 1 && n <= parts) bytesDone += partBytes(n);
+    for (let n = 1; n <= parts; n += 1) {
+      if (received.has(n)) bytesDone += partBytes(n);
+      else missing.push(n);
+    }
+    const loadedBytes = new Map<number, number>();
+    let bytesShown = 0;
+    const reportLoaded = (n: number, loaded: number) => {
+      loadedBytes.set(n, Math.min(loaded, partBytes(n)));
+      const sent = [...loadedBytes.values()].reduce((sum, bytes) => sum + bytes, bytesDone);
+      // A part that starts over must not pull the bar back.
+      bytesShown = Math.max(bytesShown, sent);
+      reportBytes(bytesShown);
+    };
     reportBytes(bytesDone);
 
-    for (let n = 1; n <= parts; n += 1) {
-      if (received.has(n)) continue;
-      track.partNumber = n;
+    let lanes = PARALLEL_PARTS;
+    // The first failure ends the pass at once: the other parts are cut off, not waited for.
+    const stop = new AbortController();
+
+    const sendPart = async (n: number) => {
       const start = (n - 1) * partSize;
-      const end = Math.min(start + partSize, file.size);
-
-      track.step = 'read';
-      const blob = await readPart(file, start, end, { partNumber: n, totalParts: parts });
-
-      track.step = 'part';
-      const doneBefore = bytesDone;
-      try {
-        await withRetry(() =>
+      const blob = await readPart(file, start, start + partBytes(n), { partNumber: n, totalParts: parts });
+      await withRetry(
+        () =>
           uploadReelPartWithProgress({
             reelId,
             uploadId,
             partNumber: n,
             file: blob,
             accessToken: selectAccessToken(store.getState()),
-            onUploadProgress: (loaded) => reportBytes(doneBefore + Math.min(loaded, blob.size)),
-          })
-        );
-      } catch (err) {
-        if (isSessionExpired(err)) return 'renew';
-        throw err;
+            signal: stop.signal,
+            onUploadProgress: (loaded) => reportLoaded(n, loaded),
+          }),
+        (err) => {
+          if (stop.signal.aborted) throw err;
+          // Weak connection: one part at a time has the best chance to get through.
+          if (isNetworkError(err)) lanes = 1;
+        }
+      );
+      reportLoaded(n, partBytes(n));
+    };
+
+    const runLane = async (lane: number) => {
+      while (!stop.signal.aborted && lane < lanes) {
+        const n = missing.shift();
+        if (n == null) return;
+        try {
+          await sendPart(n);
+        } catch (err) {
+          if (!stop.signal.aborted) {
+            track.partNumber = n;
+            stop.abort();
+          }
+          throw err;
+        }
       }
-      bytesDone += blob.size;
-      reportBytes(bytesDone);
+    };
+    track.step = 'part';
+    try {
+      await Promise.all(Array.from({ length: PARALLEL_PARTS }, (_, lane) => runLane(lane)));
+    } catch (err) {
+      if (isSessionExpired(err)) return 'renew';
+      throw err;
     }
     track.partNumber = null;
 

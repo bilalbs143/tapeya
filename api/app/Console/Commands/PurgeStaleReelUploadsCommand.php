@@ -6,6 +6,7 @@ use App\Enums\Post\PostStatusEnum;
 use App\Enums\Post\PostTypeEnum;
 use App\Models\Post;
 use App\Services\Post\PostService;
+use App\Services\Post\ReelPartForwarder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Throwable;
@@ -21,7 +22,7 @@ class PurgeStaleReelUploadsCommand extends Command
 
     protected $description = 'Delete never-finished reel upload shells and stale multipart temp parts';
 
-    public function handle(PostService $posts): int
+    public function handle(PostService $posts, ReelPartForwarder $forwarder): int
     {
         $hours = max(6, (int) $this->option('hours'));
         $dryRun = (bool) $this->option('dry-run');
@@ -58,6 +59,7 @@ class PurgeStaleReelUploadsCommand extends Command
                 }
                 $dirs++;
                 if (! $dryRun) {
+                    $forwarder->cancel($uploadDir);
                     File::deleteDirectory($uploadDir);
                 }
             }

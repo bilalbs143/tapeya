@@ -114,7 +114,8 @@ describe('reel upload session', () => {
 
   it('asks for the video again when the phone stops sharing it, keeping the draft and Try Again', async () => {
     const m = mutations();
-    const picked = file();
+    // Six parts: the first three are read before the phone stops sharing the file.
+    const picked = new File([new Uint8Array(24).fill(7)], 'clip.mp4', { type: 'video/mp4' });
     // Readable for the scan, revoked once the upload starts.
     uploadPart.mockImplementation(() => {
       picked.slice = () => {
@@ -130,7 +131,7 @@ describe('reel upload session', () => {
     expect(getReelUploadSession().error).toMatch(/Pick it again/);
     expect(captureException).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ kind: 'file_read', part_number: 2 })
+      expect.objectContaining({ kind: 'file_read', part_number: 4 })
     );
     expect(takeReelUploadDraft()).toEqual({ caption: 'Keep me', hashtags: 'cricket' });
   });

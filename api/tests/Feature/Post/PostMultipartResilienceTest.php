@@ -105,6 +105,8 @@ class PostMultipartResilienceTest extends TestCase
 
         $this->complete($uploadId)->assertStatus(409)->assertJsonPath('type', 'UPLOAD_IN_PROGRESS');
         $this->abort($uploadId)->assertStatus(409)->assertJsonPath('type', 'UPLOAD_IN_PROGRESS');
+        $this->actingAs($this->user, 'api')->postJson($this->url('init'))
+            ->assertStatus(409)->assertJsonPath('type', 'UPLOAD_IN_PROGRESS');
 
         // Parts untouched, so the running complete (here: the retry after release) still works.
         $lock->release();
@@ -132,6 +134,16 @@ class PostMultipartResilienceTest extends TestCase
             ->assertJsonPath('data.completed', true)
             ->assertJsonPath('data.received_parts', [])
             ->assertJsonPath('data.status', 'processing');
+    }
+
+    public function test_a_part_still_being_written_does_not_count_as_received(): void
+    {
+        $uploadId = $this->initAndSendParts();
+        file_put_contents($this->tmpDir($uploadId).'/incoming_x', 'half');
+
+        $this->uploadStatus($uploadId)->assertOk()->assertJsonPath('data.received_parts', [1, 2]);
+        $this->complete($uploadId, 3)->assertStatus(422);
+        $this->complete($uploadId)->assertOk();
     }
 
     public function test_status_ignores_parts_missing_on_disk(): void

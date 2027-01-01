@@ -8,10 +8,11 @@ use App\Settings\PostsSettings;
 use App\Support\Media\MediaDisk;
 use App\Support\Media\MediaWriteException;
 use App\Support\Post\PostVideoFormats;
-use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Cache\Lock;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  * Chunked upload for reel originals (assembles parts, stores as original_path).
  *
  * Mobile clients lose connections mid-request, so every step is safe to retry:
- * - part: same part_number overwrites the stored part.
+ * - part: same part_number overwrites the stored part. Parts may arrive together and in any order:
+ *   the files on disk are the list of received parts, so two requests cannot overwrite each other's entry.
  * - complete: once the original is stored, a repeat returns the same reel (a lost
  *   200 must never look like a failure — the client used to delete finished reels).
  *   Concurrent completes for one reel are serialized; the loser gets 409 UPLOAD_IN_PROGRESS.
@@ -28,23 +30,47 @@ use Illuminate\Validation\ValidationException;
  */
 class PostMultipartUploadService
 {
-    /** Longest a complete may hold the lock (assembly + B2 write of a large original). */
+    /** How long a complete holds the lock without a sign of life. {@see keepLock()} starts it again. */
     private const COMPLETE_LOCK_SECONDS = 900;
 
     /** Backoff between B2 write attempts on transient storage errors. */
     private const STORAGE_RETRY_DELAYS_MS = [1000, 3000];
 
-    public function __construct(private readonly PostsSettings $settings) {}
+    public function __construct(
+        private readonly PostsSettings $settings,
+        private readonly ReelPartForwarder $forwarder,
+    ) {}
+
+    public static function originalKey(int $postId, string $extension): string
+    {
+        return 'posts/videos/original/'.$postId.'/'.Str::uuid().'.'.$extension;
+    }
 
     /**
      * @return array{upload_id: string, part_size: int, max_parts: int|null}
      */
     public function initiate(Post $post): array
     {
-        if ($post->videoRaw('original_path')) {
-            throw ValidationException::withMessages([
-                'reel' => ['Original already uploaded.'],
-            ]);
+        // Not while a complete is still storing the upload we are about to throw away.
+        $lock = $this->completeLock($post->id);
+        if (! $lock->get()) {
+            throw $this->inProgress();
+        }
+
+        try {
+            $post->refresh();
+            if ($post->videoRaw('original_path')) {
+                throw ValidationException::withMessages([
+                    'reel' => ['Original already uploaded.'],
+                ]);
+            }
+
+            // A new upload replaces an expired one, here and on B2.
+            foreach (glob($this->tmpDir($post->id, '*'), GLOB_ONLYDIR) ?: [] as $dir) {
+                $this->cleanupDir($dir);
+            }
+        } finally {
+            $lock->release();
         }
 
         $uploadId = (string) Str::uuid();
@@ -53,7 +79,6 @@ class PostMultipartUploadService
 
         Cache::put($this->cacheKey($post->id, $uploadId), [
             'post_id' => $post->id,
-            'parts' => [],
             'created_at' => now()->toIso8601String(),
         ], now()->addHours(6));
 
@@ -75,22 +100,11 @@ class PostMultipartUploadService
         $state = Cache::get($this->cacheKey($post->id, $uploadId));
         $valid = is_array($state) && (int) ($state['post_id'] ?? 0) === $post->id;
 
-        $received = [];
-        if ($valid) {
-            foreach ($state['parts'] ?? [] as $number => $path) {
-                // Only report parts that are really on disk (a crash can leave a stale entry).
-                if (is_string($path) && is_file($path)) {
-                    $received[] = (int) $number;
-                }
-            }
-            sort($received);
-        }
-
         return [
             'upload_id' => $uploadId,
             'session_valid' => $valid,
             'completed' => $completed,
-            'received_parts' => $received,
+            'received_parts' => $valid ? array_keys($this->storedParts($post->id, $uploadId)) : [],
         ];
     }
 
@@ -114,26 +128,34 @@ class PostMultipartUploadService
         }
 
         $tmpDir = $this->tmpDir($post->id, $uploadId);
-        if (! is_dir($tmpDir) && ! mkdir($tmpDir, 0755, true) && ! is_dir($tmpDir)) {
+        // Silenced: another part may create it at the same moment, and Laravel would throw on that warning.
+        if (! is_dir($tmpDir) && ! @mkdir($tmpDir, 0755, true) && ! is_dir($tmpDir)) {
             throw ValidationException::withMessages([
                 'upload' => ['Could not create temporary upload directory.'],
             ]);
         }
 
+        // Renamed into place, so a half-written part never counts as received.
+        $incoming = $tmpDir.'/incoming_'.Str::random(16);
         $partPath = $tmpDir.'/part_'.str_pad((string) $partNumber, 5, '0', STR_PAD_LEFT);
-        if (! copy($file->getRealPath(), $partPath)) {
+        if (! copy($file->getRealPath(), $incoming) || ! rename($incoming, $partPath)) {
             throw ValidationException::withMessages([
                 'file' => ['Could not store upload part.'],
             ]);
         }
 
-        $state['parts'][$partNumber] = $partPath;
         Cache::put($this->cacheKey($post->id, $uploadId), $state, now()->addHours(6));
 
         return [
             'part_number' => $partNumber,
-            'received' => count($state['parts']),
+            'received' => count($this->storedParts($post->id, $uploadId)),
         ];
+    }
+
+    /** Head start for {@see complete()}. Call it after the phone has its answer. */
+    public function forwardPart(Post $post, string $uploadId, int $partNumber): void
+    {
+        $this->forwarder->sendReceived($post->id, $this->tmpDir($post->id, $uploadId), $partNumber);
     }
 
     public function complete(
@@ -158,7 +180,7 @@ class PostMultipartUploadService
                 return $this->finishAlreadyStored($post, $uploadId);
             }
 
-            return $this->assembleAndStore($post, $uploadId, $totalParts, $clientFilename, $clientContentType);
+            return $this->assembleAndStore($lock, $post, $uploadId, $totalParts, $clientFilename, $clientContentType);
         } finally {
             $lock->release();
         }
@@ -197,31 +219,60 @@ class PostMultipartUploadService
     }
 
     private function assembleAndStore(
+        Lock $lock,
         Post $post,
         string $uploadId,
         int $totalParts,
         ?string $clientFilename,
         ?string $clientContentType,
     ): Post {
-        $state = $this->requireState($post->id, $uploadId);
-        $parts = $state['parts'] ?? [];
+        $this->requireState($post->id, $uploadId);
+        $parts = $this->storedParts($post->id, $uploadId);
 
-        if (count($parts) !== $totalParts) {
+        if (count($parts) !== $totalParts || array_keys($parts) !== range(1, $totalParts)) {
             throw ValidationException::withMessages([
                 'total_parts' => ['Not all parts have been uploaded yet.'],
             ]);
         }
 
-        ksort($parts, SORT_NUMERIC);
-        for ($i = 1; $i <= $totalParts; $i++) {
-            if (! isset($parts[$i]) || ! is_file($parts[$i])) {
-                throw ValidationException::withMessages([
-                    'parts' => ["Missing part {$i}."],
-                ]);
-            }
+        $maxMb = $this->settings->maxUploadMb;
+        if ($maxMb > 0 && array_sum(array_map('filesize', $parts)) > $maxMb * 1024 * 1024) {
+            throw ValidationException::withMessages([
+                'file' => ["Video must be at most {$maxMb} MB."],
+            ]);
         }
 
+        // The first bytes tell what the file is.
+        PostVideoFormats::assertLooksLikeVideo($parts[1]);
+
         $tmpDir = $this->tmpDir($post->id, $uploadId);
+        $key = $this->forwarder->finish($tmpDir, $parts, fn () => $this->keepLock($lock));
+        if ($key === null) {
+            $this->keepLock($lock);
+            $key = $this->storeAssembled($post->id, $tmpDir, $parts, $clientFilename, $clientContentType);
+        }
+
+        $post->fillVideo(['original_path' => $key]);
+        app(PostService::class)->markOriginalUploaded($post);
+
+        Cache::forget($this->cacheKey($post->id, $uploadId));
+        $this->cleanupDir($tmpDir);
+
+        return $post->fresh(['video']) ?? $post;
+    }
+
+    /**
+     * Joins the parts here and stores the video in one go.
+     *
+     * @param  array<int, string>  $parts
+     */
+    private function storeAssembled(
+        int $postId,
+        string $tmpDir,
+        array $parts,
+        ?string $clientFilename,
+        ?string $clientContentType,
+    ): string {
         $assembled = $tmpDir.'/assembled.bin';
         $out = fopen($assembled, 'wb');
         if ($out === false) {
@@ -245,38 +296,27 @@ class PostMultipartUploadService
             fclose($out);
         }
 
-        $maxMb = $this->settings->maxUploadMb;
-        if ($maxMb > 0) {
-            $sizeMb = filesize($assembled) / (1024 * 1024);
-            if ($sizeMb > $maxMb) {
-                @unlink($assembled);
-                throw ValidationException::withMessages([
-                    'file' => ["Video must be at most {$maxMb} MB."],
-                ]);
-            }
-        }
-
-        PostVideoFormats::assertLooksLikeVideo($assembled);
-
-        $extension = PostVideoFormats::resolveExtension(
-            $assembled,
-            $clientFilename,
-            $clientContentType,
-        );
-        $contentType = PostVideoFormats::contentTypeForExtension($extension);
-
-        $key = 'posts/videos/original/'.$post->id.'/'.Str::uuid().'.'.$extension;
+        $extension = PostVideoFormats::resolveExtension($assembled, $clientFilename, $clientContentType);
+        $key = self::originalKey($postId, $extension);
         // MediaWriteException after retries → global UPLOAD_FAILED (503); the client retries
         // complete and the parts are still here.
-        $this->putWithRetry($key, $assembled, $contentType, $post->id);
+        $this->putWithRetry($key, $assembled, PostVideoFormats::contentTypeForExtension($extension), $postId);
 
-        $post->fillVideo(['original_path' => $key]);
-        app(PostService::class)->markOriginalUploaded($post);
+        return $key;
+    }
 
-        Cache::forget($this->cacheKey($post->id, $uploadId));
-        $this->cleanupDir($tmpDir);
+    /**
+     * @return array<int, string> part number => file, in order
+     */
+    private function storedParts(int $postId, string $uploadId): array
+    {
+        $parts = [];
+        foreach (glob($this->tmpDir($postId, $uploadId).'/part_*') ?: [] as $path) {
+            $parts[(int) Str::afterLast($path, '_')] = $path;
+        }
+        ksort($parts);
 
-        return $post->fresh(['video']) ?? $post;
+        return $parts;
     }
 
     /**
@@ -315,7 +355,7 @@ class PostMultipartUploadService
     }
 
     /**
-     * @return array{post_id: int, parts: array<int, string>, created_at?: string}
+     * @return array{post_id: int, created_at?: string}
      */
     private function requireState(int $postId, string $uploadId): array
     {
@@ -336,6 +376,14 @@ class PostMultipartUploadService
         return new HttpResponseException(
             response()->failure('Your reel is still being saved. Please wait a moment.', 'UPLOAD_IN_PROGRESS')
         );
+    }
+
+    /** Storing a long video may take longer than the lock lasts, and a second complete must not start meanwhile. */
+    private function keepLock(Lock $lock): void
+    {
+        if (! $lock->refresh()) {
+            throw $this->inProgress();
+        }
     }
 
     private function completeLock(int $postId): Lock
@@ -359,10 +407,8 @@ class PostMultipartUploadService
             return;
         }
 
-        foreach (glob($dir.'/*') ?: [] as $file) {
-            @unlink($file);
-        }
-        @rmdir($dir);
+        $this->forwarder->cancel($dir);
+        File::deleteDirectory($dir);
         $parent = dirname($dir);
         if (is_dir($parent)) {
             @rmdir($parent);

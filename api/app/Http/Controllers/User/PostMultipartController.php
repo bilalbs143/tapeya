@@ -74,6 +74,8 @@ class PostMultipartController extends Controller
             $request->file('file'),
         );
 
+        defer(fn () => $this->multipart->forwardPart($post, $validated['upload_id'], (int) $validated['part_number']));
+
         return $this->success($result, 'Part stored.');
     }
 
