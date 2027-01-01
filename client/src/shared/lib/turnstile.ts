@@ -10,7 +10,8 @@ import { env } from '@/shared/config/env';
  */
 
 const SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-const CAPTCHA_TIMEOUT_MS = 15_000;
+/** Slow phones need well over 15 s; giving up early throws away a check that is about to pass. */
+const CAPTCHA_TIMEOUT_MS = 45_000;
 
 type TurnstileApi = {
   render: (
@@ -18,6 +19,7 @@ type TurnstileApi = {
     options: {
       sitekey: string;
       size: 'invisible';
+      execution: 'execute';
       callback: (token: string) => void;
       'error-callback'?: () => void;
       'expired-callback'?: () => void;
@@ -91,6 +93,8 @@ function ensureWidget(siteKey: string): string {
   widgetId = api.render(containerEl, {
     sitekey: siteKey,
     size: 'invisible',
+    // Run only when asked. The default also starts on render, so the first check ran twice.
+    execution: 'execute',
     callback: (token) => {
       pending?.resolve(token);
       pending = null;
@@ -115,6 +119,7 @@ export async function getCaptchaToken(): Promise<string | undefined> {
   const api = window.turnstile;
   if (!api) throw new Error('Turnstile API unavailable.');
 
+  const used = widgetId !== null;
   const id = ensureWidget(siteKey);
 
   return new Promise<string>((resolve, reject) => {
@@ -138,7 +143,8 @@ export async function getCaptchaToken(): Promise<string | undefined> {
     };
 
     try {
-      api.reset(id);
+      // Only a used widget needs clearing before it can issue another token.
+      if (used) api.reset(id);
       api.execute(id);
     } catch (err) {
       window.clearTimeout(timer);

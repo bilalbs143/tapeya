@@ -47,8 +47,35 @@ describe('getCaptchaToken', () => {
     const { getCaptchaToken } = await import('./turnstile');
     const pending = getCaptchaToken();
     const assertion = expect(pending).rejects.toThrow(/verify you're human/i);
-    await vi.advanceTimersByTimeAsync(15_000);
+    await vi.advanceTimersByTimeAsync(45_000);
     await assertion;
+  });
+
+  it('waits for a slow phone, and clears the widget only before a second check', async () => {
+    vi.useFakeTimers();
+    siteKeyRef.value = 'test-site-key';
+    let pass: (token: string) => void = () => {};
+    const reset = vi.fn();
+    window.turnstile = {
+      render: (_el, options) => {
+        pass = options.callback;
+        return 'widget-1';
+      },
+      execute: () => void setTimeout(() => pass('token'), 30_000),
+      reset,
+      remove: () => {},
+    };
+
+    const { getCaptchaToken } = await import('./turnstile');
+    const first = getCaptchaToken();
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expect(first).resolves.toBe('token');
+    expect(reset).not.toHaveBeenCalled();
+
+    const second = getCaptchaToken();
+    await vi.advanceTimersByTimeAsync(30_000);
+    await expect(second).resolves.toBe('token');
+    expect(reset).toHaveBeenCalledTimes(1);
   });
 
   it('rejects when error-callback fires', async () => {
