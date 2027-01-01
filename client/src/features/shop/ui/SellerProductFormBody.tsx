@@ -8,7 +8,6 @@ import { SelectField, SelectItem } from '@/shared/ui/Select';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 import { SwitchRow } from '@/shared/ui/Switch';
 
-import { SELLER_PRODUCT_IMAGE_TYPES } from '../lib/sellerProductImages';
 import type { ShopProduct } from '../model/schemas';
 import { SellerBrandDialog } from './SellerBrandDialog';
 import { SellerCategoryDialog } from './SellerCategoryDialog';
@@ -108,12 +107,11 @@ export function SellerProductFormBody() {
     setFiles,
     fileError,
     errors,
-    fileInput,
     existingImages,
     previews,
     setBrandDialogOpen,
     setCategoryDialogOpen,
-    onFilesPick,
+    pickPhotos,
     onSubmit,
   } = form;
 
@@ -322,7 +320,7 @@ export function SellerProductFormBody() {
           <>
             <button
               type="button"
-              onClick={() => fileInput.current?.click()}
+              onClick={() => void pickPhotos()}
               className="text-brand-text self-start text-2xs font-bold"
             >
               Add Photos
@@ -337,14 +335,6 @@ export function SellerProductFormBody() {
         <span className={`text-2xs ${fileError ? 'text-danger-soft' : 'text-dim'}`}>
           {fileError ?? 'JPG, PNG or WebP, max 5 MB each.'}
         </span>
-        <input
-          ref={fileInput}
-          type="file"
-          accept={SELLER_PRODUCT_IMAGE_TYPES.join(',')}
-          multiple
-          onChange={onFilesPick}
-          className="hidden"
-        />
       </section>
     </Form>
   );

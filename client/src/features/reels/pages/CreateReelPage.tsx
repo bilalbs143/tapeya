@@ -1,14 +1,12 @@
 import { ScreenBar } from '@/shared/layout';
 
 import { CREATE_REEL_STEPS } from '../lib/createReelFlow';
-import { REEL_VIDEO_ACCEPT } from '../lib/reelVideoFormats';
 import { CreateReelSteps } from '../ui/CreateReelSteps';
 import { useCreateReelFlow } from '../ui/useCreateReelFlow';
 
 /** Create reel — pick → preview → details → multipart upload (session survives navigation). */
 export default function CreateReelPage() {
   const {
-    fileRef,
     videoRef,
     hashRef,
     uploadSession,
@@ -33,7 +31,6 @@ export default function CreateReelPage() {
     isBusyPublishing,
     limitsHint,
     openPicker,
-    handleFileChange,
     goDetails,
     handlePublish,
     onBack,
@@ -46,16 +43,6 @@ export default function CreateReelPage() {
 
   return (
     <>
-      <input
-        ref={fileRef}
-        type="file"
-        accept={REEL_VIDEO_ACCEPT}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden
-        onChange={(e) => void handleFileChange(e)}
-      />
-
       <CreateReelSteps
         header={
           <ScreenBar
@@ -89,7 +76,7 @@ export default function CreateReelPage() {
         uploadUploading={uploadUploading}
         isValidatingFile={isValidatingFile}
         isBusyPublishing={isBusyPublishing}
-        openPicker={openPicker}
+        openPicker={() => void openPicker()}
         goDetails={goDetails}
         handlePublish={(e) => void handlePublish(e)}
       />

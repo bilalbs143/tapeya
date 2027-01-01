@@ -1,7 +1,8 @@
-import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
+import { FILE_RULES, pickFiles, useObjectUrls } from '@/shared/files';
 import { toast } from '@/shared/ui/toast';
 
 import {
@@ -12,7 +13,6 @@ import {
   useUploadVendorProductImagesMutation,
 } from '../api/vendorShopApi';
 import { isoDateHead, isoTimeLocal, toApiDateTime } from '../lib/sellerProductDateTime';
-import { validateSellerProductImages } from '../lib/sellerProductImages';
 import { shopPaths } from '../lib/shopPaths';
 import type { ShopProduct, VendorProductWriteBody } from '../model/schemas';
 
@@ -54,29 +54,20 @@ export function useSellerProductForm({ storeApproved, product }: UseSellerProduc
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [brandDialogOpen, setBrandDialogOpen] = useState(false);
   const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const existingImages = product?.imageUrls ?? [];
-  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
-  useEffect(
-    () => () => {
-      for (const url of previews) URL.revokeObjectURL(url);
-    },
-    [previews]
-  );
+  const previews = useObjectUrls(files);
   const busy = createState.isLoading || updateState.isLoading || uploadState.isLoading;
 
-  function onFilesPick(e: ChangeEvent<HTMLInputElement>) {
-    const list = Array.from(e.target.files ?? []);
-    e.target.value = '';
-    if (!list.length) return;
-    const error = validateSellerProductImages(list);
-    if (error) {
-      setFileError(error);
-      return;
-    }
+  async function pickPhotos() {
+    const { files: picked, problem } = await pickFiles(FILE_RULES.productPhotos);
+    if (problem) setFileError(problem.message);
+    if (!picked.length) return;
     setFileError(null);
-    setFiles((prev) => [...prev, ...list].slice(0, 8));
+    setFiles((prev) => {
+      const fresh = picked.filter((file) => !prev.some((p) => p.name === file.name && p.size === file.size));
+      return [...prev, ...fresh].slice(0, 8);
+    });
   }
 
   function buildPayload(): VendorProductWriteBody | null {
@@ -200,11 +191,10 @@ export function useSellerProductForm({ storeApproved, product }: UseSellerProduc
     setBrandDialogOpen,
     categoryDialogOpen,
     setCategoryDialogOpen,
-    fileInput,
     existingImages,
     previews,
     busy,
-    onFilesPick,
+    pickPhotos,
     onSubmit,
   };
 }

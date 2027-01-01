@@ -1,6 +1,6 @@
 /** Reel upload — allowed extensions/MIME, client validation, and pre-upload scan. */
 
-import { captureException } from '@/shared/config/sentry';
+import { type FileRule, isFileReadable } from '@/shared/files';
 
 import { probeReelVideoDuration } from './reelVideoProbe';
 
@@ -19,26 +19,16 @@ export const REEL_VIDEO_MIMES = Object.freeze([
   'video/h265',
 ] as const);
 
-/** Value for `<input type="file" accept="…">` — prefers gallery/camera on phones. */
-export const REEL_VIDEO_ACCEPT = [
-  'video/*',
-  '.mp4',
-  '.mov',
-  '.m4v',
-  '.webm',
-  '.3gp',
-  '.3gpp',
-  ...REEL_VIDEO_MIMES,
-].join(',');
+/** What the gallery offers. Loose on purpose: {@link scanReelVideo} decides. */
+export const REEL_VIDEO_RULE: FileRule = {
+  types: ['video/*'],
+  label: 'a phone video (MP4, MOV, M4V, WebM, or 3GP)',
+};
 
 /** Matches server `PostVideoFormats::assertLooksLikeVideo` floor. */
 const MIN_VIDEO_BYTES = 12;
 
 const SCAN_STEPS = 6;
-
-const PROBE_BYTES = 64 * 1024;
-const READ_ATTEMPTS = 3;
-const READ_RETRY_MS = 300;
 
 export const UNREADABLE_VIDEO_MESSAGE =
   'We could not read this video from your phone. Pick it again, or save it to your gallery first.';
@@ -72,29 +62,6 @@ export function formatReelMaxUploadLabel(maxUploadMb: number): string | null {
   const mb = Number(maxUploadMb);
   if (!Number.isFinite(mb) || mb <= 0) return null;
   return mb % 1 === 0 ? `${mb} MB` : `${mb.toFixed(1)} MB`;
-}
-
-/**
- * Cheap check that the picked video can actually be read (start and end). Catches gallery
- * files the phone cannot hand over before the user writes a caption and starts uploading.
- * Tries again first: right after a pick, Android sometimes fails a read of a good file.
- */
-export async function isVideoFileReadable(file: Blob): Promise<boolean> {
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      // slice().arrayBuffer() throws on unreadable gallery URIs; a short buffer is not expected.
-      await file.slice(0, Math.min(PROBE_BYTES, file.size)).arrayBuffer();
-      const tailStart = Math.max(0, file.size - PROBE_BYTES);
-      await file.slice(tailStart, file.size).arrayBuffer();
-      return true;
-    } catch (err) {
-      if (attempt === READ_ATTEMPTS) {
-        captureException(err, { feature: 'reel_video_read' });
-        return false;
-      }
-      await new Promise((resolve) => setTimeout(resolve, READ_RETRY_MS * attempt));
-    }
-  }
 }
 
 export type ReelUploadLimits = {
@@ -145,7 +112,7 @@ export async function scanReelVideo(
   }
   tick();
 
-  if (!(await isVideoFileReadable(file))) {
+  if (!(await isFileReadable(file))) {
     return { ok: false, error: UNREADABLE_VIDEO_MESSAGE };
   }
   tick();

@@ -1,9 +1,10 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
+import { FILE_RULES, pickFiles, useObjectUrls } from '@/shared/files';
 import { formatHashtagLabel, mergeCaptionWithHashtags } from '@/shared/lib/hashtags';
 import { toast } from '@/shared/ui/toast';
 
@@ -23,7 +24,6 @@ export function useCreatePost() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const wantPhotos = params.get('media') === 'photo';
-  const fileRef = useRef<HTMLInputElement>(null);
   const hashRef = useRef<HTMLInputElement>(null);
 
   const { data: me } = useMeQuery();
@@ -45,26 +45,22 @@ export function useCreatePost() {
   const canPost = createPostCanPublish(body, hasMedia, over);
   const hashLabel = hashtags ? formatHashtagLabel(hashtags) : 'Hashtags';
 
-  const previewUrls = useMemo(() => photos.map((file) => URL.createObjectURL(file)), [photos]);
+  const previewUrls = useObjectUrls(photos);
 
+  const openPhotosOnce = useEffectEvent(() => pickPhotos());
   useEffect(() => {
-    return () => {
-      previewUrls.forEach((url) => URL.revokeObjectURL(url));
-    };
-  }, [previewUrls]);
-
-  useEffect(() => {
-    if (wantPhotos) fileRef.current?.click();
+    if (wantPhotos) void openPhotosOnce();
   }, [wantPhotos]);
 
   useEffect(() => {
     if (hashEditing) hashRef.current?.focus();
   }, [hashEditing]);
 
-  function pickPhotos(files: FileList | null) {
-    const file = files?.[0];
-    if (!file) return;
-    setPhotos([file]);
+  async function pickPhotos() {
+    const { files, problem } = await pickFiles(FILE_RULES.postPhoto);
+    if (problem) toast({ title: 'Photo Not Added', description: problem.message, tone: 'error' });
+    if (!files.length) return;
+    setPhotos(files);
     setBackground('plain');
   }
 
@@ -114,7 +110,6 @@ export function useCreatePost() {
 
   return {
     me,
-    fileRef,
     hashRef,
     body,
     setBody,

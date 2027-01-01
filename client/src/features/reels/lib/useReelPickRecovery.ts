@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Preferences } from '@capacitor/preferences';
 
 import { APP_PATHS } from '@/shared/config/paths';
-import { takeInterruptedPick } from '@/shared/native/filePickRecovery';
+import { takeInterruptedPick } from '@/shared/native/filePicker';
 import { getPlatform } from '@/shared/platform/platform';
 
 import type { CreateReelLocationState } from './createReelFlow';

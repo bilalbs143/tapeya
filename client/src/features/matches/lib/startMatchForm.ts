@@ -5,8 +5,6 @@ export type StartMatchBusy = 'start' | 'save' | null;
 /** `knockout` = no group_index; otherwise 1-based group (legacy StartMatch). */
 export type StartMatchGroupKey = 'knockout' | `${number}`;
 
-export const START_MATCH_THUMB_ACCEPT = 'image/jpeg,image/png,image/webp';
-export const START_MATCH_THUMB_MAX_MB = 5;
 export const START_MATCH_DEFAULT_OVERS = 6;
 export const START_MATCH_DEFAULT_PLAYERS = 11;
 export const START_MATCH_OVERS_MIN = 1;

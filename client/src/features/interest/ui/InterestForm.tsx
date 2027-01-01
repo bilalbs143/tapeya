@@ -1,5 +1,4 @@
-import { type ChangeEvent } from 'react';
-
+import { FILE_RULES, pickFiles } from '@/shared/files';
 import { cn } from '@/shared/lib/cn';
 import { addTileClass } from '@/shared/ui/addTile';
 import { Alert } from '@/shared/ui/Alert';
@@ -11,11 +10,9 @@ import { DocumentIcon, PlusIcon } from '@/shared/ui/icons';
 import { Input } from '@/shared/ui/Input';
 import { SelectField, SelectItem } from '@/shared/ui/Select';
 
-import { AVATAR_TYPES, checkInterestUpload, DOC_TYPES } from '../lib/upload';
 import {
   fieldEnabled,
   type InterestCampaign,
-  type InterestCustomField,
   type InterestFormField,
   type InterestFormValues,
   interestRenderableCustomFields,
@@ -58,30 +55,16 @@ export function InterestForm({
   const has = (f: InterestFormField) => fieldEnabled(campaign.formFields, f);
   const readOnly = closedBanner;
 
-  function pickAvatar(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    const bad = checkInterestUpload(file, 'avatar');
-    if (bad) {
-      onToastError?.('Picture Not Added', bad);
-      return;
-    }
-    onAvatarFile(file);
+  async function pickAvatar() {
+    const { files, problem } = await pickFiles(FILE_RULES.photo);
+    if (problem) onToastError?.('Picture Not Added', problem.message);
+    if (files[0]) onAvatarFile(files[0]);
   }
 
-  function pickCustomFile(field: InterestCustomField) {
-    return (e: ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      e.target.value = '';
-      if (!file) return;
-      const bad = checkInterestUpload(file, 'doc');
-      if (bad) {
-        onToastError?.('Document Not Added', bad);
-        return;
-      }
-      onCustomFile(field.id, file);
-    };
+  async function pickCustomFile(fieldId: string) {
+    const { files, problem } = await pickFiles(FILE_RULES.document);
+    if (problem) onToastError?.('Document Not Added', problem.message);
+    if (files[0]) onCustomFile(fieldId, files[0]);
   }
 
   const identityFields = {
@@ -108,8 +91,7 @@ export function InterestForm({
           readOnly={readOnly}
           requiredAvatar={requiredAvatar}
           avatarError={errors.avatar}
-          avatarAccept={AVATAR_TYPES.join(',')}
-          onAvatarChange={readOnly ? undefined : pickAvatar}
+          onPickAvatar={readOnly ? undefined : () => void pickAvatar()}
         />
       ) : null}
 
@@ -249,16 +231,10 @@ export function InterestForm({
                     Upload {field.label}
                   </div>
                 ) : (
-                  <label id={id} className={addTileClass}>
+                  <button type="button" id={id} onClick={() => void pickCustomFile(field.id)} className={addTileClass}>
                     <PlusIcon size="xs" />
                     Upload {field.label}
-                    <input
-                      type="file"
-                      accept={DOC_TYPES.join(',')}
-                      onChange={pickCustomFile(field)}
-                      className="absolute inset-0 cursor-pointer opacity-0"
-                    />
-                  </label>
+                  </button>
                 )}
               </>
             )}

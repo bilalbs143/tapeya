@@ -1,9 +1,10 @@
 import { type RefObject, useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 
 import { captureException } from '@/shared/config/sentry';
+import { isFileReadable } from '@/shared/files';
 
 import { applyInlineVideoAttributes, setReelVideoMuted } from './inlineVideo';
-import { isVideoFileReadable, reelVideoExtension } from './reelVideoFormats';
+import { reelVideoExtension } from './reelVideoFormats';
 
 /** No decoded frame by this point → the phone can't play the file; show the failure panel. */
 export const REEL_PREVIEW_STALL_MS = 6_000;
@@ -59,7 +60,7 @@ export function useReelPreviewPlayback({ videoRef, url, active, file }: Options)
       extension: reelVideoExtension(file?.name),
       sizeBytes: file?.size ?? null,
     };
-    void (file ? isVideoFileReadable(file) : Promise.resolve(true)).then((readable) => {
+    void (file ? isFileReadable(file) : Promise.resolve(true)).then((readable) => {
       if (!readable) setUnreadableUrl(url);
       const what = readable ? 'decode' : 'read';
       captureException(new Error(`Reel preview could not ${what} the picked video`), context);

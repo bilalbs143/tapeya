@@ -1,11 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  isVideoFileReadable,
-  scanReelVideo,
-  UNREADABLE_VIDEO_MESSAGE,
-  validateReelVideoForUpload,
-} from './reelVideoFormats';
+import { scanReelVideo, UNREADABLE_VIDEO_MESSAGE, validateReelVideoForUpload } from './reelVideoFormats';
 
 const probe = vi.hoisted(() => vi.fn(async (_file?: Blob): Promise<number | null> => 12));
 
@@ -94,25 +89,5 @@ describe('scanReelVideo', () => {
 
   it('validateReelVideoForUpload shares the scan core', async () => {
     await expect(validateReelVideoForUpload(video())).resolves.toEqual({ ok: true, durationSec: 12 });
-  });
-});
-
-describe('isVideoFileReadable', () => {
-  it('accepts a readable file and rejects one whose bytes cannot be read', async () => {
-    expect(await isVideoFileReadable(video())).toBe(true);
-
-    const broken = video();
-    vi.spyOn(broken, 'slice').mockReturnValue({
-      arrayBuffer: () => Promise.reject(new Error('content:// read failed')),
-    } as unknown as Blob);
-    expect(await isVideoFileReadable(broken)).toBe(false);
-  });
-
-  it('tries again when a good file fails its first read', async () => {
-    const flaky = video();
-    vi.spyOn(flaky, 'slice').mockReturnValueOnce({
-      arrayBuffer: () => Promise.reject(new Error('content:// read failed')),
-    } as unknown as Blob);
-    expect(await isVideoFileReadable(flaky)).toBe(true);
   });
 });

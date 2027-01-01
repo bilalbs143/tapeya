@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { baseApi } from '@/shared/api/baseApi';
 import { unwrapData, unwrapMessage } from '@/shared/api/unwrap';
+import { toFormData } from '@/shared/files/sendForm';
 
 const mediaUrlWireSchema = z.object({
   url: z.string(),
@@ -18,15 +19,11 @@ export type MediaUploadArg = {
 export const mediaApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     uploadMedia: builder.mutation<{ url: string }, MediaUploadArg>({
-      query: ({ type, id, field, file }) => {
-        const body = new FormData();
-        body.append('file', file);
-        return {
-          url: `/media/${type}/${id}/${field}`,
-          method: 'POST',
-          body,
-        };
-      },
+      query: ({ type, id, field, file }) => ({
+        url: `/media/${type}/${id}/${field}`,
+        method: 'POST',
+        body: toFormData({ file }),
+      }),
       transformResponse: (raw: unknown) => unwrapData(mediaUrlWireSchema)(raw),
     }),
 

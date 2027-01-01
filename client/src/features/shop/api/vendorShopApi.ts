@@ -1,4 +1,5 @@
 import { baseApi } from '@/shared/api/baseApi';
+import { toFormData } from '@/shared/files';
 
 import {
   parseBrand,
@@ -211,15 +212,11 @@ export const vendorShopApi = baseApi.injectEndpoints({
     }),
 
     uploadVendorProductImages: builder.mutation<unknown, { productId: number; files: File[] }>({
-      query: ({ productId, files }) => {
-        const fd = new FormData();
-        for (const file of files) fd.append('files[]', file);
-        return {
-          url: `/media/product/${productId}/images`,
-          method: 'POST',
-          body: fd,
-        };
-      },
+      query: ({ productId, files }) => ({
+        url: `/media/product/${productId}/images`,
+        method: 'POST',
+        body: toFormData({ 'files[]': files }),
+      }),
       invalidatesTags: (_r, _e, arg) => [
         { type: 'VendorShop', id: 'PRODUCTS' },
         { type: 'VendorShop', id: `VP${arg.productId}` },

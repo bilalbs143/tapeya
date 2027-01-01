@@ -1,4 +1,4 @@
-import type { PickedFile } from '@/shared/native/filePickRecovery';
+import type { PickedFile } from '@/shared/native/filePicker';
 
 export const CREATE_REEL_STEPS = {
   EMPTY: 1,

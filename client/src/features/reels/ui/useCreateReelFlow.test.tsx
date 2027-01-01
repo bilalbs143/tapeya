@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { ChangeEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { type InitialEntry, MemoryRouter } from 'react-router-dom';
 import { configureStore } from '@reduxjs/toolkit';
@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { baseApi } from '@/shared/api/baseApi';
 import { env } from '@/shared/config/env';
+import type { PickResult } from '@/shared/files';
 import { authReducer } from '@/shared/store/authSlice';
 
 import { server } from '@/test/server';
@@ -16,13 +17,16 @@ import { server } from '@/test/server';
 import { CREATE_REEL_STEPS } from '../lib/createReelFlow';
 
 const preview = vi.hoisted(() => ({ issue: null as 'failed' | null }));
+const pick = vi.hoisted(() => ({ fn: vi.fn<() => Promise<PickResult>>() }));
 const capture = vi.hoisted(() => ({ fn: vi.fn<(video: unknown, maxEdge?: number) => Promise<Blob | null>>() }));
 
 vi.mock('../lib/useReelPreviewPlayback', () => ({
   useReelPreviewPlayback: () => ({ issue: preview.issue, retryFromTap: vi.fn() }),
 }));
+vi.mock('@/shared/files', () => ({ pickFiles: () => pick.fn() }));
 vi.mock('../lib/reelVideoFormats', () => ({
   formatReelMaxUploadLabel: () => null,
+  REEL_VIDEO_RULE: {},
   UNREADABLE_VIDEO_MESSAGE: 'unreadable',
   validateReelVideoForUpload: vi.fn(async () => ({ ok: true, durationSec: 10 })),
 }));
@@ -58,16 +62,14 @@ function renderRecovered() {
 
 let urlSeq = 0;
 
-function pickEvent(name: string): ChangeEvent<HTMLInputElement> {
-  const file = new File(['x'], name, { type: 'video/mp4' });
-  return { target: { files: [file], value: name } } as unknown as ChangeEvent<HTMLInputElement>;
+async function pickVideo(hook: { current: ReturnType<typeof useCreateReelFlow> }, name: string) {
+  pick.fn.mockResolvedValue({ files: [new File(['x'], name, { type: 'video/mp4' })], problem: null });
+  await act(() => hook.current.openPicker());
 }
 
 async function renderAtPreview() {
   const hook = renderHook(() => useCreateReelFlow(), { wrapper });
-  await act(async () => {
-    await hook.result.current.handleFileChange(pickEvent('a.mp4'));
-  });
+  await pickVideo(hook.result, 'a.mp4');
   hook.result.current.videoRef.current = document.createElement('video');
   expect(hook.result.current.step).toBe(CREATE_REEL_STEPS.PREVIEW);
   return hook;
@@ -125,14 +127,19 @@ describe('useCreateReelFlow — Next / details thumb', () => {
     );
     const { result } = await renderAtPreview();
     act(() => result.current.goDetails());
-    await act(async () => {
-      await result.current.handleFileChange(pickEvent('b.mp4'));
-    });
+    await pickVideo(result, 'b.mp4');
     await act(async () => {
       finish(new Blob(['old'], { type: 'image/jpeg' }));
       await Promise.resolve();
     });
     expect(result.current.thumbUrl).toBeNull();
+  });
+
+  it('shows why a pick was refused and stays on the first step', async () => {
+    const { result } = renderHook(() => useCreateReelFlow(), { wrapper });
+    pick.fn.mockResolvedValue({ files: [], problem: { code: 'camera_denied', message: 'No camera' } });
+    await act(() => result.current.openPicker());
+    expect(result.current).toMatchObject({ error: 'No camera', step: CREATE_REEL_STEPS.EMPTY });
   });
 
   it('opens the preview with a video recovered after a restart', async () => {

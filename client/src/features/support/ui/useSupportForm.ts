@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { countryByCode, optionalNationalError, splitE164, toE164 } from '@/features/auth';
@@ -7,10 +7,11 @@ import type { UserSummary } from '@/entities/user';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { APP_PATHS } from '@/shared/config/paths';
+import { FILE_RULES, pickFiles } from '@/shared/files';
 import { toast } from '@/shared/ui/toast';
 
 import { useSubmitSupportMessageMutation } from '../api/supportApi';
-import { checkSupportAttachment, waMeHref } from '../lib/supportContact';
+import { waMeHref } from '../lib/supportContact';
 import {
   mapSupportApiFieldErrors,
   omitSupportErrorKey,
@@ -27,7 +28,6 @@ type UseSupportFormArgs = {
 export function useSupportForm({ me, supportPhone }: UseSupportFormArgs) {
   const navigate = useNavigate();
   const [submitSupport, { isLoading }] = useSubmitSupportMessageMutation();
-  const fileInput = useRef<HTMLInputElement>(null);
 
   const seeded = splitE164(me?.phone);
   const [name, setName] = useState(me?.name?.trim() || me?.nickname?.trim() || '');
@@ -39,18 +39,15 @@ export function useSupportForm({ me, supportPhone }: UseSupportFormArgs) {
 
   const waHref = supportPhone ? waMeHref(supportPhone, 'Hi Tapeya support,') : '';
 
-  function onPick(e: ChangeEvent<HTMLInputElement>) {
-    const next = e.target.files?.[0];
-    e.target.value = '';
-    if (!next) return;
-    const bad = checkSupportAttachment(next);
-    if (bad) {
-      setErrors((prev) => ({ ...prev, file: bad }));
-      toast({ title: 'Attachment Not Added', description: bad, tone: 'error' });
-      return;
+  async function pickAttachment() {
+    const { files, problem } = await pickFiles(FILE_RULES.supportAttachment);
+    if (problem) {
+      setErrors((prev) => ({ ...prev, file: problem.message }));
+      toast({ title: 'Attachment Not Added', description: problem.message, tone: 'error' });
     }
+    if (!files[0]) return;
     setErrors((prev) => omitSupportErrorKey(prev, 'file'));
-    setFile(next);
+    setFile(files[0]);
   }
 
   function clearNameError(value: string) {
@@ -115,7 +112,6 @@ export function useSupportForm({ me, supportPhone }: UseSupportFormArgs) {
   return {
     supportPhone,
     waHref,
-    fileInput,
     name,
     countryCode,
     setCountryCode,
@@ -128,7 +124,7 @@ export function useSupportForm({ me, supportPhone }: UseSupportFormArgs) {
     clearNameError,
     clearMessageError,
     clearPhoneError,
-    onPick,
+    pickAttachment,
     onSubmit,
     goHome,
   };

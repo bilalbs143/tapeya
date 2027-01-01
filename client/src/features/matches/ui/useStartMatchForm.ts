@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import {
@@ -12,6 +12,7 @@ import {
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { uploadMediaFile, useUploadMediaMutation } from '@/shared/api/mediaApi';
+import { FILE_RULES, pickFiles, useObjectUrl } from '@/shared/files';
 import { toast } from '@/shared/ui/toast';
 
 import { useCreateTournamentMatchMutation } from '../api/matchesApi';
@@ -19,7 +20,6 @@ import {
   filterStartMatchTournaments,
   START_MATCH_DEFAULT_OVERS,
   START_MATCH_DEFAULT_PLAYERS,
-  START_MATCH_THUMB_MAX_MB,
   type StartMatchBusy,
   startMatchGroupIndex,
   type StartMatchGroupKey,
@@ -103,11 +103,7 @@ export function useStartMatchForm() {
   const overs = oversOverride ?? START_MATCH_DEFAULT_OVERS;
   const players = playersOverride ?? START_MATCH_DEFAULT_PLAYERS;
 
-  const thumbPreview = useMemo(() => (thumbFile ? URL.createObjectURL(thumbFile) : null), [thumbFile]);
-  useEffect(() => {
-    if (!thumbPreview) return undefined;
-    return () => URL.revokeObjectURL(thumbPreview);
-  }, [thumbPreview]);
+  const thumbPreview = useObjectUrl(thumbFile);
 
   const home = teams.find((t) => t.id === resolvedHomeId) ?? null;
   const away = teams.find((t) => t.id === resolvedAwayId) ?? null;
@@ -141,15 +137,10 @@ export function useStartMatchForm() {
     setPickSlot(null);
   }
 
-  function pickThumb(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (file.size > START_MATCH_THUMB_MAX_MB * 1024 * 1024) {
-      toast({ title: `Thumbnail must be ${START_MATCH_THUMB_MAX_MB} MB or smaller.`, tone: 'error' });
-      return;
-    }
-    setThumbFile(file);
+  async function pickThumb() {
+    const { files, problem } = await pickFiles(FILE_RULES.photo);
+    if (problem) toast({ title: 'Thumbnail Not Added', description: problem.message, tone: 'error' });
+    if (files[0]) setThumbFile(files[0]);
   }
 
   function setMatchGroup(key: StartMatchGroupKey) {

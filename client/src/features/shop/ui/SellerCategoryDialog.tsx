@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import {
@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
+import { FILE_RULES, pickFiles, toFormData, useObjectUrl } from '@/shared/files';
 import { Button } from '@/shared/ui/Button';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
@@ -24,8 +25,6 @@ import {
 } from '../api/vendorShopApi';
 import type { ShopCategory } from '../model/schemas';
 
-const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-const IMAGE_MAX_MB = 2;
 const NONE = '__none__';
 
 type SellerCategoryDialogProps = {
@@ -78,7 +77,6 @@ function CategoryDialogBody({
   const [imageError, setImageError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [clearedExisting, setClearedExisting] = useState(false);
-  const imageInput = useRef<HTMLInputElement>(null);
 
   const parentOptions = useMemo(
     () => allCategories.filter((c) => !isEdit || c.id !== category?.id),
@@ -86,25 +84,13 @@ function CategoryDialogBody({
   );
 
   const existingImage = !clearedExisting && !imageFile ? (category?.imageUrl ?? null) : null;
-  const imagePreview = useMemo(() => (imageFile ? URL.createObjectURL(imageFile) : null), [imageFile]);
+  const imagePreview = useObjectUrl(imageFile);
 
-  useEffect(() => {
-    if (!imagePreview) return undefined;
-    return () => URL.revokeObjectURL(imagePreview);
-  }, [imagePreview]);
-
-  function onImagePick(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  async function onImagePick() {
+    const { files, problem } = await pickFiles(FILE_RULES.shopImage);
+    const file = files[0];
+    if (problem) setImageError(problem.message);
     if (!file) return;
-    if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) {
-      setImageError('Image must be JPG, PNG or WebP.');
-      return;
-    }
-    if (file.size > IMAGE_MAX_MB * 1024 * 1024) {
-      setImageError(`Image must be under ${IMAGE_MAX_MB} MB.`);
-      return;
-    }
     setImageError(null);
     setClearedExisting(true);
     setImageFile(file);
@@ -122,17 +108,10 @@ function CategoryDialogBody({
     const parent = parentId === NONE || parentId === '' ? null : Number(parentId);
 
     try {
-      let body: { name: string; parent_id: number | null } | FormData = {
-        name: name.trim(),
-        parent_id: Number.isFinite(parent) ? parent : null,
-      };
-      if (imageFile) {
-        const fd = new FormData();
-        fd.append('name', name.trim());
-        fd.append('parent_id', parent == null || !Number.isFinite(parent) ? '' : String(parent));
-        fd.append('image', imageFile);
-        body = fd;
-      }
+      const fields = { name: name.trim(), parent_id: Number.isFinite(parent) ? parent : null };
+      const body = imageFile
+        ? toFormData({ name: fields.name, parent_id: fields.parent_id ?? '', image: imageFile })
+        : fields;
 
       if (isEdit && category) {
         await updateCategory({ id: category.id, body }).unwrap();
@@ -209,7 +188,7 @@ function CategoryDialogBody({
                       <button
                         type="button"
                         id={id}
-                        onClick={() => imageInput.current?.click()}
+                        onClick={() => void onImagePick()}
                         className="text-brand-text self-start text-2xs font-bold"
                       >
                         {preview ? 'Replace Image' : 'Upload Image'}
@@ -232,13 +211,6 @@ function CategoryDialogBody({
                     <span className="text-dim text-2xs">On file.</span>
                   )}
                 </div>
-                <input
-                  ref={imageInput}
-                  type="file"
-                  accept={IMAGE_TYPES.join(',')}
-                  onChange={onImagePick}
-                  className="hidden"
-                />
               </div>
             )}
           </Field>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Route, Routes, useSearchParams } from 'react-router-dom';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { env } from '@/shared/config/env';
@@ -236,10 +236,12 @@ describe('reels opened from the home feed', () => {
   });
 
   it('never shows another reel before the opened one', async () => {
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
     server.use(
       http.get(`${env.VITE_API_URL}/reels/feed`, list(FEED, 1)),
       http.get(`${env.VITE_API_URL}/reels/:id`, async ({ params }) => {
-        await delay(60);
+        await answered;
         return HttpResponse.json({ data: wire(Number(params.id), 1), type: 'SUCCESS' });
       })
     );
@@ -247,6 +249,7 @@ describe('reels opened from the home feed', () => {
     await waitFor(() => expect(requests.length).toBeGreaterThan(0));
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
     expect(reels()).toBe('loading');
+    answer();
     await waitFor(() => expect(reels()).toMatch(/^4 5/));
   });
 

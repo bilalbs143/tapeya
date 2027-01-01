@@ -10,7 +10,7 @@ const captureMessage = vi.hoisted(() => vi.fn());
 
 vi.mock('@capacitor/core', async (original) => ({
   ...((await original()) as object),
-  registerPlugin: () => ({ take }),
+  registerPlugin: () => ({ takeInterrupted: take }),
 }));
 vi.mock('@capacitor/preferences', () => {
   const disk = new Map<string, string>();

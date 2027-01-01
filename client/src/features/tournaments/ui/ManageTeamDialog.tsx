@@ -1,4 +1,4 @@
-import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import { uploadMediaFile, useUploadMediaMutation } from '@/shared/api/mediaApi';
@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
+import { FILE_RULES, pickFiles, useObjectUrl } from '@/shared/files';
 import { DEFAULT_COUNTRY } from '@/shared/model/location';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
@@ -29,19 +30,6 @@ import { useAttachTeamsToTournamentMutation, useCreateTeamMutation, useSearchTea
 import { groupName } from '../lib/workspaceView';
 import type { Tournament } from '../model/schemas';
 import { canAddTournamentTeams, teamCrest, type TournamentTeam } from '../model/teamSchemas';
-
-const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;
-const LOGO_MAX_MB = 5;
-
-function checkLogoFile(file: File): string | null {
-  if (!(LOGO_TYPES as readonly string[]).includes(file.type)) {
-    return 'Logo must be JPG, PNG, WebP or GIF.';
-  }
-  if (file.size > LOGO_MAX_MB * 1024 * 1024) {
-    return `Logo must be under ${LOGO_MAX_MB} MB.`;
-  }
-  return null;
-}
 
 type ManageTeamDialogProps = {
   open: boolean;
@@ -98,7 +86,6 @@ export function ManageTeamDialog({
   const [formError, setFormError] = useState<string | null>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
-  const logoInput = useRef<HTMLInputElement>(null);
 
   const trimmed = query.trim();
   const searching = !picked && !forceCreate && trimmed.length >= 2;
@@ -109,12 +96,7 @@ export function ManageTeamDialog({
     return (search.data ?? []).filter((t) => !attached.has(t.id)).slice(0, 6);
   }, [searching, search.data, attached]);
 
-  const logoPreview = useMemo(() => (logoFile ? URL.createObjectURL(logoFile) : null), [logoFile]);
-
-  useEffect(() => {
-    if (!logoPreview) return undefined;
-    return () => URL.revokeObjectURL(logoPreview);
-  }, [logoPreview]);
+  const logoPreview = useObjectUrl(logoFile);
 
   const noResults = searching && !search.isFetching && results.length === 0;
   const showCreateFields = forceCreate || noResults;
@@ -143,16 +125,11 @@ export function ManageTeamDialog({
     setGroupIndex(normalizeGroup(nextGroup ?? preferredGroupIndex, groupCount, fullGroups));
   }
 
-  function onLogoPick(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  async function onLogoPick() {
+    const { files, problem } = await pickFiles(FILE_RULES.teamLogo);
+    const file = files[0];
+    if (problem) setLogoError(problem.message);
     if (!file) return;
-    const bad = checkLogoFile(file);
-    if (bad) {
-      setLogoError(bad);
-      setLogoFile(null);
-      return;
-    }
     setLogoError(null);
     setLogoFile(file);
   }
@@ -406,7 +383,7 @@ export function ManageTeamDialog({
                       <button
                         type="button"
                         id={id}
-                        onClick={() => logoInput.current?.click()}
+                        onClick={() => void onLogoPick()}
                         className="text-brand-text self-start text-2xs font-bold"
                       >
                         {logoFile ? 'Replace Logo' : 'Upload Logo'}
@@ -424,13 +401,6 @@ export function ManageTeamDialog({
                         </button>
                       ) : null}
                     </div>
-                    <input
-                      ref={logoInput}
-                      type="file"
-                      accept={LOGO_TYPES.join(',')}
-                      onChange={onLogoPick}
-                      className="hidden"
-                    />
                   </div>
                 )}
               </Field>

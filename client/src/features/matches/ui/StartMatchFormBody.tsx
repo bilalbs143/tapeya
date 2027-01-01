@@ -21,7 +21,7 @@ import { ErrorState, Skeleton } from '@/shared/ui/states';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 import { SwitchRow } from '@/shared/ui/Switch';
 
-import { START_MATCH_THUMB_ACCEPT, type StartMatchGroupKey, type StartMatchPickSlot } from '../lib/startMatchForm';
+import { type StartMatchGroupKey, type StartMatchPickSlot } from '../lib/startMatchForm';
 import { MatchFormatFields } from '../setup/MatchFormatFields';
 import type { useStartMatchForm } from './useStartMatchForm';
 
@@ -98,7 +98,6 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
     players,
     setPlayers,
     thumbPreview,
-    thumbInput,
     pickThumb,
     pickSlot,
     setPickSlot,
@@ -222,7 +221,7 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
             <Field label="Stream Thumbnail" hint="Optional. JPG, PNG, or WebP · max 5 MB. Shown on the Live hub.">
               {() => (
                 <>
-                  <button type="button" onClick={() => thumbInput.current?.click()} className={addTileClass}>
+                  <button type="button" onClick={() => void pickThumb()} className={addTileClass}>
                     {thumbPreview ? (
                       <img src={thumbPreview} alt="" className="h-8 w-14 rounded object-cover" />
                     ) : (
@@ -230,13 +229,6 @@ export function StartMatchFormBody({ flow }: StartMatchFormBodyProps) {
                     )}
                     {thumbPreview ? 'Replace Thumbnail' : 'Add Thumbnail'}
                   </button>
-                  <input
-                    ref={thumbInput}
-                    type="file"
-                    accept={START_MATCH_THUMB_ACCEPT}
-                    className="hidden"
-                    onChange={pickThumb}
-                  />
                 </>
               )}
             </Field>

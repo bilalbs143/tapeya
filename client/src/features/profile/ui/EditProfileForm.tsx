@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router-dom';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,6 +10,7 @@ import { userHandle } from '@/entities/user';
 
 import { usePlayerProfileEnums } from '@/shared/api/enumsApi';
 import { getApiErrorMessage, parseApiError } from '@/shared/api/errors';
+import { FILE_RULES, pickFiles, useObjectUrl } from '@/shared/files';
 import { DockScreen } from '@/shared/layout';
 import { Avatar } from '@/shared/ui/Avatar';
 import { Button } from '@/shared/ui/Button';
@@ -43,7 +44,6 @@ type EditProfileFormProps = {
   deleting?: boolean | undefined;
 };
 
-const AVATAR_ACCEPT = 'image/jpeg,image/png,image/webp';
 /** Decorative cover — not editable in this form. Bundled 3:1 WebP (short profile strip). */
 const PROFILE_COVER_URL = '/images/profile-cover.webp';
 const PROFILE_COVER_W = 1920;
@@ -51,10 +51,9 @@ const PROFILE_COVER_H = 640;
 
 export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfileFormProps) {
   const navigate = useNavigate();
-  const photoInput = useRef<HTMLInputElement>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(user.avatarUrl);
   const [clearedAvatar, setClearedAvatar] = useState(false);
+  const avatarPreview = useObjectUrl(avatarFile) ?? (clearedAvatar ? null : user.avatarUrl);
   const [updateProfile, { isLoading }] = useUpdateProfileMutation();
   const {
     playingRoleOptions,
@@ -93,15 +92,9 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
     defaultValues: defaults,
   });
 
-  useEffect(() => {
-    return () => {
-      if (avatarPreview?.startsWith('blob:')) URL.revokeObjectURL(avatarPreview);
-    };
-  }, [avatarPreview]);
-
   const watched = useWatch({ control }) as EditProfileFormValues | undefined;
   const formValues = watched ?? defaults;
-  const hasAvatar = Boolean(avatarPreview) && !clearedAvatar;
+  const hasAvatar = Boolean(avatarPreview);
   const gaps = profileGaps(formValues, hasAvatar);
   const done = PROFILE_STRENGTH_TOTAL - gaps.length;
   const strength = Math.round((done / PROFILE_STRENGTH_TOTAL) * 100);
@@ -120,32 +113,15 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
         ? `${gapsLeft} left to complete`
         : 'Name, photo and bio';
 
-  function pickFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    if (!AVATAR_ACCEPT.split(',').includes(file.type)) {
-      toast({ title: 'Image Not Added', description: 'Use JPG, PNG or WebP.', tone: 'error' });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      toast({ title: 'Image Not Added', description: 'Max size is 5 MB.', tone: 'error' });
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setAvatarPreview((prev) => {
-      if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
-      return url;
-    });
-    setAvatarFile(file);
+  async function pickPhoto() {
+    const { files, problem } = await pickFiles(FILE_RULES.photo);
+    if (problem) toast({ title: 'Image Not Added', description: problem.message, tone: 'error' });
+    if (!files[0]) return;
+    setAvatarFile(files[0]);
     setClearedAvatar(false);
   }
 
   function clearPhoto() {
-    setAvatarPreview((prev) => {
-      if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
-      return null;
-    });
     setAvatarFile(null);
     setClearedAvatar(Boolean(user.avatarUrl));
   }
@@ -154,10 +130,6 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
     reset(defaults);
     setAvatarFile(null);
     setClearedAvatar(false);
-    setAvatarPreview((prev) => {
-      if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
-      return user.avatarUrl;
-    });
   }
 
   function jumpTo(id: string) {
@@ -245,7 +217,7 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
           <div id="profile-photo" className="relative z-10 -mt-11 flex items-end gap-3 px-4">
             <button
               type="button"
-              onClick={() => photoInput.current?.click()}
+              onClick={() => void pickPhoto()}
               className="ring-surface relative shrink-0 rounded-full ring-4"
               aria-label="Change Photo"
             >
@@ -260,7 +232,6 @@ export function EditProfileForm({ user, onSaved, onDelete, deleting }: EditProfi
                 </button>
               ) : null}
             </div>
-            <input ref={photoInput} type="file" accept={AVATAR_ACCEPT} onChange={pickFile} className="hidden" />
           </div>
         </div>
 

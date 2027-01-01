@@ -60,7 +60,6 @@ function MediaDoor({
 export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
   const {
     me,
-    fileRef,
     hashRef,
     body,
     setBody,
@@ -180,17 +179,6 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
             </div>
           )}
 
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              pickPhotos(e.target.files);
-              e.target.value = '';
-            }}
-          />
-
           {withBg ? (
             <p className="border-border-subtle bg-page-deep text-muted rounded-panel border p-2.5 text-2xs leading-snug">
               Add photo and Add reel disappear while a background is on — a background post is text only, so offering
@@ -204,7 +192,7 @@ export function CreatePostFormBody({ flow, header }: CreatePostFormBodyProps) {
                 iconClass="bg-positive/14 text-positive"
                 title="Add Photo"
                 note={photos.length ? '1 photo selected' : 'One photo'}
-                onClick={() => fileRef.current?.click()}
+                onClick={() => void pickPhotos()}
               />
               <MediaDoor
                 icon={<VideoIcon size="xs" />}

@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from 'vite
 const captureException = vi.hoisted(() => vi.fn());
 const readable = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('@/shared/config/sentry', () => ({ captureException }));
-vi.mock('./reelVideoFormats', async (importOriginal) => ({
+vi.mock('@/shared/files', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  isVideoFileReadable: readable,
+  isFileReadable: readable,
 }));
 
 import { REEL_PREVIEW_STALL_MS, useReelPreviewPlayback } from './useReelPreviewPlayback';

@@ -68,6 +68,19 @@ export default tseslint.config(
       ],
       'import/no-default-export': 'warn',
 
+      // docs/FILE_UPLOADS.md: one way to pick a file, one way to send it.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'JSXAttribute[name.name="type"][value.value="file"]',
+          message: 'Use `pickFiles` from @/shared/files.',
+        },
+        {
+          selector: 'NewExpression[callee.name=/^(FormData|XMLHttpRequest)$/]',
+          message: 'Use `toFormData` / `sendForm` from @/shared/files.',
+        },
+      ],
+
       '@typescript-eslint/no-invalid-void-type': ['error', { allowInGenericTypeArguments: true }],
       'simple-import-sort/imports': [
         'error',
@@ -121,6 +134,10 @@ export default tseslint.config(
     rules: {
       'import/no-default-export': 'off',
     },
+  },
+  {
+    files: ['src/shared/files/**', '**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
   {
     // Node build helpers (e.g. scripts/run-vite-build.mjs) — not browser code.

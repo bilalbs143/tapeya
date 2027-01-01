@@ -6,6 +6,7 @@ import { LIST_KEEP_S } from '@/shared/api/listCache';
 import { mergeCursorPages } from '@/shared/api/mergeCursorPages';
 import type { CursorPage } from '@/shared/api/types';
 import { unwrapCursorPage, unwrapData, unwrapMessage } from '@/shared/api/unwrap';
+import { toFormData } from '@/shared/files';
 import type { RootState } from '@/shared/store/store';
 
 import type { PostBackgroundId } from '../lib/composeBackgrounds';
@@ -91,14 +92,8 @@ export type CreateImagePostInput = {
   images: File[];
 };
 
-function buildImageFormData(input: CreateImagePostInput): FormData {
-  const form = new FormData();
-  form.append('type', 'image');
-  form.append('body', input.body);
-  for (const file of input.images) {
-    form.append('images[]', file);
-  }
-  return form;
+function buildImageFormData({ body, images }: CreateImagePostInput): FormData {
+  return toFormData({ type: 'image', body, 'images[]': images });
 }
 
 function mapReelBand(raw: unknown): CursorPage<ReelBandItem> {

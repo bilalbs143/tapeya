@@ -11,7 +11,7 @@ import { ChevronRightIcon, DocumentIcon, PlusIcon, WhatsAppIcon } from '@/shared
 import { Input, Textarea } from '@/shared/ui/Input';
 import { StickyActionBar } from '@/shared/ui/StickyActionBar';
 
-import { ATTACH_TYPES, formatFileSize } from '../lib/supportContact';
+import { formatFileSize } from '../lib/supportContact';
 import { useSupportForm } from './useSupportForm';
 
 type SupportFormBodyProps = {
@@ -24,7 +24,6 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
   const flow = useSupportForm({ me, supportPhone });
   const {
     waHref,
-    fileInput,
     name,
     countryCode,
     setCountryCode,
@@ -37,7 +36,7 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
     clearNameError,
     clearMessageError,
     clearPhoneError,
-    onPick,
+    pickAttachment,
     onSubmit,
     goHome,
   } = flow;
@@ -140,13 +139,11 @@ export function SupportFormBody({ me, supportPhone }: SupportFormBodyProps) {
                   </button>
                 </div>
               ) : (
-                <button type="button" id={id} onClick={() => fileInput.current?.click()} className={addTileClass}>
+                <button type="button" id={id} onClick={() => void pickAttachment()} className={addTileClass}>
                   <PlusIcon size="xs" />
                   Add a file
                 </button>
               )}
-
-              <input ref={fileInput} type="file" accept={ATTACH_TYPES.join(',')} onChange={onPick} className="hidden" />
             </>
           )}
         </Field>

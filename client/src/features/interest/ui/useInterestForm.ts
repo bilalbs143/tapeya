@@ -1,8 +1,9 @@
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { getApiErrorMessage, isNetworkError } from '@/shared/api/errors';
 import { useUploadMediaMutation } from '@/shared/api/mediaApi';
+import { useObjectUrl } from '@/shared/files';
 import { toast } from '@/shared/ui/toast';
 
 import { useSubmitInterestMutation } from '../api/interestApi';
@@ -66,7 +67,7 @@ export function useInterestForm(slug: string, payload: InterestShowPayload, opti
     seedFormValues(null, profileDefaults, campaign.customFields)
   );
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(() => profileDefaults?.avatarUrl ?? null);
+  const avatarPreview = useObjectUrl(avatarFile) ?? profileDefaults?.avatarUrl ?? null;
   const [customFiles, setCustomFiles] = useState<Record<string, File | null>>({});
   const [customFileMeta, setCustomFileMeta] = useState(() => seedCustomFileMeta(campaign, null));
   const renderableCustomFields = useMemo(() => interestRenderableCustomFields(campaign), [campaign]);
@@ -75,12 +76,6 @@ export function useInterestForm(slug: string, payload: InterestShowPayload, opti
   const [submitInterest, { isLoading: submitting }] = useSubmitInterestMutation();
   const [uploadMedia] = useUploadMediaMutation();
   const submitLock = useRef(false);
-
-  useEffect(() => {
-    return () => {
-      if (avatarPreview?.startsWith('blob:')) URL.revokeObjectURL(avatarPreview);
-    };
-  }, [avatarPreview]);
 
   const needsAvatar = interestNeedsAvatar(campaign, null, profileDefaults?.avatarUrl);
 
@@ -97,10 +92,6 @@ export function useInterestForm(slug: string, payload: InterestShowPayload, opti
   }
 
   function onAvatarFile(file: File | null) {
-    setAvatarPreview((prev) => {
-      if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
-      return file ? URL.createObjectURL(file) : (profileDefaults?.avatarUrl ?? null);
-    });
     setAvatarFile(file);
     setErrors((e) => {
       if (!e.avatar) return e;

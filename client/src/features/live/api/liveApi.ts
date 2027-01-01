@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { baseApi } from '@/shared/api/baseApi';
 import { unwrapData, unwrapList, unwrapMessage } from '@/shared/api/unwrap';
+import { toFormData } from '@/shared/files';
 
 import { type LiveAdTake, liveAdTakeWireSchema, toLiveAdTake } from '../model/liveAdTake';
 import {
@@ -162,11 +163,11 @@ export const liveApi = baseApi.injectEndpoints({
     }),
 
     uploadBroadcastThumbnail: builder.mutation<{ thumbnailUrl: string | null }, { streamId: number; file: File }>({
-      query: ({ streamId, file }) => {
-        const body = new FormData();
-        body.append('file', file);
-        return { url: `/live/broadcasts/${streamId}/thumbnail`, method: 'POST', body };
-      },
+      query: ({ streamId, file }) => ({
+        url: `/live/broadcasts/${streamId}/thumbnail`,
+        method: 'POST',
+        body: toFormData({ file }),
+      }),
       transformResponse: (raw: unknown) => {
         const data = unwrapData(thumbnailResultWireSchema)(raw);
         return { thumbnailUrl: data.thumbnail_url ?? null };

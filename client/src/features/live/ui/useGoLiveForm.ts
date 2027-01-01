@@ -1,10 +1,11 @@
-import { type ChangeEvent, type FormEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type FormEvent, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useMeQuery } from '@/features/auth';
 
 import { useStreamOrientationOptions } from '@/shared/api/enumsApi';
 import { getApiErrorMessage } from '@/shared/api/errors';
+import { FILE_RULES, pickFiles, useObjectUrl } from '@/shared/files';
 import { toast } from '@/shared/ui/toast';
 
 import {
@@ -12,13 +13,12 @@ import {
   useCreateBroadcastMutation,
   useUploadBroadcastThumbnailMutation,
 } from '../api/liveApi';
-import { canSubmitGoLive, isGoLiveThumbFile, validateGoLiveForm } from '../lib/goLiveForm';
+import { canSubmitGoLive, validateGoLiveForm } from '../lib/goLiveForm';
 import { liveRoutes } from '../routes';
 
 /** Terms, metadata, thumbnail, and create → on-air for GoLivePage. */
 export function useGoLiveForm() {
   const navigate = useNavigate();
-  const fileRef = useRef<HTMLInputElement>(null);
   const { data: me } = useMeQuery();
   const { options: orientationOptions, isLoading: enumsLoading } = useStreamOrientationOptions();
 
@@ -38,12 +38,7 @@ export function useGoLiveForm() {
   const orientation = orientationDraft ?? seededOrientation ?? '';
   const orientationValues = useMemo(() => orientationOptions.map((o) => o.value), [orientationOptions]);
 
-  const thumbPreview = useMemo(() => (thumbFile ? URL.createObjectURL(thumbFile) : null), [thumbFile]);
-
-  useEffect(() => {
-    if (!thumbPreview) return undefined;
-    return () => URL.revokeObjectURL(thumbPreview);
-  }, [thumbPreview]);
+  const thumbPreview = useObjectUrl(thumbFile);
 
   async function onAcceptTerms() {
     try {
@@ -54,10 +49,10 @@ export function useGoLiveForm() {
     }
   }
 
-  function pickThumb(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !isGoLiveThumbFile(file)) return;
-    setThumbFile(file);
+  async function pickThumb() {
+    const { files, problem } = await pickFiles(FILE_RULES.photo);
+    if (problem) toast({ title: 'Thumbnail Not Added', description: problem.message, tone: 'error' });
+    if (files[0]) setThumbFile(files[0]);
   }
 
   async function go(e?: FormEvent) {
@@ -99,7 +94,6 @@ export function useGoLiveForm() {
   }
 
   return {
-    fileRef,
     title,
     setTitle,
     description,

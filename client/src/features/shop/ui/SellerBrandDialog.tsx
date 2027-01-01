@@ -1,4 +1,4 @@
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 
 import { getApiErrorMessage } from '@/shared/api/errors';
 import {
@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/shared/dialogs/BaseDialog';
+import { FILE_RULES, pickFiles, toFormData, useObjectUrl } from '@/shared/files';
 import { Button } from '@/shared/ui/Button';
 import { Field } from '@/shared/ui/Field';
 import { Form } from '@/shared/ui/Form';
@@ -18,9 +19,6 @@ import { toast } from '@/shared/ui/toast';
 
 import { useCreateVendorBrandMutation, useUpdateVendorBrandMutation } from '../api/vendorShopApi';
 import type { ShopBrand } from '../model/schemas';
-
-const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
-const LOGO_MAX_MB = 2;
 
 type SellerBrandDialogProps = {
   open: boolean;
@@ -60,28 +58,15 @@ function BrandDialogBody({
   const [logoError, setLogoError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [clearedExisting, setClearedExisting] = useState(false);
-  const logoInput = useRef<HTMLInputElement>(null);
 
   const existingLogo = !clearedExisting && !logoFile ? (brand?.logoUrl ?? null) : null;
-  const logoPreview = useMemo(() => (logoFile ? URL.createObjectURL(logoFile) : null), [logoFile]);
+  const logoPreview = useObjectUrl(logoFile);
 
-  useEffect(() => {
-    if (!logoPreview) return undefined;
-    return () => URL.revokeObjectURL(logoPreview);
-  }, [logoPreview]);
-
-  function onLogoPick(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = '';
+  async function onLogoPick() {
+    const { files, problem } = await pickFiles(FILE_RULES.shopImage);
+    const file = files[0];
+    if (problem) setLogoError(problem.message);
     if (!file) return;
-    if (!(LOGO_TYPES as readonly string[]).includes(file.type)) {
-      setLogoError('Logo must be JPG, PNG or WebP.');
-      return;
-    }
-    if (file.size > LOGO_MAX_MB * 1024 * 1024) {
-      setLogoError(`Logo must be under ${LOGO_MAX_MB} MB.`);
-      return;
-    }
     setLogoError(null);
     setClearedExisting(true);
     setLogoFile(file);
@@ -97,13 +82,8 @@ function BrandDialogBody({
     setNameError(null);
 
     try {
-      let body: { name: string } | FormData = { name: name.trim() };
-      if (logoFile) {
-        const fd = new FormData();
-        fd.append('name', name.trim());
-        fd.append('logo', logoFile);
-        body = fd;
-      }
+      const fields = { name: name.trim() };
+      const body = logoFile ? toFormData({ ...fields, logo: logoFile }) : fields;
 
       if (isEdit && brand) {
         await updateBrand({ id: brand.id, body }).unwrap();
@@ -165,7 +145,7 @@ function BrandDialogBody({
                       <button
                         type="button"
                         id={id}
-                        onClick={() => logoInput.current?.click()}
+                        onClick={() => void onLogoPick()}
                         className="text-brand-text self-start text-2xs font-bold"
                       >
                         {preview ? 'Replace Logo' : 'Upload Logo'}
@@ -188,13 +168,6 @@ function BrandDialogBody({
                     <span className="text-dim text-2xs">On file.</span>
                   )}
                 </div>
-                <input
-                  ref={logoInput}
-                  type="file"
-                  accept={LOGO_TYPES.join(',')}
-                  onChange={onLogoPick}
-                  className="hidden"
-                />
               </div>
             )}
           </Field>

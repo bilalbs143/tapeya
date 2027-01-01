@@ -5,6 +5,7 @@ import { toUserSummary, userSummaryWireSchema } from '@/entities/user';
 import { baseApi, endSession } from '@/shared/api/baseApi';
 import { wireSuccessSchema } from '@/shared/api/envelope';
 import { unwrapData, unwrapMessage } from '@/shared/api/unwrap';
+import { toFormData } from '@/shared/files';
 import { persistAuthSession } from '@/shared/store/authSession';
 
 import {
@@ -35,38 +36,17 @@ const PROFILE_TEXT_FIELDS = [
 
 type UpdateProfileBody = Record<string, unknown> & { avatar?: File | null };
 
-function appendProfileTextFields(payload: UpdateProfileBody, target: FormData | Record<string, unknown>) {
-  const isFormData = target instanceof FormData;
-  for (const key of PROFILE_TEXT_FIELDS) {
-    const value = payload[key];
-    if (value == null) continue;
-    if (isFormData) {
-      target.append(key, String(value));
-    } else {
-      target[key] = value;
-    }
-  }
+function profileTextFields(payload: UpdateProfileBody): Record<string, string> {
+  return Object.fromEntries(
+    PROFILE_TEXT_FIELDS.filter((key) => payload[key] != null).map((key) => [key, String(payload[key])])
+  );
 }
 
 /** Profile PATCH — FormData with file; JSON with `avatar: null` when clearing. */
 function buildProfilePayload(payload: UpdateProfileBody): FormData | UpdateProfileBody {
-  const hasFile = payload.avatar instanceof File;
-  const hasRemoval = 'avatar' in payload && payload.avatar === null;
-
-  if (hasFile) {
-    const fd = new FormData();
-    appendProfileTextFields(payload, fd);
-    fd.append('avatar', payload.avatar as File);
-    return fd;
-  }
-
-  if (hasRemoval) {
-    const body: UpdateProfileBody = {};
-    appendProfileTextFields(payload, body);
-    body.avatar = null;
-    return body;
-  }
-
+  const { avatar } = payload;
+  if (avatar) return toFormData({ ...profileTextFields(payload), avatar });
+  if (avatar === null) return { ...profileTextFields(payload), avatar };
   return payload;
 }
 

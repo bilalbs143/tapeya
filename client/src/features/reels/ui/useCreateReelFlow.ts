@@ -4,8 +4,9 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useGetPublicSystemSettingsQuery } from '@/shared/api/systemSettingsApi';
 import { APP_PATHS } from '@/shared/config/paths';
 import { captureException } from '@/shared/config/sentry';
+import { pickFiles } from '@/shared/files';
 import { formatHashtagLabel, mergeCaptionWithHashtags } from '@/shared/lib/hashtags';
-import { readPickedFile } from '@/shared/native/filePickRecovery';
+import { readPickedFile } from '@/shared/native/filePicker';
 import { toast } from '@/shared/ui/toast';
 
 import {
@@ -27,6 +28,7 @@ import { captureHtmlVideoFrameJpeg, REEL_THUMB_MAX_EDGE } from '../lib/extractRe
 import { getReelUploadSession, startReelUpload, useReelUploadSession } from '../lib/reelUploadSession';
 import {
   formatReelMaxUploadLabel,
+  REEL_VIDEO_RULE,
   UNREADABLE_VIDEO_MESSAGE,
   validateReelVideoForUpload,
 } from '../lib/reelVideoFormats';
@@ -42,7 +44,6 @@ export function useCreateReelFlow() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state ?? {}) as CreateReelLocationState;
-  const fileRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
   const thumbUrlRef = useRef<string | null>(null);
   const thumbGenRef = useRef(0);
@@ -109,12 +110,6 @@ export function useCreateReelFlow() {
       thumbUrlRef.current = null;
     }
   }, []);
-
-  const openPicker = useCallback(() => {
-    if (isBusyPublishing || isValidatingFile) return;
-    saveReelPickDraft({ caption, hashtags });
-    fileRef.current?.click();
-  }, [caption, hashtags, isBusyPublishing, isValidatingFile]);
 
   const commitSelectedFile = useCallback(
     (file: File) => {
@@ -208,14 +203,13 @@ export function useCreateReelFlow() {
     navigate(APP_PATHS.createReel, { replace: true, state: {} });
   }, [location.state, navigate]);
 
-  const handleFileChange = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      e.target.value = '';
-      if (file && !isBusyPublishing) await checkVideo(file);
-    },
-    [checkVideo, isBusyPublishing]
-  );
+  const openPicker = async () => {
+    if (isBusyPublishing || isValidatingFile) return;
+    saveReelPickDraft({ caption, hashtags });
+    const { files, problem } = await pickFiles(REEL_VIDEO_RULE);
+    if (problem) setError(problem.message);
+    if (files[0]) await checkVideo(files[0]);
+  };
 
   /**
    * Next never waits: Details opens now. The thumb is taken only from a frame that already
@@ -311,7 +305,6 @@ export function useCreateReelFlow() {
   const hashLabel = hashtags ? formatHashtagLabel(hashtags) : 'Hashtags';
 
   return {
-    fileRef,
     videoRef,
     hashRef,
     uploadSession,
@@ -336,7 +329,6 @@ export function useCreateReelFlow() {
     isBusyPublishing,
     limitsHint,
     openPicker,
-    handleFileChange,
     goDetails,
     handlePublish,
     onBack,

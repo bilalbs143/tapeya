@@ -58,7 +58,6 @@ function OrientationTile({
 /** Title, orientation, thumbnail, sticky Go Live, and terms dialog. */
 export function GoLiveFormBody({ flow, header }: GoLiveFormBodyProps) {
   const {
-    fileRef,
     title,
     setTitle,
     description,
@@ -146,7 +145,7 @@ export function GoLiveFormBody({ flow, header }: GoLiveFormBodyProps) {
           <Field label="Stream Thumbnail" hint="JPG, PNG or WebP, max 5 MB.">
             {({ id }) => (
               <>
-                <button type="button" id={id} onClick={() => fileRef.current?.click()} className={addTileClass}>
+                <button type="button" id={id} onClick={() => void pickThumb()} className={addTileClass}>
                   {thumbPreview ? (
                     <img src={thumbPreview} alt="" className="h-8 w-14 rounded object-cover" />
                   ) : (
@@ -154,13 +153,6 @@ export function GoLiveFormBody({ flow, header }: GoLiveFormBodyProps) {
                   )}
                   {thumbPreview ? 'Replace Thumbnail' : 'Add Thumbnail'}
                 </button>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                  onChange={pickThumb}
-                />
               </>
             )}
           </Field>

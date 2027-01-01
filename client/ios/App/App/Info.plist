@@ -102,8 +102,8 @@
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Allow Tapeya to use your device identifier to measure ad performance and show you more relevant ads.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Tapeya needs camera access so you can go live.</string>
+	<string>Tapeya needs camera access so you can go live and take photos and videos to share.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Tapeya needs microphone access so viewers can hear you when you go live.</string>
+	<string>Tapeya needs microphone access so people can hear you when you go live or record a video.</string>
 </dict>
 </plist>

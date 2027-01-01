@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-export const GO_LIVE_THUMB_MAX_BYTES = 5 * 1024 * 1024;
 export const GO_LIVE_TITLE_MAX = 100;
 export const GO_LIVE_DESCRIPTION_MAX = 500;
 
@@ -10,10 +9,6 @@ export const GO_LIVE_TERMS = [
   'Tapeya staff may end a stream and revoke broadcast access.',
   'Broadcasts are capped at 2 hours.',
 ] as const;
-
-export function isGoLiveThumbFile(file: File | null | undefined, maxBytes = GO_LIVE_THUMB_MAX_BYTES): boolean {
-  return Boolean(file && file.size <= maxBytes);
-}
 
 /** Build Go Live form schema using orientation values from GET /enums → stream_orientation. */
 export function createGoLiveSchema(orientationValues: string[] = []) {
